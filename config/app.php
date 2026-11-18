@@ -65,7 +65,7 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    'timezone' => env('APP_TIMEZONE', 'America/Bogota'), // igual que CodeIgniter (config.php: date_default_timezone_set)
 
     /*
     |--------------------------------------------------------------------------

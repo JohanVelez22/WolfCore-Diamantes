@@ -1,0 +1,59 @@
+<?php
+
+/*
+|--------------------------------------------------------------------------
+| WolfCore: convivencia con CodeIgniter 3 (migración por módulos)
+|--------------------------------------------------------------------------
+| Cada instancia (diamantes, dollar) tiene su propio .env.<instancia>, cargado en bootstrap/app.php
+| según WOLFCORE_INSTANCIA. Los valores por defecto son los de config/config.php de CodeIgniter
+| (WolfCore Diamantes 3.8.0), para que Laravel lea y escriba exactamente la misma sesión.
+*/
+
+return [
+
+    'instancia' => env('WOLFCORE_INSTANCIA', 'diamantes'),
+
+    // base_url() de CodeIgniter: las vistas migradas generan los mismos enlaces y cargan los mismos assets
+    'url_base' => rtrim((string) env('CI_BASE_URL', env('APP_URL', 'http://localhost')), '/').'/',
+
+    'sesion' => [
+        // sess_cookie_name / sess_save_path / sess_expiration de CodeIgniter
+        'cookie' => env('CI_SESION_COOKIE', 'ci_session_diamond'),
+        'ruta' => env('CI_SESION_RUTA') ?: rtrim(sys_get_temp_dir(), '/\\'),
+        'expiracion' => (int) env('CI_SESION_EXPIRACION', 14400),
+        // Formato del id que acepta CodeIgniter (_sid_regexp): 32 caracteres [0-9a-v] con
+        // session.sid_length=26 y session.sid_bits_per_character=5 (PHP 8.3 de FlyEnv)
+        'patron_id' => env('CI_SESION_PATRON_ID', '[0-9a-v]{32}'),
+        'bits_por_caracter' => (int) env('CI_SESION_BITS_POR_CARACTER', 5),
+        'largo_id' => (int) env('CI_SESION_LARGO_ID', 32),
+        'samesite' => 'Lax',
+    ],
+
+    'csrf' => [
+        'campo' => env('CI_CSRF_NOMBRE', 'csrf_diamond'),
+        'cookie' => env('CI_CSRF_COOKIE', 'csrf_diamond'),
+        'expiracion' => (int) env('CI_CSRF_EXPIRACION', 28800),
+        // csrf_exclude_uris de CodeIgniter
+        'excluir' => ['api/mensajes-auto', 'mensajes/C_TareaAutomaticaWp/ejecutarTarea'],
+    ],
+
+    // Política de contenido; {nonce} se reemplaza por el nonce guardado en la sesión (dl_csp_nonce)
+    'csp' => env('CSP_POLITICA', "default-src 'self'; script-src 'self' 'nonce-{nonce}' 'unsafe-eval' connect.facebook.net; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' *.facebook.com connect.facebook.net; frame-src 'self' blob: *.facebook.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"),
+
+    'login' => [
+        // Bloqueo por usuario (dipei.loguear / dipei.login_bloqueo_segundos)
+        'max_fallos' => (int) (env('LOGIN_MAX_FALLOS') ?: 5),
+        'bloqueo_minutos' => (int) (env('LOGIN_BLOQUEO_MINUTOS') ?: 15),
+        // Límite por IP (V-16). 'fija' = Diamantes (cuenta fallos en la ventana; espera la ventana completa),
+        // 'deslizante' = Dollar (espera hasta que el fallo más antiguo de la ventana salga de ella)
+        'ip_modo' => env('LOGIN_IP_MODO', 'fija'),
+        'ip_max_fallos' => (int) (env('LOGIN_MAX_FALLOS_IP', env('LOGIN_IP_MAX_FALLOS')) ?? 30),
+        'ip_minutos' => (int) (env('LOGIN_IP_MINUTOS') ?: (env('LOGIN_BLOQUEO_MINUTOS') ?: 15)),
+        // IP de los proxys de confianza (PROXY_IPS de CodeIgniter); solo detrás de ellos se acepta X-Forwarded-For
+        'proxys' => array_filter(array_map('trim', explode(',', (string) env('PROXY_IPS', '')))),
+    ],
+
+    // 0 = ninguna operación contacta Mekano, WhatsApp ni AWS (pruebas)
+    'integraciones_externas' => (bool) env('INTEGRACIONES_EXTERNAS', false),
+
+];
