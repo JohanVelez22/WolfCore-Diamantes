@@ -10,6 +10,7 @@
 */
 
 use App\Http\Controllers\Acceso\IngresoController;
+use App\Http\Controllers\Informes\AcumuladoUsuarioController;
 use Illuminate\Support\Facades\Route;
 
 // Ola 0: inicio y cierre de sesión (C_Login)
@@ -18,3 +19,8 @@ Route::any('misc/C_Login', [IngresoController::class, 'ingresar']);
 Route::any('cerrar_sesion', [IngresoController::class, 'salir']);
 Route::any('misc/C_Login/cerrarSesion', [IngresoController::class, 'salir']);
 
+// Ola 1 (piloto): Informes › Acumulado por usuario, permiso 85
+Route::middleware(['ci.sesion', 'ci.permiso:acumulado_usuario'])->group(function () {
+    Route::any('acumulado_usuario', [AcumuladoUsuarioController::class, 'formulario']);
+    Route::any('informe_usuarios', [AcumuladoUsuarioController::class, 'informe']);
+});
