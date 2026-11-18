@@ -82,3 +82,18 @@ Una revisión adversarial de solo lectura comparó el puente con el código de C
 | Baja | `APP_DEBUG=true` en los `.env` locales | `false` |
 
 Pendiente aceptado: si PHP muere por un error fatal o por tiempo, Laravel no guarda la sesión; CodeIgniter sí, al cerrar. Solo se pierde lo de esa petición.
+
+## Activación en el sitio local (FlyEnv)
+
+Desde el 2026-11-18, en `http://wolfcore-diamantes.test` las rutas de la ola 0 y del piloto las atiende Laravel. El resto sigue en CodeIgniter, con la misma sesión.
+
+* **Reglas:** `C:\Proyectos\_herramientas\nginx-diamantes.conf` incluye `nginx-codeigniter.conf` y agrega un `location` con la lista de rutas migradas. Esas rutas van al mismo PHP 8.3 (FastCGI 9083), con `SCRIPT_FILENAME` en `public/index.php` de Laravel y `WOLFCORE_INSTANCIA=diamantes`.
+* **Aplicación:** `wolfcore.ps1 activar diamantes -En <cupo>` ahora usa `nginx-<proyecto>.conf` si existe, y si no, el de su tipo. Al cambiar `APP_BASE_URL` de CodeIgniter (activar o demo), también actualiza `APP_URL` y `CI_BASE_URL` de `.env.diamantes`. Hay un respaldo del script anterior en `wolfcore.ps1.respaldo-2026-11-18`.
+* **Verificación en el sitio:**
+  * `PUT /acumulado_usuario` responde 405, así que la atiende Laravel.
+  * Sin sesión, la ruta redirige con `Refresh` como CodeIgniter.
+  * `/`, `/dashboard` y `assets/` siguen en CodeIgniter.
+  * Un ingreso fallido en Laravel deja `error_usuario()`, y la pantalla de inicio de CodeIgniter lo muestra.
+* **Base:** la copia de trabajo `wolfcore_diamantes`, la misma que usa CodeIgniter en ese sitio.
+* **Volver atrás:** quitar las rutas (o el bloque `location`) de `nginx-diamantes.conf` y volver a activar el sitio, o editar la regla del sitio en FlyEnv y reiniciar Nginx. No hay datos que deshacer: las dos aplicaciones usan la misma base y la misma sesión.
+* **Agregar un módulo:** cuando su paridad esté en la tabla de arriba, se suma su ruta a la lista del `location`.

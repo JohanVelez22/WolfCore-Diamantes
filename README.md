@@ -22,7 +22,7 @@ Reemplaza, **módulo por módulo**, a las dos aplicaciones CodeIgniter 3 (`Proye
 | Ola | Contenido | Estado |
 |---|---|---|
 | 0 | Sesión compartida, inicio y cierre de sesión, layout, CSRF, CSP, permisos | Migrado y verificado (Diamantes y Dollar) |
-| 1 | **Piloto: Informes › Acumulado por usuario**; luego el resto de consultas e informes | Piloto verificado; resto pendiente |
+| 1 | **Piloto: Informes › Acumulado por usuario**; luego el resto de consultas e informes | Piloto verificado y activo en wolfcore-diamantes.test; resto pendiente |
 | 2–5 | Impresiones, clientes y catálogos, caja y contratos, integraciones | Pendiente |
 
 ## Puesta en marcha local
