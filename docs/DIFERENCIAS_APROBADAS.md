@@ -1,0 +1,21 @@
+# Diferencias aprobadas respecto a CodeIgniter
+
+Registro único de **todo** lo que la versión Laravel hace distinto del original, a propósito. La verificación de cada módulo (`tests/Paridad`) solo acepta diferencias que estén aquí con estado **Aprobada**.
+
+| Estado | Significado |
+|---|---|
+| Propuesta | Se detectó y se propone corregir. Mientras tanto Laravel se comporta igual que el original |
+| Aprobada | El dueño del producto la aprobó. Se implementa en su propio commit, con prueba |
+| Implementada | Está en el código; el commit y la prueba se citan en la fila |
+| Rechazada | Se conserva el comportamiento original y se anota el motivo |
+
+Cada fila indica: id, módulo, qué hacía el original, qué hace Laravel, por qué, quién aprobó y cuándo, commit y prueba.
+
+| Id | Módulo | Original (CodeIgniter) | Laravel | Motivo | Estado | Aprobó / fecha | Commit / prueba |
+|---|---|---|---|---|---|---|---|
+| D-01 | Ola 0 (todas las pantallas) | Dollar no pone `nonce` en sus `<script>` en línea | Todos los `<script>` en línea llevan el nonce de la sesión (CSP sin `unsafe-inline`) | Seguridad V-15, ya vigente en Diamantes | Implementada | Plan aprobado 2026-11-17 (base D + correcciones) | `57e11c5` / `SeguridadTest::test_con_permiso_85_muestra_el_formulario_con_csp_nonce_y_escapado` |
+| D-02 | Ola 0 (permisos) | Diamantes deja "No tiene permiso" en `flashdata('error')` | Aviso en `dl_aviso_pendiente` (sesión), como Dollar | Corrección de Dollar (ronda 13): el aviso no se pierde con AJAX intermedios | Implementada | Plan aprobado 2026-11-17 | `f9c5782` / `SeguridadTest::test_sin_permiso_85_va_al_dashboard_y_deja_el_aviso` |
+| D-03 | Ola 0 (rutas) | Las rutas aceptan cualquier método HTTP | Las rutas migradas aceptan GET, HEAD y POST; con otro método responden 405 | Seguridad: evita saltarse el CSRF con PUT/`_method` | Implementada | Revisión de seguridad 2026-11-18 | `c6fe355` / `SeguridadTest::test_otros_metodos_no_llegan_a_las_rutas_migradas` |
+| D-04 | Ola 0 (login) | Diamantes: `LOGIN_MAX_FALLOS_IP` vacío desactiva el límite por IP | Vacío = 30 (`0` explícito lo desactiva) | Seguridad: más estricto, nunca más débil | Implementada | Revisión de seguridad 2026-11-18 | `c6fe355` |
+| D-05 | Informes › Acumulado por usuario | "Propio" filtra `u.fk_negocio_id NOT IN (ids de usuario del negocio)`. En Dollar sale siempre vacío | (pendiente) Filtrar por los usuarios del propio negocio | Error del original (H-01): las cifras no corresponden a lo que dice el informe | **Propuesta**: requiere confirmar con cada empresa qué deben mostrar las cifras | — | — |
+| D-06 | Ola 0 (login) | `admin == true` carga la lista de negocios para cualquier usuario | (pendiente) Solo administradores y cajeros invitados | Error del original (H-03) | Propuesta: se implementa al migrar "cambiar negocio" | — | — |

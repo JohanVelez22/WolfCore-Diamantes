@@ -9,12 +9,14 @@ Reemplaza, **módulo por módulo**, a las dos aplicaciones CodeIgniter 3 (`Proye
 * [Diferencias Diamantes/Dollar](docs/DIFERENCIAS_D_L.md)
 * [Bitácora de paridad](docs/PARIDAD.md)
 * [Hallazgos](docs/HALLAZGOS.md)
+* [Decisiones (ADR)](docs/DECISIONES.md) · [Diferencias aprobadas](docs/DIFERENCIAS_APROBADAS.md) · [Fichas por módulo](docs/modulos/README.md)
 
 ## Principios
 
 * **La base no se migra ni se rediseña.** Se usa el esquema `dipei` tal cual, con el mismo rol sin superusuario que CodeIgniter. Las funciones PL/pgSQL y los disparadores (dinero, consecutivos, auditoría) se llaman; no se reescriben. No hay migraciones de Laravel sobre `dipei`.
 * **Una base de código, dos instancias.** `WOLFCORE_INSTANCIA=diamantes|dollar` elige el archivo `.env.diamantes` o `.env.dollar`. Marca, banderas y permisos están en `config/marca.php` y `config/funciones.php`.
 * **Sesión compartida.** Laravel lee y escribe la misma sesión de CodeIgniter (`app/Support/CodeIgniter/SesionCi.php`), con el mismo CSRF y el mismo nonce de la CSP. El usuario no nota en qué aplicación está cada pantalla.
+* **Reescritura limpia por módulos.** Cada módulo se escribe desde cero usando el original como referencia; todo lo que cambia respecto al original queda registrado y aprobado (trazabilidad desde el inicio, ADR-001).
 * **Paridad antes de activar.** Cada módulo se compara contra CodeIgniter con `tests/Paridad` (ver `docs/PARIDAD.md`). Solo cuando da igual se activa su ruta en Nginx.
 
 ## Estado

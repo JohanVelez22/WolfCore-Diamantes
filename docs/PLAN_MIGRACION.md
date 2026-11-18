@@ -1,5 +1,6 @@
 # Plan de migración: WolfCore Diamantes + WolfCore Dollar → una aplicación Laravel 13
 
+> Decisiones vigentes: [`DECISIONES.md`](DECISIONES.md) (ADR-001 reescritura limpia por módulos, ADR-002 se conserva la base, ADR-003 interfaz igual al principio).
 > Estado (17-11-2026): **aprobado** por el usuario, con el destino 100 % Laravel (§7.1). Repositorio `JohanVelez22/WolfCore-Diamantes` (privado). Primera etapa terminada: ola 0 y piloto verificados en las dos instancias (ver `PARIDAD.md`).
 > Inventario detallado: [`INVENTARIO.md`](INVENTARIO.md). Diferencias entre los dos repos: [`DIFERENCIAS_D_L.md`](DIFERENCIAS_D_L.md).
 
@@ -97,6 +98,8 @@ Si un módulo no iguala, no se activa su línea en Nginx.
 Hallazgo a conservar (no corregir durante la migración): en `M_AcumuladoXUsuario::getAcumuladoPropio` la condición `u.fk_negocio_id NOT IN (SELECT u1.usuario_id …)` compara un id de negocio con ids de usuario; parece un error antiguo. Se migra igual para tener paridad y se anota en `docs/HALLAZGOS.md` para decidir aparte.
 
 ## 7.1 Destino final: todo en Laravel 13, refactorizado
+
+> **Actualizado el 2026-11-18 por [ADR-001](DECISIONES.md):** cada módulo se **reescribe limpio** usando el original como referencia, en lugar de "migrar igual y luego refactorizar". Los errores del original no se copian: se corrigen con un registro en [`DIFERENCIAS_APROBADAS.md`](DIFERENCIAS_APROBADAS.md), y la verificación exige "idéntico salvo lo aprobado". Cada módulo tiene su ficha de trazabilidad en [`modulos/`](modulos/README.md). Lo que sigue de esta sección vale para el destino y para lo que no se refactoriza (la base); el método de dos pasos queda reemplazado.
 
 La convivencia con CodeIgniter es temporal. **Al terminar la ola 5 no queda ninguna ruta en CodeIgniter**: se quita su bloque de Nginx, se archivan `application/` y `system/` y la aplicación es 100 % Laravel 13.
 

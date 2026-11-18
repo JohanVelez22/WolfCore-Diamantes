@@ -1,0 +1,40 @@
+# Fichas de trazabilidad por módulo
+
+Cada módulo migrado tiene una ficha (`docs/modulos/<ola>-<modulo>.md`) que lo liga de punta a punta: **origen → especificación → código → diferencias → pruebas → verificación → activación**. La ficha se crea antes de escribir el código y se actualiza en cada commit del módulo.
+
+## Plantilla
+
+```markdown
+# <Ola> · <Módulo>
+
+| | |
+|---|---|
+| Estado | Especificado / En desarrollo / Verificado / Activo en Diamantes / Activo en Dollar |
+| Riesgo | Bajo / Medio / Alto / Crítico (de INVENTARIO.md) |
+| Permisos | nombre (posición en Diamantes / en Dollar) |
+
+## 1. Origen (CodeIgniter, solo referencia)
+Rutas, controladores::métodos, modelos::métodos, vistas y funciones/tablas dipei que usa; diferencias entre Diamantes y Dollar.
+
+## 2. Especificación
+Qué hace el módulo, en lenguaje del negocio: entradas, validaciones, consultas o funciones dipei que llama, salidas, casos límite, mensajes. Escrita leyendo el original y confirmada con su comportamiento real.
+
+## 3. Implementación (Laravel)
+Rutas, controlador, Form Request, servicio, vistas o componentes, configuración por instancia.
+
+## 4. Diferencias con el original
+Ids D-xx de DIFERENCIAS_APROBADAS.md (con su estado). Sin diferencias: "Ninguna".
+
+## 5. Pruebas
+PHPUnit (archivo::prueba), casos de paridad (tests/Paridad), E2E del repo original que aplican.
+
+## 6. Verificación y activación
+Fecha, instancia, resultado y commit (copiado de PARIDAD.md). Línea de Nginx con la que se activó y cómo revertir.
+```
+
+## Índice
+
+| Ola | Módulo | Ficha | Estado |
+|---|---|---|---|
+| 0 | Sesión, inicio y cierre de sesión, layout, seguridad | [0-base.md](0-base.md) | Activo en Diamantes |
+| 1 | Informes › Acumulado por usuario (piloto) | [1-acumulado-usuario.md](1-acumulado-usuario.md) | Activo en Diamantes (D-05 propuesta) |
