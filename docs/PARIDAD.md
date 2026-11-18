@@ -60,3 +60,23 @@ Los 31 casos cubren:
   * Id de sesión inventado.
   * Cajero sin permiso 85: al Dashboard y 403 JSON en AJAX.
   * CSP con el nonce de la página, cookie `HttpOnly` y `SameSite=Lax`, `X-Frame-Options` y `nosniff`.
+
+## Revisión de seguridad independiente (2026-11-18)
+
+Una revisión adversarial de solo lectura comparó el puente con el código de CodeIgniter (`Session`, `Security`, `Verificar`, `C_Login`). Lo que encontró ya está corregido y tiene pruebas en `tests/Feature/SeguridadTest.php` y `tests/Unit/SesionCiTest.php`:
+
+| Gravedad | Hallazgo | Corrección |
+|---|---|---|
+| Alta | El CSRF se podía saltar con `_method=PUT` o `X-HTTP-Method-Override`: Laravel aceptaba el método cambiado y CodeIgniter mira el método real | El CSRF y las decisiones por método usan `getRealMethod()`. Las rutas migradas solo aceptan GET, HEAD y POST, así que un PUT recibe 405 |
+| Alta (despliegue) | `config:cache` de una instancia la servía también a la otra (base, sesión y marca de la otra empresa) | Caché por instancia: `bootstrap/cache/config.<instancia>.php`. Sin instancia, la caché va a un archivo que nadie lee |
+| Media | Token CSRF hecho con `md5(uniqid(mt_rand()))` | `bin2hex(random_bytes(16))`, como CodeIgniter |
+| Media | Laravel no rotaba el id de sesión cada 5 minutos (`sess_time_to_update`) | Rota en las peticiones que no son AJAX, sin borrar el archivo anterior (`sess_regenerate_destroy = FALSE`) |
+| Media | `TrimStrings` y `ConvertEmptyStringsToNull` cambiaban los campos | Se quitaron del grupo global: los campos llegan como en CodeIgniter |
+| Baja | Un POST rechazado por CSRF ya había abierto y envejecido la sesión | El CSRF va antes que la sesión, como en CodeIgniter |
+| Baja | La detección de AJAX distinguía mayúsculas | `is_ajax_request()` sin distinguir mayúsculas |
+| Baja | Carrera: un archivo de sesión borrado por CodeIgniter podía recrearse vacío con el id viejo | Un archivo vacío no se adopta y se borra; `touch()` solo si el archivo existe |
+| Baja | Cookies `Secure` detrás de un proxy TLS | Misma regla que `cookie_secure` de CodeIgniter (`HTTPS` o `X-Forwarded-Proto`) |
+| Baja | `LOGIN_*_IP` vacío dejaba el límite por IP en 0 (desactivado) | Vacío = 30 (más estricto que Diamantes, donde vacío desactivaba). `0` explícito sigue desactivándolo |
+| Baja | `APP_DEBUG=true` en los `.env` locales | `false` |
+
+Pendiente aceptado: si PHP muere por un error fatal o por tiempo, Laravel no guarda la sesión; CodeIgniter sí, al cerrar. Solo se pierde lo de esa petición.

@@ -22,10 +22,11 @@ class CsrfCodeIgniter
     {
         $c = config('wolfcore.csrf');
         $cookie = $request->cookies->get($c['cookie']);
-        $hash = is_string($cookie) && preg_match('/^[0-9a-f]{32}$/i', $cookie) ? $cookie : md5(uniqid((string) mt_rand(), true));
+        $hash = is_string($cookie) && preg_match('/^[0-9a-f]{32}$/i', $cookie) ? $cookie : bin2hex(random_bytes(16));
         $request->attributes->set('csrf_hash', $hash);
 
-        if ($request->isMethod('POST') && ! $this->excluida($request, $c['excluir'])) {
+        // Método REAL, como CodeIgniter ($_SERVER[REQUEST_METHOD]): _method / X-HTTP-Method-Override no evitan la verificación
+        if ($request->getRealMethod() === 'POST' && ! $this->excluida($request, $c['excluir'])) {
             $campo = $request->request->get($c['campo']);
             if (! is_string($campo) || ! is_string($cookie) || ! hash_equals($cookie, $campo)) {
                 return $this->conCookie(Respuestas::csrfInvalido($request), $hash, $c);
@@ -53,7 +54,7 @@ class CsrfCodeIgniter
     private function conCookie(Response $respuesta, string $hash, array $c): Response
     {
         $respuesta->headers->setCookie(Cookie::create(
-            $c['cookie'], $hash, time() + $c['expiracion'], '/', null, request()->isSecure(), true, true, 'lax'
+            $c['cookie'], $hash, time() + $c['expiracion'], '/', null, \App\Support\Vista::cookieSegura(), true, true, 'lax'
         ));
 
         return $respuesta;

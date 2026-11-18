@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Support\Configuracion;
 use App\Support\Respuestas;
+use App\Support\Vista;
 use App\Support\CodeIgniter\SesionCi;
 use Closure;
 use Illuminate\Http\Request;
@@ -37,7 +38,7 @@ class RequiereSesion
             return Respuestas::denegar($request, '');
         }
         // Las consultas AJAX GET (refrescos automáticos) no cuentan como actividad
-        if (! $s->has('ultimaActividad') || ! ($request->ajax() && $request->isMethod('GET'))) {
+        if (! $s->has('ultimaActividad') || ! (Vista::esAjax($request) && $request->getRealMethod() === 'GET')) {
             $s->put('ultimaActividad', $ahora);
         }
 

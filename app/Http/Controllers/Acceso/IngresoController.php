@@ -23,7 +23,7 @@ class IngresoController extends Controller
 
     public function ingresar(Request $request): Response
     {
-        if (! $request->isMethod('POST')) {
+        if ($request->getRealMethod() !== 'POST') {
             return Respuestas::redirigir('');
         }
         $ip = IpCliente::de($request);

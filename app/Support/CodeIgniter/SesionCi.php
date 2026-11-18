@@ -71,8 +71,29 @@ class SesionCi
             return; // id desconocido o vencido: no se adopta (strict mode)
         }
         $this->abrir($id);
+        // Entre is_file() y el bloqueo, CodeIgniter pudo borrar el archivo (cierre de sesión, recolector) y
+        // fopen('c+b') lo habría recreado vacío con el id viejo. Una sesión de CodeIgniter nunca queda vacía
+        // (siempre guarda __ci_last_regenerate), así que un archivo vacío no se adopta.
+        if ($this->original === '') {
+            $this->soltar();
+            @unlink($ruta);
+            $this->id = null;
+
+            return;
+        }
         // CodeIgniter vuelve a enviar la cookie en cada petición para extender su vencimiento
         $this->enviarCookie = true;
+        // sess_time_to_update (300 s): nuevo id cada 5 minutos en peticiones que no son AJAX, sin borrar el
+        // archivo anterior (sess_regenerate_destroy = FALSE), igual que CI_Session::__construct()
+        $ajax = strtolower((string) $peticion->headers->get('X-Requested-With', '')) === 'xmlhttprequest';
+        $cada = (int) ($this->config['regenerar_cada'] ?? 300);
+        if (! $ajax && $cada > 0 && $this->legible) {
+            if (! isset($this->datos['__ci_last_regenerate'])) {
+                $this->datos['__ci_last_regenerate'] = time();
+            } elseif ($this->datos['__ci_last_regenerate'] < time() - $cada) {
+                $this->regenerar(false);
+            }
+        }
         $this->envejecerFlash();
     }
 
@@ -89,7 +110,7 @@ class SesionCi
                 fwrite($this->archivo, $contenido);
                 fflush($this->archivo);
                 $this->original = $contenido;
-            } else {
+            } elseif (is_file($this->rutaArchivo((string) $this->id))) {
                 touch($this->rutaArchivo((string) $this->id)); // como updateTimestamp()
             }
         }
@@ -187,14 +208,16 @@ class SesionCi
     }
 
     /**
-     * sess_regenerate(TRUE): nuevo id, se borra el archivo anterior y se conservan los datos en memoria.
+     * sess_regenerate($destruir): nuevo id con los mismos datos. Con $destruir (inicio y cierre de sesión) el
+     * archivo anterior se borra; sin él (rotación cada 5 minutos) queda como estaba, igual que
+     * session_regenerate_id(FALSE).
      */
-    public function regenerar(): void
+    public function regenerar(bool $destruir = true): void
     {
         $anterior = $this->id;
         if ($this->archivo !== null) {
             $this->soltar();
-            if ($anterior !== null) {
+            if ($destruir && $anterior !== null) {
                 @unlink($this->rutaArchivo($anterior));
             }
         }
@@ -352,7 +375,7 @@ class SesionCi
     {
         return Cookie::create(
             $this->config['cookie'], $id, $vence, '/', null,
-            request()->isSecure(), true, true, strtolower($this->config['samesite'])
+            \App\Support\Vista::cookieSegura(), true, true, strtolower($this->config['samesite'])
         );
     }
 }

@@ -45,6 +45,25 @@ class Vista
         return self::$nonceSinSesion ??= bin2hex(random_bytes(16));
     }
 
+    /**
+     * cookie_secure de CodeIgniter: solo por HTTPS, directo (HTTPS) o detrás de un proxy (X-Forwarded-Proto).
+     */
+    public static function cookieSegura(): bool
+    {
+        $https = (string) request()->server('HTTPS', '');
+
+        return ($https !== '' && strtolower($https) !== 'off')
+            || request()->server('HTTP_X_FORWARDED_PROTO') === 'https';
+    }
+
+    /**
+     * is_ajax_request() de CodeIgniter (sin distinguir mayúsculas).
+     */
+    public static function esAjax(\Illuminate\Http\Request $request): bool
+    {
+        return strtolower((string) $request->headers->get('X-Requested-With', '')) === 'xmlhttprequest';
+    }
+
     /** @var array<int, string|null> */
     private static array $soloConsulta = [];
 

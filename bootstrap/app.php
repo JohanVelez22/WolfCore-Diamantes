@@ -24,10 +24,17 @@ $app = Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // CodeIgniter entrega los campos tal cual (sin recortar ni convertir '' en null)
+        $middleware->remove([
+            \Illuminate\Foundation\Http\Middleware\TrimStrings::class,
+            \Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull::class,
+        ]);
+        // El CSRF va antes que la sesión, como en CodeIgniter (CI_Security verifica antes de cargar la sesión):
+        // un POST rechazado no toca la sesión (ni envejece sus avisos).
         $middleware->group('ci', [
             Cabeceras::class,
-            SesionCodeIgniter::class,
             CsrfCodeIgniter::class,
+            SesionCodeIgniter::class,
             PoliticaContenido::class,
             SubstituteBindings::class,
         ]);
@@ -46,8 +53,14 @@ $app = Application::configure(basePath: dirname(__DIR__))
 // en consola) elige .env.diamantes o .env.dollar. Con APP_ENV=testing Laravel agrega ".testing"
 // (.env.diamantes.testing), que apunta a una copia desechable de la base.
 $instancia = $_SERVER['WOLFCORE_INSTANCIA'] ?? $_ENV['WOLFCORE_INSTANCIA'] ?? getenv('WOLFCORE_INSTANCIA');
-if (is_string($instancia) && preg_match('/^[a-z]+$/', $instancia) && is_file($app->basePath('.env.'.$instancia))) {
+$valida = is_string($instancia) && preg_match('/^[a-z]+$/', $instancia) && is_file($app->basePath('.env.'.$instancia));
+if ($valida) {
     $app->loadEnvironmentFrom('.env.'.$instancia);
 }
+// Caché de configuración propia de cada instancia: "php artisan config:cache" (u optimize) de una instancia no
+// puede servir la base, la sesión ni la marca de la otra. Sin instancia, la caché va a un archivo que ninguna lee.
+$cacheConfig = 'bootstrap/cache/config.'.($valida ? $instancia : 'sin-instancia').'.php';
+$_SERVER['APP_CONFIG_CACHE'] = $_ENV['APP_CONFIG_CACHE'] = $cacheConfig;
+putenv('APP_CONFIG_CACHE='.$cacheConfig);
 
 return $app;

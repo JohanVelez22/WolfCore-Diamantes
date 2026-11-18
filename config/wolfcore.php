@@ -47,8 +47,10 @@ return [
         // Límite por IP (V-16). 'fija' = Diamantes (cuenta fallos en la ventana; espera la ventana completa),
         // 'deslizante' = Dollar (espera hasta que el fallo más antiguo de la ventana salga de ella)
         'ip_modo' => env('LOGIN_IP_MODO', 'fija'),
-        'ip_max_fallos' => (int) (env('LOGIN_MAX_FALLOS_IP', env('LOGIN_IP_MAX_FALLOS')) ?? 30),
-        'ip_minutos' => (int) (env('LOGIN_IP_MINUTOS') ?: (env('LOGIN_BLOQUEO_MINUTOS') ?: 15)),
+        // Vacío o sin definir = 30 (como CodeIgniter); 0 = desactivado. Diamantes usa LOGIN_MAX_FALLOS_IP, Dollar LOGIN_IP_MAX_FALLOS
+        'ip_max_fallos' => (int) (in_array($v = env('LOGIN_MAX_FALLOS_IP', env('LOGIN_IP_MAX_FALLOS')), [null, ''], true) ? 30 : $v),
+        // Ventana del modo deslizante (Dollar: LOGIN_IP_MINUTOS, 15 por defecto)
+        'ip_minutos' => (int) (env('LOGIN_IP_MINUTOS') ?: 15),
         // IP de los proxys de confianza (PROXY_IPS de CodeIgniter); solo detrás de ellos se acepta X-Forwarded-For
         'proxys' => array_filter(array_map('trim', explode(',', (string) env('PROXY_IPS', '')))),
     ],

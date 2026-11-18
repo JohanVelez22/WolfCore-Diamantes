@@ -121,6 +121,48 @@ class SeguridadTest extends TestCase
             ->assertStatus(403)->assertExactJson(['error' => 'La página expiró. Recárguela e intente de nuevo.']);
     }
 
+    public function test_cambiar_el_metodo_con_method_no_evita_el_csrf(): void
+    {
+        $id = $this->sesionComo(str_repeat('1', 130));
+        foreach (['PUT', 'PATCH', 'DELETE', 'GET'] as $metodo) {
+            $r = $this->withUnencryptedCookie('ci_session_diamond', $id)
+                ->call('POST', '/informe_usuarios', ['_method' => $metodo, 'propio' => '1', 'fechaDesde' => '2026-01-01']);
+            $this->assertContains($r->getStatusCode(), [403, 405], "_method=$metodo no debe procesar el informe sin token");
+            $this->assertStringNotContainsString('tblTotales', (string) $r->getContent());
+        }
+        $r = $this->withUnencryptedCookie('ci_session_diamond', $id)
+            ->call('POST', '/informe_usuarios', ['propio' => '1', 'fechaDesde' => '2026-01-01'], [], [], ['HTTP_X_HTTP_METHOD_OVERRIDE' => 'PUT']);
+        $this->assertContains($r->getStatusCode(), [403, 405]);
+    }
+
+    public function test_otros_metodos_no_llegan_a_las_rutas_migradas(): void
+    {
+        $id = $this->sesionComo(str_repeat('1', 130));
+        $this->withUnencryptedCookie('ci_session_diamond', $id)
+            ->put('/informe_usuarios', ['propio' => '1', 'fechaDesde' => '2026-01-01'])
+            ->assertStatus(405);
+    }
+
+    public function test_un_post_rechazado_por_csrf_no_toca_la_sesion(): void
+    {
+        $id = $this->sesionComo(str_repeat('1', 130), ['alerta' => 'x', '__ci_vars' => ['alerta' => 'new']]);
+        $antes = file_get_contents($this->carpeta.DIRECTORY_SEPARATOR.'ci_session_diamond'.$id);
+        $this->withUnencryptedCookie('ci_session_diamond', $id)
+            ->post('/informe_usuarios', ['fechaDesde' => '2026-01-01'])->assertStatus(403);
+        $this->assertSame($antes, file_get_contents($this->carpeta.DIRECTORY_SEPARATOR.'ci_session_diamond'.$id));
+    }
+
+    public function test_los_campos_llegan_sin_recortar_como_en_codeigniter(): void
+    {
+        $id = $this->sesionComo(str_repeat('1', 130));
+        $token = str_repeat('e', 32);
+        // fechaDesde con espacios: CodeIgniter (sin TrimStrings) la recibe tal cual y fecha_sql la acepta tras trim
+        $r = $this->withUnencryptedCookies(['ci_session_diamond' => $id, 'csrf_diamond' => $token])
+            ->post('/informe_usuarios', ['propio' => '1', 'fechaDesde' => '', 'csrf_diamond' => $token]);
+        $r->assertHeader('Refresh', '0;url=http://wolfcore.test/acumulado_usuario');
+        $this->assertNotContains(\Illuminate\Foundation\Http\Middleware\TrimStrings::class, app(\Illuminate\Contracts\Http\Kernel::class)->getGlobalMiddleware());
+    }
+
     public function test_token_csrf_distinto_de_la_cookie_es_403(): void
     {
         $id = $this->sesionComo(str_repeat('1', 130));

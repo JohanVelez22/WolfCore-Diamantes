@@ -137,6 +137,36 @@ class SesionCiTest extends TestCase
         $this->assertFalse($s->existe(), 'sesión vencida');
     }
 
+    public function test_rota_el_id_cada_cinco_minutos_sin_borrar_el_anterior_salvo_en_ajax(): void
+    {
+        $id = str_repeat('d', 32);
+        $archivo = $this->carpeta.DIRECTORY_SEPARATOR.'ci_session_test'.$id;
+        file_put_contents($archivo, SesionCi::codificar(['__ci_last_regenerate' => time() - 301, 'usuarioId' => '25']));
+
+        $s = $this->sesion();
+        $ajax = Request::create('/', 'GET', [], ['ci_session_test' => $id], [], ['HTTP_X_REQUESTED_WITH' => 'xmlhttprequest']);
+        $s->iniciar($ajax);
+        $s->cerrar(new Response);
+        $this->assertSame($id, $s->id(), 'las peticiones AJAX no rotan el id');
+
+        $s = $this->sesion();
+        $s->iniciar($this->peticion($id));
+        $s->cerrar(new Response);
+        $this->assertNotSame($id, $s->id(), 'navegación tras 5 minutos: id nuevo');
+        $this->assertFileExists($archivo, 'sess_regenerate_destroy = FALSE: el archivo anterior queda');
+        $this->assertSame('25', $s->get('usuarioId'));
+        $this->assertGreaterThanOrEqual(time() - 1, $s->get('__ci_last_regenerate'));
+    }
+
+    public function test_archivo_vacio_no_se_adopta(): void
+    {
+        $id = str_repeat('e', 32);
+        touch($this->carpeta.DIRECTORY_SEPARATOR.'ci_session_test'.$id);
+        $s = $this->sesion();
+        $s->iniciar($this->peticion($id));
+        $this->assertFalse($s->existe());
+    }
+
     public function test_contenido_ilegible_no_se_sobrescribe(): void
     {
         $id = str_repeat('c', 32);
