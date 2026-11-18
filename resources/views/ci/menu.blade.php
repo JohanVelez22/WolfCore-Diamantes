@@ -1,0 +1,338 @@
+{{-- V_Menu de CodeIgniter (diseño v10): barra superior y menú lateral armado desde menuNivel0..3 de la sesión.
+     Variable: $linkActivo (menu_id de la pantalla actual). Mismos nombres, rutas y orden que CodeIgniter. --}}
+@php
+	$sesion     = app(\App\Support\CodeIgniter\SesionCi::class);
+	$menuNivel0 = (array) $sesion->get('menuNivel0');
+	$menuNivel1 = (array) $sesion->get('menuNivel1');
+	$menuNivel2 = (array) $sesion->get('menuNivel2');
+	$menuNivel3 = (array) $sesion->get('menuNivel3');
+	$linkActivo = isset($linkActivo) ? $linkActivo : 0;
+	$rutaImg    = 'assets/img/'.$sesion->get('negocioCodigo');
+	$usuarioSesion = (string) $sesion->get('usuario');
+	$negocioSesion = trim((string) $sesion->get('negocio'));
+	$esAdmin       = $sesion->get('admin') == 't';
+	$iniciales = strtoupper(substr(preg_replace('/[^a-z0-9]/i', '', $usuarioSesion), 0, 2));
+	$control = (string) $sesion->get('control');
+	$verSistemaDiseno = substr($control, 83, 1) === '1';
+	$fechaUsuario = $sesion->get('fechaUsuario');
+	$seccionDe = function ($menuId) {
+		if (in_array((int) $menuId, array(1, 50, 57), true)) {
+			return 'Trabajo diario';
+		}
+		return (int) $menuId === 110 ? 'Gerencia' : 'Administración';
+	};
+	$accesos = array(
+		'Operaciones' => array(
+			array('compras', 'Compra Vigente', 'fa fa-box-open', 'primary-dark', ''),
+			array('compras_almacen', 'Compra Directa', 'fa fa-cart-arrow-down', 'success-light', ''),
+			array('renovacion_compras', 'Renovación', 'fa fa-sync-alt', 'success', ''),
+			array('retroventa_compras', 'Retroventa', 'fa fa-upload', 'success-dark', ''),
+			array('venta_compras_almacen', 'Venta Directa', 'fa fa-shopping-cart', 'info-light', ''),
+		),
+		'Consultas' => array(
+			array('#buscarDocumento', 'Buscar Documento', 'fa fa-id-card', 'info', 'F4'),
+			array('consulta_clientes', 'Clientes', 'fa fa-user', 'info-dark', ''),
+			array('consulta_compras', 'Consulta Compras Vigentes', 'fa fa-box-open', 'warning-light', 'F7'),
+			array('consulta_compras_almacen', 'Consulta Compras Almacén', 'fa fa-shopping-cart', 'warning', 'F8'),
+		),
+		'Caja y control' => array(
+			array('duplicados', 'Duplicados', 'fa fa-copy', 'warning-dark', ''),
+			array('anular', 'Anular', 'fa fa-times-circle', 'danger-light', ''),
+			array('operaciones_diarias', 'Caja Diario', 'fa fa-file-alt', 'danger', 'F9'),
+			array('negocio', 'Información Punto', 'fa fa-book', 'danger-dark', 'F10'),
+		),
+	);
+	$negocioCerrado = \App\Support\Vista::negocioSoloConsulta();
+	// Migas de pan (solo instancias con funciones.migas: Dollar, diseño v9). Diamantes las quitó en v10.
+	$conMigas = (bool) config('funciones.funciones.migas');
+	$migas = array();
+	if ($conMigas) {
+		$nodos = array();
+		foreach (array($menuNivel0, $menuNivel1, $menuNivel2, $menuNivel3) as $nivel) {
+			foreach ($nivel as $nodo) {
+				$nodos[$nodo->menu_id] = $nodo;
+			}
+		}
+		for ($id = $linkActivo, $vueltas = 0; isset($nodos[$id]) && $vueltas < 6; $vueltas++) {
+			array_unshift($migas, trim($nodos[$id]->menu_nombre));
+			$id = $nodos[$id]->menu_id_padre;
+		}
+		if (! $migas && $linkActivo != 999 && ! empty($tittle)) {
+			$migas[] = trim(strip_tags($tittle));
+		}
+	}
+@endphp
+<body class="offsidebar-open" id="bodyDiamond">
+	<a class="dl-saltar" href="#dl-contenido">Saltar al contenido</a>
+	@if ($negocioCerrado)
+		<div class="dl-cerrado" role="status"><i class="fa fa-lock" aria-hidden="true"></i>
+			<span><b>{{ $negocioCerrado }}</b> es un negocio cerrado: solo consulta. Las operaciones nuevas y los cambios no se guardan.</span></div>
+	@endif
+	<div class="wrapper">
+		<!-- top navbar-->
+		<header class="topnavbar-wrapper">
+			<nav class="navbar topnavbar" aria-label="Barra superior">
+				<!-- Marca: en escritorio queda sobre el menú lateral -->
+				<div class="navbar-header">
+					<a class="navbar-brand" href="{!! base_url() !!}dashboard" title="Ir al Dashboard">
+						<div class="brand-logo">
+							<img class="img-fluid" src="{!! base_url() !!}{{ $rutaImg }}/1.png" width="200" alt="{{ config('marca.nombre') }}">
+						</div>
+						<div class="brand-logo-collapsed">
+							<img class="img-fluid" src="{!! base_url() !!}{{ $rutaImg }}/2.png" alt="{{ config('marca.nombre') }}">
+						</div>
+					</a>
+				</div>
+				<div class="dl-barra">
+					<ul class="navbar-nav flex-row dl-barra-izq">
+						<li class="nav-item">
+							<!-- Contraer/expandir el menú lateral (tablet y escritorio; se recuerda en el navegador) -->
+							<a class="nav-link d-none d-md-flex" href="#" data-trigger-resize="" data-toggle-state="aside-collapsed" role="button" title="Contraer o expandir el menú" aria-label="Contraer o expandir el menú">
+								<em class="fa fa-bars" aria-hidden="true"></em>
+							</a>
+							<!-- Mostrar/ocultar el menú en el celular -->
+							<a class="nav-link sidebar-toggle d-md-none" href="#" data-toggle-state="aside-toggled" data-no-persist="true" role="button" title="Menú" aria-label="Abrir el menú">
+								<em class="fa fa-bars" aria-hidden="true"></em>
+							</a>
+						</li>
+					</ul>
+					@if ($conMigas)
+					<!-- Migas de pan: dónde está el usuario dentro del menú -->
+					<nav class="dl-migas" aria-label="Ruta de la página">
+						<ol class="breadcrumb">
+							<li class="breadcrumb-item"><a href="{!! base_url() !!}dashboard" title="Dashboard"><em class="fa fa-house" aria-hidden="true"></em><span class="sr-only">Dashboard</span></a></li>
+							@if ($linkActivo == 999)
+								<li class="breadcrumb-item active" aria-current="page">Dashboard</li>
+							@endif
+							@foreach ($migas as $i => $miga)
+								<li class="breadcrumb-item{!! $i == count($migas) - 1 ? ' active" aria-current="page' : '' !!}">{{ $miga }}</li>
+							@endforeach
+						</ol>
+					</nav>
+					@endif
+					<!-- Cinta de precios del oro (rama de gerencia): una línea discreta; en el celular baja a una franja desplazable -->
+					<div class="dl-cinta">
+						@include('ci.parciales.cinta_precios')
+					</div>
+					<ul class="navbar-nav flex-row dl-barra-der">
+						<!-- Búsqueda global (contratos, clientes y pantallas): la abre assets/js/busquedaGlobal.js -->
+						<li class="nav-item dl-buscar-item">
+							<a class="nav-link dl-buscar" href="#" role="button" id="dl-busqueda-global" aria-haspopup="dialog" title="Buscar contratos, clientes o pantallas (Ctrl+K)" aria-label="Buscar (Ctrl+K)">
+								<em class="fa fa-magnifying-glass" aria-hidden="true"></em>
+								<span class="dl-buscar-texto">Buscar…</span>
+								<kbd class="dl-kbd" aria-hidden="true">Ctrl K</kbd>
+							</a>
+						</li>
+						<!-- Accesos rápidos (antes la fila de botones de colores) -->
+						<li class="nav-item dl-accesos-item">
+							<a class="nav-link dl-accesos-boton" href="#" role="button" data-dl-hoja="dl-accesos" aria-haspopup="true" aria-expanded="false" aria-controls="dl-accesos" title="Accesos rápidos" aria-label="Accesos rápidos">
+								<em class="fa fa-grip" aria-hidden="true"></em>
+								<span class="dl-boton-texto">Accesos</span>
+							</a>
+							<div class="dl-hoja dl-accesos" id="dl-accesos" hidden>
+								@foreach ($accesos as $grupo => $lista)
+									<p class="dl-hoja-titulo">{{ $grupo }}</p>
+									<div class="dl-accesos-rejilla">
+										@foreach ($lista as $a)
+											@php [$ruta, $nombre, $icono, $tono, $atajo] = $a; @endphp
+											@if ($ruta[0] === '#')
+												<a class="dl-acceso" href="#" data-toggle="modal" data-target="{{ $ruta }}" title="{{ $nombre }}" aria-label="{{ $nombre }}">
+											@else
+												<a class="dl-acceso" href="{!! base_url().$ruta !!}" title="{{ $nombre }}" aria-label="{{ $nombre }}">
+											@endif
+												<span class="dl-acceso-icono bg-{{ $tono }}"><em class="{{ $icono }}" aria-hidden="true"></em></span>
+												<span class="dl-acceso-texto">{{ $nombre }}</span>
+												@if ($atajo)<kbd class="dl-kbd">{{ $atajo }}</kbd>@endif
+											</a>
+										@endforeach
+									</div>
+								@endforeach
+							</div>
+						</li>
+						<!-- Fecha de trabajo: chip que abre el calendario -->
+						<li class="nav-item dl-fecha-item">
+							<a class="nav-link dl-fecha" href="#" role="button" title="Cambiar la fecha de trabajo" aria-label="Fecha de trabajo {{ $fechaUsuario }}: cambiar" id="datetimepicker">
+								<em class="fas fa-calendar-check" aria-hidden="true"></em>
+								<span class="dl-fecha-texto d-none d-sm-inline">{{ $fechaUsuario }}</span>
+								<input type="hidden" id="fechaUsuario">
+							</a>
+						</li>
+						<!-- Negocio activo (los administradores lo cambian aquí o con F2) -->
+						<li class="nav-item dl-negocio-item">
+							@if ($esAdmin)
+								<a class="nav-link dl-negocio" href="#" data-toggle="modal" data-target="#Modal_Nego" title="Seleccionar Negocio (F2)" aria-label="Negocio {{ $negocioSesion }}: seleccionar negocio">
+									<em class="fa fa-store-alt" aria-hidden="true"></em>
+									<span class="dl-negocio-texto">{{ $negocioSesion }}</span>
+								</a>
+							@else
+								<span class="nav-link dl-negocio" title="Negocio">
+									<em class="fa fa-store-alt" aria-hidden="true"></em>
+									<span class="dl-negocio-texto">{{ $negocioSesion }}</span>
+								</span>
+							@endif
+						</li>
+						<!-- SKIN: notificaciones (la muestra el script de la skin solo si responde GET notificaciones) -->
+						<li class="nav-item dl-notif" hidden><a class="nav-link" href="#" role="button" data-dl-notif aria-haspopup="dialog" aria-expanded="false" aria-controls="dl-notif-panel" title="Notificaciones" aria-label="Notificaciones"><em class="fa fa-bell"></em><span class="dl-notif-cuenta" hidden></span></a></li>
+						<!-- SKIN: tema claro/oscuro (visible solo con la skin) -->
+						<li class="nav-item dl-tema" hidden><a class="nav-link" href="#" role="button" data-dl-tema title="Cambiar tema claro/oscuro" aria-label="Cambiar tema claro/oscuro"><em class="fa fa-moon dl-tema-luna"></em><em class="fa fa-sun dl-tema-sol"></em></a></li>
+						<!-- Perfil: usuario, negocio, reloj y acciones de la sesión -->
+						<li class="nav-item dl-perfil-item">
+							<a class="nav-link dl-perfil" href="#" role="button" data-dl-hoja="dl-perfil-hoja" aria-haspopup="true" aria-expanded="false" aria-controls="dl-perfil-hoja" title="Perfil: {{ $usuarioSesion }}" aria-label="Perfil de {{ $usuarioSesion }}">
+								<span class="dl-avatar" aria-hidden="true">{{ $iniciales }}</span>
+							</a>
+							<div class="dl-hoja dl-perfil-hoja" id="dl-perfil-hoja" hidden>
+								<div class="dl-perfil-cabecera">
+									<span class="dl-avatar dl-avatar-lg" aria-hidden="true">{{ $iniciales }}</span>
+									<div>
+										<strong>{{ $usuarioSesion }}</strong>
+										<small>{{ $esAdmin ? 'Administrador' : 'Usuario' }}</small>
+									</div>
+								</div>
+								<div class="dl-perfil-datos">
+									<div><em class="fa fa-store" aria-hidden="true"></em> {{ $negocioSesion }}</div>
+									<div><em class="fa fa-calendar-check" aria-hidden="true"></em> Trabajando el <strong>{{ $fechaUsuario }}</strong></div>
+									<div><em class="fa fa-clock" aria-hidden="true"></em> <span data-now="" data-format="dddd D [de] MMMM, h:mm a"></span></div>
+								</div>
+								<div class="dl-hoja-lista">
+									@if ($esAdmin)
+										<a class="dl-hoja-item" href="#" data-toggle="modal" data-target="#Modal_Nego"><em class="fa fa-store-alt" aria-hidden="true"></em> Seleccionar negocio <kbd class="dl-kbd">F2</kbd></a>
+									@endif
+									<a class="dl-hoja-item" href="#" data-toggle="modal" data-target="#buscarDocumento"><em class="fa fa-id-card" aria-hidden="true"></em> Buscar documento <kbd class="dl-kbd">F4</kbd></a>
+									<a class="dl-hoja-item" href="#" data-dl-atajos><em class="fa fa-keyboard" aria-hidden="true"></em> Atajos de teclado <kbd class="dl-kbd">?</kbd></a>
+									@if ($verSistemaDiseno)
+										<a class="dl-hoja-item" href="{!! base_url() !!}sistema_diseno"><em class="fa fa-swatchbook" aria-hidden="true"></em> Sistema de diseño</a>
+									@endif
+									<button type="button" class="dl-hoja-item dl-hoja-peligro" data-dl-ir="{!! base_url('misc/C_Login/cerrarSesion') !!}"><em class="fa fa-right-from-bracket" aria-hidden="true"></em> Cerrar sesión</button>
+								</div>
+							</div>
+						</li>
+					</ul>
+				</div>
+			</nav>
+		</header>
+	<!-- sidebar-->
+	<aside class="aside-container" aria-label="Menú principal">
+		<!-- START Sidebar (left)-->
+		<div class="aside-inner">
+			<nav class="sidebar" data-sidebar-anyclick-close="">
+				<div class="dl-menu-buscar" role="search">
+					<em class="fa fa-magnifying-glass" aria-hidden="true"></em>
+					<input id="dl-menu-buscar" class="dl-menu-buscar-campo" role="searchbox" inputmode="search" placeholder="Buscar en el menú" aria-label="Buscar en el menú" autocomplete="off" spellcheck="false">
+					<kbd class="dl-kbd" aria-hidden="true">/</kbd>
+					<button type="button" class="dl-menu-buscar-colapsado" data-dl-buscar title="Buscar (Ctrl+K)" aria-label="Buscar (Ctrl+K)"><em class="fa fa-magnifying-glass" aria-hidden="true"></em></button>
+				</div>
+				<p class="dl-menu-vacio" id="dl-menu-vacio" hidden>Ninguna opción coincide.</p>
+				<!-- START sidebar nav-->
+				<ul class ="sidebar-nav">
+					<li class="nav-heading"><span>Trabajo diario</span></li>
+					<li class ="{{ 999 == $linkActivo ? 'active' : '' }}">
+						<a href="{!! base_url() !!}dashboard" title="Dashboard" data-dl-tip="Dashboard">
+							<em class="fa fa-tachometer-alt"></em>
+							<span data-localize="sidebar.nav.DASHBOARD">Dashboard </span>
+						</a>
+					</li>
+					<!--Menú dinámico a partir de aquí, Dashboard se deja por fuera ya que tiene un componente adicional-->
+					@foreach (array('Trabajo diario', 'Gerencia', 'Administración') as $seccion)
+						@php $conTitulo = $seccion === 'Trabajo diario'; @endphp
+						@foreach ($menuNivel0 as $nivel0)
+							@continue($seccionDe($nivel0->menu_id) !== $seccion)
+							@if (! $conTitulo)
+								@php $conTitulo = true; @endphp
+								<li class="nav-heading"><span>{{ $seccion }}</span></li>
+							@endif
+							<!--Recorrer la variable menuNivel0, para construir el nivel más alto-->
+							<li class="{{ $nivel0->menu_id == $linkActivo ? 'active' : '' }}">
+								<a href="{{ $nivel0->menu_link == 'f' ? '#'.$nivel0->menu_referencia : $nivel0->menu_referencia }}" title="{{ $nivel0->menu_nombre_largo }}" data-dl-tip="{{ trim($nivel0->menu_nombre) }}" {!! $nivel0->menu_link == 'f' ? 'data-toggle="collapse"' : '' !!}>
+									<em class="{{ $nivel0->menu_icono }}"></em>
+									<span> {{ $nivel0->menu_nombre }} </span>
+								</a>
+								<!--Si este no tiene link, es un padre debemos construir el NIvel 1:-->
+								@if ($nivel0->menu_link == 'f')
+									<ul class="sidebar-nav sidebar-subnav collapse" id="{{ $nivel0->menu_referencia }}">
+										<li class="sidebar-subnav-header"> {{ $nivel0->menu_nombre }} </li>
+									@foreach ($menuNivel1 as $nivel1)
+										@if ($nivel0->menu_id == $nivel1->menu_id_padre)
+											<li class="{{ $nivel1->menu_id == $linkActivo ? 'active' : '' }}">
+												<a href="{{ $nivel1->menu_link == 'f' ? '#'.$nivel1->menu_referencia : $nivel1->menu_referencia }}" title="{{ $nivel1->menu_nombre_largo }}" {!! $nivel1->menu_link == 'f' ? 'data-toggle="collapse"' : '' !!}>
+													<em class="{{ $nivel1->menu_icono }}"></em>
+													<span> {{ $nivel1->menu_nombre }} </span>
+												</a>
+												<!--Si este no tiene link, es un padre debemos construir el NIvel 1:-->
+												@if ($nivel1->menu_link == 'f')
+													<ul class="sidebar-nav sidebar-subnav collapse" id="{{ $nivel1->menu_referencia }}">
+														<li class="sidebar-subnav-header"> {{ $nivel1->menu_nombre }} </li>
+													@foreach ($menuNivel2 as $nivel2)
+														@if ($nivel1->menu_id == $nivel2->menu_id_padre)
+															<li class="{{ $nivel2->menu_id == $linkActivo ? 'active' : '' }}">
+																<a href="{{ $nivel2->menu_link == 'f' ? '#'.$nivel2->menu_referencia : base_url($nivel2->menu_referencia) }}" title="{{ $nivel2->menu_nombre_largo }}" {!! $nivel2->menu_link == 'f' ? 'data-toggle="collapse"' : '' !!}>
+																	<em class="{{ $nivel2->menu_icono }}"></em>
+																	<span> {{ $nivel2->menu_nombre }} </span>
+																</a>
+																@if ($nivel2->menu_link == 'f')
+																<ul class="sidebar-nav sidebar-subnav collapse" id="{{ $nivel2->menu_referencia }}">
+																	<li class="sidebar-subnav-header"> {{ $nivel2->menu_nombre }} </li>
+																	@foreach ($menuNivel3 as $nivel3)
+																		@if ($nivel2->menu_id == $nivel3->menu_id_padre)
+																	<li class="{{ $nivel3->menu_id == $linkActivo ? 'active' : '' }}">
+																		<a href="{{ $nivel3->menu_link == 'f' ? '#'.$nivel3->menu_referencia : base_url($nivel3->menu_referencia) }}" title="{{ $nivel3->menu_nombre_largo }}">
+																			<em class="{{ $nivel3->menu_icono }}"></em>
+																			<span> {{ $nivel3->menu_nombre }} </span>
+																		</a>
+																	</li>
+																		@endif
+																	@endforeach
+																</ul>
+																@endif
+															</li>
+														@endif
+													@endforeach
+													</ul>
+												@endif
+											</li>
+										@endif
+									@endforeach
+									</ul>
+								@endif
+							</li>
+						@endforeach
+					@endforeach
+				</ul>
+			<!-- END sidebar nav-->
+			</nav>
+			<!-- Pie del menú: usuario, cerrar sesión y contraer -->
+			<div class="dl-menu-pie">
+				<span class="dl-avatar" aria-hidden="true">{{ $iniciales }}</span>
+				<span class="dl-menu-pie-texto">
+					<strong>{{ $usuarioSesion }}</strong>
+					<small>{{ $negocioSesion }}</small>
+				</span>
+				<a class="dl-menu-pie-boton" href="{!! base_url('misc/C_Login/cerrarSesion') !!}" title="Cerrar Sesión" aria-label="Cerrar Sesión">
+					<em class="icon-logout" aria-hidden="true"></em>
+				</a>
+			</div>
+		</div>
+	</aside>
+	<!-- Atajos de teclado (tecla "?") -->
+	<div class="dl-paleta dl-atajos" id="dl-atajos" role="dialog" aria-modal="true" aria-labelledby="dl-atajos-titulo" hidden>
+		<div class="dl-paleta-hoja">
+			<div class="dl-atajos-cabecera">
+				<h2 id="dl-atajos-titulo"><em class="fa fa-keyboard" aria-hidden="true"></em> Atajos de teclado</h2>
+				<button type="button" class="close" data-dl-cerrar aria-label="Cerrar"><span aria-hidden="true">×</span></button>
+			</div>
+			<dl class="dl-atajos-lista">
+				<dt><kbd class="dl-kbd">Ctrl</kbd> <kbd class="dl-kbd">K</kbd></dt><dd>Buscar contratos, clientes o pantallas (con accesos directos)</dd>
+				<dt><kbd class="dl-kbd">/</kbd></dt><dd>Buscar en el menú lateral</dd>
+				<dt><kbd class="dl-kbd">F2</kbd></dt><dd>Seleccionar negocio (administradores)</dd>
+				<dt><kbd class="dl-kbd">F4</kbd></dt><dd>Buscar documento</dd>
+				<dt><kbd class="dl-kbd">F7</kbd></dt><dd>Consulta compras vigentes</dd>
+				<dt><kbd class="dl-kbd">F8</kbd></dt><dd>Consulta compras almacén</dd>
+				<dt><kbd class="dl-kbd">F9</kbd></dt><dd>Caja diario (operaciones diarias)</dd>
+				<dt><kbd class="dl-kbd">F10</kbd></dt><dd>Información punto</dd>
+				<dt><kbd class="dl-kbd">Enter</kbd></dt><dd>En formularios largos pasa al siguiente campo (el botón se pulsa con Enter cuando tiene el foco)</dd>
+				<dt><kbd class="dl-kbd">Esc</kbd></dt><dd>Cierra hojas, la búsqueda y las ventanas</dd>
+				<dt><kbd class="dl-kbd">?</kbd></dt><dd>Muestra esta ayuda</dd>
+			</dl>
+		</div>
+	</div>
+	<!-- Avisos no bloqueantes (window.dlAviso) -->
+	<div class="dl-avisos" id="dl-avisos" role="status" aria-live="polite" aria-atomic="false"></div>
