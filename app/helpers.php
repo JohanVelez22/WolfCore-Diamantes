@@ -238,3 +238,17 @@ if (! function_exists('form_dropdown')) {
         return $form."</select>\n";
     }
 }
+
+if (! function_exists('tiene_permiso')) {
+    /** Verificar::tienePermiso() para las vistas: posición de la cadena de control o nombre de config/funciones.php */
+    function tiene_permiso(int|string $permiso): bool
+    {
+        return app(\App\Support\Permisos::class)->tiene($permiso);
+    }
+}
+
+// Helpers de vista de cada módulo (equivalentes de helpers de CodeIgniter): un archivo por módulo en app/helpers/,
+// cada función envuelta en function_exists.
+foreach (glob(__DIR__.'/helpers/*.php') ?: [] as $archivoHelper) {
+    require_once $archivoHelper;
+}

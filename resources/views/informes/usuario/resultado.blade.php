@@ -1,8 +1,9 @@
 {{-- C_InformesAcumuladoUsuario::informeXUsuario: V_Header + V_Menu + V_AcumuladoXUsuario_data + V_Footer +
      V_Modal_Negocio + V_Script_AcumuladoXUsuario --}}
 @php $sesion = app(\App\Support\CodeIgniter\SesionCi::class); @endphp
-@include('ci.cabecera')
-@include('ci.menu')
+@extends('layouts.ci')
+
+@section('contenido')
 	<!-- Main section-->
 	<section class ="section-container">
 		<!-- Page content-->
@@ -71,8 +72,9 @@
 			</div>
 		</div>
 	</section>
-@include('ci.pie')
-@include('ci.modal_negocio')
+@endsection
+
+@section('scripts')
 	<script nonce="{{ csp_nonce() }}">
 		var titulo            = "{!! js_texto($tittle) !!}";
 		var cabecera          = "{!! js_texto($sesion->get('negocioPropietario')) !!}\n {!! js_texto($sesion->get('negocio')) !!}\n {!! js_texto($sesion->get('negocioNit')) !!}\n {!! js_texto($sesion->get('negocioDireccion')) !!}\n {!! js_texto($sesion->get('negocioTelefono')) !!}\n";
@@ -181,3 +183,4 @@
 	</script>
 </body>
 </html>
+@endsection

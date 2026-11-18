@@ -1,7 +1,8 @@
-{{-- C_Informes::acumuladoUsuario: V_Header + V_Menu + informes/usuario/V_Acumulado_Usuario + V_Footer + V_Modal_Negocio --}}
+{{-- C_Informes::acumuladoUsuario (referencia): informes/usuario/V_Acumulado_Usuario dentro del marco de CodeIgniter --}}
 @php $sesion = app(\App\Support\CodeIgniter\SesionCi::class); @endphp
-@include('ci.cabecera')
-@include('ci.menu')
+@extends('layouts.ci')
+
+@section('contenido')
 	<!-- Main section-->
 	<section class ="section-container">
 		<!-- Page content-->
@@ -99,5 +100,4 @@
 		</div>
 	</section>
 	<!-- END Main section-->
-@include('ci.pie')
-@include('ci.modal_negocio')
+@endsection

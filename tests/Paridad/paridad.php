@@ -239,6 +239,55 @@ verificar('sesion_laravel_abre_dashboard_ci', $dashCiConLv['codigo'] === 200 && 
 $formLvConCi = pedir('GET', $urlLv.'acumulado_usuario', $ckCi);
 verificar('sesion_ci_abre_pantalla_laravel', $formLvConCi['codigo'] === 200 && str_contains($formLvConCi['cuerpo'], 'Acumulado por Usuario'), 'código '.$formLvConCi['codigo']);
 
+// ------------------------------------------------------------------ Módulos migrados (tests/Paridad/casos/<modulo>.php)
+// Cada archivo devuelve [nombre => caso]. Un caso:
+//   'metodo' => 'GET'|'POST', 'ruta' => 'uri', 'datos' => [...] (el token CSRF se agrega solo en POST),
+//   'ajax' => bool, 'usuario' => 'informe' (por defecto: administrador con permiso de informes) | 'cajero' | 'ninguno',
+//   'instancias' => ['diamantes', 'dollar'] (por defecto las dos), 'solo_contenido' => bool,
+//   'normalizar' => [regex => reemplazo] (SOLO para valores que cambian en cada petición: horas, aleatorios;
+//   cualquier otra diferencia debe estar aprobada en docs/DIFERENCIAS_APROBADAS.md y citada en 'diferencia').
+$soloModulos = [];
+foreach ($argv as $arg) {
+    if (str_starts_with($arg, '--modulo=')) {
+        $soloModulos = array_filter(explode(',', substr($arg, 9)));
+    }
+}
+$sesiones = ['informe' => $ckCi];
+foreach (glob(__DIR__.'/casos/*.php') ?: [] as $archivoCasos) {
+    $modulo = basename($archivoCasos, '.php');
+    if ($soloModulos && ! in_array($modulo, $soloModulos, true)) {
+        continue;
+    }
+    echo "\n-- módulo $modulo\n";
+    foreach ((require $archivoCasos) as $nombre => $caso) {
+        if (! in_array($instancia, $caso['instancias'] ?? ['diamantes', 'dollar'], true)) {
+            continue;
+        }
+        $quien = $caso['usuario'] ?? 'informe';
+        if (! isset($sesiones[$quien])) {
+            $sesiones[$quien] = $quien === 'ninguno' ? [$cookieCsrf => md5('anonimo')] : ingresar($urlCi, $quien === 'cajero' ? $cajero : $usuarioInforme, $clave)[0];
+        }
+        $ckCaso = $sesiones[$quien];
+        $datos = $caso['datos'] ?? [];
+        $metodo = $caso['metodo'] ?? 'GET';
+        if ($metodo === 'POST') {
+            $datos[$cookieCsrf] = $ckCaso[$cookieCsrf];
+        }
+        $ruta = $caso['ruta'].($metodo === 'GET' && $datos ? '?'.http_build_query($datos) : '');
+        $extra = ($caso['ajax'] ?? false) ? ['X-Requested-With: XMLHttpRequest'] : [];
+        $a = pedir($metodo, $urlCi.$ruta, $ckCaso, $metodo === 'POST' ? $datos : [], $extra);
+        $b = pedir($metodo, $urlLv.$ruta, $ckCaso, $metodo === 'POST' ? $datos : [], $extra);
+        foreach ($caso['normalizar'] ?? [] as $patron => $reemplazo) {
+            $a['cuerpo'] = (string) preg_replace($patron, $reemplazo, $a['cuerpo']);
+            $b['cuerpo'] = (string) preg_replace($patron, $reemplazo, $b['cuerpo']);
+        }
+        comparar("$modulo.$nombre", $a, $b, $bases, (bool) ($caso['solo_contenido'] ?? false));
+    }
+}
+if ($soloModulos) {
+    terminar();
+}
+
 // ------------------------------------------------------------------ 2. Piloto con la misma sesión (creada por CodeIgniter)
 $ck = $ckCi;
 $csrf = $ck[$cookieCsrf];
@@ -322,10 +371,16 @@ verificar('cookie_sesion_httponly_samesite', (bool) preg_match('/ci_session_diam
 verificar('cabeceras_x_frame_y_nosniff', ($f['cabeceras']['x-frame-options'] ?? '') === 'SAMEORIGIN' && ($f['cabeceras']['x-content-type-options'] ?? '') === 'nosniff', '');
 
 // ------------------------------------------------------------------ resumen
-$md = "# Paridad $instancia — ".date('Y-m-d H:i')."\n\nCodeIgniter `$urlCi` ↔ Laravel `$urlLv`\n\n| Caso | Resultado | Código | Cuerpo | Contenido | Notas |\n|---|---|---:|---|---|---|\n";
-foreach ($resultados as [$n, $ok, $cod, $len, $comp, $cont, $dif]) {
-    $md .= sprintf("| %s | %s | %s | %s | %s | %s |\n", $n, $ok ? 'OK' : '**FALLA**', $cod ?? '', $comp === null ? '' : ($comp ? 'igual' : 'distinto'), $cont === null ? '' : ($cont ? 'igual' : 'distinto'), str_replace('|', '/', implode('; ', $dif)));
+terminar();
+
+function terminar(): never
+{
+    global $resultados, $instancia, $urlCi, $urlLv, $salida, $fallas;
+    $md = "# Paridad $instancia — ".date('Y-m-d H:i')."\n\nCodeIgniter `$urlCi` ↔ Laravel `$urlLv`\n\n| Caso | Resultado | Código | Cuerpo | Contenido | Notas |\n|---|---|---:|---|---|---|\n";
+    foreach ($resultados as [$n, $ok, $cod, $len, $comp, $cont, $dif]) {
+        $md .= sprintf("| %s | %s | %s | %s | %s | %s |\n", $n, $ok ? 'OK' : '**FALLA**', $cod ?? '', $comp === null ? '' : ($comp ? 'igual' : 'distinto'), $cont === null ? '' : ($cont ? 'igual' : 'distinto'), str_replace('|', '/', implode('; ', $dif)));
+    }
+    file_put_contents("$salida/reporte.md", $md);
+    echo "\n".($fallas === 0 ? 'TODO IGUAL' : "$fallas FALLA(S)")." · reporte: tests/Paridad/salida/$instancia/reporte.md\n";
+    exit($fallas === 0 ? 0 : 1);
 }
-file_put_contents("$salida/reporte.md", $md);
-echo "\n".($fallas === 0 ? 'TODO IGUAL' : "$fallas FALLA(S)")." · reporte: tests/Paridad/salida/$instancia/reporte.md\n";
-exit($fallas === 0 ? 0 : 1);
