@@ -48,6 +48,8 @@ Un módulo solo pasa a Laravel en Nginx cuando aparece aquí con resultado **igu
 | 2026-11-17 | Ola 0: `iniciar_sesion`, `misc/C_Login`, `cerrar_sesion`, `misc/C_Login/cerrarSesion` + sesión compartida | Diamantes | 31 | **Igual** | `aab1786` |
 | 2026-11-17 | Piloto: `acumulado_usuario`, `informe_usuarios` (permiso 85) | Diamantes | (en los 31) | **Igual**: HTML completo, informes de 0 a 39 filas | `aab1786` |
 | 2026-11-17 | Ola 0 + piloto | Dollar | 31 | **Igual**: HTML completo con migas; informes con 0 filas por el hallazgo H-01 | `aab1786` |
+| 2026-11-18 | Ola 0 + piloto, tras las correcciones de seguridad | Diamantes | 31 | **Igual** | `c6fe355` |
+| 2026-11-18 | Ola 0 + piloto, tras las correcciones de seguridad | Dollar | 31 | **Igual** | `c6fe355` |
 
 Los 31 casos cubren:
 
