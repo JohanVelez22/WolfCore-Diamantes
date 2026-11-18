@@ -1,58 +1,52 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# WolfCore Diamantes (Laravel 13)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Sistema de compraventa y joyería de **El Diamante** y **Joyerías El Dólar** en una sola aplicación Laravel 13. Incluye contratos de retroventa, renovaciones, abonos, almacén, separados, caja, remates, facturación electrónica con Mekano, WhatsApp y SMS.
 
-## About Laravel
+Reemplaza, **módulo por módulo**, a las dos aplicaciones CodeIgniter 3 (`Proyectodiamantes` y `eldollar`). Las dos conviven con este proyecto hasta que todo esté migrado.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+* [Plan de migración](docs/PLAN_MIGRACION.md)
+* [Inventario de controladores, modelos y vistas](docs/INVENTARIO.md)
+* [Diferencias Diamantes/Dollar](docs/DIFERENCIAS_D_L.md)
+* [Bitácora de paridad](docs/PARIDAD.md)
+* [Hallazgos](docs/HALLAZGOS.md)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Principios
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+* **La base no se migra ni se rediseña.** Se usa el esquema `dipei` tal cual, con el mismo rol sin superusuario que CodeIgniter. Las funciones PL/pgSQL y los disparadores (dinero, consecutivos, auditoría) se llaman; no se reescriben. No hay migraciones de Laravel sobre `dipei`.
+* **Una base de código, dos instancias.** `WOLFCORE_INSTANCIA=diamantes|dollar` elige el archivo `.env.diamantes` o `.env.dollar`. Marca, banderas y permisos están en `config/marca.php` y `config/funciones.php`.
+* **Sesión compartida.** Laravel lee y escribe la misma sesión de CodeIgniter (`app/Support/CodeIgniter/SesionCi.php`), con el mismo CSRF y el mismo nonce de la CSP. El usuario no nota en qué aplicación está cada pantalla.
+* **Paridad antes de activar.** Cada módulo se compara contra CodeIgniter con `tests/Paridad` (ver `docs/PARIDAD.md`). Solo cuando da igual se activa su ruta en Nginx.
 
-## Learning Laravel
+## Estado
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+| Ola | Contenido | Estado |
+|---|---|---|
+| 0 | Sesión compartida, inicio y cierre de sesión, layout, CSRF, CSP, permisos | Migrado y verificado (Diamantes y Dollar) |
+| 1 | **Piloto: Informes › Acumulado por usuario**; luego el resto de consultas e informes | Piloto verificado; resto pendiente |
+| 2–5 | Impresiones, clientes y catálogos, caja y contratos, integraciones | Pendiente |
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Puesta en marcha local
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+Requisitos: PHP 8.3 (el mismo FastCGI de CodeIgniter en FlyEnv), Composer, PostgreSQL 15 con las copias locales `wolfcore_diamantes` / `wolfcore_dollar`.
 
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```sh
+composer install
+cp .env.instancia.example .env.diamantes   # completar la clave del rol wolfcore_diamantes y APP_KEY
+cp .env.instancia.example .env.dollar      # idem, WOLFCORE_INSTANCIA=dollar, LOGIN_IP_MODO=deslizante
+php artisan key:generate --env=diamantes   # o poner APP_KEY a mano
+WOLFCORE_INSTANCIA=diamantes php artisan route:list
+php vendor/bin/phpunit
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Pruebas destructivas y de paridad: **siempre** contra copias `_prueba` (ver `docs/PARIDAD.md`). Nunca contra la base real.
 
-## Contributing
+## Seguridad
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+* CSRF de doble envío compatible con CodeIgniter.
+* CSP sin `unsafe-inline`, con nonce por sesión.
+* Límite de intentos de login por usuario (`dipei.loguear`) y por IP.
+* Cookies `HttpOnly` y `SameSite=Lax`.
+* Rol de base sin superusuario.
+* Sin servir archivos de `storage/`; fotos y planos solo con sesión (cuando se migren).
 
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Los `.env.*` y `.env.paridad` no se versionan. Las bases contienen datos reales de clientes y nunca se suben.

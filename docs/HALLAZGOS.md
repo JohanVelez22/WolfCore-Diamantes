@@ -1,0 +1,35 @@
+# Hallazgos de la migración
+
+Durante la migración se copia el comportamiento de CodeIgniter tal cual, para que haya paridad. Lo que parece un error se anota aquí y se corrige después, uno por commit y con aprobación, porque cambia lo que hoy ven los usuarios.
+
+## H-01 · Acumulado por usuario: el informe "propio" filtra usuarios con una condición equivocada
+
+* **Dónde:**
+  * CodeIgniter: `application/models/informes/M_AcumuladoXUsuario.php`, `getAcumuladoPropio()`.
+  * Laravel: `app/Services/Informes/AcumuladoUsuarioService.php`.
+  * El código es igual en Diamantes y en Dollar.
+* **Qué hace:**
+  ```sql
+  ... WHERE c.fk_negocio = :negocio
+      AND u.fk_negocio_id NOT IN (SELECT u1.usuario_id FROM dipei.usuario u1 WHERE u1.fk_negocio_id = :negocio)
+  ```
+  Compara el **negocio** del usuario con una lista de **ids de usuario**. El resultado depende de si algún id de usuario del negocio coincide por casualidad con el número de un negocio.
+* **Efecto comprobado en las copias locales:**
+  * **Dollar** (negocio 18): existe un usuario con id 18 en ese negocio, así que la condición excluye a todos los usuarios del negocio 18. "Acumulado Propio" **sale siempre vacío**, aunque la caja tiene 188 670 movimientos (2014-12-31 a 2026-10-30).
+  * **Diamantes** (negocio 13): el informe sí trae filas (3 en el último mes, 39 en el histórico). Aun así puede estar dejando por fuera a usuarios de negocios cuyo número coincide con un id de usuario.
+  * Además, el `JOIN dipei.negocio n ON u.fk_negocio_id = n.negocio_id` deja fuera a los usuarios sin negocio asignado.
+* **Intención probable:** "lo que movieron en la caja de este negocio los usuarios **de este negocio**" (el "ajeno" es lo que movieron en otros negocios). Eso sería `u.fk_negocio_id = :negocio`, o `c.fk_usuario IN (SELECT usuario_id ... WHERE fk_negocio_id = :negocio)`.
+* **Estado:** pendiente de decisión. Antes de corregirlo hay que confirmar con cada empresa qué deben mostrar las cifras.
+
+## H-02 · Límite de ingreso por IP distinto entre empresas
+
+* Diamantes cuenta los fallos en una ventana fija y bloquea la ventana completa. Dollar usa una ventana deslizante.
+* Las variables de `.env` también se llaman distinto: `LOGIN_MAX_FALLOS_IP` en Diamantes, `LOGIN_IP_MAX_FALLOS` y `LOGIN_IP_MINUTOS` en Dollar.
+* Laravel respeta la regla de cada una con `LOGIN_IP_MODO=fija|deslizante` y acepta los dos nombres.
+* **Estado:** conservado. Unificarlo es una decisión de seguridad, que se recomienda tomar con la ventana deslizante de Dollar.
+
+## H-03 · `admin == true` carga la lista de negocios para todos los usuarios
+
+* En `C_Login::cargarSesion()`, `userdata('admin') == true` es verdadero tanto para `'t'` como para `'f'`, porque PHP compara un texto no vacío como verdadero.
+* Por eso todos los usuarios reciben en su sesión la lista de negocios. La ventana para cambiar de negocio solo se dibuja para administradores y cajeros invitados.
+* **Estado:** conservado para tener paridad; el riesgo es bajo, porque la lista solo queda en la sesión del servidor. Corregirlo (`=== 't'`) es trivial cuando se migre `cambiar_negocio`.

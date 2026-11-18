@@ -1,6 +1,6 @@
 # Plan de migración: WolfCore Diamantes + WolfCore Dollar → una aplicación Laravel 13
 
-> Estado: **borrador para aprobación** (17-11-2026). No se ha escrito código ni creado el repositorio.
+> Estado (17-11-2026): **aprobado** por el usuario, con el destino 100 % Laravel (§7.1). Repositorio `JohanVelez22/WolfCore-Diamantes` (privado). Primera etapa terminada: ola 0 y piloto verificados en las dos instancias (ver `PARIDAD.md`).
 > Inventario detallado: [`INVENTARIO.md`](INVENTARIO.md). Diferencias entre los dos repos: [`DIFERENCIAS_D_L.md`](DIFERENCIAS_D_L.md).
 
 ## 1. Qué se hace y qué no

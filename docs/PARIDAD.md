@@ -1,0 +1,62 @@
+# Bitácora de paridad CodeIgniter ↔ Laravel
+
+Un módulo solo pasa a Laravel en Nginx cuando aparece aquí con resultado **igual** en las dos instancias.
+
+## Cómo se verifica
+
+1. **Bases desechables**, clonadas de las copias locales, nunca de la base real:
+   ```sql
+   CREATE DATABASE wolfcore_diamantes_prueba TEMPLATE wolfcore_diamantes;
+   REVOKE CONNECT ON DATABASE wolfcore_diamantes_prueba FROM PUBLIC;
+   GRANT CONNECT, TEMP ON DATABASE wolfcore_diamantes_prueba TO wolfcore_diamantes;
+   -- igual para wolfcore_dollar_prueba
+   ```
+   * En esas copias, y **solo en ellas**, se puso una clave de prueba generada a dos usuarios por instancia: un administrador y un cajero sin permiso 85.
+   * Usuarios y clave están en `.env.paridad`, que no se versiona.
+2. **Cuatro servidores locales.** CodeIgniter se levanta desde su repositorio original sin modificarlo: las variables de entorno ganan sobre su `.env`.
+   ```sh
+   # CodeIgniter Diamantes y Dollar (repos originales, contra la base _prueba)
+   cd "C:/Proyectos/WolfCore Diamantes" && DB_NAME=wolfcore_diamantes_prueba APP_BASE_URL=http://127.0.0.1:8201/ INTEGRACIONES_EXTERNAS=0 php -d extension=gd -S 127.0.0.1:8201 -t . tests/dev_router.php
+   cd "C:/Proyectos/WolfCore Dollar"    && DB_NAME=wolfcore_dollar_prueba    APP_BASE_URL=http://127.0.0.1:8211/ INTEGRACIONES_EXTERNAS=0 php -d extension=gd -S 127.0.0.1:8211 -t . tests/dev_router.php
+   # Laravel, una instancia por servidor (desde public/)
+   cd public && WOLFCORE_INSTANCIA=diamantes DB_DATABASE=wolfcore_diamantes_prueba CI_BASE_URL=http://127.0.0.1:8202/ php -S 127.0.0.1:8202 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
+   cd public && WOLFCORE_INSTANCIA=dollar    DB_DATABASE=wolfcore_dollar_prueba    CI_BASE_URL=http://127.0.0.1:8212/ php -S 127.0.0.1:8212 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
+   ```
+3. **Comparación:**
+   ```sh
+   php tests/Paridad/paridad.php diamantes http://127.0.0.1:8201/ http://127.0.0.1:8202/ --detalle
+   php tests/Paridad/paridad.php dollar    http://127.0.0.1:8211/ http://127.0.0.1:8212/ --detalle
+   ```
+   * Cada caso hace la misma petición, **con la misma cookie de sesión**, a CodeIgniter y a Laravel.
+   * Compara el código HTTP, las cabeceras `Location`, `Refresh` y `Content-Type`, y el cuerpo normalizado.
+   * La normalización solo quita lo que cambia en cada petición: nonce, token CSRF, URL base, `?v=`, comentarios HTML, espacios y la hora del pie de impresión.
+   * Además compara el archivo de sesión que deja cada login: claves, valores y tipos.
+   * El reporte queda en `tests/Paridad/salida/<instancia>/reporte.md`, que no se versiona porque contiene datos de la copia.
+4. **Pruebas de Laravel sin base** (sesión, CSRF, CSP, permisos, escapado): `php vendor/bin/phpunit`.
+
+## Diferencias aceptadas (se documentan, no se ocultan)
+
+| Diferencia | Dónde | Motivo |
+|---|---|---|
+| Laravel pone `nonce` en los `<script>` en línea; Dollar (CodeIgniter) no | Solo Dollar | Es la corrección V-15 de Diamantes (CSP sin `unsafe-inline`) aplicada a las dos instancias. El script de paridad iguala esa marca y no ignora nada más. |
+| Aviso "No tiene permiso" en `dl_aviso_pendiente` (sesión) en lugar de `flashdata('error')` | Solo Diamantes | Corrección de Dollar (ronda 13): el aviso ya no se pierde con consultas AJAX intermedias. El pie de las dos instancias muestra ese aviso, y la pantalla resultante es la misma. |
+
+## Resultados
+
+| Fecha | Módulo / rutas | Instancia | Casos | Resultado | Commit |
+|---|---|---|---:|---|---|
+| 2026-11-17 | Ola 0: `iniciar_sesion`, `misc/C_Login`, `cerrar_sesion`, `misc/C_Login/cerrarSesion` + sesión compartida | Diamantes | 31 | **Igual** | `aab1786` |
+| 2026-11-17 | Piloto: `acumulado_usuario`, `informe_usuarios` (permiso 85) | Diamantes | (en los 31) | **Igual**: HTML completo, informes de 0 a 39 filas | `aab1786` |
+| 2026-11-17 | Ola 0 + piloto | Dollar | 31 | **Igual**: HTML completo con migas; informes con 0 filas por el hallazgo H-01 | `aab1786` |
+
+Los 31 casos cubren:
+
+* **Login.** Login correcto: redirección 303 y sesión idéntica, con 29 claves y sus tipos. Clave incorrecta: mismo aviso `error_usuario()`. Cierre de sesión: 307, el id anterior queda invalidado y CodeIgniter vuelve a pedir el ingreso.
+* **Sesión compartida.** Una sesión creada por Laravel abre el Dashboard de CodeIgniter, y una creada por CodeIgniter abre la pantalla de Laravel.
+* **Formulario y resultados.** El formulario y 7 combinaciones de informe (propio/ajeno, menor/mayor, con y sin fecha final, histórico completo). Sin fecha o por GET: vuelve al formulario.
+* **Seguridad:**
+  * CSRF: 403 en página y en JSON.
+  * Sin sesión: `Refresh` en navegación y 401 JSON en AJAX.
+  * Id de sesión inventado.
+  * Cajero sin permiso 85: al Dashboard y 403 JSON en AJAX.
+  * CSP con el nonce de la página, cookie `HttpOnly` y `SameSite=Lax`, `X-Frame-Options` y `nosniff`.

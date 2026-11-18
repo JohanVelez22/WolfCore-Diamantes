@@ -1,0 +1,331 @@
+<?php
+
+/**
+ * Paridad CodeIgniter ↔ Laravel (ola 0 y piloto "Acumulado por usuario").
+ *
+ * Uso (con los dos servidores levantados contra la MISMA base de prueba, ver docs/PARIDAD.md):
+ *   php tests/Paridad/paridad.php <instancia> <url_ci> <url_laravel> [--detalle]
+ *   php tests/Paridad/paridad.php diamantes http://127.0.0.1:8201/ http://127.0.0.1:8202/
+ *
+ * Credenciales de prueba en .env.paridad (no versionado; claves puestas solo en la base de prueba).
+ * Cada petición se hace con la MISMA cookie de sesión en las dos aplicaciones y se comparan código, cabeceras
+ * de redirección y cuerpo normalizado (se quitan nonce, token CSRF, URL base, ?v= y comentarios HTML).
+ * Sale con código 1 si alguna comparación falla.
+ */
+
+require __DIR__.'/../../vendor/autoload.php';
+
+use App\Support\CodeIgniter\SesionCi;
+
+[$_, $instancia, $urlCi, $urlLv] = $argv + [null, null, null, null];
+$detalle = in_array('--detalle', $argv, true);
+if (! $instancia || ! $urlCi || ! $urlLv) {
+    fwrite(STDERR, "Uso: php tests/Paridad/paridad.php <instancia> <url_ci> <url_laravel> [--detalle]\n");
+    exit(2);
+}
+$urlCi = rtrim($urlCi, '/').'/';
+$urlLv = rtrim($urlLv, '/').'/';
+$env = [];
+foreach (file(__DIR__.'/../../.env.paridad', FILE_IGNORE_NEW_LINES) as $l) {
+    if (preg_match('/^([A-Z_]+)=(.*)$/', $l, $m)) {
+        $env[$m[1]] = $m[2];
+    }
+}
+$I = strtoupper($instancia);
+$clave = $env['PARIDAD_CLAVE'];
+$admin = $env["PARIDAD_{$I}_ADMIN"];
+$cajero = $env["PARIDAD_{$I}_CAJERO"];
+// En Dollar ningún usuario de la copia tiene el permiso 85 con su perfil normal: el administrador entra con
+// el perfil de "mayores" (usuario en mayúsculas), que sí lo tiene.
+$usuarioInforme = $instancia === 'dollar' ? strtoupper($admin) : $admin;
+$cookieSesion = 'ci_session_diamond';
+$cookieCsrf = 'csrf_diamond';
+$rutaSesiones = rtrim(sys_get_temp_dir(), '/\\');
+$salida = __DIR__.'/salida/'.$instancia;
+@mkdir($salida, 0777, true);
+
+$fallas = 0;
+$resultados = [];
+
+// ------------------------------------------------------------------ utilidades HTTP
+
+/** @return array{codigo: int, cabeceras: array<string, string>, cuerpo: string, cookies: array<string, string>} */
+function pedir(string $metodo, string $url, array $cookies = [], array $datos = [], array $extra = []): array
+{
+    $ch = curl_init($url);
+    $cab = [];
+    curl_setopt_array($ch, [
+        CURLOPT_CUSTOMREQUEST => $metodo,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HEADER => false,
+        CURLOPT_FOLLOWLOCATION => false,
+        CURLOPT_TIMEOUT => 60,
+        CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+        CURLOPT_HEADERFUNCTION => function ($c, $linea) use (&$cab) {
+            if (preg_match('/^([^:]+):\s*(.*)$/', trim($linea), $m)) {
+                $cab[strtolower($m[1])][] = $m[2];
+            }
+
+            return strlen($linea);
+        },
+    ]);
+    $h = $extra;
+    if ($cookies) {
+        $h[] = 'Cookie: '.implode('; ', array_map(fn ($k, $v) => "$k=$v", array_keys($cookies), $cookies));
+    }
+    if ($metodo === 'POST') {
+        curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($datos));
+        $h[] = 'Content-Type: application/x-www-form-urlencoded';
+    }
+    curl_setopt($ch, CURLOPT_HTTPHEADER, $h);
+    $cuerpo = (string) curl_exec($ch);
+    $codigo = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    curl_close($ch);
+    $nuevas = [];
+    foreach ($cab['set-cookie'] ?? [] as $sc) {
+        if (preg_match('/^([^=]+)=([^;]*)/', $sc, $m)) {
+            $nuevas[$m[1]] = $m[2];
+        }
+    }
+    $planas = [];
+    foreach ($cab as $k => $v) {
+        $planas[$k] = implode(' | ', $v);
+    }
+
+    return ['codigo' => $codigo, 'cabeceras' => $planas, 'cuerpo' => $cuerpo, 'cookies' => $nuevas];
+}
+
+function normalizar(string $html, array $bases): string
+{
+    foreach ($bases as $b) {
+        $html = str_replace([$b, str_replace('/', '\/', $b)], ['BASE/', 'BASE\/'], $html);
+    }
+    $html = preg_replace('/<!--.*?-->/s', '', $html);
+    $html = preg_replace('/\{\{--.*?--\}\}/s', '', $html);
+    $html = preg_replace('/nonce="[0-9a-f]{32}"/', 'nonce="N"', $html);
+    // Dollar (CodeIgniter) aún no pone nonce en sus <script> en línea; Laravel sí (CSP de Diamantes, V-15).
+    // Es la única diferencia aceptada del marco: se iguala aquí y se documenta en docs/PARIDAD.md.
+    $html = preg_replace('/<script( type="text\/javascript")?>/', '<script nonce="N">', $html);
+    $html = preg_replace('/(name="csrf_diamond" value=")[0-9a-f]{32}/', '$1T', $html);
+    $html = preg_replace('/(name="csrf-token" content=")[0-9a-f]{32}/', '$1T', $html);
+    $html = preg_replace('/\?v=[0-9.]+/', '?v=V', $html);
+    // Hora y minuto del pie de impresión (dos peticiones pueden caer en minutos distintos)
+    $html = preg_replace('/( el \d{4}-\d{2}-\d{2}) \d{2}:\d{2}( \(fecha de trabajo)/', '$1 HH:MM$2', $html);
+    $html = preg_replace('/\s+/', ' ', $html);
+    $html = preg_replace('/>\s+</', '><', $html);
+    $html = preg_replace('/\s+>/', '>', $html);
+
+    return trim($html);
+}
+
+/** El contenido propio de la pantalla (sin barra, menú ni pie). */
+function contenido(string $html): string
+{
+    return preg_match('#<section class ?="section-container">.*?</section>#s', $html, $m) ? $m[0] : '';
+}
+
+function normalizarCabecera(?string $v, array $bases): string
+{
+    return str_replace($bases, 'BASE/', (string) $v);
+}
+
+function comparar(string $nombre, array $ci, array $lv, array $bases, bool $soloContenido = false): void
+{
+    global $fallas, $resultados, $salida, $detalle;
+    $nCi = normalizar($ci['cuerpo'], $bases);
+    $nLv = normalizar($lv['cuerpo'], $bases);
+    $diferencias = [];
+    if ($ci['codigo'] !== $lv['codigo']) {
+        $diferencias[] = "código {$ci['codigo']} ≠ {$lv['codigo']}";
+    }
+    foreach (['location', 'refresh', 'content-type'] as $c) {
+        $a = normalizarCabecera($ci['cabeceras'][$c] ?? null, $bases);
+        $b = normalizarCabecera($lv['cabeceras'][$c] ?? null, $bases);
+        if ($c === 'content-type') {
+            [$a, $b] = [strtolower(str_replace(' ', '', $a)), strtolower(str_replace(' ', '', $b))];
+        }
+        if ($a !== $b) {
+            $diferencias[] = "$c «{$a}» ≠ «{$b}»";
+        }
+    }
+    $completo = $nCi === $nLv;
+    $cCi = normalizar(contenido($ci['cuerpo']), $bases);
+    $cLv = normalizar(contenido($lv['cuerpo']), $bases);
+    $igualContenido = $cCi === $cLv;
+    if (! $soloContenido && ! $completo) {
+        $diferencias[] = 'cuerpo distinto';
+    } elseif ($soloContenido && ! $igualContenido) {
+        $diferencias[] = 'contenido de la pantalla distinto';
+    }
+    file_put_contents("$salida/$nombre.ci.html", $nCi);
+    file_put_contents("$salida/$nombre.laravel.html", $nLv);
+    $ok = $diferencias === [];
+    $fallas += $ok ? 0 : 1;
+    $resultados[] = [$nombre, $ok, $ci['codigo'], strlen($nCi), $completo, $igualContenido, $diferencias];
+    printf("%s %-44s %3d  cuerpo %s  contenido %s%s\n", $ok ? 'OK  ' : 'FALLA', $nombre, $ci['codigo'],
+        $completo ? 'igual' : 'distinto', $cCi === '' ? '—' : ($igualContenido ? 'igual' : 'distinto'),
+        $diferencias ? '  ← '.implode('; ', $diferencias) : '');
+    if (! $ok && $detalle) {
+        primeraDiferencia($soloContenido ? $cCi : $nCi, $soloContenido ? $cLv : $nLv);
+    }
+}
+
+function primeraDiferencia(string $a, string $b): void
+{
+    $n = min(strlen($a), strlen($b));
+    for ($i = 0; $i < $n && $a[$i] === $b[$i]; $i++);
+    echo '      CI:      …'.substr($a, max(0, $i - 120), 260)."…\n";
+    echo '      Laravel: …'.substr($b, max(0, $i - 120), 260)."…\n";
+}
+
+function verificar(string $nombre, bool $cond, string $nota = ''): void
+{
+    global $fallas, $resultados;
+    $fallas += $cond ? 0 : 1;
+    $resultados[] = [$nombre, $cond, null, null, null, null, $cond ? [] : [$nota]];
+    printf("%s %-44s %s\n", $cond ? 'OK  ' : 'FALLA', $nombre, $nota);
+}
+
+/** Inicia sesión en una de las dos aplicaciones y devuelve las cookies. */
+function ingresar(string $base, string $usuario, string $clave): array
+{
+    global $cookieSesion, $cookieCsrf;
+    $inicio = pedir('GET', $base);
+    $cookies = $inicio['cookies'];
+    if (! isset($cookies[$cookieCsrf])) {
+        $cookies[$cookieCsrf] = md5(uniqid('', true)); // Laravel no sirve la pantalla de ingreso: la cookie CSRF la pone el cliente
+    }
+    $r = pedir('POST', $base.'iniciar_sesion', $cookies, ['usuario' => $usuario, 'password' => $clave, $cookieCsrf => $cookies[$cookieCsrf]]);
+
+    return [array_merge($cookies, $r['cookies']), $r];
+}
+
+function sesionArchivo(string $id): ?array
+{
+    global $rutaSesiones, $cookieSesion;
+    $f = $rutaSesiones.DIRECTORY_SEPARATOR.$cookieSesion.$id;
+
+    return is_file($f) ? SesionCi::decodificar((string) file_get_contents($f)) : null;
+}
+
+$bases = [$urlCi, $urlLv];
+echo "== Paridad $instancia: CodeIgniter $urlCi  ↔  Laravel $urlLv\n\n";
+
+// ------------------------------------------------------------------ 1. Login en CodeIgniter y en Laravel: misma sesión
+[$ckCi, $rCi] = ingresar($urlCi, $usuarioInforme, $clave);
+[$ckLv, $rLv] = ingresar($urlLv, $usuarioInforme, $clave);
+$rCi['cuerpo'] = $rLv['cuerpo'] = '';
+comparar('login_correcto', $rCi, $rLv, $bases);
+$sCi = sesionArchivo($ckCi[$cookieSesion] ?? '');
+$sLv = sesionArchivo($ckLv[$cookieSesion] ?? '');
+verificar('login_sesion_archivo_legible', is_array($sCi) && is_array($sLv), 'archivos de sesión decodificables');
+if (is_array($sCi) && is_array($sLv)) {
+    $ignorar = ['__ci_last_regenerate', 'dl_csp_nonce', 'ultimaActividad', '__ci_vars'];
+    $a = array_diff_key($sCi, array_flip($ignorar));
+    $b = array_diff_key($sLv, array_flip($ignorar));
+    $distintas = [];
+    foreach (array_unique([...array_keys($a), ...array_keys($b)]) as $k) {
+        if (serialize($a[$k] ?? null) !== serialize($b[$k] ?? null)) {
+            $distintas[] = $k;
+        }
+    }
+    verificar('login_sesion_mismas_claves_y_valores', $distintas === [], $distintas ? 'distintas: '.implode(', ', $distintas) : count($a).' claves idénticas (tipos incluidos)');
+    file_put_contents("$salida/sesion_claves.txt", implode("\n", array_keys($a)));
+}
+
+// Sesión creada por Laravel usada por CodeIgniter (y al revés)
+$dashCiConLv = pedir('GET', $urlCi.'dashboard', $ckLv);
+verificar('sesion_laravel_abre_dashboard_ci', $dashCiConLv['codigo'] === 200 && str_contains($dashCiConLv['cuerpo'], 'dl-menu-pie'), 'código '.$dashCiConLv['codigo']);
+$formLvConCi = pedir('GET', $urlLv.'acumulado_usuario', $ckCi);
+verificar('sesion_ci_abre_pantalla_laravel', $formLvConCi['codigo'] === 200 && str_contains($formLvConCi['cuerpo'], 'Acumulado por Usuario'), 'código '.$formLvConCi['codigo']);
+
+// ------------------------------------------------------------------ 2. Piloto con la misma sesión (creada por CodeIgniter)
+$ck = $ckCi;
+$csrf = $ck[$cookieCsrf];
+comparar('acumulado_usuario_formulario', pedir('GET', $urlCi.'acumulado_usuario', $ck), pedir('GET', $urlLv.'acumulado_usuario', $ck), $bases);
+
+$hoy = date('Y-m-d');
+$casos = [
+    'informe_propio_mes' => ['propio' => '1', 'tipoInforme' => '1', 'fechaDesde' => date('Y-m-01', strtotime('-1 month')), 'fechaHasta' => $hoy],
+    'informe_ajeno_mes' => ['propio' => '0', 'tipoInforme' => '1', 'fechaDesde' => date('Y-m-01', strtotime('-1 month')), 'fechaHasta' => $hoy],
+    'informe_propio_anio_todos' => ['propio' => '1', 'tipoInforme' => '5', 'fechaDesde' => date('Y-01-01', strtotime('-1 year')), 'fechaHasta' => $hoy],
+    'informe_ajeno_anio_todos' => ['propio' => '0', 'tipoInforme' => '5', 'fechaDesde' => date('Y-01-01', strtotime('-1 year')), 'fechaHasta' => $hoy],
+    'informe_propio_sin_hasta' => ['propio' => '1', 'tipoInforme' => '1', 'fechaDesde' => date('Y-01-01', strtotime('-3 year'))],
+    'informe_historico_completo' => ['propio' => '1', 'tipoInforme' => '5', 'fechaDesde' => '2000-01-01', 'fechaHasta' => $hoy],
+    'informe_ajeno_historico' => ['propio' => '0', 'tipoInforme' => '5', 'fechaDesde' => '2000-01-01', 'fechaHasta' => $hoy],
+    'informe_sin_fecha_vuelve' => ['propio' => '1', 'tipoInforme' => '1', 'fechaDesde' => ''],
+];
+foreach ($casos as $nombre => $datos) {
+    $datos[$cookieCsrf] = $csrf;
+    $a = pedir('POST', $urlCi.'informe_usuarios', $ck, $datos);
+    $b = pedir('POST', $urlLv.'informe_usuarios', $ck, $datos);
+    comparar($nombre, $a, $b, $bases);
+    if (str_contains($a['cuerpo'], 'tblTotales')) {
+        preg_match_all('#<tr>\s*<td>#', contenido($a['cuerpo']), $m);
+        echo '      filas del informe: '.count($m[0])."\n";
+    }
+}
+comparar('informe_por_get_vuelve', pedir('GET', $urlCi.'informe_usuarios', $ck), pedir('GET', $urlLv.'informe_usuarios', $ck), $bases);
+
+// ------------------------------------------------------------------ 3. Seguridad igual
+$sinToken = ['propio' => '1', 'tipoInforme' => '1', 'fechaDesde' => $hoy];
+$a = pedir('POST', $urlCi.'informe_usuarios', $ck, $sinToken);
+$b = pedir('POST', $urlLv.'informe_usuarios', $ck, $sinToken);
+$a['cuerpo'] = strip_tags($a['cuerpo']);
+$b['cuerpo'] = strip_tags($b['cuerpo']);
+comparar('csrf_sin_token_403', $a, $b, $bases);
+$ajax = ['X-Requested-With: XMLHttpRequest'];
+comparar('csrf_sin_token_ajax_403', pedir('POST', $urlCi.'informe_usuarios', $ck, $sinToken, $ajax), pedir('POST', $urlLv.'informe_usuarios', $ck, $sinToken, $ajax), $bases);
+
+$anonimo = [$cookieCsrf => $csrf];
+comparar('sin_sesion_formulario', pedir('GET', $urlCi.'acumulado_usuario', $anonimo), pedir('GET', $urlLv.'acumulado_usuario', $anonimo), $bases);
+comparar('sin_sesion_ajax_401', pedir('GET', $urlCi.'acumulado_usuario', $anonimo, [], $ajax), pedir('GET', $urlLv.'acumulado_usuario', $anonimo, [], $ajax), $bases);
+$falsa = [$cookieSesion => str_repeat('a', 32), $cookieCsrf => $csrf];
+comparar('sesion_inventada', pedir('GET', $urlCi.'acumulado_usuario', $falsa), pedir('GET', $urlLv.'acumulado_usuario', $falsa), $bases);
+
+[$ckCaja] = ingresar($urlCi, $cajero, $clave);
+$a = pedir('GET', $urlCi.'acumulado_usuario', $ckCaja);
+$sA = sesionArchivo($ckCaja[$cookieSesion])['dl_aviso_pendiente'] ?? sesionArchivo($ckCaja[$cookieSesion])['error'] ?? null;
+[$ckCaja2] = ingresar($urlCi, $cajero, $clave);
+$b = pedir('GET', $urlLv.'acumulado_usuario', $ckCaja2);
+$sB = sesionArchivo($ckCaja2[$cookieSesion])['dl_aviso_pendiente'] ?? null;
+comparar('sin_permiso_85_al_dashboard', $a, $b, $bases);
+verificar('sin_permiso_deja_aviso', $sB !== null, 'aviso CI: '.json_encode($sA, JSON_UNESCAPED_UNICODE).' · Laravel: '.json_encode($sB, JSON_UNESCAPED_UNICODE));
+comparar('sin_permiso_ajax_403', pedir('GET', $urlCi.'acumulado_usuario', $ckCaja, [], $ajax), pedir('GET', $urlLv.'acumulado_usuario', $ckCaja2, [], $ajax), $bases);
+
+// ------------------------------------------------------------------ 4. Login incorrecto y cierre de sesión
+[$c1, $malCi] = ingresar($urlCi, $admin, $clave.'x');
+[$c2, $malLv] = ingresar($urlLv, $admin, $clave.'x');
+$malCi['cuerpo'] = $malLv['cuerpo'] = '';
+comparar('login_clave_incorrecta', $malCi, $malLv, $bases);
+$fCi = sesionArchivo($c1[$cookieSesion] ?? '') ?? [];
+$fLv = sesionArchivo($c2[$cookieSesion] ?? '') ?? [];
+verificar('login_incorrecto_mismo_aviso', ($fCi['alerta'] ?? null) === ($fLv['alerta'] ?? null) && ($fLv['alerta'] ?? null) === 'error_usuario()', 'alerta CI '.json_encode($fCi['alerta'] ?? null).' · Laravel '.json_encode($fLv['alerta'] ?? null));
+// Desbloquear el contador del administrador tras el fallo (base de prueba)
+[$ckOtra] = ingresar($urlCi, $admin, $clave); // desbloquea el contador tras el fallo
+[$ckCsp] = ingresar($urlCi, $usuarioInforme, $clave);
+
+$a = pedir('GET', $urlCi.'cerrar_sesion', $ckCi);
+$b = pedir('GET', $urlLv.'cerrar_sesion', $ckLv);
+$a['cuerpo'] = $b['cuerpo'] = '';
+comparar('cerrar_sesion', $a, $b, $bases);
+$tras = pedir('GET', $urlCi.'dashboard', array_merge($ckLv, $b['cookies']));
+verificar('tras_cerrar_en_laravel_ci_pide_ingreso', $tras['codigo'] !== 200 || ! str_contains($tras['cuerpo'], 'dl-menu-pie'), 'código '.$tras['codigo']);
+verificar('id_anterior_invalidado', sesionArchivo($ckLv[$cookieSesion] ?? "") === null, 'el archivo de la sesión anterior ya no existe');
+
+// ------------------------------------------------------------------ cabeceras de seguridad de Laravel
+$f = pedir("GET", $urlLv."acumulado_usuario", $ckCsp);
+$csp = $f['cabeceras']['content-security-policy'] ?? '';
+preg_match('/nonce="([0-9a-f]{32})"/', $f['cuerpo'], $mn);
+verificar('csp_con_nonce_de_la_pagina', isset($mn[1]) && str_contains($csp, "'nonce-{$mn[1]}'") && ! str_contains($csp, 'unsafe-inline\' \'unsafe-eval\' connect'), 'CSP con el nonce de los <script>');
+verificar('cookie_sesion_httponly_samesite', (bool) preg_match('/ci_session_diamond=.*httponly.*samesite=lax/i', implode(' ', (array) ($f['cabeceras']['set-cookie'] ?? ''))), $f['cabeceras']['set-cookie'] ?? '');
+verificar('cabeceras_x_frame_y_nosniff', ($f['cabeceras']['x-frame-options'] ?? '') === 'SAMEORIGIN' && ($f['cabeceras']['x-content-type-options'] ?? '') === 'nosniff', '');
+
+// ------------------------------------------------------------------ resumen
+$md = "# Paridad $instancia — ".date('Y-m-d H:i')."\n\nCodeIgniter `$urlCi` ↔ Laravel `$urlLv`\n\n| Caso | Resultado | Código | Cuerpo | Contenido | Notas |\n|---|---|---:|---|---|---|\n";
+foreach ($resultados as [$n, $ok, $cod, $len, $comp, $cont, $dif]) {
+    $md .= sprintf("| %s | %s | %s | %s | %s | %s |\n", $n, $ok ? 'OK' : '**FALLA**', $cod ?? '', $comp === null ? '' : ($comp ? 'igual' : 'distinto'), $cont === null ? '' : ($cont ? 'igual' : 'distinto'), str_replace('|', '/', implode('; ', $dif)));
+}
+file_put_contents("$salida/reporte.md", $md);
+echo "\n".($fallas === 0 ? 'TODO IGUAL' : "$fallas FALLA(S)")." · reporte: tests/Paridad/salida/$instancia/reporte.md\n";
+exit($fallas === 0 ? 0 : 1);
