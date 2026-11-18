@@ -1,0 +1,152 @@
+<?php
+
+namespace Tests\Unit;
+
+use App\Support\CodeIgniter\SesionCi;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use stdClass;
+use Tests\TestCase;
+
+/**
+ * El puente con la sesión de CodeIgniter: formato del archivo, flashdata, regeneración y validación del id.
+ */
+class SesionCiTest extends TestCase
+{
+    private string $carpeta;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->carpeta = sys_get_temp_dir().DIRECTORY_SEPARATOR.'wolfcore_sesion_test_'.bin2hex(random_bytes(4));
+        mkdir($this->carpeta);
+    }
+
+    protected function tearDown(): void
+    {
+        array_map('unlink', glob($this->carpeta.DIRECTORY_SEPARATOR.'*') ?: []);
+        rmdir($this->carpeta);
+        parent::tearDown();
+    }
+
+    private function sesion(): SesionCi
+    {
+        return new SesionCi([
+            'cookie' => 'ci_session_test', 'ruta' => $this->carpeta, 'expiracion' => 14400,
+            'patron_id' => '[0-9a-v]{32}', 'bits_por_caracter' => 5, 'largo_id' => 32, 'samesite' => 'Lax',
+        ]);
+    }
+
+    private function peticion(?string $id = null): Request
+    {
+        return Request::create('/', 'GET', [], $id ? ['ci_session_test' => $id] : []);
+    }
+
+    public function test_codifica_igual_que_session_encode_de_php(): void
+    {
+        $fila = new stdClass;
+        $fila->menu_id = '85';
+        $fila->menu_link = 'f';
+        $datos = ['usuarioId' => '25', 'admin' => 't', 'cajeroInvitado' => false, 'menuNivel0' => [$fila], 'negocios' => null, 'n' => 1.5];
+
+        $this->assertEquals($datos, SesionCi::decodificar(SesionCi::codificar($datos)));
+        // Mismo texto que produce PHP con serialize_handler=php (el formato que lee CodeIgniter)
+        $this->assertSame('a|s:1:"x";b|b:0;', SesionCi::codificar(['a' => 'x', 'b' => false]));
+    }
+
+    public function test_rechaza_contenido_invalido_y_clases_no_permitidas(): void
+    {
+        $this->assertNull(SesionCi::decodificar('basura sin barra'));
+        $this->assertNull(SesionCi::decodificar('a|s:5:"x";'));
+        $objeto = SesionCi::decodificar('a|O:8:"DateTime":0:{}');
+        $this->assertInstanceOf(\__PHP_Incomplete_Class::class, $objeto['a'] ?? null);
+    }
+
+    public function test_crea_sesion_con_id_valido_para_codeigniter_y_guarda_al_cerrar(): void
+    {
+        $s = $this->sesion();
+        $s->iniciar($this->peticion());
+        $this->assertFalse($s->existe());
+        $s->put('usuarioId', '25');
+        $respuesta = $s->cerrar(new Response('ok'));
+
+        $this->assertMatchesRegularExpression('/^[0-9a-v]{32}$/', (string) $s->id());
+        $archivo = $this->carpeta.DIRECTORY_SEPARATOR.'ci_session_test'.$s->id();
+        $this->assertFileExists($archivo);
+        $this->assertStringContainsString('usuarioId|s:2:"25";', (string) file_get_contents($archivo));
+        $cookie = $respuesta->headers->getCookies()[0];
+        $this->assertSame('ci_session_test', $cookie->getName());
+        $this->assertTrue($cookie->isHttpOnly());
+        $this->assertSame('lax', $cookie->getSameSite());
+    }
+
+    public function test_flashdata_dura_exactamente_una_peticion(): void
+    {
+        $s = $this->sesion();
+        $s->iniciar($this->peticion());
+        $s->flash('alerta', 'error_usuario()');
+        $s->cerrar(new Response);
+        $id = (string) $s->id();
+
+        $s2 = $this->sesion();
+        $s2->iniciar($this->peticion($id));
+        $this->assertSame('error_usuario()', $s2->flashdata('alerta'));
+        $s2->cerrar(new Response);
+
+        $s3 = $this->sesion();
+        $s3->iniciar($this->peticion($id));
+        $this->assertNull($s3->flashdata('alerta'));
+        $this->assertFalse($s3->has('alerta'));
+        $s3->cerrar(new Response);
+    }
+
+    public function test_regenerar_cambia_el_id_borra_el_archivo_anterior_y_conserva_datos(): void
+    {
+        $s = $this->sesion();
+        $s->iniciar($this->peticion());
+        $s->put('x', '1');
+        $s->cerrar(new Response);
+        $anterior = (string) $s->id();
+
+        $s2 = $this->sesion();
+        $s2->iniciar($this->peticion($anterior));
+        $s2->regenerar();
+        $s2->cerrar(new Response);
+
+        $this->assertNotSame($anterior, $s2->id());
+        $this->assertFileDoesNotExist($this->carpeta.DIRECTORY_SEPARATOR.'ci_session_test'.$anterior);
+        $this->assertSame('1', $s2->get('x'));
+    }
+
+    public function test_no_adopta_ids_inventados_ni_vencidos(): void
+    {
+        $s = $this->sesion();
+        $s->iniciar($this->peticion(str_repeat('a', 32)));
+        $this->assertFalse($s->existe(), 'id con formato válido pero sin archivo');
+
+        $s = $this->sesion();
+        $s->iniciar($this->peticion('../../etc/passwd'));
+        $this->assertFalse($s->existe(), 'id con formato inválido');
+
+        $viejo = str_repeat('b', 32);
+        $archivo = $this->carpeta.DIRECTORY_SEPARATOR.'ci_session_test'.$viejo;
+        file_put_contents($archivo, 'usuarioId|s:1:"1";');
+        touch($archivo, time() - 20000);
+        $s = $this->sesion();
+        $s->iniciar($this->peticion($viejo));
+        $this->assertFalse($s->existe(), 'sesión vencida');
+    }
+
+    public function test_contenido_ilegible_no_se_sobrescribe(): void
+    {
+        $id = str_repeat('c', 32);
+        $archivo = $this->carpeta.DIRECTORY_SEPARATOR.'ci_session_test'.$id;
+        file_put_contents($archivo, 'esto no es una sesión');
+        $s = $this->sesion();
+        $s->iniciar($this->peticion($id));
+        $this->assertSame([], $s->todo());
+        $s->put('x', '1');
+        $s->cerrar(new Response);
+        $this->assertSame('esto no es una sesión', file_get_contents($archivo));
+    }
+}
