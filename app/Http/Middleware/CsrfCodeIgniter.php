@@ -54,7 +54,7 @@ class CsrfCodeIgniter
     private function conCookie(Response $respuesta, string $hash, array $c): Response
     {
         $respuesta->headers->setCookie(Cookie::create(
-            $c['cookie'], $hash, time() + $c['expiracion'], '/', null, \App\Support\Vista::cookieSegura(), true, true, 'lax'
+            $c['cookie'], $hash, time() + $c['expiracion'], '/', null, \App\Support\Vista::cookieSegura(), true, true, 'strict'
         ));
 
         return $respuesta;

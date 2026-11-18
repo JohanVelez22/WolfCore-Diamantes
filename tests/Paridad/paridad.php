@@ -126,7 +126,8 @@ function contenido(string $html): string
 
 function normalizarCabecera(?string $v, array $bases): string
 {
-    return str_replace($bases, 'BASE/', (string) $v);
+    // Nombres de archivo con la hora de la petición (etiquetas_AAAAMMDDHHMMSS.pdf)
+    return (string) preg_replace('/(filename="[^"]*?)\d{14}/', '$1AAAAMMDDHHMMSS', str_replace($bases, 'BASE/', (string) $v));
 }
 
 function comparar(string $nombre, array $ci, array $lv, array $bases, bool $soloContenido = false): void
@@ -138,7 +139,7 @@ function comparar(string $nombre, array $ci, array $lv, array $bases, bool $solo
     if ($ci['codigo'] !== $lv['codigo']) {
         $diferencias[] = "código {$ci['codigo']} ≠ {$lv['codigo']}";
     }
-    foreach (['location', 'refresh', 'content-type'] as $c) {
+    foreach (['location', 'refresh', 'content-type', 'content-disposition', 'pragma', 'expires'] as $c) {
         $a = normalizarCabecera($ci['cabeceras'][$c] ?? null, $bases);
         $b = normalizarCabecera($lv['cabeceras'][$c] ?? null, $bases);
         if ($c === 'content-type') {

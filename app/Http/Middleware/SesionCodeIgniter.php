@@ -19,6 +19,18 @@ class SesionCodeIgniter
     {
         $this->sesion->iniciar($request);
 
-        return $this->sesion->cerrar($next($request));
+        $respuesta = $this->sesion->cerrar($next($request));
+        // session_cache_limiter('nocache') de PHP, que CodeIgniter envía en toda respuesta: el navegador y los
+        // proxys no guardan pantallas, informes ni descargas con datos de clientes.
+        // Como header() de PHP, lo que fija el controlador después (p. ej. FPDF: Pragma public) prevalece.
+        if (! $respuesta->headers->has('Expires')) {
+            $respuesta->headers->set('Expires', 'Thu, 19 Nov 1981 08:52:00 GMT');
+        }
+        if (! $respuesta->headers->has('Pragma')) {
+            $respuesta->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate');
+            $respuesta->headers->set('Pragma', 'no-cache');
+        }
+
+        return $respuesta;
     }
 }
