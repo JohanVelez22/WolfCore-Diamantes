@@ -55,6 +55,9 @@ return [
         'proxys' => array_filter(array_map('trim', explode(',', (string) env('PROXY_IPS', '')))),
     ],
 
+    // WCD-SEC-002: bases sobre las que se permiten migrate, db:wipe, db:seed... (App\Support\ProteccionBase)
+    'patron_base_desechable' => env('WOLFCORE_PATRON_BASE_DESECHABLE', '/_(prueba|test|sintetica)$/'),
+
     // 0 = ninguna operación contacta Mekano, WhatsApp ni AWS (pruebas)
     'integraciones_externas' => (bool) env('INTEGRACIONES_EXTERNAS', false),
 

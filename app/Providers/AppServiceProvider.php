@@ -5,6 +5,9 @@ namespace App\Providers;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
 use App\Support\Permisos;
+use App\Support\ProteccionBase;
+use Illuminate\Console\Events\CommandStarting;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +22,7 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        //
+        // WCD-SEC-002: ningún comando que borre o reescriba la base corre fuera de una base desechable
+        Event::listen(CommandStarting::class, ProteccionBase::class);
     }
 }
