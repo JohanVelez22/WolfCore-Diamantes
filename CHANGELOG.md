@@ -51,6 +51,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 * WCD-SEC-002: `migrate`, `db:wipe`, `db:seed` y demás comandos destructivos bloqueados fuera de bases desechables (`83a6767`).
 
 ### Finanzas
+* WCD-DOC-005: auditoría financiera (E2), parte 1. `docs/enterprise/FINANCIAL-FORMULAS.md` documenta la liquidación, el vencimiento y el día hábil, la renovación y la retroventa. `tests/Financiero/verificar_formulas.py` las verifica contra la base (65.500 cálculos sin diferencias).
 * WCD-FIN-001: `php artisan wolfcore:integridad`, auditoría diaria de solo lectura de consecutivos repetidos, dobles operaciones, abonos a capital huérfanos y fechas imposibles.
 
 ### Base de datos
