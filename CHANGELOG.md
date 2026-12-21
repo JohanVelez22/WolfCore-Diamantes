@@ -46,6 +46,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 * WCD-FIX-001: marco común, cierre de sesión y piloto "Acumulado por usuario" alineados con Proyectodiamantes 3.9.0 (cierre de sesión solo por POST, informe "Mayor" solo con permiso 5, fechas inválidas sin error 500, filtro "Propio" corregido, página 404). Paridad completa 41/41.
 
 ### Seguridad
+* WCD-FEAT-037: envío único de formularios (doble clic, F5) y fecha de operación validada en Laravel, sobre la misma tabla de CodeIgniter; pruebas de concurrencia en PostgreSQL (E4).
 * WCD-SEC-003: H-07 corregido también en Proyectodiamantes (búsqueda de Otras compraventas escapada), autorizado por el dueño; casos de inyección en la paridad.
 * WCD-SEC-001: dependencias con avisos de seguridad actualizadas; `composer audit` sin avisos (`78b5400`).
 * WCD-SEC-002: `migrate`, `db:wipe`, `db:seed` y demás comandos destructivos bloqueados fuera de bases desechables (`83a6767`).

@@ -2,6 +2,8 @@
 
 use App\Http\Middleware\Cabeceras;
 use App\Http\Middleware\CsrfCodeIgniter;
+use App\Http\Middleware\EnvioUnico;
+use App\Http\Middleware\FechaOperacion;
 use App\Http\Middleware\PoliticaContenido;
 use App\Http\Middleware\RequierePermiso;
 use App\Http\Middleware\RequierePermisoOperativo;
@@ -41,12 +43,16 @@ $app = Application::configure(basePath: dirname(__DIR__))
             CsrfCodeIgniter::class,
             SesionCodeIgniter::class,
             PoliticaContenido::class,
+            // Envío único (dl_envio), como el gancho post_controller_constructor de CodeIgniter: después de la
+            // sesión y de la CSP (mismo orden de ganchos) y antes de los permisos que el controlador revisa en su método.
+            EnvioUnico::class,
             SubstituteBindings::class,
         ]);
         $middleware->alias([
             'ci.sesion' => RequiereSesion::class,
             'ci.permiso' => RequierePermiso::class,
             'ci.operativo' => RequierePermisoOperativo::class,
+            'ci.fecha_operacion' => FechaOperacion::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
