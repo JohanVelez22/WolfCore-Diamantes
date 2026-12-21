@@ -5,6 +5,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 ## [Sin publicar]
 
 ### Módulos migrados
+* WCD-FEAT-003: Búsqueda global (Ctrl+K) en Laravel (`buscar_global`): pantallas, contratos y clientes con las mismas acciones por permiso, igual a la original en 34/34 casos (`docs/modulos/1-busqueda-global.md`).
 * WCD-FEAT-002: Informes › Caja (Operaciones Diarias) en Laravel: formulario y los 10 informes (`operaciones_diarias`, `informe_caja`), iguales a la original en 29/29 casos (`docs/modulos/1-informe-caja.md`).
 * WCD-FEAT-001: Tablero (Panel) en Laravel: página y cifras (`dashboard`, `dashboard/estadisticas`), igual a la original en 9/9 casos de paridad (`docs/modulos/1-dashboard.md`).
 

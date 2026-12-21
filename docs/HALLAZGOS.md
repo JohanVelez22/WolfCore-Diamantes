@@ -33,3 +33,9 @@ Durante la migración se copia el comportamiento de CodeIgniter tal cual, para q
 * En `C_Login::cargarSesion()`, `userdata('admin') == true` es verdadero tanto para `'t'` como para `'f'`, porque PHP compara un texto no vacío como verdadero.
 * Por eso todos los usuarios reciben en su sesión la lista de negocios. La ventana para cambiar de negocio solo se dibuja para administradores y cajeros invitados.
 * **Estado:** conservado para tener paridad; el riesgo es bajo, porque la lista solo queda en la sesión del servidor. Corregirlo (`=== 't'`) es trivial cuando se migre `cambiar_negocio`.
+
+## H-04 · Búsqueda global: clientes con el mismo nombre salen en orden no fijo
+
+* `M_BusquedaGlobal::clientes` ordena por nombre y apellido y corta en 6 (`LIMIT 6`). Si hay más de 6 personas con el mismo nombre, PostgreSQL puede devolver cualquiera de ellas, y dos búsquedas seguidas pueden mostrar clientes distintos.
+* En la copia anonimizada pasa mucho (321 nombres distintos para 213.221 personas); en producción solo con homónimos reales.
+* **Estado:** conservado para tener paridad. Propuesta (no aplicada): añadir `p.persona_id` como desempate al final del `ORDER BY`. La paridad compara esas búsquedas sin documento ni teléfono.

@@ -10,7 +10,7 @@
 | Etapa | E0 terminada; E1 hecha en laboratorio con el respaldo de producción; E2 (auditoría financiera) iniciada |
 | Rama | `claude/project-thread-cjm2vh` |
 | Objetivo de la etapa | Contexto consolidado, línea base y protección de datos antes de tocar lógica de negocio |
-| Próxima acción | Aprobar ventana para desplegar migraciones + CodeIgniter de Proyectodiamantes en producción (SCHEMA-ALIGNMENT §4). En paralelo, ola 1: siguiente: búsqueda global, consultas de compras, inventario y vencidos |
+| Próxima acción | Aprobar ventana para desplegar migraciones + CodeIgniter de Proyectodiamantes en producción (SCHEMA-ALIGNMENT §4). En paralelo, ola 1: siguiente: consultas de compras, inventario y vencidos |
 
 ## Línea base (2026-12-21)
 
@@ -21,9 +21,9 @@
 | `composer audit` antes / después | 54 avisos en 11 paquetes (3 de severidad alta en `symfony/http-foundation`, 1 en `guzzle`, 1 en `laravel/framework`) / 0 |
 | `pint --test` | 8 archivos existentes con diferencias de estilo (no se reformatean en esta entrega para no mezclar cambios; ver WCD-REF-001 propuesto) |
 | Secretos o respaldos en el historial de Git | Ninguno |
-| Módulos migrados | Ola 0 + piloto (Acumulado por usuario) + Tablero + Informe de Caja; todos alineados con Proyectodiamantes 3.9.0 |
-| PHPUnit (2026-12-21, tras el Informe de Caja) | 55/55 con PostgreSQL |
-| Paridad Diamantes (2026-12-21) | 70/70 igual contra Proyectodiamantes 3.9.0 (usuarios de prueba: perfil 1 administrador de mayores y perfil 4 estándar; laboratorio: `php -S` en 8201/8202 sobre `diamond_app_prueba`) |
+| Módulos migrados | Ola 0 + piloto (Acumulado por usuario) + Tablero + Informe de Caja + Búsqueda global; todos alineados con Proyectodiamantes 3.9.0 |
+| PHPUnit (2026-12-21, tras la búsqueda global) | 61/61 con PostgreSQL |
+| Paridad Diamantes (2026-12-21) | 104/104 igual contra Proyectodiamantes 3.9.0 (usuarios de prueba: perfil 1 administrador de mayores y perfil 4 estándar; laboratorio: `php -S` en 8201/8202 sobre `diamond_app_prueba`) |
 
 ## Cambios de esta entrega
 
@@ -39,6 +39,7 @@
 | WCD-FIX-001 | 2026-12-21 | E3 | Marco común, cierre de sesión (solo POST) y piloto Acumulado alineados con Proyectodiamantes 3.9.0; 404 como `show_404()` | `resources/views/ci/*`, `informes/usuario/*`, `IngresoController`, `AcumuladoUsuario*`, `bootstrap/app.php`, `app/helpers/vista.php`, `config/wolfcore.php` | 48/48; paridad 41/41 | (este commit) | `git revert` |
 | WCD-FEAT-001 | 2026-12-21 | E3 (ola 1) | Tablero (Panel) en Laravel | `routes/ci/1-dashboard.php`, `app/Http/Controllers/Dashboard`, `app/Services/Dashboard`, `resources/views/dashboard`, `tests/Feature/Dashboard`, `tests/Paridad/casos/1-dashboard.php`, `docs/modulos/1-dashboard.md` | 9 PHPUnit + 9 paridad | (este commit) | `git revert`; en Nginx, quitar las rutas |
 | WCD-FEAT-002 | 2026-12-21 | E3 (ola 1) | Informes › Caja (Operaciones Diarias) en Laravel | `routes/ci/1-informe-caja.php`, `CajaDiarioController`, `CajaDiarioService`, `resources/views/informes/caja`, `tests/Feature/Informes/CajaDiarioTest.php`, `tests/Paridad/casos/1-informe-caja.php`, `docs/modulos/1-informe-caja.md` | 7 PHPUnit + 29 paridad | (este commit) | `git revert`; en Nginx, quitar las rutas |
+| WCD-FEAT-003 | 2026-12-21 | E3 (ola 1) | Búsqueda global (Ctrl+K) en Laravel | `routes/ci/1-busqueda-global.php`, `BusquedaGlobalController`, `BusquedaGlobalService`, `tests/Feature/Busqueda/BusquedaGlobalTest.php`, `tests/Paridad/casos/1-busqueda-global.php`, `docs/modulos/1-busqueda-global.md`, H-04 | 6 PHPUnit + 34 paridad | (este commit) | `git revert`; en Nginx, quitar la ruta |
 
 ## Bloqueos
 
