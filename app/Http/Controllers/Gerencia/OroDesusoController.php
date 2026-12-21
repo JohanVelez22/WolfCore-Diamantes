@@ -1,0 +1,64 @@
+<?php
+
+namespace App\Http\Controllers\Gerencia;
+
+use App\Http\Controllers\Controller;
+use App\Services\Gerencia\OroDesusoService;
+use App\Support\CodeIgniter\SesionCi;
+use App\Support\Gerencia\Gerencia;
+use App\Support\Permisos;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Gerencia › Oro en Desuso (permiso 119, lo exige el middleware de las rutas): candidatos (oro PARA VENTA) e historial
+ * de lotes. Solo lee. Migrado de gerencia/C_OroDesuso (Proyectodiamantes 3.9.0). Siguen en CodeIgniter:
+ * oro_desuso_retirar (da de baja con dipei.fn_compra_baja) y oro_desuso_exportar (Excel).
+ */
+class OroDesusoController extends Controller
+{
+    public function __construct(private OroDesusoService $oro, private Gerencia $gerencia, private SesionCi $sesion, private Permisos $permisos) {}
+
+    /** GET oro_desuso */
+    public function index(): Response
+    {
+        return response()->view('gerencia.oro_desuso', [
+            'lotes' => $this->oro->lotes((int) $this->sesion->get('negocioId')),
+            'tiposBaja' => $this->tiposBaja(),
+            'tittle' => 'Oro en Desuso',
+            'linkActivo' => 119,
+            'conDatatables' => true,
+            'sinMasScripts' => false,
+            'sinModalNegocio' => true,
+        ]);
+    }
+
+    /** GET oro_desuso_datos (JSON): {ok, filas, ms} */
+    public function datos(Request $request): Response
+    {
+        Gerencia::soloAjax($request);
+        $t = microtime(true);
+        $q = $request->query('q');
+        $filas = $this->oro->candidatos((int) $this->sesion->get('negocioId'), $this->gerencia->fechaTrabajo(), mb_substr(trim(is_scalar($q) ? (string) $q : ''), 0, 60));
+
+        return Gerencia::json(['ok' => true, 'filas' => $filas, 'ms' => round((microtime(true) - $t) * 1000, 1)]);
+    }
+
+    /**
+     * Tipos de compra que el usuario puede dar de baja (40 → directa, 41 → directa mayor).
+     *
+     * @return list<int>
+     */
+    private function tiposBaja(): array
+    {
+        $tipos = [];
+        if ($this->permisos->tiene(40)) {
+            $tipos[] = 2;
+        }
+        if ($this->permisos->tiene(41)) {
+            $tipos[] = 5;
+        }
+
+        return $tipos;
+    }
+}
