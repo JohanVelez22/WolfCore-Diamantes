@@ -53,3 +53,4 @@ Fecha, instancia, resultado y commit (copiado de PARIDAD.md). Línea de Nginx co
 | 1 | Gerencia › Oro en Desuso | [1-oro-desuso.md](1-oro-desuso.md) | Verificado en laboratorio |
 | 1 | Gerencia › Score de Clientes | [1-score.md](1-score.md) | Verificado en laboratorio |
 | 1 | Gerencia › Indicadores y Metas | [1-indicadores.md](1-indicadores.md) | Verificado en laboratorio |
+| 1 | Gerencia › Herramientas Gerenciales | [1-herramientas-gerenciales.md](1-herramientas-gerenciales.md) | Verificado en laboratorio |
