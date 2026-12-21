@@ -59,6 +59,7 @@ Fecha, instancia, resultado y commit (copiado de PARIDAD.md). Línea de Nginx co
 | 1 | Administración › Sistema de diseño | [1-eventos.md](1-eventos.md) | Verificado en laboratorio |
 | 4 | Movimientos › Ingresos, egresos y movimientos M | [4-movimientos.md](4-movimientos.md) | Verificado en laboratorio |
 | 4 | Modificar › Movimientos | [4-modificar-movimientos.md](4-modificar-movimientos.md) | Verificado en laboratorio |
+| 4 | Movimientos › Cierre de Caja | [4-cierre-caja.md](4-cierre-caja.md) | Verificado en laboratorio |
 | 3 | Gerencia › Retirar oro en desuso | [3-oro-desuso-retirar.md](3-oro-desuso-retirar.md) | Verificado en laboratorio |
 | 3 | Gerencia › PDF del resumen ejecutivo y etiquetas | [3-gerencia-pdf.md](3-gerencia-pdf.md) | Verificado en laboratorio |
 | 3 | Gerencia › Exportaciones a Excel | [3-gerencia-excel.md](3-gerencia-excel.md) | Verificado en laboratorio |

@@ -1,0 +1,70 @@
+<?php
+
+/**
+ * Ola 4 · Cierre de Caja (WCD-FEAT-040): pantalla, guardar el arqueo (validaciones, compras sin fotos, autorización),
+ * reabrir y comprobante PDF. La copia no tiene cierres: los de prueba se crean con id 990400+ (usuario 101) y se
+ * borran después con los que escriba la aplicación; la secuencia vuelve a su valor para que las dos den el mismo id.
+ * En el laboratorio fotos_minimas = 1 y las compras del 18 y 19 de diciembre no tienen fotos: esos días piden
+ * autorización. El 20 no tiene caja ni compras. Rango de fechas: administrador 3 días, jefe 30.
+ */
+$limpiar = [
+    'DELETE FROM dipei.caja_cierre',
+    "SELECT setval('dipei.caja_cierre_cierre_id_seq', 1, false)",
+];
+$cierre = fn (int $id, string $fecha, bool $activo = true, string $saldo = '1000000') => "INSERT INTO dipei.caja_cierre (cierre_id, fk_negocio, cierre_fecha,
+        fk_usuario, cierre_creado, cierre_saldo_inicial, cierre_ingresos, cierre_egresos, cierre_saldo_sistema, cierre_no_efectivo,
+        cierre_efectivo_esperado, cierre_efectivo_contado, cierre_diferencia, cierre_denominaciones, cierre_operaciones, cierre_observacion,
+        cierre_activo, fk_usuario_reabre, cierre_reabierto, cierre_motivo_reabre)
+    VALUES ($id, 13, '$fecha', 101, '2026-12-19 18:05:00-05', 900000, 300000, 200000, $saldo, 50000, 950000, 940000, -10000,
+        '{\"b50000\": 10, \"b20000\": 15, \"m500\": 20, \"otros\": 130000}', 12, 'FALTANTE DE PRUEBA PARIDAD ÑANDÚ', ".($activo ? 'true, NULL, NULL, NULL' : "false, 101, '2026-12-19 19:00:00-05', 'REABIERTO PARA PRUEBA DE PARIDAD'").')';
+$efecto = "SELECT k.fk_negocio, k.cierre_fecha, k.fk_usuario, k.cierre_saldo_inicial, k.cierre_ingresos, k.cierre_egresos, k.cierre_saldo_sistema,
+        k.cierre_no_efectivo, k.cierre_efectivo_esperado, k.cierre_efectivo_contado, k.cierre_diferencia, k.cierre_denominaciones,
+        k.cierre_operaciones, k.cierre_observacion, k.cierre_activo, k.fk_usuario_reabre, k.cierre_reabierto IS NOT NULL AS reabierto,
+        k.cierre_motivo_reabre, k.fk_usuario_autoriza_fotos, k.cierre_fotos_pendientes,
+        (SELECT json_build_object('d', e.evento_descripcion, 'u', e.fk_usuario) FROM dipei.evento e
+            WHERE e.evento_tabla LIKE '%caja_cierre' AND e.evento_key = k.cierre_id ORDER BY e.evento_id DESC LIMIT 1) AS evento
+    FROM dipei.caja_cierre k ORDER BY k.cierre_id";
+$ajax = ['ajax' => true, 'metodo' => 'POST'];
+$pdf = ['#/CreationDate \\(D:[0-9]+\\)#' => '/CreationDate (D:FECHA)'];
+$arqueo = ['b50000' => '10', 'b20000' => '3', 'm500' => '4', 'otros' => '$ 12.500', 'observacion' => '  diferencia   de prueba paridad ñandú '];
+$guardar = fn (string $usuario, array $datos, array $antes = []) => ['ruta' => 'cierre_caja_guardar', 'datos' => $datos, 'usuario' => $usuario,
+    'antes' => array_merge($limpiar, $antes), 'efecto' => $efecto, 'despues' => $limpiar] + $ajax;
+$reabrir = fn (string $usuario, array $datos) => ['ruta' => 'cierre_caja_reabrir', 'datos' => $datos, 'usuario' => $usuario,
+    'antes' => array_merge($limpiar, [$cierre(990401, '2026-12-19')]), 'efecto' => $efecto, 'despues' => $limpiar] + $ajax;
+$conCierres = array_merge($limpiar, [$cierre(990401, '2026-12-18', true, '123456'), $cierre(990402, '2026-12-19', false), $cierre(990403, '2026-12-19')]);
+
+return [
+    'pantalla' => ['ruta' => 'cierre_caja', 'antes' => $limpiar],
+    'pantalla_dia_sin_fotos' => ['ruta' => 'cierre_caja?fecha=2026-12-18'],
+    'pantalla_fecha_fuera_de_rango' => ['ruta' => 'cierre_caja?fecha=2026-11-01'],
+    // CodeIgniter en desarrollo pinta el aviso "Array to string conversion"; en producción no se ve
+    'pantalla_fecha_rara' => ['ruta' => 'cierre_caja?fecha[]=2026-12-19', 'normalizar' => ['#<div style="border:1px solid \\#990000;.*?</div>#s' => '']],
+    'pantalla_jefe_mes' => ['ruta' => 'cierre_caja?fecha=2026-12-01', 'usuario' => 'jefe_cierre'],
+    'pantalla_cajero' => ['ruta' => 'cierre_caja?fecha=2026-12-19', 'usuario' => 'cajero_cierre'],
+    'pantalla_sin_sesion' => ['ruta' => 'cierre_caja', 'usuario' => 'ninguno'],
+    'pantalla_con_cierres' => ['ruta' => 'cierre_caja?fecha=2026-12-18', 'antes' => $conCierres, 'despues' => $limpiar],
+    'pantalla_cerrado_y_reabierto' => ['ruta' => 'cierre_caja?fecha=2026-12-19', 'antes' => $conCierres, 'despues' => $limpiar],
+    'pantalla_cajero_cerrado' => ['ruta' => 'cierre_caja?fecha=2026-12-19', 'usuario' => 'cajero_cierre2', 'antes' => $conCierres, 'despues' => $limpiar],
+    'guardar_sin_ajax' => ['ruta' => 'cierre_caja_guardar', 'metodo' => 'POST', 'datos' => ['fecha' => '2026-12-20']],
+    'guardar_fecha_fuera' => ['ruta' => 'cierre_caja_guardar', 'datos' => ['fecha' => '2026-11-01'] + $arqueo] + $ajax,
+    'guardar_fecha_futura' => ['ruta' => 'cierre_caja_guardar', 'datos' => ['fecha' => date('Y-m-d', strtotime('+1 day'))] + $arqueo] + $ajax,
+    'guardar_cantidad_mala' => ['ruta' => 'cierre_caja_guardar', 'datos' => ['fecha' => '2026-12-20', 'b20000' => '2.5'] + $arqueo] + $ajax,
+    'guardar_cantidad_grande' => ['ruta' => 'cierre_caja_guardar', 'datos' => ['fecha' => '2026-12-20', 'm50' => '100001'] + $arqueo] + $ajax,
+    'guardar_otros_malo' => ['ruta' => 'cierre_caja_guardar', 'datos' => ['fecha' => '2026-12-20', 'otros' => '12,5x'] + $arqueo] + $ajax,
+    'guardar_diferencia_sin_observacion' => ['ruta' => 'cierre_caja_guardar', 'datos' => ['fecha' => '2026-12-20', 'observacion' => ' corta '] + $arqueo] + $ajax,
+    'guardar_sin_fotos' => ['ruta' => 'cierre_caja_guardar', 'datos' => ['fecha' => '2026-12-19'] + $arqueo, 'usuario' => 'cierre_f1'] + $ajax,
+    'guardar_sin_fotos_cajero_autoriza' => ['ruta' => 'cierre_caja_guardar', 'datos' => ['fecha' => '2026-12-19', 'autorizar_fotos' => '1', 'motivo_fotos' => 'se suben mañana sin falta'] + $arqueo, 'usuario' => 'cajero_cierre_f'] + $ajax,
+    'guardar_sin_fotos_sin_motivo' => ['ruta' => 'cierre_caja_guardar', 'datos' => ['fecha' => '2026-12-19', 'autorizar_fotos' => '1', 'motivo_fotos' => ' corto '] + $arqueo, 'usuario' => 'cierre_f2'] + $ajax,
+    'guardar' => $guardar('cierre_g1', ['fecha' => '2026-12-20'] + $arqueo),
+    'guardar_sin_fotos_autorizado' => $guardar('cierre_g2', ['fecha' => '2026-12-19', 'autorizar_fotos' => '1', 'motivo_fotos' => '  se   suben mañana sin falta '] + $arqueo),
+    'guardar_ya_cerrado' => $guardar('cierre_g3', ['fecha' => '2026-12-20'] + $arqueo, [$cierre(990401, '2026-12-20')]),
+    'reabrir' => $reabrir('cierre_r1', ['id' => '990401', 'motivo' => '  corregir   un ingreso mal digitado ']),
+    'reabrir_sin_motivo' => $reabrir('cierre_r2', ['id' => '990401', 'motivo' => 'corto']),
+    'reabrir_inexistente' => $reabrir('cierre_r3', ['id' => '1', 'motivo' => 'corregir un ingreso mal digitado']),
+    'reabrir_cajero' => $reabrir('cajero_cierre_r', ['id' => '990401', 'motivo' => 'corregir un ingreso mal digitado']),
+    'reabrir_sin_ajax' => ['ruta' => 'cierre_caja_reabrir', 'metodo' => 'POST', 'datos' => ['id' => '990401']],
+    'imprimir' => ['ruta' => 'cierre_caja_imprimir?id=990401', 'antes' => $conCierres, 'despues' => $limpiar, 'normalizar' => $pdf],
+    'imprimir_reabierto' => ['ruta' => 'cierre_caja_imprimir?id=990402', 'antes' => $conCierres, 'despues' => $limpiar, 'normalizar' => $pdf],
+    'imprimir_inexistente' => ['ruta' => 'cierre_caja_imprimir?id=5'],
+    'imprimir_sin_id' => ['ruta' => 'cierre_caja_imprimir'],
+];

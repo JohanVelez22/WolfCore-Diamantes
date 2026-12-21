@@ -5,6 +5,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 ## [Sin publicar]
 
 ### Módulos migrados
+* WCD-FEAT-040: Cierre de Caja con arqueo, reapertura y comprobante PDF (paridad 39/39).
 * WCD-FEAT-039: Modificar › Movimientos con dipei.fn_movimiento_modificar (paridad 36/36).
 * WCD-FEAT-038: Movimientos de caja: ingresos, egresos, movimientos M y guardar (paridad 46/46).
 * WCD-FEAT-036: Gerencia: resumen ejecutivo en PDF y etiquetas de Vitrina (paridad 16/16).

@@ -3,6 +3,7 @@
 // Ola 4 · Movimientos de caja: Ingresos (26), Egresos (27), Movimientos M (28), guardar y catálogos AJAX.
 // Ficha: docs/modulos/4-movimientos.md
 
+use App\Http\Controllers\Movimientos\CierreCajaController;
 use App\Http\Controllers\Movimientos\ModificarMovimientosController;
 use App\Http\Controllers\Movimientos\MovimientosController;
 use Illuminate\Support\Facades\Route;
@@ -27,4 +28,12 @@ Route::middleware(['ci.sesion', 'ci.permiso:105'])->group(function () {
     Route::match(['GET', 'HEAD', 'POST'], 'modificar_movimientos_detalle', [ModificarMovimientosController::class, 'detalle']);
     Route::match(['GET', 'HEAD', 'POST'], 'modificar_movimientos_tercero', [ModificarMovimientosController::class, 'tercero']);
     Route::match(['GET', 'HEAD', 'POST'], 'modificar_movimientos_guardar', [ModificarMovimientosController::class, 'guardar']);
+});
+
+// Cierre de Caja (106; reabrir y autorizar compras sin fotos: 108, se revisa en el controlador)
+Route::middleware(['ci.sesion', 'ci.permiso:106'])->group(function () {
+    Route::match(['GET', 'HEAD', 'POST'], 'cierre_caja', [CierreCajaController::class, 'index']);
+    Route::match(['GET', 'HEAD', 'POST'], 'cierre_caja_guardar', [CierreCajaController::class, 'guardar']);
+    Route::match(['GET', 'HEAD', 'POST'], 'cierre_caja_reabrir', [CierreCajaController::class, 'reabrir']);
+    Route::match(['GET', 'HEAD', 'POST'], 'cierre_caja_imprimir', [CierreCajaController::class, 'imprimir']);
 });
