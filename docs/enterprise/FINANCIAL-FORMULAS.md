@@ -8,8 +8,12 @@ copia anonimizada `diamond_app_prueba`.
 Este documento **no cambia ninguna regla**. Lo que parezca raro queda como observación para el dueño; Laravel llamará
 a estas mismas funciones `dipei.fn_*` (ADR-002) y no las reescribe.
 
-Estado: §1 a §4 verificadas (2026-12-21). Pendientes: abonos (`fn_abono_nuevo`), separados, ventas, movimientos de
-caja, cierre de caja, vencidos y remates, anulaciones.
+Estado (2026-12-21):
+
+* §1 y §2 verificadas contra la base.
+* §3 y §4 documentadas con ejemplo a mano.
+* §5 y §6 documentadas, con revisión de datos.
+* Pendientes: movimientos de caja, cierre de caja, vencidos y remates, anulaciones.
 
 ## 1. Liquidación de un contrato a una fecha (`fn_compra_liquidacion`)
 
@@ -116,6 +120,97 @@ Efectos:
 
 Con un descuento de $ 4.000, además queda un movimiento de caja tipo 68 por $ 4.000.
 
-## 5. Cómo se repite la verificación
+## 5. Separados y sus abonos (`fn_separado_nuevo`, `fn_abono_nuevo`, `fn_separado_cancelar`)
+
+Un separado aparta un artículo del almacén para pagarlo por cuotas. Estos «abonos» son cuotas del separado, no
+abonos a capital de un contrato.
+
+**Separar** (`fn_separado_nuevo`):
+
+* El artículo debe estar PARA VENTA (estado 3), activo y del negocio. Si no, la función no hace nada y devuelve nulo.
+* Crea el separado con `separado_valor = valor`, abonado 0 y saldo = valor.
+* El artículo pasa a estado 5 (separado).
+* Registra la primera cuota con `fn_abono_nuevo`.
+
+**Abonar** (`fn_abono_nuevo`). Validaciones:
+
+* El separado debe existir, ser del negocio, estar activo y sin cancelar, y corresponder a la compra.
+* La compra debe estar en estado 5.
+* `0 < valor ≤ separado_saldo`.
+
+Efectos del abono:
+
+* `abono_numero` = cuántos abonos tiene ya el separado, más 1.
+* Caja: ingreso `valor`.
+* `separado_abono += valor`; `separado_saldo −= valor`.
+
+**Si con este abono `separado_abono ≥ separado_valor`**, el separado se cancela:
+
+* Un movimiento de egreso «CANCELACIÓN SEP» por todo lo abonado, tipo 126. Su número es el siguiente del negocio para movimientos con `movimiento_tipo = −1`.
+* En caja, ese egreso queda como tipo 8 si el artículo es de compra directa (tipo 2) y como tipo 9 en los demás casos.
+* El artículo vuelve a PARA VENTA y se vende de inmediato con `fn_venta_nueva` (§6) por lo abonado.
+* `separado_cancelado = fecha`.
+
+El ingreso de la venta compensa el egreso de la cancelación: en caja queda solo la plata de los abonos.
+
+**Anular un separado** (`fn_separado_cancelar`): devuelve como egreso la suma de los abonos activos y el artículo vuelve a PARA VENTA.
+
+**Ejemplo.** Un artículo de $ 500.000 se separa con $ 100.000.
+
+| Paso | Caja | Saldo del separado |
+|---|---|---|
+| Separar con $ 100.000 | entra $ 100.000 | $ 400.000 |
+| Abono de $ 400.000 | entra $ 400.000 | $ 0 |
+
+El último abono cancela el separado:
+
+* egreso «CANCELACIÓN SEP» de $ 500.000;
+* venta por $ 500.000, que entra a caja.
+
+Al final quedan en caja $ 500.000.
+
+**Revisión de datos en la copia (solo lectura, 1.820 separados activos):**
+
+* `separado_saldo = separado_valor − separado_abono` se cumple en los 1.820.
+* `separado_abono` = suma de los abonos activos se cumple en 1.792. No se cumple en **28**.
+* De los 538 cancelados, **1** tiene saldo distinto de 0.
+
+Son datos para revisar con el dueño junto con las facturas repetidas (pregunta 10: no tocar historial). Pueden venir de la migración desde Globus o de abonos anulados.
+
+## 6. Venta (`fn_venta_nueva`)
+
+* **Estado del artículo:** debe estar PARA VENTA (3). Pasa a vendido (4).
+* **Tipo de caja:**
+  * 24 si es de compra directa (tipo 2);
+  * 25 para los demás tipos;
+  * 26 si la compra es migrada.
+* **Caja:** ingreso `valor`, con valor inicial = `compra_valactual` (costo) y vsobre = `valor − costo` (utilidad).
+* **Retiro de tipo «V»:**
+  * se crea con sobre = `valor − costo` y total = `valor`;
+  * si ya hay un retiro, se le suman esos valores.
+* **Factura** (tipo 2, sin factura y negocio con `negocio_factura`): resolución `V` activa, IVA por defecto 0,19.
+  * total = `valor`;
+  * subtotal = `redondeo(valor / 1,19)`;
+  * IVA = `redondeo(valor / 1,19 × 0,19)`.
+* **Venta que se suma a una factura existente:**
+  * subtotal += `redondeo(valor / 1,19)`;
+  * IVA += `redondeo(valor / 1,19) × 0,19`, que **no se redondea**.
+
+**Ejemplo.** Venta de $ 1.190.000:
+
+* subtotal $ 1.000.000;
+* IVA $ 190.000;
+* total $ 1.190.000.
+
+La utilidad es el valor menos el costo del artículo.
+
+**Revisión de datos en la copia (facturas de venta de 2026):**
+
+* 646 de 666 siguen la fórmula de factura nueva.
+* **20** tienen IVA con centavos y subtotal + IVA ≠ total. Por ejemplo, $ 1.125.000 = 945.379 + 179.621,42.
+
+Esto importa para la facturación electrónica: queda para la etapa final con DIAN y Mekano, como pidió el dueño.
+
+## 7. Cómo se repite la verificación
 
 `tests/Financiero/verificar_formulas.py` (solo lectura; se niega a correr si la base no termina en `_prueba`). Rehace en Python, con `Decimal`, las §1 y §2. Luego las compara contra `fn_compra_liquidacion` y `fn_vencimiento_mover` para todos los contratos vigentes o en remate. Sale con código 1 si hay diferencias.
