@@ -124,6 +124,14 @@ class ClientesService
     }
 
     /**
+     * Indica si el documento ya está registrado en dipei.persona (gancho Validar_documento: los heredados pasan tal cual).
+     */
+    public function documentoRegistrado(string $documento): bool
+    {
+        return DB::selectOne('SELECT 1 AS hay FROM dipei.persona WHERE persona_cedula = ? LIMIT 1', [substr($documento, 0, 50)]) !== null;
+    }
+
+    /**
      * Actualiza los clientes con esa cédula.
      *
      * @param  array<string, mixed>  $datos  columnas de dipei.persona

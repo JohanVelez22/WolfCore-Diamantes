@@ -43,6 +43,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 * WCD-FEAT-001: Tablero (Panel) en Laravel: página y cifras (`dashboard`, `dashboard/estadisticas`), igual a la original en 9/9 casos de paridad (`docs/modulos/1-dashboard.md`).
 
 ### Correcciones
+* WCD-FIX-002: el documento del cliente (Cedula_Cliente / cedula) se valida y limpia en Laravel igual que el gancho Validar_documento de CodeIgniter (faltaba en las rutas migradas).
 * WCD-FIX-001: marco común, cierre de sesión y piloto "Acumulado por usuario" alineados con Proyectodiamantes 3.9.0 (cierre de sesión solo por POST, informe "Mayor" solo con permiso 5, fechas inválidas sin error 500, filtro "Propio" corregido, página 404). Paridad completa 41/41.
 
 ### Seguridad

@@ -34,8 +34,9 @@
 ## 5. Pruebas
 
 * PHPUnit `tests/Feature/Clientes/ClientesTest.php` (4): cédula inexistente sin escrituras, registro en Eventos con lo anterior y lo nuevo, comodines del buscador y resumen sin id numérico.
-* Paridad `tests/Paridad/casos/3-clientes.php` (21 casos, 4 con verificación de lo escrito y de los avisos). Persona sintética 990301.
+* Paridad `tests/Paridad/casos/3-clientes.php` (25 casos, 8 con verificación de lo escrito y de los avisos). Persona sintética 990301.
+* WCD-FIX-002 (2026-12-21): el gancho `Validar_documento` de CodeIgniter no estaba en Laravel; un documento nuevo con espacios dobles o caracteres no válidos se guardaba distinto. Ahora es el middleware `ValidarDocumento` del grupo `ci` (todas las rutas migradas), con casos de paridad `guardar_documento_*` y `envio_unico_*`.
 
 ## 6. Verificación y activación
 
-* **2026-12-21, Diamantes, laboratorio:** 29/29 iguales.
+* **2026-12-21, Diamantes, laboratorio:** 29/29 iguales; con WCD-FIX-002 y WCD-FEAT-037, 41/41.

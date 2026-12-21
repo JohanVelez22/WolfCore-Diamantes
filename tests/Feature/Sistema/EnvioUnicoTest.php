@@ -4,6 +4,7 @@ namespace Tests\Feature\Sistema;
 
 use App\Http\Middleware\EnvioUnico;
 use App\Http\Middleware\FechaOperacion;
+use App\Http\Middleware\ValidarDocumento;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
 use Illuminate\Http\Request;
@@ -15,7 +16,8 @@ use Tests\TestCase;
 use Throwable;
 
 /**
- * WCD-FEAT-037 (E4): envío único (dl_envio), fecha de operación y turno de consecutivos.
+ * WCD-FEAT-037 (E4): envío único (dl_envio), fecha de operación y turno de consecutivos; WCD-FIX-002: documento
+ * del cliente (gancho Validar_documento).
  *
  * Usa PostgreSQL real con una base sintética propia (`wolfcore_e4_sintetica`): la tabla dipei.envio_formulario
  * y la función dipei.fn_consecutivo_esperar tal como las crea Proyectodiamantes (sql/2026-11_integridad_dinero.sql
@@ -78,6 +80,8 @@ class EnvioUnicoTest extends TestCase
             END;
             $f$;
             CREATE TABLE dipei.numeracion (fk_negocio integer, numero integer);
+            CREATE TABLE dipei.persona (persona_cedula varchar(50));
+            INSERT INTO dipei.persona VALUES ('10/88270640');
         SQL);
 
         $this->app->instance(Configuracion::class, new class extends Configuracion
@@ -200,6 +204,27 @@ class EnvioUnicoTest extends TestCase
 
         $this->enviar($id, 'prueba_fecha', ['fechaVenta' => '2026-02-30'], ajax: true)
             ->assertStatus(422)->assertJsonPath('error', 'La fecha de la operación no es válida o está fuera de su rango de trabajo (2026-12-01 a 2026-12-21).');
+    }
+
+    public function test_documento_nuevo_se_limpia_y_uno_heredado_pasa_tal_cual(): void
+    {
+        $id = $this->sesion();
+        $this->enviar($id, 'prueba_envio', ['Cedula_Cliente' => "  1088 \t 270640 ", 'cedula' => '10/88270640'])
+            ->assertOk()->assertExactJson(['Cedula_Cliente' => '1088 270640', 'cedula' => '10/88270640']);
+    }
+
+    public function test_documento_nuevo_invalido_no_llega_al_controlador(): void
+    {
+        $id = $this->sesion();
+        // Como Validar_documento: no quita la consulta del Referer (ventas?x=1), así que vuelve al tablero
+        $this->enviar($id, 'prueba_envio', ['Cedula_Cliente' => '<b>1</b>', 'dl_envio' => self::TOKEN])
+            ->assertStatus(303)->assertHeader('Location', 'http://wolfcore.test/dashboard');
+        $this->assertSame(ValidarDocumento::AVISO, $this->leerSesion($id)['error'] ?? null);
+        // Rechazado antes del envío único: el formulario se puede corregir y enviar con el mismo UUID
+        $this->assertSame(0, DB::selectOne('SELECT count(*) AS n FROM dipei.envio_formulario')->n);
+
+        $this->enviar($id, 'prueba_envio', ['cedula' => '10/88270641'], ajax: true)
+            ->assertStatus(422)->assertExactJson(['error' => ValidarDocumento::AVISO, 'mensaje' => ValidarDocumento::AVISO]);
     }
 
     public function test_validar_fecha_como_verificar_de_codeigniter(): void

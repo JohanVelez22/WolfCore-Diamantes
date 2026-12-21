@@ -9,6 +9,7 @@ use App\Http\Middleware\RequierePermiso;
 use App\Http\Middleware\RequierePermisoOperativo;
 use App\Http\Middleware\RequiereSesion;
 use App\Http\Middleware\SesionCodeIgniter;
+use App\Http\Middleware\ValidarDocumento;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -42,6 +43,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
             Cabeceras::class,
             CsrfCodeIgniter::class,
             SesionCodeIgniter::class,
+            // Ganchos de CodeIgniter en su orden: Validar_documento, Csp, Envio_unico (Fecha_operacion va por ruta)
+            ValidarDocumento::class,
             PoliticaContenido::class,
             // Envío único (dl_envio), como el gancho post_controller_constructor de CodeIgniter: después de la
             // sesión y de la CSP (mismo orden de ganchos) y antes de los permisos que el controlador revisa en su método.

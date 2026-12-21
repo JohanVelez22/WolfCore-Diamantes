@@ -104,6 +104,11 @@ class ClientesTest extends TestCase
                 return $this->filas;
             }
 
+            public function documentoRegistrado(string $documento): bool
+            {
+                return $this->filas !== [];
+            }
+
             public function resumenContrato(int $compra, int $negocio): ?array
             {
                 throw new \LogicException('No debía consultar');

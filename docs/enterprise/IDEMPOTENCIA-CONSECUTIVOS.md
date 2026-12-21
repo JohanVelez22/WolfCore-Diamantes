@@ -21,6 +21,10 @@ controladores de Laravel que recorren todo el POST (`AvaluoController`, `Inventa
 La concurrencia la resuelve PostgreSQL: con 8 envíos simultáneos del mismo UUID, solo uno inserta
 (prueba `test_envios_simultaneos_del_mismo_formulario_solo_aceptan_uno`).
 
+## 1 bis. Documento del cliente
+
+El primer gancho de CodeIgniter, `Validar_documento`, también es middleware del grupo `ci` (`ValidarDocumento`, WCD-FIX-002): limpia `Cedula_Cliente` / `cedula` o rechaza un documento nuevo con caracteres no válidos antes del controlador, y por eso antes que el envío único (el formulario se puede corregir y volver a enviar).
+
 ## 2. Fecha de la operación
 
 `ci.fecha_operacion:<campo>` (middleware `FechaOperacion`) es el gancho `Fecha_operacion`: el campo debe traer

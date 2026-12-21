@@ -18,6 +18,9 @@ $datos = ['idCliente' => '990301', 'Cedula_Cliente' => 'PARIDAD301', 'Telefono_C
     'Departamento_Cliente' => '66', 'Municipio_Cliente' => '66170', 'Observacion_Modifiacion' => 'Cambio de prueba de paridad'];
 $ajax = ['ajax' => true, 'metodo' => 'POST'];
 
+$envio = '7d1e0c55-1a2b-4c3d-8e9f-0a1b2c3d4e5f';
+$borrarEnvio = "DELETE FROM dipei.envio_formulario WHERE envio_token = '$envio'";
+
 return [
     'consulta' => ['ruta' => 'consulta_clientes'],
     'consulta_con_cedula' => ['ruta' => 'consulta_clientes', 'datos' => ['cedula' => 'PARIDAD301'], 'antes' => [$reiniciar]],
@@ -44,4 +47,16 @@ return [
         'antes' => [$reiniciar], 'efecto' => $efecto, 'despues' => [$reiniciar], 'avisos' => true],
     'guardar_cajero' => ['ruta' => 'modificar_clientes', 'metodo' => 'POST', 'datos' => $datos, 'usuario' => 'cajero_cli_guardar',
         'antes' => [$reiniciar], 'efecto' => $efecto, 'despues' => [$reiniciar], 'avisos' => true],
+    // WCD-FIX-002: gancho Validar_documento (documento nuevo limpio o rechazado antes del controlador)
+    'guardar_documento_invalido' => ['ruta' => 'modificar_clientes', 'metodo' => 'POST', 'datos' => ['Cedula_Cliente' => '<b>1</b>'] + $datos, 'usuario' => 'cli_doc_inv',
+        'antes' => [$reiniciar], 'efecto' => $efecto, 'despues' => [$reiniciar], 'avisos' => true],
+    'guardar_documento_espacios' => ['ruta' => 'modificar_clientes', 'metodo' => 'POST', 'datos' => ['Cedula_Cliente' => '  NO   EXISTE-302 '] + $datos, 'usuario' => 'cli_doc_esp',
+        'antes' => [$reiniciar], 'efecto' => $efecto, 'despues' => [$reiniciar], 'avisos' => true],
+    // WCD-FEAT-037: envío único (dl_envio) en la tabla compartida dipei.envio_formulario
+    'envio_unico_nuevo' => ['ruta' => 'modificar_clientes', 'metodo' => 'POST', 'datos' => ['dl_envio' => $envio] + $datos, 'usuario' => 'cli_envio_nuevo',
+        'antes' => [$reiniciar, $borrarEnvio], 'efecto' => "SELECT envio_ruta, fk_usuario FROM dipei.envio_formulario WHERE envio_token = '$envio'",
+        'despues' => [$reiniciar, $borrarEnvio], 'avisos' => true],
+    'envio_unico_repetido' => ['ruta' => 'modificar_clientes', 'metodo' => 'POST', 'datos' => ['dl_envio' => strtoupper($envio)] + $datos, 'usuario' => 'cli_envio_rep',
+        'antes' => [$reiniciar, $borrarEnvio, "INSERT INTO dipei.envio_formulario (envio_token, fk_usuario, envio_ruta) VALUES ('$envio', 101, 'paridad')"],
+        'efecto' => $efecto, 'despues' => [$reiniciar, $borrarEnvio], 'avisos' => true],
 ];
