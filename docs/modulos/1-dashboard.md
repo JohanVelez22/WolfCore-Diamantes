@@ -1,0 +1,45 @@
+# Ola 1 · Tablero (Panel)
+
+| | |
+|---|---|
+| Estado | Verificado en Diamantes (laboratorio, copia anonimizada `diamond_app_prueba`) · sin activar en Nginx |
+| Riesgo | Bajo (solo lectura) |
+| Permisos | Solo sesión. Cada bloque depende de permisos: cartera 52/9/3 (normales), 53/10/4 (mayores), 54/11/5 (vehículos); almacén 55/17/20 y 56/18/21; caja 58; 5 = suma todos los tipos de compra en caja; avisos de remate 29 o 38; avisos de Mekano 131 |
+
+## 1. Origen (CodeIgniter, solo referencia: Proyectodiamantes 3.9.0, `54bbbcd`)
+
+* **Rutas:** `dashboard` → `dashboard/C_Dashboard::dashboard`; `dashboard/estadisticas` (solo GET) → `::estadisticas`.
+* **Modelos:** `dashboard/M_Dashboard` (cartera, vencimientosPorSemana, almacen, cajaMes, cajaPorDia, saldoCaja), `M_Negocio::getDatosNegocio`, `::getDatosResolucion`, `::obtenerDeudasPorGrupo`, `misc/M_Notificaciones::rematePendiente`, `facte/M_PendientesMekano::disponible` y `::recordatorios`.
+* **Vistas:** `dashboard/V_Dashboard`, `dashboard/V_Script_Dashboard`, más el marco.
+* **Tablas:** `dipei.compra`, `separado`, `caja`, `caja_tipo`, `negocio`, `info_factura`, `ciudad`, `estado`, `resolucion`, `factura`, `movimiento`, `remate_decision`, `remate_lote`, `mekano_soporte_mes`, `factura_nota_credito`, `usuario`, `configuracion`. No llama funciones `dipei.fn_*` ni escribe nada.
+
+## 2. Especificación
+
+* **Página:** encabezado con negocio y fecha de trabajo; avisos (remate sin decisión, documentos soporte y notas crédito de Mekano); contenedores de cifras según permisos; carrusel de gráficos; tarjetas de resolución de facturación (S y V) e información del punto; tabla de deudas entre negocios si el negocio factura y hay deudas abiertas.
+* **Cifras (`dashboard/estadisticas`):** JSON con `cartera`, `almacen`, `caja` y `graficos`; los bloques sin permiso van en `null`. Fecha = fecha de trabajo de la sesión (si no es válida, hoy). Por vencer = 7 días desde la fecha; vencimientos en 6 semanas (también las vacías); caja del mes día por día.
+* **Sin AJAX ni `Accept: application/json`:** 404 (`show_404`). **Por POST:** 404 (la ruta solo existe por GET). **Sin sesión:** como el resto del marco (Refresh al inicio, 401 JSON por AJAX).
+* **Saldo en caja:** efectivo total del negocio hasta la fecha, sin filtro por tipo de compra (igual que el original, que enlaza `'t'` a propósito).
+
+## 3. Implementación (Laravel)
+
+* **Rutas:** `routes/ci/1-dashboard.php` con `ci.sesion`.
+* **Controlador:** `app/Http/Controllers/Dashboard/DashboardController.php` (permisos y sumas, mismas constantes que el original).
+* **Servicios:** `app/Services/Dashboard/CifrasTableroService.php` (M_Dashboard) y `PanelService.php` (negocio, resoluciones, deudas, avisos). SQL parametrizado; las listas de tipos son enteros fijos del código.
+* **Vistas:** `resources/views/dashboard/panel.blade.php`, `kpi.blade.php` (tarjeta) y `script.blade.php` (JS original sin cambios, con nonce).
+* **Marco común tocado por este módulo:** `pesos()` y `asset_v()` en `app/helpers/vista.php`; página 404 de CodeIgniter en `bootstrap/app.php`.
+
+## 4. Diferencias con el original
+
+* Ninguna en el resultado.
+* **Nota técnica:** un POST sin token a `dashboard/estadisticas` da 404 en Laravel y 403 en CodeIgniter (allí el CSRF se revisa antes de buscar la ruta). En ninguno de los dos se procesa nada.
+
+## 5. Pruebas
+
+* PHPUnit `tests/Feature/Dashboard/DashboardTest.php` (9): 404 sin AJAX y por POST, bloques según permisos, sumas de cartera y semanas vacías, caja con y sin permiso 5, fecha inválida, secciones y avisos de la página, resoluciones y deudas.
+* Paridad `tests/Paridad/casos/1-dashboard.php` (9): página (administrador, cajero, POST, sin sesión), cifras (administrador, cajero), 404 sin AJAX y por POST, sin sesión.
+
+## 6. Verificación y activación
+
+* **2026-12-21, Diamantes, laboratorio:** 9/9 iguales (cuerpo completo) contra Proyectodiamantes 3.9.0 sobre `diamond_app_prueba`; suite completa 41/41.
+* **Activación:** agregar `dashboard` y `dashboard/estadisticas` a la lista del `location` de Laravel en Nginx, después de desplegar las migraciones de WolfCore (sin ellas, las tablas de remate y Mekano no existen en producción).
+* **Revertir:** quitar las dos rutas del `location`.

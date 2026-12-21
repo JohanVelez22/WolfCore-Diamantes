@@ -10,7 +10,7 @@
 | Etapa | E0 terminada; E1 hecha en laboratorio con el respaldo de producción; E2 (auditoría financiera) iniciada |
 | Rama | `claude/project-thread-cjm2vh` |
 | Objetivo de la etapa | Contexto consolidado, línea base y protección de datos antes de tocar lógica de negocio |
-| Próxima acción | Aprobar ventana para desplegar migraciones + CodeIgniter de Proyectodiamantes en producción (SCHEMA-ALIGNMENT §4). En paralelo: E3, migrar la ola 1 a Laravel sobre la copia migrada |
+| Próxima acción | Aprobar ventana para desplegar migraciones + CodeIgniter de Proyectodiamantes en producción (SCHEMA-ALIGNMENT §4). En paralelo, ola 1: siguiente pantalla = Informe de Caja (Operaciones Diarias, permiso 58); luego búsqueda global, consultas de compras, inventario y vencidos |
 
 ## Línea base (2026-12-21)
 
@@ -21,7 +21,9 @@
 | `composer audit` antes / después | 54 avisos en 11 paquetes (3 de severidad alta en `symfony/http-foundation`, 1 en `guzzle`, 1 en `laravel/framework`) / 0 |
 | `pint --test` | 8 archivos existentes con diferencias de estilo (no se reformatean en esta entrega para no mezclar cambios; ver WCD-REF-001 propuesto) |
 | Secretos o respaldos en el historial de Git | Ninguno |
-| Módulos migrados | Ola 0 + piloto (Acumulado por usuario); ~5 % del código de CodeIgniter |
+| Módulos migrados | Ola 0 + piloto (Acumulado por usuario) + Tablero; todos alineados con Proyectodiamantes 3.9.0 |
+| PHPUnit (2026-12-21, tras el Tablero) | 48/48 con PostgreSQL |
+| Paridad Diamantes (2026-12-21) | 41/41 igual contra Proyectodiamantes 3.9.0 (laboratorio: `php -S` en 8201/8202 sobre `diamond_app_prueba`) |
 
 ## Cambios de esta entrega
 
@@ -34,6 +36,8 @@
 | WCD-FIN-001 | 2026-12-21 | 1-2 | `php artisan wolfcore:integridad`: auditoría de solo lectura (consecutivos repetidos, doble clic, abonos huérfanos, fechas imposibles) | `app/Services/Auditoria/IntegridadService.php`, `app/Console/Commands/AuditarIntegridad.php`, `tests/Feature/IntegridadTest.php` | 38/38 con PostgreSQL (4 nuevas sobre base sintética); sin PostgreSQL las 4 se omiten | (este commit) | `git revert` |
 | WCD-DB-001 | 2026-12-21 | 1 | Migraciones SQL de WolfCore (31) probadas sobre la copia de producción: sin errores, totales idénticos, 22/22 reglas de dinero, 0 consecutivos repetidos bajo concurrencia (el original repite 12 prórrogas y 46 facturas) | `SCHEMA-ALIGNMENT.md` | Evidencia en el documento | (este commit) | Solo documentación; en producción, restaurar el respaldo |
 | WCD-DOC-003 | 2026-12-21 | 1-2 | Hallazgos sobre producción y comportamiento actual de las fórmulas | `FINDINGS-2026-12.md`, `BUSINESS-RULES.md`, `DATABASE-AUDIT.md`, `RISK-REGISTER.md` | Cifras reproducidas con `wolfcore:integridad` sobre la copia | (este commit) | `git revert` |
+| WCD-FIX-001 | 2026-12-21 | E3 | Marco común, cierre de sesión (solo POST) y piloto Acumulado alineados con Proyectodiamantes 3.9.0; 404 como `show_404()` | `resources/views/ci/*`, `informes/usuario/*`, `IngresoController`, `AcumuladoUsuario*`, `bootstrap/app.php`, `app/helpers/vista.php`, `config/wolfcore.php` | 48/48; paridad 41/41 | (este commit) | `git revert` |
+| WCD-FEAT-001 | 2026-12-21 | E3 (ola 1) | Tablero (Panel) en Laravel | `routes/ci/1-dashboard.php`, `app/Http/Controllers/Dashboard`, `app/Services/Dashboard`, `resources/views/dashboard`, `tests/Feature/Dashboard`, `tests/Paridad/casos/1-dashboard.php`, `docs/modulos/1-dashboard.md` | 9 PHPUnit + 9 paridad | (este commit) | `git revert`; en Nginx, quitar las rutas |
 
 ## Bloqueos
 
