@@ -10,6 +10,7 @@
 | texto de las opciones de MY_form_helper (V-19).
 */
 
+use App\Support\Permisos;
 use App\Support\Vista;
 
 if (! function_exists('base_url')) {
@@ -179,6 +180,30 @@ if (! function_exists('form_input')) {
     }
 }
 
+if (! function_exists('form_textarea')) {
+    /**
+     * form_textarea() de CodeIgniter 3.1.13.
+     *
+     * @param  array<string, mixed>|string  $data
+     */
+    function form_textarea(array|string $data = '', string $value = '', mixed $extra = ''): string
+    {
+        $defaults = [
+            'name' => is_array($data) ? '' : $data,
+            'cols' => '40',
+            'rows' => '10',
+        ];
+        if (! is_array($data) || ! isset($data['value'])) {
+            $valor = $value;
+        } else {
+            $valor = $data['value'];
+            unset($data['value']);
+        }
+
+        return '<textarea '._parse_form_attributes($data, $defaults)._attributes_to_string($extra).'>'.html_escape($valor)."</textarea>\n";
+    }
+}
+
 if (! function_exists('form_dropdown')) {
     /**
      * @param  array<string, mixed>|string  $data
@@ -243,7 +268,7 @@ if (! function_exists('tiene_permiso')) {
     /** Verificar::tienePermiso() para las vistas: posición de la cadena de control o nombre de config/funciones.php */
     function tiene_permiso(int|string $permiso): bool
     {
-        return app(\App\Support\Permisos::class)->tiene($permiso);
+        return app(Permisos::class)->tiene($permiso);
     }
 }
 

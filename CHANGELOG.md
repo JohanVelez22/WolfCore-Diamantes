@@ -5,6 +5,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 ## [Sin publicar]
 
 ### Módulos migrados
+* WCD-FEAT-028: Información del Punto (datos del negocio, impresión y reglas; info_factura versionada, sin borrar historial). Guardar resoluciones sigue en CodeIgniter.
 * WCD-FEAT-027: Clientes: consulta, resumen de contrato, buscador por nombre y actualización con registro en Eventos.
 * WCD-FEAT-026: Usuarios (crear, editar, clave, habilitar, deshabilitar, desbloquear) con las mismas reglas de CodeIgniter.
 * WCD-FEAT-025: Avaluadores (crear, editar, habilitar, deshabilitar) y contexto de auditoría en la conexión de Laravel.
