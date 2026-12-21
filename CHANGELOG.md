@@ -5,6 +5,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 ## [Sin publicar]
 
 ### Módulos migrados
+* WCD-FEAT-018: Administración › Eventos (visor de la auditoría) en Laravel; EventosNegocio es port literal de Eventos_negocio.
 * WCD-FEAT-017: Gerencia › Avalúo de Joyas en Laravel (pantalla y precios_oro_vigentes; guardar precios y purezas siguen en CodeIgniter).
 * WCD-FEAT-016: Gerencia › Herramientas Gerenciales en Laravel (resumen, temporal, rankings, operacional; Excel y PDF siguen en CodeIgniter).
 * WCD-FEAT-015: Gerencia › Indicadores y Metas en Laravel (pantalla y datos; metas_guardar sigue en CodeIgniter). Nuevo GerenciaService (port de M_Gerencia).
