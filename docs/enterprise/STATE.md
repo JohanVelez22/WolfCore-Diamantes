@@ -10,7 +10,7 @@
 | Etapa | E0 terminada; E1 hecha en laboratorio con el respaldo de producción; E2 (auditoría financiera) iniciada |
 | Rama | `claude/project-thread-cjm2vh` |
 | Objetivo de la etapa | Contexto consolidado, línea base y protección de datos antes de tocar lógica de negocio |
-| Próxima acción | Ola 1 de lectura terminada. Análisis de solo lectura de facturas repetidas y dobles cobros (origen Globus → Diamond). Luego ola 2 (impresiones y QR). Producción: el dueño quiere ir incorporando para probar; confirmar día y hora con él antes de tocarla |
+| Próxima acción | Ola 1 de lectura terminada. Siguiente: ola 2 (impresiones y QR) y las fases que siguen; facturas repetidas y dobles cobros quedan para el final con facturación electrónica. Producción: el dueño quiere ir incorporando para probar; confirmar día y hora con él antes de tocarla |
 
 ## Línea base (2026-12-21)
 
@@ -71,7 +71,7 @@
 ## Decisiones pendientes del dueño
 
 * ~~Estrategia de esquema~~: **decidido 2026-12-21**, llevar las mejoras de WolfCore. Probado en copia (SCHEMA-ALIGNMENT.md). Falta aprobar la ventana de despliegue en producción.
-* Facturas repetidas (7) y probables dobles cobros (94): el dueño pidió revisarlos con mucho cuidado porque la base viene de Globus y luego Diamond; no se toca nada, se prepara un análisis de solo lectura con el origen de cada caso (historial y trazabilidad).
+* Facturas repetidas (7) y probables dobles cobros (94): análisis de solo lectura entregado el 2026-12-21. **El dueño decidió revisarlos al final, junto con facturación electrónica, Mekano y DIAN.** No se toca nada hasta entonces.
 
 * C-01: confirmar que el rediseño Liquid Glass se hace después de la paridad de cada pantalla (ADR-003), con un ADR-005 para el sistema de diseño.
 * D-06 (H-03), ya propuesta.
