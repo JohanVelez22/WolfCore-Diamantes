@@ -7,10 +7,10 @@
 | | |
 |---|---|
 | Fecha | 2026-12-21 |
-| Etapa | E0 (fase 0) terminada en lo posible sin el computador del dueño; E1 (fase 1) parcial |
+| Etapa | E0 terminada; E1 hecha en laboratorio con el respaldo de producción; E2 (auditoría financiera) iniciada |
 | Rama | `claude/project-thread-cjm2vh` |
 | Objetivo de la etapa | Contexto consolidado, línea base y protección de datos antes de tocar lógica de negocio |
-| Próxima acción | Con acceso al computador del dueño: registrar y proteger el respaldo PostgreSQL (DATABASE-AUDIT §3) y leer el código CodeIgniter de dinero para responder Q-01 a Q-05 (BUSINESS-RULES) |
+| Próxima acción | Decisión del dueño sobre la estrategia de esquema (abajo). Luego E4: idempotencia y consecutivos con bloqueo, probados contra la copia de producción |
 
 ## Línea base (2026-12-21)
 
@@ -30,18 +30,24 @@
 | WCD-SEC-001 | 2026-12-21 | 0 | Actualización de los 11 paquetes con avisos de seguridad (parches y menores, dentro de `composer.json`) | `composer.lock` | 22/22 con el `vendor` reinstalado; `composer audit` = 0 | `78b5400` | `git revert 78b5400` + `composer install` |
 | WCD-DOC-001 | 2026-12-21 | 0 | Laravel Boost (pedido por CLAUDE.md) e instrucciones del proyecto para Claude Code y Antigravity | `CLAUDE.md`, `AGENTS.md`, `.claude/skills`, `boost.json`, `composer.*` | 22/22 | `971aabe` | `git revert 971aabe` |
 | WCD-SEC-002 | 2026-12-21 | 1 | Comandos destructivos bloqueados fuera de bases desechables | `app/Support/ProteccionBase.php`, `AppServiceProvider`, `config/wolfcore.php`, `tests/Feature/ProteccionBaseTest.php` | 34/34 | `83a6767` | `git revert 83a6767` |
-| WCD-DOC-002 | 2026-12-21 | 0 | Documentación persistente `docs/enterprise/` y `CHANGELOG.md` | `docs/enterprise/*`, `CHANGELOG.md`, `README.md` | — | (este commit) | `git revert` |
+| WCD-DOC-002 | 2026-12-21 | 0 | Documentación persistente `docs/enterprise/` y `CHANGELOG.md` | `docs/enterprise/*`, `CHANGELOG.md`, `README.md` | — | `cfbabe7` | `git revert cfbabe7` |
+| WCD-FIN-001 | 2026-12-21 | 1-2 | `php artisan wolfcore:integridad`: auditoría de solo lectura (consecutivos repetidos, doble clic, abonos huérfanos, fechas imposibles) | `app/Services/Auditoria/IntegridadService.php`, `app/Console/Commands/AuditarIntegridad.php`, `tests/Feature/IntegridadTest.php` | 38/38 con PostgreSQL (4 nuevas sobre base sintética); sin PostgreSQL las 4 se omiten | (este commit) | `git revert` |
+| WCD-DOC-003 | 2026-12-21 | 1-2 | Hallazgos sobre producción y comportamiento actual de las fórmulas | `FINDINGS-2026-12.md`, `BUSINESS-RULES.md`, `DATABASE-AUDIT.md`, `RISK-REGISTER.md` | Cifras reproducidas con `wolfcore:integridad` sobre la copia | (este commit) | `git revert` |
 
 ## Bloqueos
 
 | Id | Bloqueo | Qué destraba | Qué se necesita |
 |---|---|---|---|
 | B-01 | La conversación "Proyecto Diamantes replica con base de datos" no es accesible desde la sesión en la nube | Solicitudes históricas del dueño | Exportarla (o abrir una sesión en el computador del dueño) |
-| B-02 | Código CodeIgniter de Diamantes y Dollar solo en `C:\Proyectos` | Fórmulas, pagos entre compraventas, caja, consecutivos (E2) | Acceso a la carpeta desde Claude (conectar el computador) |
-| B-03 | Respaldo PostgreSQL y copias locales solo en el computador del dueño | Fase 1 completa, paridad, pruebas con PostgreSQL real | Igual que B-02 |
+| B-02 | Resuelto en parte: llegó el código original de producción. Falta el fork WolfCore (`C:\Proyectos\WolfCore Diamantes`) con sus migraciones SQL | Aplicar a producción las mejoras de base de WolfCore | Subir esa carpeta o sus migraciones SQL |
+| B-03 | Resuelto: respaldo de producción restaurado en laboratorio (`DATABASE-AUDIT.md` §3). Falta el respaldo de Dollar | Fase 1 de Dollar | Respaldo de Dollar |
 | B-04 | `JohanVelez22/wolfcore-dev` no está entre los repositorios de la sesión | Fase 18 (IA) | Agregarlo como repositorio de solo lectura cuando lleguemos a E9 |
 
 ## Decisiones pendientes del dueño
+
+* **Estrategia de esquema (RK-12, bloquea todo lo que escribe):** producción tiene el esquema original y Laravel se construyó sobre el de WolfCore. Propuesta: aplicar primero las migraciones SQL de WolfCore a una copia de producción, comparar, y solo con aprobación llevarlas a producción.
+* Q-03: cómo se registran y liquidan los pagos de intereses recibidos en otra compraventa (hoy todo queda en el negocio del contrato).
+* Revisión con el contador de las 7 facturas con número repetido (FINDINGS §3) y de los 94 probables dobles cobros (FINDINGS §4).
 
 * C-01: confirmar que el rediseño Liquid Glass se hace después de la paridad de cada pantalla (ADR-003), con un ADR-005 para el sistema de diseño.
 * Q-01 a Q-07 de [`BUSINESS-RULES.md`](BUSINESS-RULES.md).

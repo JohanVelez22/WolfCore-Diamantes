@@ -8,9 +8,13 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 * WCD-SEC-001: dependencias con avisos de seguridad actualizadas; `composer audit` sin avisos (`78b5400`).
 * WCD-SEC-002: `migrate`, `db:wipe`, `db:seed` y demás comandos destructivos bloqueados fuera de bases desechables (`83a6767`).
 
+### Finanzas
+* WCD-FIN-001: `php artisan wolfcore:integridad`, auditoría diaria de solo lectura de consecutivos repetidos, dobles operaciones, abonos a capital huérfanos y fechas imposibles.
+
 ### Documentación
 * WCD-DOC-001: Laravel Boost e instrucciones del proyecto en `CLAUDE.md` y `AGENTS.md` (`971aabe`).
-* WCD-DOC-002: documentación persistente en `docs/enterprise/` (contexto, fuentes, requisitos, reglas, plan, estado, riesgos, auditoría de base).
+* WCD-DOC-002: documentación persistente en `docs/enterprise/` (contexto, fuentes, requisitos, reglas, plan, estado, riesgos, auditoría de base) (`cfbabe7`).
+* WCD-DOC-003: hallazgos sobre el respaldo y el código de producción (`docs/enterprise/FINDINGS-2026-12.md`).
 
 ## 0.1.0 · 2026-11-18 (primera etapa, sin etiqueta)
 

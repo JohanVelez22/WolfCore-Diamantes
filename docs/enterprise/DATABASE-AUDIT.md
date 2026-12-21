@@ -27,12 +27,16 @@ Se hace en el computador del dueño. Registro que debe quedar aquí (sin datos d
 
 | Campo | Valor |
 |---|---|
-| Archivo de respaldo original (nombre, no ruta pública) | pendiente |
-| Fecha y procedencia | pendiente |
-| Formato (`pg_dump -Fc`, plano, etc.) y versión de PostgreSQL | pendiente |
-| Tamaño y SHA-256 | pendiente |
-| Copia de solo lectura del original (permisos del archivo) | pendiente |
-| Restauración verificada en base aislada | pendiente |
+| Archivo de respaldo original (nombre, no ruta pública) | `dmnd_2026-12-19.backup` (entregado por el dueño el 2026-12-21) |
+| Fecha y procedencia | 2026-12-19 10:31 UTC, base `diamond` (producción, código original) |
+| Formato (`pg_dump -Fc`, plano, etc.) y versión de PostgreSQL | Custom (`-Fc`), gzip, 548 entradas; PostgreSQL 11.1 |
+| Tamaño y SHA-256 | 186 577 473 bytes · `33a146bb844ad76f680bb73c9f7f7858cd9f2dfcfc55b3fcf9c82a89ebfa03b3` |
+| Copia de solo lectura del original (permisos del archivo) | Sí, `0444` en el laboratorio; checksum verificado después de copiar |
+| Restauración verificada en base aislada | Sí, en PostgreSQL 16.15 como `diamond_ref_prueba` (`--no-owner --no-acl`), 12 s, sin errores: 51 tablas, 39 funciones, 2 disparadores, 1,6 GB. Zona horaria del laboratorio: UTC |
+
+El laboratorio de esta entrega es temporal (contenedor en la nube). La copia de referencia permanente debe quedar en el computador del dueño, con el mismo checksum.
+
+Auditoría de solo lectura: rol `auditor_lectura` con solo `SELECT` sobre `dipei`, más `php artisan wolfcore:integridad` (transacción READ ONLY). Resultados en [`FINDINGS-2026-12.md`](FINDINGS-2026-12.md).
 
 Bases propuestas por instancia, a partir de lo que ya existe (`wolfcore_diamantes`, `wolfcore_diamantes_prueba`, ídem Dollar):
 

@@ -11,6 +11,7 @@ Memoria persistente del proyecto según el [plan maestro v3](PROMPT-MAESTRO-V3.m
 | [REQUIREMENTS-MATRIX.md](REQUIREMENTS-MATRIX.md) | Requisitos con fuente, prioridad, estado y criterio |
 | [BUSINESS-RULES.md](BUSINESS-RULES.md) | Reglas confirmadas y preguntas abiertas |
 | [DATABASE-AUDIT.md](DATABASE-AUDIT.md) | Protección de la base, auditoría del repositorio, laboratorio PostgreSQL |
+| [FINDINGS-2026-12.md](FINDINGS-2026-12.md) | Hallazgos sobre producción: esquema distinto, consecutivos repetidos, doble clic, cálculos en el navegador |
 | [RISK-REGISTER.md](RISK-REGISTER.md) | Riesgos con severidad y mitigación |
 | [PROMPT-MAESTRO-V3.md](PROMPT-MAESTRO-V3.md) | Plan maestro original del dueño (no se edita) |
 

@@ -17,14 +17,27 @@ Solo se registran reglas con evidencia. Lo que no está confirmado aparece en la
 | BR-09 | Remate semanal automático solo en Diamantes (`remate_lote_semanal`) | `DIFERENCIAS_D_L.md` §1 | Tarea `remate_semanal` |
 | BR-10 | Un negocio puede estar "cerrado: solo consulta" (Diamantes) | `config/funciones.php` | Columna `negocio_solo_consulta` |
 
+## Comportamiento actual comprobado en el código de producción (2026-12-21)
+
+No son reglas aprobadas: es lo que hace hoy el sistema. Detalle y defectos en [`FINDINGS-2026-12.md`](FINDINGS-2026-12.md).
+
+| Id | Qué hace hoy | Fuente |
+|---|---|---|
+| CUR-01 | Interés de renovación = valor × tasa mensual × meses. La tasa se guarda como fracción en `compra.compra_sobre` (0.05 = 5 %). Lo calcula el navegador; el servidor no lo recalcula | `assets/js/renovacionInfo.js:23`, `C_RenovacionCompras.php:162` |
+| CUR-02 | La renovación suma los meses al vencimiento (`compra_fecvenci + meses`) y acumula lo pagado en `compra_valpro`; no cambia el capital | `dipei.fn_prorroga_nueva` |
+| CUR-03 | Abono a capital = retroventa completa del contrato + contrato nuevo (sufijo + 1) por `valor de los artículos − abono`, con la misma tasa. Exige al menos un mes desde el contrato cuando el sufijo es mayor que 1 | `C_RetroventaCompras.php:246-480` |
+| CUR-04 | Pago en otra compraventa: se elige el negocio del contrato y todo (prórroga, factura, caja) queda en ese negocio | `V_Renovacion_Compras_Vigentes.php:40`, `fn_prorroga_nueva` |
+| CUR-05 | Consecutivos de prórroga, factura y contrato: `MAX + 1` sin bloqueo | `fn_prorroga_nueva`, `fn_compra_nueva` |
+| CUR-06 | Tipos de caja de la renovación: 15 (tipo de compra 1), 16 (tipo 3), 17 (tipo 4); factura automática solo para el tipo 1 si el negocio factura | `fn_prorroga_nueva` |
+
 ## Preguntas abiertas (necesitan al dueño o el código original)
 
 | Id | Pregunta | Por qué importa | Cómo se responde |
 |---|---|---|---|
-| Q-01 | Cuando un cliente paga más que los intereses pendientes, ¿cómo se distribuye el pago? ¿Primero intereses y el resto a capital? | Fase 5. El ejemplo del plan (500.000 / 50.000 / 150.000) es explícitamente sintético | Leer `fn_retiro_*`, `fn_prorroga_nueva` y `C_RetroventaCompras` (B-02) y confirmarlo con el dueño |
+| Q-01 (parcial: CUR-03) | Cuando un cliente paga más que los intereses pendientes, ¿cómo se distribuye el pago? ¿Primero intereses y el resto a capital? | Fase 5. El ejemplo del plan (500.000 / 50.000 / 150.000) es explícitamente sintético | Leer `fn_retiro_*`, `fn_prorroga_nueva` y `C_RetroventaCompras` (B-02) y confirmarlo con el dueño |
 | Q-02 | ¿Un abono a capital cambia los intereses futuros? ¿Cómo se calcula el interés del periodo siguiente? | Fase 5 | Idem |
-| Q-03 | ¿Hoy se reciben pagos de intereses de un contrato de otra compraventa? ¿En qué caja queda el dinero y cómo se liquida entre negocios? | Fase 6, prioridad máxima del plan | Conversación histórica (B-01) + código CI (B-02) + dueño |
-| Q-04 | ¿El negocio exige numeración sin saltos en algún consecutivo (contratos, facturas)? | Fase 9: una secuencia no garantiza ausencia de saltos | Dueño + auditoría de `dipei` |
+| Q-03 (parcial: CUR-04, falta decidir el modelo nuevo) | ¿Hoy se reciben pagos de intereses de un contrato de otra compraventa? ¿En qué caja queda el dinero y cómo se liquida entre negocios? | Fase 6, prioridad máxima del plan | Conversación histórica (B-01) + código CI (B-02) + dueño |
+| Q-04 (hoy hay duplicados: FINDINGS §3) | ¿El negocio exige numeración sin saltos en algún consecutivo (contratos, facturas)? | Fase 9: una secuencia no garantiza ausencia de saltos | Dueño + auditoría de `dipei` |
 | Q-05 | Fórmula de caja esperada y arqueo que usa hoy el cierre | Fase 7 | `M_CierreCaja`, `C_CierreCaja` (B-02) |
 | Q-06 | H-01: ¿qué debe mostrar "Acumulado propio"? | Cambia cifras visibles | Dueño, por empresa |
 | Q-07 | ¿Zona horaria de negocio America/Bogota en todas las sedes? | Fase 21 y cierres de caja | Dueño |

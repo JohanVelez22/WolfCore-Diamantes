@@ -14,8 +14,9 @@ Qué se consultó para reconstruir el contexto, con qué resultado y qué falta.
 | F-08 | Código Laravel del repositorio (`app/`, `config/`, `routes/`, `tests/`) | 2026-12-21 | Leído | Estado real: ola 0 + piloto, 22 pruebas |
 | F-09 | Memoria del proyecto en Claude (notas de sesiones anteriores) | 2026-12-21 | Leído | Confirma: Laravel 13 strangler de dos apps CodeIgniter 3; recomendación de no reiniciar desde cero |
 | F-10 | Conversación de Claude Code "Proyecto Diamantes replica con base de datos" | — | **Sin acceso** desde esta sesión en la nube | Bloqueo B-01: hay que exportarla o abrirla desde el computador del dueño |
-| F-11 | Repositorios CodeIgniter originales (`C:\Proyectos\WolfCore Diamantes`, `C:\Proyectos\WolfCore Dollar`) | — | **Sin acceso** (están en el computador del dueño) | Bloqueo B-02: fórmulas reales, flujo de pagos entre compraventas, remates, consecutivos |
-| F-12 | Respaldo PostgreSQL con datos reales y copias `wolfcore_diamantes` / `wolfcore_dollar` | — | **Sin acceso** (computador del dueño) | Bloqueo B-03: fase 1 (laboratorio y checksum del respaldo) |
+| F-11 | Repositorios del fork WolfCore (`C:\Proyectos\WolfCore Diamantes`, `C:\Proyectos\WolfCore Dollar`) con sus migraciones SQL | — | **Sin acceso** | Bloqueo B-02: migraciones SQL de WolfCore que producción no tiene |
+| F-11b | Código original en producción (`diamond_nuevo.rar`, Bitbucket `diamondteampei/diamond`, rama `developer`) | 2026-12-21 | Leído (laboratorio, no se versiona) | Fórmulas, abono a capital, pagos entre negocios, consecutivos (`FINDINGS-2026-12.md`) |
+| F-12 | Respaldo PostgreSQL de producción `dmnd_2026-12-19.backup` | 2026-12-21 | Restaurado en laboratorio aislado | Fase 1 y auditoría de datos (`DATABASE-AUDIT.md` §3) |
 | F-13 | Repositorio de referencia `JohanVelez22/wolfcore-dev` | — | **Sin acceso**: no está entre los repositorios de esta sesión | Bloqueo B-04: arquitectura de IA (fase 18); no bloquea las fases 0 a 17 |
 | F-14 | Referencia competitiva gestionshop.co | — | No consultada todavía | Se revisa en la fase 3 (inventario funcional), sin copiar código ni interfaces |
 
