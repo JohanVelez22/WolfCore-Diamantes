@@ -10,7 +10,7 @@
 | Etapa | E0 terminada; E1 hecha en laboratorio con el respaldo de producción; E2 (auditoría financiera) iniciada |
 | Rama | `claude/project-thread-cjm2vh` |
 | Objetivo de la etapa | Contexto consolidado, línea base y protección de datos antes de tocar lógica de negocio |
-| Próxima acción | Decisión del dueño sobre la estrategia de esquema (abajo). Luego E4: idempotencia y consecutivos con bloqueo, probados contra la copia de producción |
+| Próxima acción | Aprobar ventana para desplegar migraciones + CodeIgniter de Proyectodiamantes en producción (SCHEMA-ALIGNMENT §4). En paralelo: E3, migrar la ola 1 a Laravel sobre la copia migrada |
 
 ## Línea base (2026-12-21)
 
@@ -32,6 +32,7 @@
 | WCD-SEC-002 | 2026-12-21 | 1 | Comandos destructivos bloqueados fuera de bases desechables | `app/Support/ProteccionBase.php`, `AppServiceProvider`, `config/wolfcore.php`, `tests/Feature/ProteccionBaseTest.php` | 34/34 | `83a6767` | `git revert 83a6767` |
 | WCD-DOC-002 | 2026-12-21 | 0 | Documentación persistente `docs/enterprise/` y `CHANGELOG.md` | `docs/enterprise/*`, `CHANGELOG.md`, `README.md` | — | `cfbabe7` | `git revert cfbabe7` |
 | WCD-FIN-001 | 2026-12-21 | 1-2 | `php artisan wolfcore:integridad`: auditoría de solo lectura (consecutivos repetidos, doble clic, abonos huérfanos, fechas imposibles) | `app/Services/Auditoria/IntegridadService.php`, `app/Console/Commands/AuditarIntegridad.php`, `tests/Feature/IntegridadTest.php` | 38/38 con PostgreSQL (4 nuevas sobre base sintética); sin PostgreSQL las 4 se omiten | (este commit) | `git revert` |
+| WCD-DB-001 | 2026-12-21 | 1 | Migraciones SQL de WolfCore (31) probadas sobre la copia de producción: sin errores, totales idénticos, 22/22 reglas de dinero, 0 consecutivos repetidos bajo concurrencia (el original repite 12 prórrogas y 46 facturas) | `SCHEMA-ALIGNMENT.md` | Evidencia en el documento | (este commit) | Solo documentación; en producción, restaurar el respaldo |
 | WCD-DOC-003 | 2026-12-21 | 1-2 | Hallazgos sobre producción y comportamiento actual de las fórmulas | `FINDINGS-2026-12.md`, `BUSINESS-RULES.md`, `DATABASE-AUDIT.md`, `RISK-REGISTER.md` | Cifras reproducidas con `wolfcore:integridad` sobre la copia | (este commit) | `git revert` |
 
 ## Bloqueos
@@ -45,7 +46,7 @@
 
 ## Decisiones pendientes del dueño
 
-* **Estrategia de esquema (RK-12, bloquea todo lo que escribe):** producción tiene el esquema original y Laravel se construyó sobre el de WolfCore. Propuesta: aplicar primero las migraciones SQL de WolfCore a una copia de producción, comparar, y solo con aprobación llevarlas a producción.
+* ~~Estrategia de esquema~~: **decidido 2026-12-21**, llevar las mejoras de WolfCore. Probado en copia (SCHEMA-ALIGNMENT.md). Falta aprobar la ventana de despliegue en producción.
 * Q-03: cómo se registran y liquidan los pagos de intereses recibidos en otra compraventa (hoy todo queda en el negocio del contrato).
 * Revisión con el contador de las 7 facturas con número repetido (FINDINGS §3) y de los 94 probables dobles cobros (FINDINGS §4).
 

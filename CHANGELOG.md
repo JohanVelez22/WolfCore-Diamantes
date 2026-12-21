@@ -11,6 +11,9 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 ### Finanzas
 * WCD-FIN-001: `php artisan wolfcore:integridad`, auditoría diaria de solo lectura de consecutivos repetidos, dobles operaciones, abonos a capital huérfanos y fechas imposibles.
 
+### Base de datos
+* WCD-DB-001: migraciones SQL de WolfCore probadas sobre la copia de producción, con prueba de concurrencia antes y después (`docs/enterprise/SCHEMA-ALIGNMENT.md`).
+
 ### Documentación
 * WCD-DOC-001: Laravel Boost e instrucciones del proyecto en `CLAUDE.md` y `AGENTS.md` (`971aabe`).
 * WCD-DOC-002: documentación persistente en `docs/enterprise/` (contexto, fuentes, requisitos, reglas, plan, estado, riesgos, auditoría de base) (`cfbabe7`).

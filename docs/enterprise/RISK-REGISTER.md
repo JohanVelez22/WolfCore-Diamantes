@@ -14,7 +14,7 @@ Severidad: P0 crítico · P1 alto · P2 medio · P3 bajo · P4 mejora.
 | RK-08 | Alcance del plan v3 (~74 000 líneas por migrar más funciones nuevas) frente a la urgencia comercial | P1 | Tamaño en `PLAN_MIGRACION.md` §7.1 | Entregas por ola con paridad; prioridad a caja y contratos; cada entrega usable por sí sola | Abierto |
 | RK-09 | Contexto histórico incompleto (conversación anterior no disponible) | P2 | B-01 | Exportar la conversación; mientras tanto, las decisiones salen solo de documentos versionados | Abierto |
 | RK-10 | H-01: "Acumulado propio" sale vacío en Dollar | P2 | `HALLAZGOS.md` | D-05 propuesta, espera decisión | Abierto |
-| RK-12 | Producción usa el esquema original (39 funciones, 2 disparadores), no el de WolfCore: Laravel no puede conectarse hoy (login con otra firma) | P0 | FINDINGS §2 | Decidir estrategia de esquema (STATE) | Abierto |
+| RK-12 | Producción usa el esquema original (39 funciones, 2 disparadores), no el de WolfCore: Laravel no puede conectarse hoy (login con otra firma) | P0 | FINDINGS §2 | Decidido: migraciones de WolfCore, probadas en copia (SCHEMA-ALIGNMENT). Falta desplegar | Mitigado en copia |
 | RK-13 | Interés y valores de pago llegan del navegador sin recálculo en el servidor | P0 | FINDINGS §5 | En Laravel el servidor calcula y la base valida; nunca se confía en el total del formulario | Abierto |
 | RK-14 | Abono a capital fuera de transacción: el original puede quedar retirado sin contrato nuevo | P0 | FINDINGS §6 | Detección diaria con `wolfcore:integridad`; corrección al migrar (una sola transacción) | Abierto (detectado) |
 | RK-15 | SQL armado con texto en la creación de contratos por abono | P1 | FINDINGS §6 | Parámetros enlazados en Laravel | Abierto |
