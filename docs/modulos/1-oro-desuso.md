@@ -23,7 +23,7 @@
 * **Controlador:** `app/Http/Controllers/Gerencia/OroDesusoController.php`.
 * **Servicio:** `app/Services/Gerencia/OroDesusoService.php` (mismo SQL; escape del LIKE de `VitrinaService`).
 * **Vista:** `resources/views/gerencia/oro_desuso.blade.php` (convertida).
-* **Siguen en CodeIgniter:** `oro_desuso_retirar` (da de baja con `dipei.fn_compra_baja` en una transacción) y el Excel. Se migran con las escrituras (E4/E6).
+* **Siguen en CodeIgniter:** `oro_desuso_retirar` (da de baja con `dipei.fn_compra_baja` en una transacción) . Se migra con las escrituras (E4/E6). `oro_desuso_exportar`: Excel migrado en la ola 3 (WCD-FEAT-034, ficha [3-gerencia-excel.md](3-gerencia-excel.md)).
 
 ## 4. Diferencias con el original
 

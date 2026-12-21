@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Gerencia;
 use App\Http\Controllers\Controller;
 use App\Services\Gerencia\ScoreService;
 use App\Support\CodeIgniter\SesionCi;
+use App\Support\Excel\XlsxSimple;
 use App\Support\Gerencia\Gerencia;
 use App\Support\Permisos;
 use App\Support\Respuestas;
@@ -45,13 +46,7 @@ class ScoreController extends Controller
     public function lista(Request $request): Response
     {
         Gerencia::soloAjax($request);
-        $f = [
-            'segmento' => strtoupper($this->texto($request->query('segmento'))),
-            'q' => mb_substr(trim($this->texto($request->query('q'))), 0, 60),
-            'min_contratos' => max(0, min(1000, (int) $this->texto($request->query('min_contratos')))),
-            'orden' => $this->texto($request->query('orden')),
-            'pagina' => max(1, (int) $this->texto($request->query('pagina'))),
-        ];
+        $f = $this->filtros($request);
         $t = microtime(true);
         $r = $this->score->lista((int) $this->sesion->get('negocioId'), $f, 100);
 
@@ -96,6 +91,39 @@ class ScoreController extends Controller
             'detalle' => (int) $s->contratos.' contratos: '.(int) $s->retiros_tiempo.' retirados a tiempo, '.(int) $s->retiros_tarde.' tarde, '
                 .(int) $s->perdidos.' perdidos, '.(int) $s->vigentes.' vigentes ('.(int) $s->vencidos.' vencidos), '.(int) $s->prorrogas.' prórrogas. '
                 .'Capital histórico $ '.number_format((float) $s->capital, 0, ',', '.').'. Calculado: '.$s->calculado.'.']);
+    }
+
+    /** GET score_exportar: Excel con todos los clientes del filtro (sin paginar). */
+    public function exportar(Request $request): Response
+    {
+        $r = $this->score->lista((int) $this->sesion->get('negocioId'), $this->filtros($request), 0);
+        $filas = [];
+        foreach ($r['filas'] as $f) {
+            $filas[] = [(string) $f->cedula, $f->cliente, (string) $f->telefono, (int) $f->score, ScoreService::SEGMENTOS[$f->segmento][0], (int) $f->contratos,
+                (int) $f->retiros_tiempo, (int) $f->retiros_tarde, (int) $f->perdidos, (int) $f->vigentes, (int) $f->vencidos, (int) $f->prorrogas,
+                (int) $f->separados_ok, (int) $f->separados_cancel, (float) $f->capital, (string) $f->primer_contrato, (string) $f->ultimo_contrato];
+        }
+        $fecha = $this->gerencia->fechaTrabajo();
+
+        return (new XlsxSimple)->hoja('Score', 'Score de clientes · '.$fecha.' · WolfCore Diamantes', ['Cédula', 'Cliente', 'Teléfono', 'Score', 'Riesgo',
+            'Contratos', 'Retiros a tiempo', 'Retiros tarde', 'Perdidos', 'Vigentes', 'Vencidos', 'Prórrogas', 'Separados cumplidos', 'Separados cancelados',
+            'Capital', 'Primer contrato', 'Último contrato'], $filas)->descargar('score_clientes_'.$fecha.'.xlsx');
+    }
+
+    /**
+     * Filtros de la lista (filtros() de C_Score).
+     *
+     * @return array{segmento: string, q: string, min_contratos: int, orden: string, pagina: int}
+     */
+    private function filtros(Request $request): array
+    {
+        return [
+            'segmento' => strtoupper($this->texto($request->query('segmento'))),
+            'q' => mb_substr(trim($this->texto($request->query('q'))), 0, 60),
+            'min_contratos' => max(0, min(1000, (int) $this->texto($request->query('min_contratos')))),
+            'orden' => $this->texto($request->query('orden')),
+            'pagina' => max(1, (int) $this->texto($request->query('pagina'))),
+        ];
     }
 
     private function texto(mixed $valor): string

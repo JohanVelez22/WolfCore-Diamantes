@@ -9,4 +9,5 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['ci.sesion', 'ci.permiso:118'])->group(function () {
     Route::match(['GET', 'HEAD', 'POST'], 'flujo_caja', [FlujoCajaController::class, 'index']);
     Route::match(['GET', 'HEAD'], 'flujo_caja_datos', [FlujoCajaController::class, 'datos']);
+    Route::match(['GET', 'HEAD'], 'flujo_caja_exportar', [FlujoCajaController::class, 'exportar']);
 });

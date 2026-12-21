@@ -56,4 +56,17 @@ class OroDesusoService
             FROM dipei.oro_desuso_lote l LEFT JOIN dipei.usuario u ON u.usuario_id = l.fk_usuario
             WHERE l.fk_negocio = ? ORDER BY l.lote_id DESC LIMIT 200", [$negocio]);
     }
+
+    /**
+     * Artículos de los lotes retirados (hoja Detalle del Excel).
+     *
+     * @return array<int, stdClass>
+     */
+    public function detalle(int $negocio): array
+    {
+        return ConsultaCi::filas("SELECT l.lote_id, to_char(l.lote_fecha, 'YYYY-MM-DD HH24:MI') AS fecha, co.compra_compra AS codigo, d.pureza, d.peso, d.costo, d.valor_venta,
+                (SELECT string_agg(btrim(x.deco_descrip), ' + ' ORDER BY x.deco_conse) FROM dipei.deco x WHERE x.fk_compra = co.compra_id) AS descripcion
+            FROM dipei.oro_desuso_detalle d JOIN dipei.oro_desuso_lote l ON l.lote_id = d.fk_lote JOIN dipei.compra co ON co.compra_id = d.fk_compra
+            WHERE l.fk_negocio = ? ORDER BY l.lote_id DESC, co.compra_compra", [$negocio]);
+    }
 }

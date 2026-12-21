@@ -24,7 +24,7 @@
 * **Servicio:** `app/Services/Gerencia/PrevencimientosService.php` (mismo SQL; tipos validados contra 1, 3, 4; días como parámetro entero).
 * **Común:** `Gerencia::sqlClase()` (port de `ger_sql_clase`).
 * **Vista:** `resources/views/gerencia/prevencimientos.blade.php` (convertida).
-* **Siguen en CodeIgniter:** Excel, texto del aviso y envío por SMS o WhatsApp (mensajes reales: solo con autorización).
+* **Siguen en CodeIgniter:** texto del aviso y envío por SMS o WhatsApp (mensajes reales: solo con autorización). `prevencimientos_exportar`: Excel migrado en la ola 3 (WCD-FEAT-034, ficha [3-gerencia-excel.md](3-gerencia-excel.md)).
 
 ## 4. Diferencias con el original
 

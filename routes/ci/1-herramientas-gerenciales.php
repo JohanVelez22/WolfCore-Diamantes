@@ -9,4 +9,5 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['ci.sesion', 'ci.permiso:113'])->group(function () {
     Route::match(['GET', 'HEAD', 'POST'], 'herramientas_gerenciales', [HerramientasGerencialesController::class, 'index']);
     Route::match(['GET', 'HEAD'], 'gerencia_datos', [HerramientasGerencialesController::class, 'datos']);
+    Route::match(['GET', 'HEAD'], 'gerencia_exportar', [HerramientasGerencialesController::class, 'exportar']);
 });

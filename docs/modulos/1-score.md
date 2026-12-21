@@ -24,7 +24,7 @@
 * **Controlador:** `app/Http/Controllers/Gerencia/ScoreController.php`.
 * **Servicio:** `app/Services/Gerencia/ScoreService.php` (mismo SQL; orden de una lista fija; escape del LIKE igual a CodeIgniter).
 * **Vista:** `resources/views/gerencia/score.blade.php` (convertida).
-* **Sigue en CodeIgniter:** el Excel. `score_recalcular` pasó a Laravel en la ola 3 (WCD-FEAT-032, ficha [3-gerencia-escrituras.md](3-gerencia-escrituras.md)).
+* **Ya en Laravel:** `score_recalcular` (WCD-FEAT-032, ficha [3-gerencia-escrituras.md](3-gerencia-escrituras.md)) y `score_exportar`: Excel migrado en la ola 3 (WCD-FEAT-034, ficha [3-gerencia-excel.md](3-gerencia-excel.md)).
 
 ## 4. Diferencias con el original
 

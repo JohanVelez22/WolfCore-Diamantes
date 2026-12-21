@@ -25,7 +25,7 @@
 * **Controlador:** `app/Http/Controllers/Gerencia/VitrinaController.php` (plantillas de etiqueta como constante).
 * **Servicio:** `app/Services/Gerencia/VitrinaService.php` (mismo SQL, con parámetros; escape del LIKE igual al de CodeIgniter).
 * **Vista:** `resources/views/gerencia/vitrina.blade.php` (convertida; el formulario de etiquetas lleva el CSRF compartido).
-* **Siguen en CodeIgniter:** `vitrina_exportar` (Excel) y `vitrina_etiquetas` (PDF con FPDF y QR).
+* **Sigue en CodeIgniter:** `vitrina_etiquetas` (PDF con FPDF y QR). `vitrina_exportar`: Excel migrado en la ola 3 (WCD-FEAT-034, ficha [3-gerencia-excel.md](3-gerencia-excel.md)).
 
 ## 4. Diferencias con el original
 

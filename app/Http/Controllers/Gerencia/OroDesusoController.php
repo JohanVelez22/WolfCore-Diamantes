@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Gerencia;
 use App\Http\Controllers\Controller;
 use App\Services\Gerencia\OroDesusoService;
 use App\Support\CodeIgniter\SesionCi;
+use App\Support\Excel\XlsxSimple;
 use App\Support\Gerencia\Gerencia;
 use App\Support\Permisos;
 use Illuminate\Http\Request;
@@ -60,5 +61,20 @@ class OroDesusoController extends Controller
         }
 
         return $tipos;
+    }
+
+    /** GET oro_desuso_exportar: Excel con los lotes retirados y sus artículos. */
+    public function exportar(): Response
+    {
+        $neg = (int) $this->sesion->get('negocioId');
+
+        return (new XlsxSimple)
+            ->hoja('Lotes', 'Oro en desuso · lotes · WolfCore Diamantes', ['Lote', 'Fecha', 'Usuario', 'Observación', 'Artículos', 'Peso (g)', 'Costo', 'Valor de venta', 'Códigos'],
+                array_map(fn ($l) => [(int) $l->lote_id, $l->fecha, $l->usuario, $l->observacion, (int) $l->articulos, (float) $l->peso, (float) $l->costo,
+                    (float) $l->valor_venta, (string) $l->codigos], $this->oro->lotes($neg)))
+            ->hoja('Detalle', 'Oro en desuso · artículos · WolfCore Diamantes', ['Lote', 'Fecha', 'Código', 'Artículo', 'Pureza', 'Peso (g)', 'Costo', 'Valor de venta'],
+                array_map(fn ($d) => [(int) $d->lote_id, $d->fecha, (int) $d->codigo, (string) $d->descripcion, (string) $d->pureza, (float) $d->peso,
+                    (float) $d->costo, (float) $d->valor_venta], $this->oro->detalle($neg)))
+            ->descargar('oro_desuso_'.$this->gerencia->fechaTrabajo().'.xlsx');
     }
 }

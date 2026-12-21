@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Gerencia;
 use App\Http\Controllers\Controller;
 use App\Services\Gerencia\PrevencimientosService;
 use App\Support\CodeIgniter\SesionCi;
+use App\Support\Excel\XlsxSimple;
 use App\Support\Gerencia\Gerencia;
 use App\Support\Permisos;
 use Illuminate\Http\Request;
@@ -92,5 +93,32 @@ class PrevencimientosController extends Controller
     private function puedeEnviar(): bool
     {
         return (bool) config('wolfcore.integraciones_externas') && $this->permisos->tiene(88);
+    }
+
+    /** GET prevencimientos_exportar[?grupo=]: Excel de la lista (o de un grupo) con fila de totales. */
+    public function exportar(Request $request): Response
+    {
+        $grupo = is_array($g = $request->query('grupo')) ? 'Array' : (string) $g; // (string) de CI
+        $fecha = $this->gerencia->fechaTrabajo();
+        $filas = [];
+        $tot = [0, 0, 0, 0];
+        foreach ($this->prevencimientos->lista((int) $this->sesion->get('negocioId'), $fecha, $this->diasVencidos($request), $this->tipos()) as $f) {
+            if (isset(self::GRUPOS[$grupo]) && $f->grupo !== $grupo) {
+                continue;
+            }
+            $filas[] = [self::GRUPOS[$f->grupo], (int) $f->numero, self::NOMBRE_TIPO[(int) $f->tipo], $f->cliente, (string) $f->cedula, (string) $f->telefono,
+                (string) $f->fecha, (string) $f->vence, (int) $f->dias, (int) $f->plazo, $f->clase, (string) $f->articulo, (int) $f->prorrogas,
+                (float) $f->valor_prorroga, (float) $f->capital, (float) $f->peso];
+            $tot[0]++;
+            $tot[1] += (float) $f->capital;
+            $tot[2] += (float) $f->valor_prorroga;
+            $tot[3] += (float) $f->peso;
+        }
+        $filas[] = ['TOTAL', $tot[0], '', '', '', '', '', '', '', '', '', '', '', $tot[2], $tot[1], $tot[3]];
+
+        return (new XlsxSimple)->hoja('Pre-vencimientos', 'Pre-vencimientos a '.$fecha.(isset(self::GRUPOS[$grupo]) ? ' · '.self::GRUPOS[$grupo] : '').' · WolfCore Diamantes',
+            ['Grupo', 'Contrato', 'Tipo', 'Cliente', 'Cédula', 'Teléfono', 'Fecha', 'Vence', 'Días', 'Plazo', 'Clase', 'Artículo', 'Prórrogas',
+                'Valor prórroga (1 mes)', 'Capital', 'Peso (g)'], $filas)
+            ->descargar('prevencimientos_'.$fecha.($grupo ? '_'.preg_replace('/[^a-z]/', '', $grupo) : '').'.xlsx');
     }
 }

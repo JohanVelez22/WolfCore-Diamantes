@@ -26,7 +26,7 @@
 * **Servicio:** `app/Services/Gerencia/FlujoCajaService.php` (mismo SQL y cálculo, con parámetros).
 * **Común de Gerencia:** `app/Support/Gerencia/Gerencia.php` (port de `gerencia_helper`: JSON, solo AJAX, fecha de trabajo, período). Lo usarán Vitrina y las demás pantallas de Gerencia.
 * **Vista:** `resources/views/gerencia/flujo_caja.blade.php` (convertida; JS sin cambios, con nonce).
-* **Sigue en CodeIgniter:** `flujo_caja_exportar` (genera el .xlsx con su librería propia).
+* **Ya en Laravel:** `flujo_caja_exportar`: Excel migrado en la ola 3 (WCD-FEAT-034, ficha [3-gerencia-excel.md](3-gerencia-excel.md)).
 
 ## 4. Diferencias con el original
 

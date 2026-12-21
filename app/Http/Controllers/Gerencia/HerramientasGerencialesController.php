@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Gerencia;
 use App\Http\Controllers\Controller;
 use App\Services\Gerencia\GerenciaService;
 use App\Support\CodeIgniter\SesionCi;
+use App\Support\Excel\XlsxSimple;
 use App\Support\Gerencia\Gerencia;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -76,5 +77,64 @@ class HerramientasGerencialesController extends Controller
         return ['actual' => $a, 'anterior' => $b, 'cartera' => $c, 'clases' => Gerencia::CLASES,
             'calificacion' => ['texto' => $cal[0], 'tono' => $cal[1]],
             'insights' => $this->cifras->insights($a, $b, $c)];
+    }
+
+    /** GET gerencia_exportar: libro con todas las pestañas del período (resumen, frases, por clase, 12 meses, rankings y operacional). */
+    public function exportar(Request $request): Response
+    {
+        $per = $this->gerencia->periodo($request);
+        $neg = (int) $this->sesion->get('negocioId');
+        $res = $this->resumen($neg, $per);
+        $x = new XlsxSimple;
+        $titulo = 'Herramientas Gerenciales · '.$per['desde'].' a '.$per['hasta'].' · WolfCore Diamantes';
+        $bal = $res['actual']['balance'];
+        $c = $res['cartera'];
+        $x->hoja('Resumen', $titulo, ['Concepto', 'Valor'], [
+            ['Capital prestado (contratos nuevos)', $bal['prestado']],
+            ['Capital recuperado (retiros)', $bal['recuperado']],
+            ['Capital que pasó al almacén (perdidos)', $bal['a_almacen']],
+            ['Variación neta del capital', $bal['neto']],
+            ['Ingresos (sobrecostos de retiros + prórrogas + utilidad de ventas)', $bal['ingresos']],
+            ['Tasa de retiro (%)', $res['actual']['tasa_retiro'] === null ? '—' : (float) $res['actual']['tasa_retiro']],
+            ['Tasa de pérdida (%)', $res['actual']['tasa_perdida'] === null ? '—' : (float) $res['actual']['tasa_perdida']],
+            ['Calificación', $res['calificacion']['texto']],
+            ['Contratos vigentes hoy', (int) $c['vigentes']], ['Capital vigente hoy', $c['capital']],
+            ['Vencen en 0-7 días', (int) $c['d7']], ['Capital 0-7 días', $c['d7_valor']],
+            ['Vencen en 8-15 días', (int) $c['d15']], ['Capital 8-15 días', $c['d15_valor']],
+            ['Vencen en 16-30 días', (int) $c['d30']], ['Capital 16-30 días', $c['d30_valor']],
+            ['Vencidos sin resolver', (int) $c['vencidos']], ['Capital vencido', $c['vencidos_valor']],
+        ]);
+        $x->hoja('Resumen automático', $titulo, ['Frase'], array_map(fn ($i) => [$i['texto']], $res['insights']));
+        $filas = [];
+        $nombres = ['contratos' => 'Contratos', 'retiros' => 'Retiros', 'perdidos' => 'Perdidos', 'ventas' => 'Ventas', 'prorrogas' => 'Prórrogas'];
+        foreach ($nombres as $t => $nt) {
+            foreach ($res['clases'] + ['TOTAL' => 'Total'] as $k => $nk) {
+                $f = $k === 'TOTAL' ? $res['actual']['totales'][$t] : ($res['actual']['clases'][$t][$k] ?? []);
+                $g = fn ($c) => $f[$c] ?? 0;
+                $filas[] = [$nt, $nk, (int) $g('n'), (float) $g('valor'), (float) $g('capital'), (float) $g('utilidad'), (int) $g('meses'), (float) $g('peso')];
+            }
+        }
+        $x->hoja('Por clase', $titulo, ['Tabla', 'Clase', 'Cantidad', 'Valor', 'Capital', 'Utilidad', 'Meses', 'Peso (g)'], $filas);
+        $filas = [];
+        foreach ($this->cifras->serieMensual($neg, $per['hasta']) as $m) {
+            $filas[] = [$m['mes'], $m['contratos'], $m['capital'], $m['retiros'], $m['retiros_capital'], $m['utilidad'], $m['perdidos'],
+                $m['tasa_retiro'] === null ? '—' : (float) $m['tasa_retiro'], $m['ventas'], $m['ventas_valor'], $m['prorrogas'], $m['prorrogas_valor']];
+        }
+        $x->hoja('12 meses', $titulo, ['Mes', 'Contratos', 'Capital', 'Retiros', 'Capital retirado', 'Utilidad retiros', 'Perdidos',
+            'Tasa retiro %', 'Ventas', 'Valor ventas', 'Prórrogas', 'Valor prórrogas'], $filas);
+        $rk = $this->cifras->rankings($neg, $per['desde'], $per['hasta']);
+        $x->hoja('Rank clientes', $titulo, ['Cédula', 'Cliente', 'Contratos', 'Capital', 'Score', 'Riesgo'], array_map(fn ($f) => [(string) $f->cedula, $f->cliente,
+            (int) $f->contratos, (float) $f->capital, $f->score === null ? '' : (int) $f->score, (string) $f->segmento], $rk['clientes']));
+        $x->hoja('Rank avaluadores', $titulo, ['Avaluador', 'Contratos', 'Capital', 'Peso (g)', 'Retiros', 'Perdidos'], array_map(fn ($f) => [$f->avaluador,
+            (int) $f->contratos, (float) $f->capital, (float) $f->peso, (int) $f->retiros, (int) $f->perdidos], $rk['avaluadores']));
+        $x->hoja('Rank subgrupos', $titulo, ['Subgrupo', 'Artículos', 'Peso (g)', 'Valor'], array_map(fn ($f) => [$f->subgrupo, (int) $f->articulos,
+            (float) $f->peso, (float) $f->valor], $rk['subgrupos']));
+        $x->hoja('Operacional', $titulo, ['Usuario', 'Contratos', 'Valor contratos', 'Prórrogas', 'Valor prórrogas', 'Retiros', 'Valor retiros',
+            'Ventas', 'Valor ventas', 'Movimientos caja', 'Ingresos caja', 'Egresos caja'], array_map(fn ($f) => [$f->usuario, (int) $f->contratos,
+                (float) $f->contratos_valor, (int) $f->prorrogas, (float) $f->prorrogas_valor, (int) $f->retiros, (float) $f->retiros_valor, (int) $f->ventas,
+                (float) $f->ventas_valor, (int) $f->caja_movimientos, (float) $f->caja_ingresos, (float) $f->caja_egresos],
+                $this->cifras->operacional($neg, $per['desde'], $per['hasta'])));
+
+        return $x->descargar('gerencia_'.$per['desde'].'_'.$per['hasta'].'.xlsx');
     }
 }

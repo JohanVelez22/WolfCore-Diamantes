@@ -97,6 +97,29 @@ function pedir(string $metodo, string $url, array $cookies = [], array $datos = 
     return ['codigo' => $codigo, 'cabeceras' => $planas, 'cuerpo' => $cuerpo, 'cookies' => $nuevas];
 }
 
+/** Contenido de un .xlsx (zip) como texto: cada parte con su nombre, sin las fechas del zip que cambian en cada petición. */
+function xlsxTexto(string $bytes): string
+{
+    if (! str_starts_with($bytes, 'PK')) {
+        return $bytes;
+    }
+    $tmp = tempnam(sys_get_temp_dir(), 'parx');
+    file_put_contents($tmp, $bytes);
+    $zip = new ZipArchive;
+    $texto = '';
+    if ($zip->open($tmp) === true) {
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $texto .= '== '.$zip->getNameIndex($i)."\n".$zip->getFromIndex($i)."\n";
+        }
+        $zip->close();
+    } else {
+        $texto = 'ZIP INVÁLIDO '.md5($bytes);
+    }
+    @unlink($tmp);
+
+    return $texto;
+}
+
 function normalizar(string $html, array $bases): string
 {
     foreach ($bases as $b) {
@@ -305,6 +328,7 @@ verificar('sesion_ci_abre_pantalla_laravel', $formLvConCi['codigo'] === 200 && s
 //   'archivo' => ruta absoluta de un archivo que escribe la petición (p. ej. un plano CSV): se borra antes de cada
 //   aplicación y su contenido debe quedar idéntico byte a byte ('sin_archivo' => true: ninguna de las dos lo escribe).
 //   Con una lista de rutas se comparan todas (presencia y md5 de cada una).
+//   'xlsx' => true: la respuesta es un .xlsx; se compara el contenido de cada parte del zip (no las fechas del zip).
 //   'subidas' => ['campo' => [ruta, ...]]: POST multipart con esos archivos como campo[0], campo[1]...
 $soloModulos = [];
 foreach ($argv as $arg) {
@@ -366,6 +390,10 @@ foreach (glob(__DIR__.'/casos/*.php') ?: [] as $archivoCasos) {
         foreach ($caso['normalizar'] ?? [] as $patron => $reemplazo) {
             $a['cuerpo'] = (string) preg_replace($patron, $reemplazo, $a['cuerpo']);
             $b['cuerpo'] = (string) preg_replace($patron, $reemplazo, $b['cuerpo']);
+        }
+        if ($caso['xlsx'] ?? false) {
+            $a['cuerpo'] = xlsxTexto($a['cuerpo']);
+            $b['cuerpo'] = xlsxTexto($b['cuerpo']);
         }
         comparar("$modulo.$nombre", $a, $b, $bases, (bool) ($caso['solo_contenido'] ?? false));
         if (isset($caso['efecto'])) {

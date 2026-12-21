@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\Gerencia\VitrinaService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
+use App\Support\Excel\XlsxSimple;
 use App\Support\Gerencia\Gerencia;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -90,5 +91,32 @@ class VitrinaController extends Controller
     private function texto(mixed $valor): string
     {
         return is_scalar($valor) ? (string) $valor : '';
+    }
+
+    /** GET vitrina_exportar: Excel de la vista pedida con los mismos filtros de la pantalla. */
+    public function exportar(Request $request): Response
+    {
+        $vista = $this->vista($request);
+        $fecha = $this->gerencia->fechaTrabajo();
+        $filas = [];
+        foreach ($this->vitrina->lista((int) $this->sesion->get('negocioId'), $vista, $this->filtros($request), $fecha) as $f) {
+            $fila = [(int) $f->codigo, (int) $f->tipo === 5 ? 'Directa M' : 'Directa', $f->descripcion, (string) $f->kilataje, (float) $f->peso,
+                (float) $f->precio, (float) $f->minimo, (float) $f->costo, (string) $f->ingreso, (int) $f->dias, $f->rematado === 't' ? 'Rematado' : 'Compra directa'];
+            if ($vista === 'separado') {
+                array_push($fila, (string) $f->cliente, (float) $f->saldo, (string) $f->fecha_max);
+            } elseif ($vista === 'vendido') {
+                array_push($fila, (string) $f->fecha_venta, (float) $f->valor_venta);
+            }
+            $filas[] = $fila;
+        }
+        $enc = ['Código', 'Tipo', 'Artículo', 'Kilataje / subgrupo', 'Peso (g)', 'Precio', 'Mínimo', 'Costo', 'Ingresó', 'Días', 'Origen'];
+        if ($vista === 'separado') {
+            $enc = array_merge($enc, ['Cliente', 'Saldo', 'Fecha máxima']);
+        } elseif ($vista === 'vendido') {
+            $enc = array_merge($enc, ['Fecha de venta', 'Valor de venta']);
+        }
+
+        return (new XlsxSimple)->hoja('Vitrina', 'Vitrina · '.$vista.' · '.$fecha.' · WolfCore Diamantes', $enc, $filas)
+            ->descargar('vitrina_'.$vista.'_'.$fecha.'.xlsx');
     }
 }

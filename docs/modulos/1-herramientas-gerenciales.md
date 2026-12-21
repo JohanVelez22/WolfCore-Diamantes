@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Estado | Verificado en Diamantes (laboratorio, copia anonimizada `diamond_app_prueba`) · sin activar en Nginx |
-| Riesgo | Bajo (solo lectura; Excel y PDF siguen en CodeIgniter) |
+| Riesgo | Bajo (solo lectura; el PDF sigue en CodeIgniter) |
 | Permisos | 113 |
 
 ## 1. Origen (CodeIgniter, solo referencia: Proyectodiamantes 3.9.0, `54bbbcd`)
@@ -25,7 +25,7 @@
 * **Controlador:** `app/Http/Controllers/Gerencia/HerramientasGerencialesController.php`.
 * **Servicio:** `app/Services/Gerencia/GerenciaService.php` (port de `M_Gerencia`, compartido con Indicadores); clases en `Gerencia::CLASES`.
 * **Vista:** `resources/views/gerencia/herramientas.blade.php` (convertida).
-* **Siguen en CodeIgniter:** `gerencia_exportar` y `gerencia_pdf`.
+* **Sigue en CodeIgniter:** `gerencia_pdf`. `gerencia_exportar`: Excel migrado en la ola 3 (WCD-FEAT-034, ficha [3-gerencia-excel.md](3-gerencia-excel.md)).
 
 ## 4. Diferencias con el original
 
