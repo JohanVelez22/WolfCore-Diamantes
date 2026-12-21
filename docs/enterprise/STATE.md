@@ -10,7 +10,7 @@
 | Etapa | E0 terminada; E1 hecha en laboratorio con el respaldo de producción; E2 (auditoría financiera) iniciada |
 | Rama | `claude/project-thread-cjm2vh` |
 | Objetivo de la etapa | Contexto consolidado, línea base y protección de datos antes de tocar lógica de negocio |
-| Próxima acción | Aprobar ventana para desplegar migraciones + CodeIgniter de Proyectodiamantes en producción (SCHEMA-ALIGNMENT §4). En paralelo, ola 1: siguiente: gerencia (análisis, indicadores, avalúo), estado del sistema |
+| Próxima acción | Aprobar ventana para desplegar migraciones + CodeIgniter de Proyectodiamantes en producción (SCHEMA-ALIGNMENT §4). En paralelo, ola 1: siguiente: análisis gerencial, avalúo, estado del sistema |
 
 ## Línea base (2026-12-21)
 
@@ -21,9 +21,9 @@
 | `composer audit` antes / después | 54 avisos en 11 paquetes (3 de severidad alta en `symfony/http-foundation`, 1 en `guzzle`, 1 en `laravel/framework`) / 0 |
 | `pint --test` | 8 archivos existentes con diferencias de estilo (no se reformatean en esta entrega para no mezclar cambios; ver WCD-REF-001 propuesto) |
 | Secretos o respaldos en el historial de Git | Ninguno |
-| Módulos migrados | Ola 0 + piloto (Acumulado por usuario) + Tablero + Informe de Caja + Búsqueda global + Vencidos (pantallas) + Inventario + Consulta de compras + Imprimir vencidos + Facturas + Ficha del Cliente + Otras compraventas + Flujo de caja + Vitrina + Pre-vencimientos + Oro en desuso + Score de clientes; todos alineados con Proyectodiamantes 3.9.0 |
-| PHPUnit (2026-12-21, tras score de clientes) | 101/101 con PostgreSQL |
-| Paridad Diamantes (2026-12-21) | 270/270 igual contra Proyectodiamantes 3.9.0 (usuarios de prueba: perfil 1 administrador de mayores y perfil 4 estándar; laboratorio: `php -S` en 8201/8202 sobre `diamond_app_prueba`) |
+| Módulos migrados | Ola 0 + piloto (Acumulado por usuario) + Tablero + Informe de Caja + Búsqueda global + Vencidos (pantallas) + Inventario + Consulta de compras + Imprimir vencidos + Facturas + Ficha del Cliente + Otras compraventas + Flujo de caja + Vitrina + Pre-vencimientos + Oro en desuso + Score de clientes + Indicadores y metas; todos alineados con Proyectodiamantes 3.9.0 |
+| PHPUnit (2026-12-21, tras indicadores y metas) | 104/104 con PostgreSQL |
+| Paridad Diamantes (2026-12-21) | 283/283 igual contra Proyectodiamantes 3.9.0 (usuarios de prueba: perfil 1 administrador de mayores y perfil 4 estándar; laboratorio: `php -S` en 8201/8202 sobre `diamond_app_prueba`) |
 
 ## Cambios de esta entrega
 
@@ -51,6 +51,7 @@
 | WCD-FEAT-012 | 2026-12-21 | E3 (ola 1) | Gerencia › Pre-vencimientos (pantalla y datos) en Laravel; aviso, envío y Excel siguen en CodeIgniter | `routes/ci/1-prevencimientos.php`, `PrevencimientosController`, `PrevencimientosService`, `Gerencia::sqlClase`, `resources/views/gerencia/prevencimientos.blade.php`, `tests/Feature/Gerencia/PrevencimientosTest.php`, `tests/Paridad/casos/1-prevencimientos.php`, `docs/modulos/1-prevencimientos.md` | 3 PHPUnit + 11 paridad | (este commit) | `git revert`; en Nginx, quitar las rutas |
 | WCD-FEAT-013 | 2026-12-21 | E3 (ola 1) | Gerencia › Oro en Desuso (pantalla y datos) en Laravel; retirar y Excel siguen en CodeIgniter | `routes/ci/1-oro-desuso.php`, `OroDesusoController`, `OroDesusoService`, `resources/views/gerencia/oro_desuso.blade.php`, `tests/Feature/Gerencia/OroDesusoTest.php`, `tests/Paridad/casos/1-oro-desuso.php`, `docs/modulos/1-oro-desuso.md` | 3 PHPUnit + 9 paridad | (este commit) | `git revert`; en Nginx, quitar las rutas |
 | WCD-FEAT-014 | 2026-12-21 | E3 (ola 1) | Gerencia › Score de Clientes (pantalla, ranking y chip) en Laravel; recalcular y Excel siguen en CodeIgniter | `routes/ci/1-score.php`, `ScoreController`, `ScoreService`, `resources/views/gerencia/score.blade.php`, `tests/Feature/Gerencia/ScoreTest.php`, `tests/Paridad/casos/1-score.php`, `docs/modulos/1-score.md` | 3 PHPUnit + 17 paridad | (este commit) | `git revert`; en Nginx, quitar las rutas |
+| WCD-FEAT-015 | 2026-12-21 | E3 (ola 1) | Gerencia › Indicadores y Metas (pantalla y datos) en Laravel; guardar metas sigue en CodeIgniter | `routes/ci/1-indicadores.php`, `IndicadoresController`, `IndicadoresService`, `GerenciaService`, `resources/views/gerencia/indicadores.blade.php`, `tests/Feature/Gerencia/IndicadoresTest.php`, `tests/Paridad/casos/1-indicadores.php`, `docs/modulos/1-indicadores.md` | 3 PHPUnit + 13 paridad | (este commit) | `git revert`; en Nginx, quitar las rutas |
 
 ## Bloqueos
 

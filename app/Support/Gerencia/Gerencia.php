@@ -12,6 +12,13 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class Gerencia
 {
+    /**
+     * ger_clases(): clases de las tablas por clase, en el orden en que se muestran.
+     *
+     * @var array<string, string>
+     */
+    public const CLASES = ['ORO' => 'Oro', 'PLATA' => 'Plata', 'VARIOS' => 'Varios', 'VEHICULOS' => 'Vehículos'];
+
     public function __construct(private SesionCi $sesion) {}
 
     /**

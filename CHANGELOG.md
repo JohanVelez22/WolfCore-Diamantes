@@ -5,6 +5,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 ## [Sin publicar]
 
 ### Módulos migrados
+* WCD-FEAT-015: Gerencia › Indicadores y Metas en Laravel (pantalla y datos; metas_guardar sigue en CodeIgniter). Nuevo GerenciaService (port de M_Gerencia).
 * WCD-FEAT-014: Gerencia › Score de Clientes en Laravel (pantalla, ranking y chip), igual a la original en 17/17 casos; recalcular y Excel siguen en CodeIgniter (`docs/modulos/1-score.md`).
 * WCD-FEAT-013: Gerencia › Oro en Desuso en Laravel (pantalla y datos), igual a la original en 9/9 casos; retirar y Excel siguen en CodeIgniter (`docs/modulos/1-oro-desuso.md`).
 * WCD-FEAT-012: Gerencia › Pre-vencimientos en Laravel (pantalla y datos), igual a la original en 11/11 casos; aviso, envío y Excel siguen en CodeIgniter (`docs/modulos/1-prevencimientos.md`).
