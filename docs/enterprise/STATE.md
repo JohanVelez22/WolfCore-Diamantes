@@ -10,7 +10,7 @@
 | Etapa | E0 terminada; E1 hecha en laboratorio con el respaldo de producción; E2 (auditoría financiera) iniciada |
 | Rama | `claude/project-thread-cjm2vh` |
 | Objetivo de la etapa | Contexto consolidado, línea base y protección de datos antes de tocar lógica de negocio |
-| Próxima acción | Ola 1 de lectura terminada. Siguiente: ola 2 (impresiones y QR) y las fases que siguen; facturas repetidas y dobles cobros quedan para el final con facturación electrónica. Producción: el dueño quiere ir incorporando para probar; confirmar día y hora con él antes de tocarla |
+| Próxima acción | Ola 1 de lectura terminada. Ola 2 en curso (fechas de contratos vencidos hecha; FPDF aprobado para los PDF). Siguiente: duplicados, consulta pública por QR y PDF y las fases que siguen; facturas repetidas y dobles cobros quedan para el final con facturación electrónica. Producción: el dueño quiere ir incorporando para probar; confirmar día y hora con él antes de tocarla |
 
 ## Línea base (2026-12-21)
 
@@ -21,9 +21,9 @@
 | `composer audit` antes / después | 54 avisos en 11 paquetes (3 de severidad alta en `symfony/http-foundation`, 1 en `guzzle`, 1 en `laravel/framework`) / 0 |
 | `pint --test` | 8 archivos existentes con diferencias de estilo (no se reformatean en esta entrega para no mezclar cambios; ver WCD-REF-001 propuesto) |
 | Secretos o respaldos en el historial de Git | Ninguno |
-| Módulos migrados | Ola 0 + piloto (Acumulado por usuario) + Tablero + Informe de Caja + Búsqueda global + Vencidos (pantallas) + Inventario + Consulta de compras + Imprimir vencidos + Facturas + Ficha del Cliente + Otras compraventas + Flujo de caja + Vitrina + Pre-vencimientos + Oro en desuso + Score de clientes + Indicadores y metas + Herramientas gerenciales + Avalúo (lectura) + Eventos + Sistema de diseño; todos alineados con Proyectodiamantes 3.9.0 |
+| Módulos migrados | Ola 0 + piloto (Acumulado por usuario) + Tablero + Informe de Caja + Búsqueda global + Vencidos (pantallas) + Inventario + Consulta de compras + Imprimir vencidos + Facturas + Ficha del Cliente + Otras compraventas + Flujo de caja + Vitrina + Pre-vencimientos + Oro en desuso + Score de clientes + Indicadores y metas + Herramientas gerenciales + Avalúo (lectura) + Eventos + Sistema de diseño + Fechas de contratos vencidos (ola 2); todos alineados con Proyectodiamantes 3.9.0 |
 | PHPUnit (2026-12-21, tras avalúo de joyas (lectura)) | 110/110 con PostgreSQL |
-| Paridad Diamantes (2026-12-21) | 328/328 igual contra Proyectodiamantes 3.9.0 (usuarios de prueba: perfil 1 administrador de mayores y perfil 4 estándar; laboratorio: `php -S` en 8201/8202 sobre `diamond_app_prueba`) |
+| Paridad Diamantes (2026-12-21) | 331/331 igual contra Proyectodiamantes 3.9.0 (usuarios de prueba: perfil 1 administrador de mayores y perfil 4 estándar; laboratorio: `php -S` en 8201/8202 sobre `diamond_app_prueba`) |
 
 ## Cambios de esta entrega
 
@@ -56,6 +56,7 @@
 | WCD-FEAT-017 | 2026-12-21 | E3 (ola 1) | Gerencia › Avalúo de Joyas (pantalla y precios vigentes de la cinta) en Laravel; guardar precios y purezas sigue en CodeIgniter | `routes/ci/1-avaluo.php`, `AvaluoController`, `PreciosOroService`, `resources/views/gerencia/avaluo.blade.php`, `tests/Feature/Gerencia/AvaluoTest.php`, `tests/Paridad/casos/1-avaluo.php`, `docs/modulos/1-avaluo.md` | 2 PHPUnit + 7 paridad | (este commit) | `git revert`; en Nginx, quitar las rutas |
 | WCD-FEAT-018 | 2026-12-21 | E3 (ola 1) | Administración › Eventos (operaciones, detalle técnico y línea de tiempo) en Laravel | `routes/ci/1-eventos.php`, `EventosController`, `EventosService`, `EventosNegocio`, `resources/views/admin/eventos.blade.php`, `tests/Feature/Admin/EventosTest.php`, `tests/Paridad/casos/1-eventos.php`, `docs/modulos/1-eventos.md` | 3 PHPUnit + 17 paridad | (este commit) | `git revert`; en Nginx, quitar las rutas |
 | WCD-FEAT-019 | 2026-12-21 | E3 (ola 1) | Página de referencia del sistema de diseño en Laravel (permiso 84) | `routes/ci/1-eventos.php`, `SistemaDisenoController`, `resources/views/admin/sistema_diseno.blade.php`, `tests/Feature/Admin/EventosTest.php`, `tests/Paridad/casos/1-eventos.php`, `docs/modulos/1-eventos.md` §7 | 1 PHPUnit + 2 paridad | (este commit) | `git revert`; en Nginx, quitar las rutas |
+| WCD-FEAT-020 | 2026-12-21 | E3 (ola 2) | Vencidos › Imprimir contratos vencidos: pantalla de fechas en Laravel (el PDF sigue en CodeIgniter) | `routes/ci/2-impresiones.php`, `ContratosVencidosFechasController`, `resources/views/informes/vencidos/fechas.blade.php`, `tests/Feature/Informes/ContratosVencidosFechasTest.php`, `tests/Paridad/casos/2-impresiones.php`, `docs/modulos/2-impresiones.md` | 1 PHPUnit + 3 paridad | (este commit) | `git revert`; en Nginx, quitar las rutas |
 | WCD-DOC-004 | 2026-12-21 | E2 | Respuestas del dueño a Q-01..Q-07, D-05 aprobada, ADR-006 (Dollar = sede 18) | `BUSINESS-RULES.md`, `DECISIONES.md`, `DIFERENCIAS_APROBADAS.md`, `STATE.md` | — | (este commit) | `git revert` |
 | WCD-SEC-003 | 2026-12-21 | E3 | H-07 corregido en Proyectodiamantes (autorizado por el dueño): la búsqueda de Otras compraventas escapa el texto; paridad con casos de inyección y comilla | Proyectodiamantes `application/models/compras/M_ArticulosOtras.php` (rama `claude/h07-otras-compraventas`, PR 1 de ese repo); `tests/Paridad/casos/1-articulos-otras.php`; `docs/HALLAZGOS.md` | 2 paridad nuevas (17/17 en el módulo) | (este commit) | Revertir el commit de Proyectodiamantes |
 

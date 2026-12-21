@@ -57,3 +57,4 @@ Fecha, instancia, resultado y commit (copiado de PARIDAD.md). Línea de Nginx co
 | 1 | Gerencia › Avalúo de Joyas (lectura) | [1-avaluo.md](1-avaluo.md) | Verificado en laboratorio |
 | 1 | Administración › Eventos | [1-eventos.md](1-eventos.md) | Verificado en laboratorio |
 | 1 | Administración › Sistema de diseño | [1-eventos.md](1-eventos.md) | Verificado en laboratorio |
+| 2 | Vencidos › Imprimir contratos vencidos (fechas) | [2-impresiones.md](2-impresiones.md) | Verificado en laboratorio |

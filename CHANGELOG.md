@@ -5,6 +5,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 ## [Sin publicar]
 
 ### Módulos migrados
+* WCD-FEAT-020: Vencidos › Imprimir contratos vencidos: pantalla de fechas (ola 2; el PDF sigue en CodeIgniter).
 * WCD-FEAT-019: Página del sistema de diseño (sistema_diseno) en Laravel.
 * WCD-FEAT-018: Administración › Eventos (visor de la auditoría) en Laravel; EventosNegocio es port literal de Eventos_negocio.
 * WCD-FEAT-017: Gerencia › Avalúo de Joyas en Laravel (pantalla y precios_oro_vigentes; guardar precios y purezas siguen en CodeIgniter).
