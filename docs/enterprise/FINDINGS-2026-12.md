@@ -36,6 +36,8 @@ Causa raíz, confirmada en el código de `dipei.fn_prorroga_nueva` y similares: 
 
 La restricción única de `factura` incluye `globus_clase`, que es NULL en las facturas nuevas; como PostgreSQL considera distintos los NULL, la restricción no impide el duplicado. Las facturas repetidas son documentos tributarios: hay que revisarlas con el contador antes de cualquier corrección (no se renumera nada sin autorización).
 
+**Revisión 2026-12-21 (solo lectura, pedida por el dueño):** los 101.481 registros importados de Globus (2001-2019) repiten 18.252 números dentro de una resolución, pero son únicos con la clave de Globus (sede + clase): es historia válida y no se toca. Los 7 repetidos de Diamond son de una sede, dos cajeros guardando a la vez (1 a 12 s), con contratos y valores distintos; en 6 parejas una factura ya está anulada y solo una pareja tiene las dos activas. Detalle (sin datos de clientes) en la carpeta del proyecto `analisis/2026-12-21/`, fuera del repositorio.
+
 ## 4. Operaciones duplicadas por doble clic (P0, fase 8)
 
 Prórrogas activas del mismo contrato, mismo valor y mismos meses, creadas con menos de 60 segundos de diferencia, desde 2025-01-01: **94 casos por 3 877 000 COP**. Distribución por segundos entre la primera y la segunda: 7 en menos de 5 s, 86 entre 5 y 60 s. Con más margen (misma fecha, misma compra) hay 356 pares; los de más de un minuto pueden ser pagos legítimos y no se cuentan.
@@ -43,6 +45,8 @@ Prórrogas activas del mismo contrato, mismo valor y mismos meses, creadas con m
 Causa raíz: `C_RenovacionCompras::guardarRenovacion` no tiene ninguna protección de idempotencia; el botón puede enviarse dos veces y cada envío crea prórroga, caja y factura.
 
 **Estos 94 casos son "probables", no confirmados**: cada uno debe revisarlo el negocio antes de anular nada.
+
+**Revisión 2026-12-21:** en los 94 el mismo usuario registró las dos y el vencimiento se corrió dos veces; 85 son de 1 mes y 59 tienen entre 31 y 60 s, así que muchos pueden ser un cliente que pagó dos meses registrados por separado. Los más sospechosos son 6 de 2 s o menos. Lista por sede en `analisis/2026-12-21/` (carpeta del proyecto).
 
 ## 5. Cálculos que vienen del navegador (P0, fase 4)
 
