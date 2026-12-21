@@ -201,6 +201,38 @@ function ingresar(string $base, string $usuario, string $clave): array
     return [array_merge($cookies, $r['cookies']), $r];
 }
 
+/**
+ * Casos de escritura (ola 3+): 'antes' y 'despues' son sentencias que se corren en la base de prueba antes y
+ * después de la petición a CADA aplicación (dejan el mismo punto de partida); 'efecto' es una consulta cuyo
+ * resultado tras la petición debe ser igual en las dos. Solo se conecta a una base cuyo nombre termina en
+ * _prueba (PARIDAD_PG_DSN en .env.paridad). Devuelve las filas de la última sentencia.
+ *
+ * @param  list<string>  $sentencias
+ * @return list<array<string, mixed>>
+ */
+function sqlPrueba(array $sentencias): array
+{
+    global $env;
+    static $pdo = null;
+    if ($sentencias === []) {
+        return [];
+    }
+    if ($pdo === null) {
+        $dsn = $env['PARIDAD_PG_DSN'] ?? '';
+        if (! preg_match('/dbname=[A-Za-z0-9_]+_prueba(;|$)/', $dsn)) {
+            fwrite(STDERR, "PARIDAD_PG_DSN debe apuntar a una base _prueba\n");
+            exit(2);
+        }
+        $pdo = new PDO($dsn, $env['PARIDAD_PG_USUARIO'] ?? '', $env['PARIDAD_PG_CLAVE'] ?? '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    }
+    $filas = [];
+    foreach ($sentencias as $sql) {
+        $filas = $pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    return $filas;
+}
+
 function sesionArchivo(string $id): ?array
 {
     global $rutaSesiones, $cookieSesion;
@@ -278,13 +310,25 @@ foreach (glob(__DIR__.'/casos/*.php') ?: [] as $archivoCasos) {
         }
         $ruta = $caso['ruta'].($metodo === 'GET' && $datos ? '?'.http_build_query($datos) : '');
         $extra = ($caso['ajax'] ?? false) ? ['X-Requested-With: XMLHttpRequest'] : [];
-        $a = pedir($metodo, $urlCi.$ruta, $ckCaso, $metodo === 'POST' ? $datos : [], $extra);
-        $b = pedir($metodo, $urlLv.$ruta, $ckCaso, $metodo === 'POST' ? $datos : [], $extra);
+        $efectos = $respuestas = [];
+        foreach (['ci' => $urlCi, 'laravel' => $urlLv] as $app => $base) {
+            sqlPrueba($caso['antes'] ?? []);
+            $r = pedir($metodo, $base.$ruta, $ckCaso, $metodo === 'POST' ? $datos : [], $extra);
+            $efectos[$app] = isset($caso['efecto']) ? sqlPrueba([$caso['efecto']]) : null;
+            sqlPrueba($caso['despues'] ?? []);
+            $respuestas[$app] = $r;
+        }
+        [$a, $b] = [$respuestas['ci'], $respuestas['laravel']];
         foreach ($caso['normalizar'] ?? [] as $patron => $reemplazo) {
             $a['cuerpo'] = (string) preg_replace($patron, $reemplazo, $a['cuerpo']);
             $b['cuerpo'] = (string) preg_replace($patron, $reemplazo, $b['cuerpo']);
         }
         comparar("$modulo.$nombre", $a, $b, $bases, (bool) ($caso['solo_contenido'] ?? false));
+        if (isset($caso['efecto'])) {
+            $jsonCi = json_encode($efectos['ci'], JSON_UNESCAPED_UNICODE);
+            $jsonLv = json_encode($efectos['laravel'], JSON_UNESCAPED_UNICODE);
+            verificar("$modulo.$nombre.efecto", $efectos['ci'] !== [] && $jsonCi === $jsonLv, $jsonCi === $jsonLv ? (string) $jsonCi : "CI $jsonCi ≠ Laravel $jsonLv");
+        }
     }
 }
 if ($soloModulos) {
