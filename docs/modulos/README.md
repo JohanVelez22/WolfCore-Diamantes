@@ -39,3 +39,4 @@ Fecha, instancia, resultado y commit (copiado de PARIDAD.md). Línea de Nginx co
 | 0 | Sesión, inicio y cierre de sesión, layout, seguridad | [0-base.md](0-base.md) | Activo en Diamantes |
 | 1 | Informes › Acumulado por usuario (piloto) | [1-acumulado-usuario.md](1-acumulado-usuario.md) | Activo en Diamantes · alineado con Proyectodiamantes 3.9.0 (D-05 ya corregida en el original) |
 | 1 | Tablero (Panel) | [1-dashboard.md](1-dashboard.md) | Verificado en laboratorio |
+| 1 | Informes › Caja (Operaciones Diarias) | [1-informe-caja.md](1-informe-caja.md) | Verificado en laboratorio |

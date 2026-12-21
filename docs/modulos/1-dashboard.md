@@ -40,6 +40,6 @@
 
 ## 6. Verificación y activación
 
-* **2026-12-21, Diamantes, laboratorio:** 9/9 iguales (cuerpo completo) contra Proyectodiamantes 3.9.0 sobre `diamond_app_prueba`; suite completa 41/41.
+* **2026-12-21, Diamantes, laboratorio:** 9/9 iguales (cuerpo completo) contra Proyectodiamantes 3.9.0 sobre `diamond_app_prueba`; suite completa 41/41. Repetido con los usuarios de prueba en perfiles 1 (administrador de mayores) y 4 (estándar): 9/9.
 * **Activación:** agregar `dashboard` y `dashboard/estadisticas` a la lista del `location` de Laravel en Nginx, después de desplegar las migraciones de WolfCore (sin ellas, las tablas de remate y Mekano no existen en producción).
 * **Revertir:** quitar las dos rutas del `location`.
