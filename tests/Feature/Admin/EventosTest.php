@@ -76,6 +76,12 @@ class EventosTest extends TestCase
         $this->assertSame([], $this->consultas);
     }
 
+    public function test_sistema_de_diseno_exige_el_permiso_84(): void
+    {
+        $this->conSesion([60])->get('/sistema_diseno')->assertOk()->assertHeader('Refresh', '0;url=http://wolfcore.test/dashboard');
+        $this->conSesion([84])->get('/sistema_diseno')->assertOk()->assertSee('Sistema de diseño');
+    }
+
     public function test_filtros_invalidos_se_descartan_y_linea_sin_contrato_vuelve_a_operaciones(): void
     {
         $this->conSesion([84])->get('/eventos?vista=linea&fecha_inicio=2026-02-31&fecha_fin=2026-11-30&usuario=x&tabla=Compra;&operacion=BORRAR'

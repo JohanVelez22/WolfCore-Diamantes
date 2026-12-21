@@ -25,4 +25,6 @@ return [
         'contrato' => '1234567890', 'antes' => "2026-11-01' or 1=1", 'pagina' => '-2']),
     'cajero_negado' => ['ruta' => 'eventos', 'usuario' => 'cajero_eventos'],
     'sin_sesion' => ['ruta' => 'eventos', 'usuario' => 'ninguno'],
+    'sistema_diseno' => ['ruta' => 'sistema_diseno'],
+    'sistema_diseno_negado' => ['ruta' => 'sistema_diseno', 'usuario' => 'cajero_eventos'],
 ];

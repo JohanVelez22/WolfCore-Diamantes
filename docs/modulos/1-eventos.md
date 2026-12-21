@@ -39,3 +39,9 @@
 ## 6. Verificación y activación
 
 * **2026-12-21, Diamantes, laboratorio:** 17/17 iguales. Captura `capturas/2026-12-21/29-laravel-eventos.png` (datos anonimizados).
+
+## 7. Página del sistema de diseño (WCD-FEAT-019)
+
+* **Origen:** `sistema_diseno` → `admin/C_SistemaDiseno` (vista `admin/V_Sistema_Diseno`, con su propio script y cierre). Mismo permiso que Eventos (84); no está en el menú.
+* **Laravel:** `SistemaDisenoController` (invocable), ruta en `routes/ci/1-eventos.php`, vista `resources/views/admin/sistema_diseno.blade.php` (convertida).
+* **Pruebas:** PHPUnit `EventosTest::test_sistema_de_diseno_exige_el_permiso_84`; paridad `sistema_diseno` y `sistema_diseno_negado` (2/2 iguales, 2026-12-21).

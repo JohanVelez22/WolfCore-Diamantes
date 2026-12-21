@@ -10,7 +10,7 @@
 | Etapa | E0 terminada; E1 hecha en laboratorio con el respaldo de producción; E2 (auditoría financiera) iniciada |
 | Rama | `claude/project-thread-cjm2vh` |
 | Objetivo de la etapa | Contexto consolidado, línea base y protección de datos antes de tocar lógica de negocio |
-| Próxima acción | Aprobar ventana para desplegar migraciones + CodeIgniter de Proyectodiamantes en producción (SCHEMA-ALIGNMENT §4). En paralelo, ola 1: siguiente: sistema de diseño y estado del sistema |
+| Próxima acción | Aprobar ventana para desplegar migraciones + CodeIgniter de Proyectodiamantes en producción (SCHEMA-ALIGNMENT §4). En paralelo, ola 1: siguiente: estado del sistema (decisión: se queda en CodeIgniter, ver nota) |
 
 ## Línea base (2026-12-21)
 
@@ -21,9 +21,9 @@
 | `composer audit` antes / después | 54 avisos en 11 paquetes (3 de severidad alta en `symfony/http-foundation`, 1 en `guzzle`, 1 en `laravel/framework`) / 0 |
 | `pint --test` | 8 archivos existentes con diferencias de estilo (no se reformatean en esta entrega para no mezclar cambios; ver WCD-REF-001 propuesto) |
 | Secretos o respaldos en el historial de Git | Ninguno |
-| Módulos migrados | Ola 0 + piloto (Acumulado por usuario) + Tablero + Informe de Caja + Búsqueda global + Vencidos (pantallas) + Inventario + Consulta de compras + Imprimir vencidos + Facturas + Ficha del Cliente + Otras compraventas + Flujo de caja + Vitrina + Pre-vencimientos + Oro en desuso + Score de clientes + Indicadores y metas + Herramientas gerenciales + Avalúo (lectura) + Eventos; todos alineados con Proyectodiamantes 3.9.0 |
+| Módulos migrados | Ola 0 + piloto (Acumulado por usuario) + Tablero + Informe de Caja + Búsqueda global + Vencidos (pantallas) + Inventario + Consulta de compras + Imprimir vencidos + Facturas + Ficha del Cliente + Otras compraventas + Flujo de caja + Vitrina + Pre-vencimientos + Oro en desuso + Score de clientes + Indicadores y metas + Herramientas gerenciales + Avalúo (lectura) + Eventos + Sistema de diseño; todos alineados con Proyectodiamantes 3.9.0 |
 | PHPUnit (2026-12-21, tras avalúo de joyas (lectura)) | 110/110 con PostgreSQL |
-| Paridad Diamantes (2026-12-21) | 324/324 igual contra Proyectodiamantes 3.9.0 (usuarios de prueba: perfil 1 administrador de mayores y perfil 4 estándar; laboratorio: `php -S` en 8201/8202 sobre `diamond_app_prueba`) |
+| Paridad Diamantes (2026-12-21) | 326/326 igual contra Proyectodiamantes 3.9.0 (usuarios de prueba: perfil 1 administrador de mayores y perfil 4 estándar; laboratorio: `php -S` en 8201/8202 sobre `diamond_app_prueba`) |
 
 ## Cambios de esta entrega
 
@@ -55,6 +55,7 @@
 | WCD-FEAT-016 | 2026-12-21 | E3 (ola 1) | Gerencia › Herramientas Gerenciales (pantalla y las cuatro pestañas) en Laravel; Excel y PDF siguen en CodeIgniter | `routes/ci/1-herramientas-gerenciales.php`, `HerramientasGerencialesController`, `GerenciaService`, `resources/views/gerencia/herramientas.blade.php`, `tests/Feature/Gerencia/HerramientasGerencialesTest.php`, `tests/Paridad/casos/1-herramientas-gerenciales.php`, `docs/modulos/1-herramientas-gerenciales.md` | 4 PHPUnit + 17 paridad | (este commit) | `git revert`; en Nginx, quitar las rutas |
 | WCD-FEAT-017 | 2026-12-21 | E3 (ola 1) | Gerencia › Avalúo de Joyas (pantalla y precios vigentes de la cinta) en Laravel; guardar precios y purezas sigue en CodeIgniter | `routes/ci/1-avaluo.php`, `AvaluoController`, `PreciosOroService`, `resources/views/gerencia/avaluo.blade.php`, `tests/Feature/Gerencia/AvaluoTest.php`, `tests/Paridad/casos/1-avaluo.php`, `docs/modulos/1-avaluo.md` | 2 PHPUnit + 7 paridad | (este commit) | `git revert`; en Nginx, quitar las rutas |
 | WCD-FEAT-018 | 2026-12-21 | E3 (ola 1) | Administración › Eventos (operaciones, detalle técnico y línea de tiempo) en Laravel | `routes/ci/1-eventos.php`, `EventosController`, `EventosService`, `EventosNegocio`, `resources/views/admin/eventos.blade.php`, `tests/Feature/Admin/EventosTest.php`, `tests/Paridad/casos/1-eventos.php`, `docs/modulos/1-eventos.md` | 3 PHPUnit + 17 paridad | (este commit) | `git revert`; en Nginx, quitar las rutas |
+| WCD-FEAT-019 | 2026-12-21 | E3 (ola 1) | Página de referencia del sistema de diseño en Laravel (permiso 84) | `routes/ci/1-eventos.php`, `SistemaDisenoController`, `resources/views/admin/sistema_diseno.blade.php`, `tests/Feature/Admin/EventosTest.php`, `tests/Paridad/casos/1-eventos.php`, `docs/modulos/1-eventos.md` §7 | 1 PHPUnit + 2 paridad | (este commit) | `git revert`; en Nginx, quitar las rutas |
 
 ## Bloqueos
 
@@ -79,6 +80,8 @@
 * Preguntas Q-01 a Q-07 y aprobaciones enviadas al dueño en el hilo el 2026-12-21 (numeradas 1 a 11).
 
 ## Propuestas listas para hacer
+
+* **Estado del Sistema (`estado_sistema`, permiso 101) se queda en CodeIgniter por ahora (2026-12-21).** No es una pantalla de datos: revisa el PHP, el servidor web, las carpetas, los registros, el `.htaccess`, la configuración y los respaldos (`pg_dump`) de la instalación CodeIgniter que la sirve. Copiada a Laravel con paridad estaría revisando otra aplicación. Propuesta: hacer la versión Laravel en la fase de observabilidad (salud de las dos aplicaciones y de la base en una sola pantalla), junto con Copias de Seguridad (ola de administración, escribe en disco). Con esto la ola 1 de lectura queda completa salvo `inventarios_app_movil` y las exportaciones (Excel/PDF), que siguen en CodeIgniter.
 
 * WCD-REF-001: aplicar Pint a los 8 archivos existentes en un commit aparte, solo formato.
 * E3: empezar la ola 1 (consultas e informes de solo lectura), que no toca dinero y da la línea base de cifras de caja. Requiere B-02/B-03 para la paridad.
