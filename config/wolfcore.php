@@ -44,6 +44,17 @@ return [
     // Política de contenido; {nonce} se reemplaza por el nonce guardado en la sesión (dl_csp_nonce)
     'csp' => env('CSP_POLITICA', "default-src 'self'; script-src 'self' 'nonce-{nonce}' 'unsafe-eval' connect.facebook.net; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' *.facebook.com connect.facebook.net; frame-src 'self' blob: *.facebook.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"),
 
+    // Consulta pública del contrato por QR (consulta_qr/C_info_contrato): firma HMAC con la MISMA llave que
+    // APP_ENCRYPTION_KEY de CodeIgniter (si difieren, los QR impresos por una no se aceptan en la otra) y
+    // QR_FIRMA_DESDE (Y-m-d): desde esa fecha de creación del contrato se exige la firma; vacía = se aceptan
+    // todos los QR sin firma, como en CodeIgniter.
+    'qr' => [
+        'llave' => (string) env('APP_ENCRYPTION_KEY', ''),
+        'firma_desde' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) env('QR_FIRMA_DESDE', '')) ? (string) env('QR_FIRMA_DESDE') : '',
+        'max_intentos_ip' => 5,
+        'max_intentos_contrato' => 10,
+    ],
+
     'login' => [
         // Bloqueo por usuario (dipei.loguear / dipei.login_bloqueo_segundos)
         'max_fallos' => (int) (env('LOGIN_MAX_FALLOS') ?: 5),

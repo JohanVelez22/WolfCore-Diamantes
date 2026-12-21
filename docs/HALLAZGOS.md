@@ -63,3 +63,9 @@ Durante la migración se copia el comportamiento de CodeIgniter tal cual, para q
 * **Dónde:** Proyectodiamantes 3.9.0, `M_Vitrina::lista()`: el texto pasa por `escape_like_str()` (que en PostgreSQL duplica la comilla) y además va como parámetro enlazado, así que `D'ORO` se busca como `D''ORO`.
 * **Efecto:** una búsqueda por descripción con apóstrofo no devuelve resultados. No es un riesgo de seguridad. Visto leyendo el código; en la copia no hay artículos de vitrina con comilla para comprobarlo con datos.
 * **Estado:** Laravel hace lo mismo por paridad (`VitrinaService::escaparLike`). Corregirlo es quitar la duplicación cuando se apruebe la diferencia.
+
+## H-09 · Consulta por QR con sesión iniciada: error 500
+
+* **Dónde:** Proyectodiamantes 3.9.0, `herramientas/V_Inactividad.php` (la incluye `V_Footer`): usa `$this->configuracion` desde el Loader, que solo existe si el controlador ya cargó la librería (`Verificar`). `consulta_qr/C_info_contrato` no carga `Verificar`.
+* **Efecto:** un usuario con sesión que abre el QR de un contrato de otra sede, o consulta por cédula, recibe un error 500 (`Call to a member function entero() on null`). El cliente sin sesión no se ve afectado. Visto en la paridad de la ola 2.
+* **Estado:** Laravel muestra la página bien. Corregido en Proyectodiamantes (rama `claude/h09-qr-pie-sesion`, [PR 2 de ese repositorio](https://github.com/JohanVelez22/Proyectodiamantes/pull/2)); el laboratorio de CodeIgniter corre con H-07 y H-09 juntos.

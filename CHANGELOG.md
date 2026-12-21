@@ -5,6 +5,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 ## [Sin publicar]
 
 ### Módulos migrados
+* WCD-FEAT-022: Consulta pública del contrato por QR (ola 2): firma HMAC compatible con CodeIgniter, límite de cédulas erradas; H-09 (error 500 con sesión) corregido en Proyectodiamantes PR 2.
 * WCD-FEAT-021: Imprimibles › Duplicados: pantalla, consultar_operacion_duplicado y generar_duplicado (ola 2).
 * WCD-FEAT-020: Vencidos › Imprimir contratos vencidos: pantalla de fechas (ola 2; el PDF sigue en CodeIgniter).
 * WCD-FEAT-019: Página del sistema de diseño (sistema_diseno) en Laravel.
