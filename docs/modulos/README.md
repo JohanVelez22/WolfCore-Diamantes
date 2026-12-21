@@ -47,3 +47,4 @@ Fecha, instancia, resultado y commit (copiado de PARIDAD.md). Línea de Nginx co
 | 1 | Vencidos › Imprimir vencidos e Informes › Facturación | [1-imprimir-vencidos-facturas.md](1-imprimir-vencidos-facturas.md) | Verificado en laboratorio |
 | 1 | Consultas › Ficha del Cliente | [1-ficha-cliente.md](1-ficha-cliente.md) | Verificado en laboratorio |
 | 1 | Consultas › Otras Compraventas | [1-articulos-otras.md](1-articulos-otras.md) | Verificado en laboratorio |
+| 1 | Gerencia › Flujo de Caja | [1-flujo-caja.md](1-flujo-caja.md) | Verificado en laboratorio |

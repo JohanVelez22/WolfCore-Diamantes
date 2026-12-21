@@ -5,6 +5,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 ## [Sin publicar]
 
 ### Módulos migrados
+* WCD-FEAT-010: Gerencia › Flujo de Caja en Laravel (pantalla y datos), igual a la original en 13/13 casos; el Excel sigue en CodeIgniter (`docs/modulos/1-flujo-caja.md`).
 * WCD-FEAT-009: Consultas › Otras Compraventas en Laravel (pantalla y búsqueda), igual a la original en 15/15 casos; el texto de búsqueda va como parámetro (H-07, inyección SQL en el original) (`docs/modulos/1-articulos-otras.md`).
 * WCD-FEAT-008: Consultas › Ficha del Cliente en Laravel (`ficha_cliente`), igual a la original en 11/11 casos (`docs/modulos/1-ficha-cliente.md`).
 * WCD-FEAT-007: Vencidos › Imprimir vencidos e Informes › Facturación en Laravel, iguales a la original en 8/8 casos; búsqueda, guardado, zeta y comprobante de ventas siguen en CodeIgniter (`docs/modulos/1-imprimir-vencidos-facturas.md`).
