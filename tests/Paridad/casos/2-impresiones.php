@@ -102,7 +102,7 @@ return [
     'pdf_contrato' => ['ruta' => 'contrato', 'datos' => ['idCompra' => '666390'], 'normalizar' => $pdf],
     'pdf_contrato_duplicado' => ['ruta' => 'contrato', 'datos' => ['idCompra' => '666390', 'duplicado' => 'true'], 'normalizar' => $pdf],
     'pdf_contrato_mayor' => ['ruta' => 'contrato', 'datos' => ['idCompra' => '664747'], 'normalizar' => $pdf],
-    'pdf_contrato_otro_negocio' => ['ruta' => 'contrato', 'datos' => ['idCompra' => '662688']],
+    'pdf_contrato_otro_negocio' => ['ruta' => 'contrato', 'datos' => ['idCompra' => '662688'], 'normalizar' => $pdf],
     'pdf_contrato_vehiculo' => ['ruta' => 'contrato_vehiculo', 'datos' => ['idCompra' => '653775'], 'normalizar' => $pdf],
     'pdf_etiqueta_restriccion' => ['ruta' => 'estiquer', 'datos' => ['idCompra' => '666390', 'tipoCompra' => '1'], 'normalizar' => $pdf],
     'pdf_etiqueta_directa' => ['ruta' => 'estiquer', 'datos' => ['idCompra' => '665020', 'tipoCompra' => '2'], 'normalizar' => $pdf],

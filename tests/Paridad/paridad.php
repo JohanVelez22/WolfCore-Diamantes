@@ -233,6 +233,25 @@ function sqlPrueba(array $sentencias): array
     return $filas;
 }
 
+/**
+ * Avisos (flashdata) que dejó la última petición en la sesión: claves marcadas 'new' en __ci_vars, con su valor.
+ *
+ * @return array<string, mixed>
+ */
+function avisosNuevos(string $id): array
+{
+    $datos = sesionArchivo($id) ?? [];
+    $nuevos = [];
+    foreach ((array) ($datos['__ci_vars'] ?? []) as $clave => $marca) {
+        if ($marca === 'new') {
+            $nuevos[$clave] = $datos[$clave] ?? null;
+        }
+    }
+    ksort($nuevos);
+
+    return $nuevos;
+}
+
 function sesionArchivo(string $id): ?array
 {
     global $rutaSesiones, $cookieSesion;
@@ -300,7 +319,11 @@ foreach (glob(__DIR__.'/casos/*.php') ?: [] as $archivoCasos) {
         }
         $quien = $caso['usuario'] ?? 'informe';
         if (! isset($sesiones[$quien])) {
-            $sesiones[$quien] = $quien === 'ninguno' ? [$cookieCsrf => md5('anonimo')] : ingresar($urlCi, str_starts_with($quien, 'cajero') ? $cajero : $usuarioInforme, $clave)[0];
+            $sesiones[$quien] = $quien === 'ninguno' ? [$cookieCsrf => md5('anonimo')] : ingresar($urlCi, match (true) {
+                str_starts_with($quien, 'cajero') => $cajero,
+                str_starts_with($quien, 'jefe') => $env["PARIDAD_{$I}_JEFE"],
+                default => $usuarioInforme,
+            }, $clave)[0];
         }
         $ckCaso = $sesiones[$quien];
         $datos = $caso['datos'] ?? [];
@@ -310,11 +333,12 @@ foreach (glob(__DIR__.'/casos/*.php') ?: [] as $archivoCasos) {
         }
         $ruta = $caso['ruta'].($metodo === 'GET' && $datos ? '?'.http_build_query($datos) : '');
         $extra = ($caso['ajax'] ?? false) ? ['X-Requested-With: XMLHttpRequest'] : [];
-        $efectos = $respuestas = [];
+        $efectos = $respuestas = $avisos = [];
         foreach (['ci' => $urlCi, 'laravel' => $urlLv] as $app => $base) {
             sqlPrueba($caso['antes'] ?? []);
             $r = pedir($metodo, $base.$ruta, $ckCaso, $metodo === 'POST' ? $datos : [], $extra);
             $efectos[$app] = isset($caso['efecto']) ? sqlPrueba([$caso['efecto']]) : null;
+            $avisos[$app] = ($caso['avisos'] ?? false) ? avisosNuevos($ckCaso[$cookieSesion] ?? '') : null;
             sqlPrueba($caso['despues'] ?? []);
             $respuestas[$app] = $r;
         }
@@ -328,6 +352,11 @@ foreach (glob(__DIR__.'/casos/*.php') ?: [] as $archivoCasos) {
             $jsonCi = json_encode($efectos['ci'], JSON_UNESCAPED_UNICODE);
             $jsonLv = json_encode($efectos['laravel'], JSON_UNESCAPED_UNICODE);
             verificar("$modulo.$nombre.efecto", $efectos['ci'] !== [] && $jsonCi === $jsonLv, $jsonCi === $jsonLv ? (string) $jsonCi : "CI $jsonCi ≠ Laravel $jsonLv");
+        }
+        if ($caso['avisos'] ?? false) {
+            $jsonCi = json_encode($avisos['ci'], JSON_UNESCAPED_UNICODE);
+            $jsonLv = json_encode($avisos['laravel'], JSON_UNESCAPED_UNICODE);
+            verificar("$modulo.$nombre.avisos", $jsonCi === $jsonLv, $jsonCi === $jsonLv ? (string) $jsonCi : "CI $jsonCi ≠ Laravel $jsonLv");
         }
     }
 }

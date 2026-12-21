@@ -46,4 +46,17 @@ class Permisos
 
         return false;
     }
+
+    /**
+     * Verificar::negocioPermitido(): el negocio de la sesión o uno de su lista 'negocios'.
+     */
+    public function negocioPermitido(mixed $negocio): bool
+    {
+        if (! is_numeric($negocio) || (int) $negocio <= 0) {
+            return false;
+        }
+
+        return (int) $this->sesion->get('negocioId') === (int) $negocio
+            || array_key_exists((int) $negocio, (array) $this->sesion->get('negocios', []));
+    }
 }
