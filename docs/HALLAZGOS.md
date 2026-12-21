@@ -39,3 +39,8 @@ Durante la migración se copia el comportamiento de CodeIgniter tal cual, para q
 * `M_BusquedaGlobal::clientes` ordena por nombre y apellido y corta en 6 (`LIMIT 6`). Si hay más de 6 personas con el mismo nombre, PostgreSQL puede devolver cualquiera de ellas, y dos búsquedas seguidas pueden mostrar clientes distintos.
 * En la copia anonimizada pasa mucho (321 nombres distintos para 213.221 personas); en producción solo con homónimos reales.
 * **Estado:** conservado para tener paridad. Propuesta (no aplicada): añadir `p.persona_id` como desempate al final del `ORDER BY`. La paridad compara esas búsquedas sin documento ni teléfono.
+
+## H-05 · Compras vencidas: caracteres de control junto a "Parámetros"
+
+* `informes/vencidos/V_Compras_Vencidas.php` (línea 133) tiene los bytes de control `\x01` y `\x02` alrededor de la palabra "Parámetros". El navegador los dibuja como cuadritos.
+* **Estado:** conservado para tener paridad (la vista Blade los copia). Quitarlos es solo visual; se propone hacerlo en el rediseño de la pantalla (ADR-003), en los dos sistemas a la vez.

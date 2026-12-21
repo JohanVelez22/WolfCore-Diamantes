@@ -243,7 +243,8 @@ verificar('sesion_ci_abre_pantalla_laravel', $formLvConCi['codigo'] === 200 && s
 // ------------------------------------------------------------------ Módulos migrados (tests/Paridad/casos/<modulo>.php)
 // Cada archivo devuelve [nombre => caso]. Un caso:
 //   'metodo' => 'GET'|'POST', 'ruta' => 'uri', 'datos' => [...] (el token CSRF se agrega solo en POST),
-//   'ajax' => bool, 'usuario' => 'informe' (por defecto: administrador con permiso de informes) | 'cajero' | 'ninguno',
+//   'ajax' => bool, 'usuario' => 'informe' (por defecto: administrador con permiso de informes) | 'cajero' | 'ninguno'
+//   | 'cajero_<algo>' (el cajero en una sesión aparte: para accesos negados, cuyo aviso saldría en el caso siguiente),
 //   'instancias' => ['diamantes', 'dollar'] (por defecto las dos), 'solo_contenido' => bool,
 //   'normalizar' => [regex => reemplazo] (SOLO para valores que cambian en cada petición: horas, aleatorios;
 //   cualquier otra diferencia debe estar aprobada en docs/DIFERENCIAS_APROBADAS.md y citada en 'diferencia').
@@ -266,7 +267,7 @@ foreach (glob(__DIR__.'/casos/*.php') ?: [] as $archivoCasos) {
         }
         $quien = $caso['usuario'] ?? 'informe';
         if (! isset($sesiones[$quien])) {
-            $sesiones[$quien] = $quien === 'ninguno' ? [$cookieCsrf => md5('anonimo')] : ingresar($urlCi, $quien === 'cajero' ? $cajero : $usuarioInforme, $clave)[0];
+            $sesiones[$quien] = $quien === 'ninguno' ? [$cookieCsrf => md5('anonimo')] : ingresar($urlCi, str_starts_with($quien, 'cajero') ? $cajero : $usuarioInforme, $clave)[0];
         }
         $ckCaso = $sesiones[$quien];
         $datos = $caso['datos'] ?? [];
