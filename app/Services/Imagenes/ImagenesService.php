@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Services\Imagenes;
+
+use App\Support\CodeIgniter\ConsultaCi;
+
+/**
+ * imagenes/M_Imagenes y subida_helper de Proyectodiamantes 3.9.0: fotos de las compras en
+ * public/imagen/<negocio>/compras/<compra>/ de la carpeta pública de CodeIgniter (la misma de hoy, configurada en
+ * CI_RUTA_PUBLICA), con los nombres fijos <id>_.jpg, <id>_2.jpg...
+ */
+class ImagenesService
+{
+    /** IMAGEN_MAX_BYTES de subida_helper: 15 MB. */
+    public const MAXIMO_BYTES = 15 * 1024 * 1024;
+
+    /** Negocio al que pertenece una compra (o null). */
+    public function negocioCompra(int $idCompra): ?string
+    {
+        return ConsultaCi::fila('SELECT fk_negocio FROM dipei.compra WHERE compra_id = ?', [$idCompra])?->fk_negocio;
+    }
+
+    /** Cantidad de fotos .jpg de la compra (null sin compra). */
+    public function contar(mixed $idNegocio, mixed $idCompra): ?int
+    {
+        if ($idCompra == '') {
+            return null;
+        }
+
+        return count(glob($this->carpeta($idNegocio, $idCompra).'/{*.jpg}', GLOB_BRACE) ?: []);
+    }
+
+    /** Carpeta de fotos de la compra: FCPATH.'public/imagen/<negocio>/compras/<compra>'. */
+    public function carpeta(mixed $idNegocio, mixed $idCompra): string
+    {
+        return rtrim((string) config('wolfcore.ruta_publica_ci'), '/\\').'/public/imagen/'.$idNegocio.'/compras/'.$idCompra;
+    }
+
+    /**
+     * Mayor número de foto que ya tiene la compra (<id>_.jpg cuenta como 0; <id>_n.jpg como n).
+     */
+    public function ultimoNumero(string $carpeta, int $idCompra): int
+    {
+        $maximo = 0;
+        foreach (glob($carpeta."/{$idCompra}_*.jpg") ?: [] as $archivo) {
+            if (preg_match("/{$idCompra}_(\\d*)\\.jpg$/", $archivo, $m)) {
+                $maximo = max($maximo, isset($m[1]) ? intval($m[1]) : 0);
+            }
+        }
+
+        return $maximo;
+    }
+
+    /**
+     * imagen_subida_valida(): archivo subido sin error, de 1 byte a 15 MB, imagen real JPG/PNG/GIF/WEBP por su
+     * contenido y su tipo MIME, y sin código PHP incrustado. $motivo queda con la causa del rechazo.
+     */
+    public static function imagenValida(mixed $tmp, mixed $error, ?string &$motivo = null, bool $exigirSubida = true): bool
+    {
+        $motivo = '';
+        if ((int) $error !== UPLOAD_ERR_OK) {
+            $motivo = 'error de subida '.(int) $error;
+
+            return false;
+        }
+        if (! is_string($tmp) || $tmp === '' || ($exigirSubida && ! is_uploaded_file($tmp))) {
+            $motivo = 'no es un archivo subido';
+
+            return false;
+        }
+        $tamano = filesize($tmp);
+        if ($tamano === false || $tamano === 0 || $tamano > self::MAXIMO_BYTES) {
+            $motivo = 'tamaño no permitido ('.(int) $tamano.' bytes)';
+
+            return false;
+        }
+        $info = @getimagesize($tmp);
+        $tipos = [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_GIF, IMAGETYPE_WEBP];
+        if ($info === false || ! in_array($info[2], $tipos, true) || $info[0] < 1 || $info[1] < 1) {
+            $motivo = 'el contenido no es una imagen JPG/PNG/GIF/WEBP';
+
+            return false;
+        }
+        $mime = (string) (new \finfo(FILEINFO_MIME_TYPE))->file($tmp);
+        if (! in_array($mime, ['image/jpeg', 'image/pjpeg', 'image/png', 'image/gif', 'image/webp'], true)) {
+            $motivo = 'tipo MIME no permitido ('.$mime.')';
+
+            return false;
+        }
+        $contenido = file_get_contents($tmp);
+        if ($contenido === false || stripos($contenido, '<?php') !== false) {
+            $motivo = 'contiene código PHP';
+
+            return false;
+        }
+
+        return true;
+    }
+}

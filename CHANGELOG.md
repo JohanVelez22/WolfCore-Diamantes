@@ -5,6 +5,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 ## [Sin publicar]
 
 ### Módulos migrados
+* WCD-FEAT-033: Imágenes de las compras: subir fotos, QR, contar y ver foto (paridad 47/47, fotos idénticas).
 * WCD-FEAT-032: Gerencia: recalcular Score, guardar metas de Indicadores y precios del oro/dólar del Avalúo (escrituras, paridad 44/44).
 * WCD-FEAT-031: Exportar a Plano, Parámetros Planos y Plan de Cuentas migrados; los planos contables salen idénticos byte a byte a los de CodeIgniter (14 archivos comparados) y se escriben en la misma carpeta, así las dos aplicaciones entregan el mismo archivo. La paridad admite la clave `archivo`.
 * WCD-FEAT-030: Centro de Configuración, acciones AJAX (ajustes, vista previa del aviso, reglas de vencidos, conceptos de remate). La pantalla sigue en CodeIgniter.

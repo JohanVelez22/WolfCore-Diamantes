@@ -24,6 +24,15 @@ class Qr
         return $ruta;
     }
 
+    /**
+     * Ciqrcode::generate() con savename propio: escribe el PNG en $ruta (lo usa el QR de Imágenes).
+     */
+    public static function guardar(string $datos, string $nivel, int $tamano, string $ruta): void
+    {
+        self::cargar();
+        \QRcode::png($datos, $ruta, in_array($nivel, ['L', 'M', 'Q', 'H'], true) ? $nivel : 'L', min(max($tamano, 1), 10), 2);
+    }
+
     private static function cargar(): void
     {
         if (self::$cargada) {

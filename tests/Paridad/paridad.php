@@ -73,7 +73,9 @@ function pedir(string $metodo, string $url, array $cookies = [], array $datos = 
     if ($cookies) {
         $h[] = 'Cookie: '.implode('; ', array_map(fn ($k, $v) => "$k=$v", array_keys($cookies), $cookies));
     }
-    if ($metodo === 'POST') {
+    if ($metodo === 'POST' && array_filter($datos, fn ($v) => $v instanceof CURLFile)) {
+        curl_setopt($ch, CURLOPT_POSTFIELDS, $datos); // multipart/form-data (subida de archivos)
+    } elseif ($metodo === 'POST') {
         curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($datos));
         $h[] = 'Content-Type: application/x-www-form-urlencoded';
     }
@@ -302,6 +304,8 @@ verificar('sesion_ci_abre_pantalla_laravel', $formLvConCi['codigo'] === 200 && s
 //   cualquier otra diferencia debe estar aprobada en docs/DIFERENCIAS_APROBADAS.md y citada en 'diferencia').
 //   'archivo' => ruta absoluta de un archivo que escribe la petición (p. ej. un plano CSV): se borra antes de cada
 //   aplicación y su contenido debe quedar idéntico byte a byte ('sin_archivo' => true: ninguna de las dos lo escribe).
+//   Con una lista de rutas se comparan todas (presencia y md5 de cada una).
+//   'subidas' => ['campo' => [ruta, ...]]: POST multipart con esos archivos como campo[0], campo[1]...
 $soloModulos = [];
 foreach ($argv as $arg) {
     if (str_starts_with($arg, '--modulo=')) {
@@ -333,18 +337,25 @@ foreach (glob(__DIR__.'/casos/*.php') ?: [] as $archivoCasos) {
         if ($metodo === 'POST') {
             $datos[$cookieCsrf] = $ckCaso[$cookieCsrf];
         }
+        foreach ($caso['subidas'] ?? [] as $campo => $rutas) {
+            foreach (array_values($rutas) as $i => $rutaSubida) {
+                $datos["{$campo}[{$i}]"] = new CURLFile($rutaSubida, '', basename($rutaSubida));
+            }
+        }
         $ruta = $caso['ruta'].($metodo === 'GET' && $datos ? '?'.http_build_query($datos) : '');
         $extra = ($caso['ajax'] ?? false) ? ['X-Requested-With: XMLHttpRequest'] : [];
         $efectos = $respuestas = $avisos = $archivos = [];
         foreach (['ci' => $urlCi, 'laravel' => $urlLv] as $app => $base) {
             sqlPrueba($caso['antes'] ?? []);
-            if (isset($caso['archivo'])) {
-                @unlink($caso['archivo']);
+            foreach ((array) ($caso['archivo'] ?? []) as $rutaArchivo) {
+                @unlink($rutaArchivo);
             }
             $r = pedir($metodo, $base.$ruta, $ckCaso, $metodo === 'POST' ? $datos : [], $extra);
             if (isset($caso['archivo'])) {
                 clearstatcache();
-                $archivos[$app] = is_file($caso['archivo']) ? (string) file_get_contents($caso['archivo']) : null;
+                $archivos[$app] = is_array($caso['archivo'])
+                    ? implode("\n", array_map(fn ($r) => basename($r).' '.(is_file($r) ? md5_file($r) : 'no existe'), $caso['archivo']))
+                    : (is_file($caso['archivo']) ? (string) file_get_contents($caso['archivo']) : null);
             }
             $efectos[$app] = isset($caso['efecto']) ? sqlPrueba([$caso['efecto']]) : null;
             $avisos[$app] = ($caso['avisos'] ?? false) ? avisosNuevos($ckCaso[$cookieSesion] ?? '') : null;

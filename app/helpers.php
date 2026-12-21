@@ -157,6 +157,25 @@ if (! function_exists('form_open')) {
     }
 }
 
+if (! function_exists('form_open_multipart')) {
+    /**
+     * form_open_multipart() de CodeIgniter: form_open() con enctype multipart/form-data.
+     *
+     * @param  array<string, mixed>|string  $attributes
+     * @param  array<string, mixed>|string  $hidden
+     */
+    function form_open_multipart(string $action = '', array|string $attributes = [], array|string $hidden = []): string
+    {
+        if (is_string($attributes)) {
+            $attributes .= ' enctype="multipart/form-data"';
+        } else {
+            $attributes['enctype'] = 'multipart/form-data';
+        }
+
+        return form_open($action, $attributes, $hidden);
+    }
+}
+
 if (! function_exists('form_close')) {
     function form_close(string $extra = ''): string
     {
