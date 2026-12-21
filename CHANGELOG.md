@@ -5,6 +5,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 ## [Sin publicar]
 
 ### Módulos migrados
+* WCD-FEAT-027: Clientes: consulta, resumen de contrato, buscador por nombre y actualización con registro en Eventos.
 * WCD-FEAT-026: Usuarios (crear, editar, clave, habilitar, deshabilitar, desbloquear) con las mismas reglas de CodeIgniter.
 * WCD-FEAT-025: Avaluadores (crear, editar, habilitar, deshabilitar) y contexto de auditoría en la conexión de Laravel.
 * WCD-FEAT-024: PDF de movimientos, contratos, contrato de vehículo, etiquetas y contratos vencidos con la misma FPDF de CodeIgniter.
