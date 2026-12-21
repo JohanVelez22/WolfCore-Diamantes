@@ -30,7 +30,7 @@
 
 ## 5. Pruebas
 
-* PHPUnit `tests/Feature/Compras/ConsultaComprasTest.php` (3): las cinco pantallas con su permiso, acceso negado, número escapado.
+* PHPUnit `tests/Feature/Compras/ConsultaComprasTest.php` (3): cada pantalla exige su permiso, número de la URL escapado, impresión (solo contratos) y parámetros de factura codificados.
 * Paridad `tests/Paridad/casos/1-consulta-compras.php` (19): 5 pantallas × administrador y cajero (negadas en sesión aparte), número, HTML en el número, impresión de contrato y otros, factura, comprobante, movimiento, POST y sin sesión.
 
 ## 6. Verificación y activación
