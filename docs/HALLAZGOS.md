@@ -50,3 +50,10 @@ Durante la migración se copia el comportamiento de CodeIgniter tal cual, para q
 * `V_Inventario_Detallado.php` suma `compra_pagado` y `compra_valcobrar` en todas las filas, pero la consulta de compra directa (tipo 2 o 5, por contrato) no trae esas columnas.
 * En producción PHP oculta el aviso y la suma queda en 0 (no se muestra para compra directa). En desarrollo, CodeIgniter pinta dos avisos por fila.
 * **Estado:** Laravel hace lo mismo que producción (`?? null`, suma 0, sin avisos). La paridad quita los avisos de desarrollo de CodeIgniter antes de comparar.
+
+## H-07 · Otras compraventas: el texto de búsqueda entra sin escapar en el SQL (inyección)
+
+* **Dónde:** Proyectodiamantes 3.9.0, `application/models/compras/M_ArticulosOtras.php`, `buscar()`: `like('d.deco_descrip', $f['texto'], 'both', FALSE)`. Con `FALSE` CodeIgniter 3 no escapa el valor y lo pega entre comillas.
+* **Efecto:** cualquier usuario con el permiso 130 puede escribir SQL en "Descripción" (hasta 60 caracteres, en mayúsculas). Probado en el laboratorio: `x' or 1=1 --` devuelve todos los artículos en CodeIgniter. El driver de PostgreSQL acepta varias sentencias en una consulta, así que también podría modificar datos.
+* **Severidad:** alta. Es una pantalla nueva de Proyectodiamantes (no está en el código de producción actual), pero se desplegaría con las migraciones.
+* **Estado:** Laravel manda el texto como parámetro (los comodines `%` y `_` siguen funcionando igual, por paridad). Corrección propuesta en CodeIgniter: quitar el `FALSE` (o escapar con `escape_like_str`) antes de desplegar Proyectodiamantes; pendiente de autorización del dueño.
