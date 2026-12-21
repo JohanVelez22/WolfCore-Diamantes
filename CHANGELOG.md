@@ -1,0 +1,20 @@
+# Historial de cambios
+
+Formato: versiones semánticas cuando haya entregas; cada línea cita su id de trazabilidad (`WCD-*`) y su commit. Detalle en `docs/enterprise/STATE.md`.
+
+## [Sin publicar]
+
+### Seguridad
+* WCD-SEC-001: dependencias con avisos de seguridad actualizadas; `composer audit` sin avisos (`78b5400`).
+* WCD-SEC-002: `migrate`, `db:wipe`, `db:seed` y demás comandos destructivos bloqueados fuera de bases desechables (`83a6767`).
+
+### Documentación
+* WCD-DOC-001: Laravel Boost e instrucciones del proyecto en `CLAUDE.md` y `AGENTS.md` (`971aabe`).
+* WCD-DOC-002: documentación persistente en `docs/enterprise/` (contexto, fuentes, requisitos, reglas, plan, estado, riesgos, auditoría de base).
+
+## 0.1.0 · 2026-11-18 (primera etapa, sin etiqueta)
+
+* Ola 0: sesión compartida con CodeIgniter, inicio y cierre de sesión, layout, CSRF, CSP con nonce y permisos (`f9c5782`, `57e11c5`, `c6fe355`, `ddf78e7`).
+* Piloto: Informes › Acumulado por usuario (`aab1786`), activo en el sitio local de Diamantes (`51b3963`).
+* Pruebas de paridad contra CodeIgniter: 31 casos iguales en Diamantes y Dollar (`2f863e1`, `69de613`).
+* Decisiones ADR-001 a ADR-004 (`758861d`).
