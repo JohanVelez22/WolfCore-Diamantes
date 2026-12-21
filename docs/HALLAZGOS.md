@@ -69,3 +69,9 @@ Durante la migración se copia el comportamiento de CodeIgniter tal cual, para q
 * **Dónde:** Proyectodiamantes 3.9.0, `herramientas/V_Inactividad.php` (la incluye `V_Footer`): usa `$this->configuracion` desde el Loader, que solo existe si el controlador ya cargó la librería (`Verificar`). `consulta_qr/C_info_contrato` no carga `Verificar`.
 * **Efecto:** un usuario con sesión que abre el QR de un contrato de otra sede, o consulta por cédula, recibe un error 500 (`Call to a member function entero() on null`). El cliente sin sesión no se ve afectado. Visto en la paridad de la ola 2.
 * **Estado:** Laravel muestra la página bien. Corregido en Proyectodiamantes (rama `claude/h09-qr-pie-sesion`, [PR 2 de ese repositorio](https://github.com/JohanVelez22/Proyectodiamantes/pull/2)); el laboratorio de CodeIgniter corre con H-07 y H-09 juntos.
+
+## H-10 · CodeIgniter en Linux: ningún PDF se genera (mayúsculas en el nombre de la librería)
+
+* **Dónde:** Proyectodiamantes 3.9.0 (y `diamond_nuevo`): los controladores cargan `$this->load->library('FPDF')` y `library('PDF_HTML')`, pero los archivos se llaman `libraries/fpdf.php` y `libraries/pdf_html.php`; además `pdf_html.php` hace `require('FPDF.php')`. CodeIgniter 3.1 busca `FPDF.php` / `PDF_HTML.php` con esas mayúsculas.
+* **Efecto:** en un servidor con sistema de archivos que distingue mayúsculas (Linux) todos los PDF (contratos, movimientos, etiquetas, contratos vencidos, remates, cierre de caja) responden "Unable to load the requested class: FPDF". En Windows funcionan. Importa si el sistema se lleva a un servidor Linux.
+* **Estado:** Laravel no tiene el problema (carga los archivos por ruta). En el laboratorio de CodeIgniter se agregaron enlaces `FPDF.php → fpdf.php` y `PDF_HTML.php → pdf_html.php` (sin versionar) para poder comparar. La corrección en CodeIgniter (renombrar los archivos) queda propuesta, no aplicada: un cambio solo de mayúsculas en Git sobre Windows es delicado y hoy no hace falta.

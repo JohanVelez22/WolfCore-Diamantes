@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Support\Pdf;
+
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Carga la FPDF de CodeIgniter y las funciones de documentos_helper (app/Support/Pdf/Terceros) y entrega el PDF
+ * como $pdf->Output('I', $nombre): en línea, con las mismas cabeceras que FPDF envía en CodeIgniter.
+ */
+class Documentos
+{
+    public static function cargar(): void
+    {
+        require_once __DIR__.'/Terceros/fpdf/fpdf.php';
+        require_once __DIR__.'/Terceros/documentos.php';
+    }
+
+    public static function cargarHtml(): void
+    {
+        self::cargar();
+        require_once __DIR__.'/Terceros/fpdf/pdf_html.php';
+    }
+
+    /**
+     * Output('I', $nombre) de FPDF como respuesta de Laravel: Content-Type application/pdf, inline con el nombre,
+     * Cache-Control private, max-age=0, must-revalidate y Pragma public (las cabeceras de FPDF::_checkoutput/Output).
+     */
+    public static function enLinea(\FPDF $pdf, string $nombre): Response
+    {
+        $contenido = $pdf->Output('S', $nombre);
+
+        return response($contenido, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; '.self::nombreArchivo($nombre),
+            'Cache-Control' => 'private, max-age=0, must-revalidate',
+            'Pragma' => 'public',
+        ]);
+    }
+
+    /** FPDF::_httpencode('filename', $nombre, false): ASCII tal cual; si no, filename*=UTF-8''. */
+    private static function nombreArchivo(string $nombre): string
+    {
+        return preg_match('/[^\x20-\x7E]/', $nombre) ? "filename*=UTF-8''".rawurlencode($nombre) : 'filename="'.$nombre.'"';
+    }
+}

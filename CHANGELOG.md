@@ -5,6 +5,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 ## [Sin publicar]
 
 ### Módulos migrados
+* WCD-FEAT-024: PDF de movimientos, contratos, contrato de vehículo, etiquetas y contratos vencidos con la misma FPDF de CodeIgniter.
 * WCD-FEAT-023: Imprimibles › Tiquetes POS: facturaPOS, comprobantePOS, historialPOS, zeta y comprobante_ventas (ola 2).
 * WCD-FEAT-022: Consulta pública del contrato por QR (ola 2): firma HMAC compatible con CodeIgniter, límite de cédulas erradas; H-09 (error 500 con sesión) corregido en Proyectodiamantes PR 2.
 * WCD-FEAT-021: Imprimibles › Duplicados: pantalla, consultar_operacion_duplicado y generar_duplicado (ola 2).

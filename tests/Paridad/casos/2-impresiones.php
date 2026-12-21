@@ -15,6 +15,9 @@ $qr = function (int $compra, ?string $firma = null) use ($llaveQr): string {
     return base64_encode('semillada=7089&di=456&'.$parametros.($firma === '' ? '' : '&f='.$firma).'semilla');
 };
 
+// PDF: la fecha de creación que FPDF escribe en el documento cambia en cada petición.
+$pdf = ['#/CreationDate \\(D:[0-9]+\\)#' => '/CreationDate (D:FECHA)'];
+
 return [
     'fechas_vencidos' => ['ruta' => 'contratos_vencidos_fechas'],
     'fechas_vencidos_cajero' => ['ruta' => 'contratos_vencidos_fechas', 'usuario' => 'cajero'],
@@ -92,4 +95,21 @@ return [
     'pos_diario_anuladas' => ['ruta' => 'comprobante_ventas', 'datos' => ['fechaFacturas' => '2026-12-17', 'estadoFacturas' => 'F']],
     'pos_diario_sin_facturas' => ['ruta' => 'comprobante_ventas', 'datos' => ['fechaFacturas' => '2001-01-01', 'tipoFacturas' => '', 'estadoFacturas' => ''], 'usuario' => 'cajero_pos'],
     'pos_sin_sesion' => ['ruta' => 'facturaPOS', 'datos' => ['idFactura' => '576815'], 'usuario' => 'ninguno'],
+    // PDF con la misma FPDF (el negocio D01 imprime el formato 1 con QR)
+    'pdf_movimiento_ingreso' => ['ruta' => 'movimiento', 'datos' => ['idMovimiento' => '271299'], 'normalizar' => $pdf],
+    'pdf_movimiento_egreso' => ['ruta' => 'imprimir_movimientos', 'datos' => ['idMovimiento' => '271285'], 'normalizar' => $pdf],
+    'pdf_movimiento_no_existe' => ['ruta' => 'movimiento', 'datos' => ['idMovimiento' => '1']],
+    'pdf_contrato' => ['ruta' => 'contrato', 'datos' => ['idCompra' => '666390'], 'normalizar' => $pdf],
+    'pdf_contrato_duplicado' => ['ruta' => 'contrato', 'datos' => ['idCompra' => '666390', 'duplicado' => 'true'], 'normalizar' => $pdf],
+    'pdf_contrato_mayor' => ['ruta' => 'contrato', 'datos' => ['idCompra' => '664747'], 'normalizar' => $pdf],
+    'pdf_contrato_otro_negocio' => ['ruta' => 'contrato', 'datos' => ['idCompra' => '662688']],
+    'pdf_contrato_vehiculo' => ['ruta' => 'contrato_vehiculo', 'datos' => ['idCompra' => '653775'], 'normalizar' => $pdf],
+    'pdf_etiqueta_restriccion' => ['ruta' => 'estiquer', 'datos' => ['idCompra' => '666390', 'tipoCompra' => '1'], 'normalizar' => $pdf],
+    'pdf_etiqueta_directa' => ['ruta' => 'estiquer', 'datos' => ['idCompra' => '665020', 'tipoCompra' => '2'], 'normalizar' => $pdf],
+    'pdf_etiqueta_directa_mayor' => ['ruta' => 'estiquer', 'datos' => ['idCompra' => '665435', 'tipoCompra' => '5'], 'normalizar' => $pdf],
+    'pdf_etiqueta_vehiculo' => ['ruta' => 'estiquer', 'datos' => ['idCompra' => '653775', 'tipoCompra' => '4'], 'normalizar' => $pdf],
+    'pdf_etiqueta_tipo_desconocido' => ['ruta' => 'estiquer', 'datos' => ['idCompra' => '666390', 'tipoCompra' => '9']],
+    'pdf_etiqueta_sin_parametros' => ['ruta' => 'estiquer'],
+    'pdf_contratos_vencidos' => ['ruta' => 'imprimir_contratos_vencidos', 'datos' => ['fecha' => '2026-07-15'], 'normalizar' => $pdf],
+    'pdf_contratos_vencidos_sin_contratos' => ['ruta' => 'imprimir_contratos_vencidos', 'datos' => ['fecha' => '2001-01-01'], 'normalizar' => $pdf],
 ];

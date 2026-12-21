@@ -126,8 +126,8 @@ function contenido(string $html): string
 
 function normalizarCabecera(?string $v, array $bases): string
 {
-    // Nombres de archivo con la hora de la petición (etiquetas_AAAAMMDDHHMMSS.pdf)
-    return (string) preg_replace('/(filename="[^"]*?)\d{14}/', '$1AAAAMMDDHHMMSS', str_replace($bases, 'BASE/', (string) $v));
+    // Nombres de archivo con la hora de la petición (etiquetas_AAAAMMDDHHMMSS.pdf, Contrato_<id>-AAMMDDHHMMSS.pdf)
+    return (string) preg_replace('/(filename="[^"]*?)(\d{14}|\d{12}(?=\.pdf"))/', '$1AAAAMMDDHHMMSS', str_replace($bases, 'BASE/', (string) $v));
 }
 
 function comparar(string $nombre, array $ci, array $lv, array $bases, bool $soloContenido = false): void
