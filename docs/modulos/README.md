@@ -45,3 +45,4 @@ Fecha, instancia, resultado y commit (copiado de PARIDAD.md). Línea de Nginx co
 | 1 | Informes › Inventario | [1-inventario.md](1-inventario.md) | Verificado en laboratorio |
 | 1 | Consultas › Compras | [1-consulta-compras.md](1-consulta-compras.md) | Verificado en laboratorio |
 | 1 | Vencidos › Imprimir vencidos e Informes › Facturación | [1-imprimir-vencidos-facturas.md](1-imprimir-vencidos-facturas.md) | Verificado en laboratorio |
+| 1 | Consultas › Ficha del Cliente | [1-ficha-cliente.md](1-ficha-cliente.md) | Verificado en laboratorio |

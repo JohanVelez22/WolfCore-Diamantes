@@ -3,10 +3,13 @@
      Variables del controlador (como en CodeIgniter): $tittle, $linkActivo, $conDatatables, $sinMasScripts...
      - @section('contenido'): la(s) vista(s) de la pantalla (antes del pie).
      - @section('scripts'): los V_Script_* que CodeIgniter cargaba después del modal (cierran </body></html>
-       cuando $sinMasScripts es false). --}}
+       cuando $sinMasScripts es false).
+     - $sinModalNegocio = true: pantallas cuyo controlador no cargaba V_Modal_Negocio (p. ej. Ficha del Cliente). --}}
 @include('ci.cabecera')
 @include('ci.menu')
 @yield('contenido')
 @include('ci.pie')
+@if (empty($sinModalNegocio))
 @include('ci.modal_negocio')
+@endif
 @yield('scripts')

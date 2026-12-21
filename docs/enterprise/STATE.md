@@ -10,7 +10,7 @@
 | Etapa | E0 terminada; E1 hecha en laboratorio con el respaldo de producción; E2 (auditoría financiera) iniciada |
 | Rama | `claude/project-thread-cjm2vh` |
 | Objetivo de la etapa | Contexto consolidado, línea base y protección de datos antes de tocar lógica de negocio |
-| Próxima acción | Aprobar ventana para desplegar migraciones + CodeIgniter de Proyectodiamantes en producción (SCHEMA-ALIGNMENT §4). En paralelo, ola 1: siguiente: ficha de cliente, artículos, flujo de caja, gerencia |
+| Próxima acción | Aprobar ventana para desplegar migraciones + CodeIgniter de Proyectodiamantes en producción (SCHEMA-ALIGNMENT §4). En paralelo, ola 1: siguiente: artículos de otras compraventas, flujo de caja, vitrina, gerencia |
 
 ## Línea base (2026-12-21)
 
@@ -21,9 +21,9 @@
 | `composer audit` antes / después | 54 avisos en 11 paquetes (3 de severidad alta en `symfony/http-foundation`, 1 en `guzzle`, 1 en `laravel/framework`) / 0 |
 | `pint --test` | 8 archivos existentes con diferencias de estilo (no se reformatean en esta entrega para no mezclar cambios; ver WCD-REF-001 propuesto) |
 | Secretos o respaldos en el historial de Git | Ninguno |
-| Módulos migrados | Ola 0 + piloto (Acumulado por usuario) + Tablero + Informe de Caja + Búsqueda global + Vencidos (pantallas) + Inventario + Consulta de compras + Imprimir vencidos + Facturas; todos alineados con Proyectodiamantes 3.9.0 |
-| PHPUnit (2026-12-21, tras facturas) | 78/78 con PostgreSQL |
-| Paridad Diamantes (2026-12-21) | 179/179 igual contra Proyectodiamantes 3.9.0 (usuarios de prueba: perfil 1 administrador de mayores y perfil 4 estándar; laboratorio: `php -S` en 8201/8202 sobre `diamond_app_prueba`) |
+| Módulos migrados | Ola 0 + piloto (Acumulado por usuario) + Tablero + Informe de Caja + Búsqueda global + Vencidos (pantallas) + Inventario + Consulta de compras + Imprimir vencidos + Facturas + Ficha del Cliente; todos alineados con Proyectodiamantes 3.9.0 |
+| PHPUnit (2026-12-21, tras ficha del cliente) | 81/81 con PostgreSQL |
+| Paridad Diamantes (2026-12-21) | 190/190 igual contra Proyectodiamantes 3.9.0 (usuarios de prueba: perfil 1 administrador de mayores y perfil 4 estándar; laboratorio: `php -S` en 8201/8202 sobre `diamond_app_prueba`) |
 
 ## Cambios de esta entrega
 
@@ -44,6 +44,7 @@
 | WCD-FEAT-005 | 2026-12-21 | E3 (ola 1) | Informes › Inventario (5 formularios, detallado y acumulado) en Laravel | `routes/ci/1-inventario.php`, `InventarioController`, `InventarioService`, `resources/views/informes/inventario`, `tests/Feature/Informes/InventarioTest.php`, `tests/Paridad/casos/1-inventario.php`, `docs/modulos/1-inventario.md`, H-06 | 8 PHPUnit + 38 paridad | (este commit) | `git revert`; en Nginx, quitar las rutas |
 | WCD-FEAT-006 | 2026-12-21 | E3 (ola 1) | Consultas › Compras (5 pantallas) en Laravel; AJAX siguen en CodeIgniter | `routes/ci/1-consulta-compras.php`, `ConsultaComprasController`, `resources/views/compras`, `tests/Feature/Compras/ConsultaComprasTest.php`, `tests/Paridad/casos/1-consulta-compras.php`, `docs/modulos/1-consulta-compras.md` | 3 PHPUnit + 19 paridad | (este commit) | `git revert`; en Nginx, quitar las rutas |
 | WCD-FEAT-007 | 2026-12-21 | E3 (ola 1) | Vencidos › Imprimir vencidos (37) e Informes › Facturación (69) en Laravel; búsqueda, guardado, zeta y comprobante siguen en CodeIgniter | `routes/ci/1-imprimir-vencidos-facturas.php`, `ImprimirVencidosController`, `FacturacionController`, `resources/views/informes/{vencidos/imprimir,facturacion}`, `tests/Feature/Informes/ImprimirVencidosFacturasTest.php`, `tests/Paridad/casos/1-imprimir-vencidos-facturas.php`, `docs/modulos/1-imprimir-vencidos-facturas.md` | 2 PHPUnit + 8 paridad | (este commit) | `git revert`; en Nginx, quitar las rutas |
+| WCD-FEAT-008 | 2026-12-21 | E3 (ola 1) | Consultas › Ficha del Cliente en Laravel; el marco acepta `sinModalNegocio` | `routes/ci/1-ficha-cliente.php`, `FichaClienteController`, `FichaClienteService`, `resources/views/clientes/ficha.blade.php`, `resources/views/layouts/ci.blade.php`, `tests/Feature/Clientes/FichaClienteTest.php`, `tests/Paridad/casos/1-ficha-cliente.php`, `docs/modulos/1-ficha-cliente.md` | 3 PHPUnit + 11 paridad | (este commit) | `git revert`; en Nginx, quitar la ruta |
 
 ## Bloqueos
 
