@@ -328,6 +328,7 @@ verificar('sesion_ci_abre_pantalla_laravel', $formLvConCi['codigo'] === 200 && s
 //   'archivo' => ruta absoluta de un archivo que escribe la petición (p. ej. un plano CSV): se borra antes de cada
 //   aplicación y su contenido debe quedar idéntico byte a byte ('sin_archivo' => true: ninguna de las dos lo escribe).
 //   Con una lista de rutas se comparan todas (presencia y md5 de cada una).
+//   'normalizar_cabeceras' => [regex => reemplazo]: como 'normalizar', en las cabeceras (p. ej. la hora en el nombre de un PDF).
 //   'xlsx' => true: la respuesta es un .xlsx; se compara el contenido de cada parte del zip (no las fechas del zip).
 //   'subidas' => ['campo' => [ruta, ...]]: POST multipart con esos archivos como campo[0], campo[1]...
 $soloModulos = [];
@@ -390,6 +391,13 @@ foreach (glob(__DIR__.'/casos/*.php') ?: [] as $archivoCasos) {
         foreach ($caso['normalizar'] ?? [] as $patron => $reemplazo) {
             $a['cuerpo'] = (string) preg_replace($patron, $reemplazo, $a['cuerpo']);
             $b['cuerpo'] = (string) preg_replace($patron, $reemplazo, $b['cuerpo']);
+        }
+        foreach ($caso['normalizar_cabeceras'] ?? [] as $patron => $reemplazo) {
+            foreach (['a', 'b'] as $lado) {
+                foreach ($$lado['cabeceras'] as $k => $v) {
+                    $$lado['cabeceras'][$k] = (string) preg_replace($patron, $reemplazo, $v);
+                }
+            }
         }
         if ($caso['xlsx'] ?? false) {
             $a['cuerpo'] = xlsxTexto($a['cuerpo']);

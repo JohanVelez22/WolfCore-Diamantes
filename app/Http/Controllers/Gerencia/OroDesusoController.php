@@ -45,6 +45,26 @@ class OroDesusoController extends Controller
         return Gerencia::json(['ok' => true, 'filas' => $filas, 'ms' => round((microtime(true) - $t) * 1000, 1)]);
     }
 
+    /** POST oro_desuso_retirar (AJAX, JSON): retira para fundición los artículos ids[] con una observación de 10 a 200 caracteres. */
+    public function retirar(Request $request): Response
+    {
+        Gerencia::soloAjax($request);
+        $obs = $request->post('observacion');
+        $obs = trim((string) preg_replace('/\s+/', ' ', is_array($obs) ? 'Array' : (string) $obs));
+        if (mb_strlen($obs) < 10 || mb_strlen($obs) > 200) {
+            return Gerencia::json(['ok' => false, 'mensaje' => 'Escriba una observación de 10 a 200 caracteres (por ejemplo, a quién se entrega para fundir).']);
+        }
+        $ids = $request->post('ids');
+        if (! is_array($ids) || count($ids) > 500) {
+            return Gerencia::json(['ok' => false, 'mensaje' => 'Elija entre 1 y 500 artículos.']);
+        }
+        if (! $this->tiposBaja()) {
+            return Gerencia::json(['ok' => false, 'mensaje' => 'Su perfil no tiene permiso de Dar de Baja.'], 403);
+        }
+
+        return Gerencia::json($this->oro->retirar((int) $this->sesion->get('negocioId'), (int) $this->sesion->get('usuarioId'), $ids, $obs, $this->tiposBaja()));
+    }
+
     /**
      * Tipos de compra que el usuario puede dar de baja (40 → directa, 41 → directa mayor).
      *

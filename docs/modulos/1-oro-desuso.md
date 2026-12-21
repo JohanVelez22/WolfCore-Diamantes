@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Estado | Verificado en Diamantes (laboratorio, copia anonimizada `diamond_app_prueba`) · sin activar en Nginx |
-| Riesgo | Bajo (solo lectura; retirar sigue en CodeIgniter) |
+| Riesgo | Bajo (lectura); retirar es de riesgo alto, ver su ficha |
 | Permisos | 119; Dar de Baja 40 (directa) y 41 (directa mayor) solo cambian el aviso de la pantalla |
 
 ## 1. Origen (CodeIgniter, solo referencia: Proyectodiamantes 3.9.0, `54bbbcd`)
@@ -23,7 +23,7 @@
 * **Controlador:** `app/Http/Controllers/Gerencia/OroDesusoController.php`.
 * **Servicio:** `app/Services/Gerencia/OroDesusoService.php` (mismo SQL; escape del LIKE de `VitrinaService`).
 * **Vista:** `resources/views/gerencia/oro_desuso.blade.php` (convertida).
-* **Siguen en CodeIgniter:** `oro_desuso_retirar` (da de baja con `dipei.fn_compra_baja` en una transacción) . Se migra con las escrituras (E4/E6). `oro_desuso_exportar`: Excel migrado en la ola 3 (WCD-FEAT-034, ficha [3-gerencia-excel.md](3-gerencia-excel.md)).
+* **Ya en Laravel:** `oro_desuso_retirar` (WCD-FEAT-035, ficha [3-oro-desuso-retirar.md](3-oro-desuso-retirar.md)) y `oro_desuso_exportar` (WCD-FEAT-034, ficha [3-gerencia-excel.md](3-gerencia-excel.md)).
 
 ## 4. Diferencias con el original
 

@@ -8,6 +8,8 @@ use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
 use App\Support\Excel\XlsxSimple;
 use App\Support\Gerencia\Gerencia;
+use App\Support\Pdf\Documentos;
+use App\Support\Respuestas;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -63,6 +65,29 @@ class VitrinaController extends Controller
         $filas = $this->vitrina->lista((int) $this->sesion->get('negocioId'), $vista, $this->filtros($request), $this->gerencia->fechaTrabajo());
 
         return Gerencia::json(['ok' => true, 'vista' => $vista, 'filas' => $filas, 'ms' => round((microtime(true) - $t) * 1000, 1)]);
+    }
+
+    /** POST vitrina_etiquetas: PDF de etiquetas (Code128 o QR) de hasta 300 artículos ids[]; sin artículos, aviso y vuelta a la vitrina. */
+    public function etiquetas(Request $request): Response
+    {
+        $ids = $request->post('ids');
+        $ids = is_array($ids) ? array_slice($ids, 0, 300) : [];
+        $articulos = [];
+        foreach ($this->vitrina->paraEtiquetas((int) $this->sesion->get('negocioId'), $ids) as $a) {
+            $articulos[] = ['codigo' => (string) $a->codigo, 'descripcion' => (string) $a->descripcion, 'peso' => (float) $a->peso,
+                'kilataje' => (string) $a->kilataje, 'precio' => (float) $a->precio];
+        }
+        if (! $articulos) {
+            $this->sesion->flash('error', 'Elija al menos un artículo para imprimir etiquetas.');
+
+            return Respuestas::redirigir('vitrina');
+        }
+        $formato = $request->post('formato') === 'qr' ? 'qr' : 'code128';
+        Documentos::cargarEtiquetas();
+        $pdf = etiquetas_pdf($articulos, $this->texto($request->post('plantilla')), $formato, (int) $request->post('saltar'),
+            (string) $this->sesion->get('negocio'));
+
+        return Documentos::enLinea($pdf, 'etiquetas_'.date('YmdHis').'.pdf');
     }
 
     /**

@@ -87,4 +87,32 @@ class VitrinaService
     {
         return str_replace(['!', '%', '_'], ['!!', '!%', '!_'], str_replace("'", "''", $texto));
     }
+
+    /**
+     * Artículos de compra directa del negocio para imprimir etiquetas (M_Vitrina::paraEtiquetas).
+     *
+     * @param  array<int|string, mixed>  $ids
+     * @return array<int, stdClass>
+     */
+    public function paraEtiquetas(int $negocio, array $ids): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+        if (! $ids) {
+            return [];
+        }
+        $enLista = implode(',', array_fill(0, count($ids), '?'));
+
+        return ConsultaCi::filas("SELECT c.compra_id, c.compra_compra AS codigo, c.compra_valsal AS precio, a.descripcion, a.peso, a.kilataje
+            FROM dipei.compra c
+            JOIN LATERAL (SELECT string_agg(btrim(d.deco_descrip), ' + ' ORDER BY d.deco_conse) AS descripcion,
+                    sum(COALESCE(NULLIF(d.deco_peso_oro, 0), d.deco_peso, 0)) AS peso,
+                    (array_agg(COALESCE(op.pureza_nombre, btrim(sg.subgrupo_nombre)) ORDER BY d.deco_valor DESC))[1] AS kilataje
+                FROM dipei.deco d
+                LEFT JOIN dipei.subgrupo sg ON sg.subgrupo_id = d.fk_subgrupo
+                LEFT JOIN dipei.oro_pureza_subgrupo ps ON ps.fk_subgrupo = d.fk_subgrupo
+                LEFT JOIN dipei.oro_pureza op ON op.pureza_id = ps.fk_pureza
+                WHERE d.fk_compra = c.compra_id) a ON true
+            WHERE c.fk_negocio = ? AND c.compra_estado AND c.fk_tipo_compra IN (2, 5) AND c.compra_id IN ({$enLista})
+            ORDER BY c.compra_compra", [$negocio, ...$ids]);
+    }
 }

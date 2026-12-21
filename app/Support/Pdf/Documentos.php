@@ -16,6 +16,14 @@ class Documentos
         require_once __DIR__.'/Terceros/documentos.php';
     }
 
+    /** FPDF, phpqrcode (configuración de Ciqrcode) y etiquetas_helper (Terceros/etiquetas.php) para las etiquetas de Vitrina. */
+    public static function cargarEtiquetas(): void
+    {
+        self::cargar();
+        Qr::cargarLibreria();
+        require_once __DIR__.'/Terceros/etiquetas.php';
+    }
+
     public static function cargarHtml(): void
     {
         self::cargar();

@@ -10,4 +10,5 @@ Route::middleware(['ci.sesion', 'ci.permiso:117'])->group(function () {
     Route::match(['GET', 'HEAD', 'POST'], 'vitrina', [VitrinaController::class, 'index']);
     Route::match(['GET', 'HEAD'], 'vitrina_datos', [VitrinaController::class, 'datos']);
     Route::match(['GET', 'HEAD'], 'vitrina_exportar', [VitrinaController::class, 'exportar']);
+    Route::post('vitrina_etiquetas', [VitrinaController::class, 'etiquetas']);
 });

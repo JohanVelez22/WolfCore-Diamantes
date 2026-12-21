@@ -11,3 +11,4 @@ No pasan por Pint (`pint.json`) para que sigan siendo comparables línea a líne
 | `fpdf/pdf_html.php` | `pdf_html.php` | Único cambio: `require_once` con ruta explícita (en Linux `FPDF.php` no existe). |
 | `phpqrcode/` | `qrcode/` | phpqrcode (LGPL). Se carga con la configuración de `Ciqrcode` en `App\Support\Pdf\Qr`. |
 | `documentos.php` | `helpers/imprimibles/documentos_helper.php` | Port con cambios solo de plataforma (log, ruta pública, ruta del QR, sesión); detalle al inicio del archivo. |
+| `etiquetas.php` | `helpers/etiquetas_helper.php` | Etiquetas de Vitrina (Code128 y QR con rectángulos). Único cambio: sin la guarda `BASEPATH`. |

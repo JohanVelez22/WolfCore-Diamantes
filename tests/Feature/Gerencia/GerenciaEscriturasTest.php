@@ -2,13 +2,14 @@
 
 namespace Tests\Feature\Gerencia;
 
+use App\Services\Gerencia\VitrinaService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
 use Tests\TestCase;
 
 /**
- * Escrituras de Gerencia de la ola 3 (recalcular Score, metas de Indicadores, precios y purezas del Avalúo):
- * validaciones que responden antes de tocar la base y permisos. Lo escrito se compara contra CodeIgniter en
+ * Escrituras de Gerencia de la ola 3 (recalcular Score, metas de Indicadores, precios y purezas del Avalúo, retirar
+ * oro en desuso) y etiquetas de Vitrina: validaciones que responden antes de tocar la base y permisos. Lo escrito se compara contra CodeIgniter en
  * tests/Paridad/casos/3-gerencia-escrituras.php.
  */
 class GerenciaEscriturasTest extends TestCase
@@ -59,6 +60,40 @@ class GerenciaEscriturasTest extends TestCase
             ->assertExactJson(['ok' => false, 'mensaje' => 'Revise la meta de Cartera vencida.']);
         $this->conSesion([114])->post('/metas_guardar', ['csrf_diamond' => 'ficha', 'meta' => ['ventas' => ['1']]], $ajax)
             ->assertExactJson(['ok' => false, 'mensaje' => 'Revise la meta de Ventas.']);
+    }
+
+    public function test_retirar_oro_valida_antes_de_la_base(): void
+    {
+        $ajax = ['X-Requested-With' => 'XMLHttpRequest'];
+        $obs = 'Entrega a fundición';
+        $this->conSesion([119, 40])->post('/oro_desuso_retirar', ['csrf_diamond' => 'ficha', 'observacion' => $obs, 'ids' => ['1']])->assertNotFound();
+        $this->conSesion([40])->post('/oro_desuso_retirar', ['csrf_diamond' => 'ficha', 'observacion' => $obs, 'ids' => ['1']], $ajax)->assertForbidden();
+        $this->conSesion([119, 40])->post('/oro_desuso_retirar', ['csrf_diamond' => 'ficha', 'observacion' => " corta \n ", 'ids' => ['1']], $ajax)
+            ->assertExactJson(['ok' => false, 'mensaje' => 'Escriba una observación de 10 a 200 caracteres (por ejemplo, a quién se entrega para fundir).']);
+        $this->conSesion([119, 40])->post('/oro_desuso_retirar', ['csrf_diamond' => 'ficha', 'observacion' => $obs, 'ids' => range(1, 501)], $ajax)
+            ->assertExactJson(['ok' => false, 'mensaje' => 'Elija entre 1 y 500 artículos.']);
+        $this->conSesion([119])->post('/oro_desuso_retirar', ['csrf_diamond' => 'ficha', 'observacion' => $obs, 'ids' => ['1']], $ajax)
+            ->assertStatus(403)->assertExactJson(['ok' => false, 'mensaje' => 'Su perfil no tiene permiso de Dar de Baja.']);
+        $this->conSesion([119, 41])->post('/oro_desuso_retirar', ['csrf_diamond' => 'ficha', 'observacion' => $obs, 'ids' => ['0', 'x']], $ajax)
+            ->assertExactJson(['ok' => false, 'mensaje' => 'Elija al menos un artículo.']);
+    }
+
+    public function test_etiquetas_de_vitrina_en_pdf_o_aviso_sin_articulos(): void
+    {
+        $this->app->instance(VitrinaService::class, new class extends VitrinaService
+        {
+            public function paraEtiquetas(int $negocio, array $ids): array
+            {
+                return in_array('7', $ids, true) ? [(object) ['codigo' => '7203', 'descripcion' => 'ANILLO D\'ORO', 'peso' => '3.5', 'kilataje' => '18K', 'precio' => '450000']] : [];
+            }
+        });
+        $r = $this->conSesion([117])->post('/vitrina_etiquetas', ['csrf_diamond' => 'ficha', 'ids' => ['7'], 'formato' => 'qr', 'plantilla' => 'carta_4x13']);
+        $r->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF-', (string) $r->getContent());
+        $this->assertMatchesRegularExpression('/^inline; filename="etiquetas_\d{14}\.pdf"$/', (string) $r->headers->get('Content-Disposition'));
+        $this->conSesion([117])->post('/vitrina_etiquetas', ['csrf_diamond' => 'ficha', 'ids' => ['8']])
+            ->assertStatus(303)->assertHeader('Location', 'http://wolfcore.test/vitrina');
+        $this->assertStringContainsString('Elija al menos un artículo para imprimir etiquetas.', $this->archivoSesion());
     }
 
     public function test_precios_invalidos_no_llegan_a_la_base(): void

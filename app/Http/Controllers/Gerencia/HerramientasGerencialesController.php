@@ -7,6 +7,7 @@ use App\Services\Gerencia\GerenciaService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Excel\XlsxSimple;
 use App\Support\Gerencia\Gerencia;
+use App\Support\Pdf\Documentos;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -59,6 +60,84 @@ class HerramientasGerencialesController extends Controller
         $r['tiempos']['total'] = round((microtime(true) - $t0) * 1000, 1);
 
         return Gerencia::json($r);
+    }
+
+    /** GET gerencia_pdf: resumen ejecutivo del período en PDF (FPDF, carta). */
+    public function pdf(Request $request): Response
+    {
+        $per = $this->gerencia->periodo($request);
+        $res = $this->resumen((int) $this->sesion->get('negocioId'), $per);
+        Documentos::cargar();
+        $pdf = new \FPDF('P', 'mm', 'letter');
+        $pdf->SetTitle('Resumen ejecutivo', true);
+        $pdf->SetAutoPageBreak(true, 15);
+        $pdf->AddPage();
+        $t = fn ($s) => iconv('UTF-8', 'windows-1252//TRANSLIT', (string) $s);
+        $m = fn ($v) => '$ '.number_format((float) $v, 0, ',', '.');
+        $pdf->SetFont('Arial', 'B', 14);
+        $pdf->Cell(0, 8, $t('Resumen ejecutivo · '.$this->sesion->get('negocio')), 0, 1);
+        $pdf->SetFont('Arial', '', 10);
+        $pdf->Cell(0, 6, $t('Período '.$per['desde'].' a '.$per['hasta'].' (comparado con '.$per['ant_desde'].' a '.$per['ant_hasta'].') · fecha de trabajo '.$this->gerencia->fechaTrabajo()), 0, 1);
+        $pdf->Ln(2);
+        // Resumen automático
+        $pdf->SetFont('Arial', 'B', 11);
+        $pdf->Cell(0, 7, $t('Resumen automático'), 0, 1);
+        $pdf->SetFont('Arial', '', 9);
+        foreach ($res['insights'] as $i) {
+            $pdf->MultiCell(0, 5, $t('• '.$i['texto']));
+        }
+        $pdf->Ln(2);
+        // Balance y tasas
+        $bal = $res['actual']['balance'];
+        $pdf->SetFont('Arial', 'B', 11);
+        $pdf->Cell(0, 7, $t('Balance de capital y tasas'), 0, 1);
+        $pdf->SetFont('Arial', '', 9);
+        foreach (['Prestado en contratos nuevos' => $m($bal['prestado']), 'Recuperado por retiros' => $m($bal['recuperado']),
+            'Pasó al almacén (perdidos)' => $m($bal['a_almacen']), 'Variación neta' => $m($bal['neto']), 'Ingresos del período' => $m($bal['ingresos']),
+            'Tasa de retiro' => ($res['actual']['tasa_retiro'] === null ? '—' : str_replace('.', ',', (string) $res['actual']['tasa_retiro']).' % ('.$res['calificacion']['texto'].')'),
+            'Tasa de pérdida' => ($res['actual']['tasa_perdida'] === null ? '—' : str_replace('.', ',', (string) $res['actual']['tasa_perdida']).' %')] as $k => $v) {
+            $pdf->Cell(80, 5, $t($k), 'B');
+            $pdf->Cell(60, 5, $t($v), 'B', 1, 'R');
+        }
+        $pdf->Ln(3);
+        // Próximos a vencer
+        $c = $res['cartera'];
+        $pdf->SetFont('Arial', 'B', 11);
+        $pdf->Cell(0, 7, $t('Contratos próximos a vencer (desde la fecha de trabajo)'), 0, 1);
+        $pdf->SetFont('Arial', '', 9);
+        foreach (['0 a 7 días' => [$c['d7'], $c['d7_valor']], '8 a 15 días' => [$c['d15'], $c['d15_valor']],
+            '16 a 30 días' => [$c['d30'], $c['d30_valor']], 'Vencidos sin resolver' => [$c['vencidos'], $c['vencidos_valor']]] as $k => $v) {
+            $pdf->Cell(60, 5, $t($k), 'B');
+            $pdf->Cell(30, 5, number_format((float) $v[0], 0, ',', '.'), 'B', 0, 'R');
+            $pdf->Cell(50, 5, $t($m($v[1])), 'B', 1, 'R');
+        }
+        $pdf->Ln(3);
+        // Tablas por clase
+        $nombres = ['contratos' => ['Contratos nuevos', 'valor'], 'retiros' => ['Retiros', 'total'], 'perdidos' => ['Perdidos', 'capital'],
+            'ventas' => ['Ventas', 'valor'], 'prorrogas' => ['Prórrogas', 'valor']];
+        $pdf->SetFont('Arial', 'B', 11);
+        $pdf->Cell(0, 7, $t('Por clase (cantidad · valor · peso)'), 0, 1);
+        $pdf->SetFont('Arial', 'B', 8);
+        $pdf->Cell(34, 5, $t('Tabla'), 1);
+        foreach ($res['clases'] + ['TOTAL' => 'Total'] as $nk) {
+            $pdf->Cell(32, 5, $t($nk), 1, 0, 'C');
+        }
+        $pdf->Ln();
+        $pdf->SetFont('Arial', '', 7);
+        foreach ($nombres as $tb => $d) {
+            $pdf->Cell(34, 5, $t($d[0]), 1);
+            foreach ($res['clases'] + ['TOTAL' => 'Total'] as $k => $nk) {
+                $f = $k === 'TOTAL' ? $res['actual']['totales'][$tb] : ($res['actual']['clases'][$tb][$k] ?? []);
+                $v = $d[1] === 'total' ? ($f['valor'] ?? 0) : ($f[$d[1]] ?? 0);
+                $pdf->Cell(32, 5, $t(($f['n'] ?? 0).' · '.$m($v).' · '.number_format((float) ($f['peso'] ?? 0), 1, ',', '.').' g'), 1, 0, 'R');
+            }
+            $pdf->Ln();
+        }
+        $pdf->SetFont('Arial', 'I', 7);
+        $pdf->Ln(2);
+        $pdf->Cell(0, 5, $t('Generado '.date('Y-m-d H:i').' por '.$this->sesion->get('usuario').' · WolfCore Diamantes'), 0, 1);
+
+        return Documentos::enLinea($pdf, 'resumen_ejecutivo_'.$per['desde'].'_'.$per['hasta'].'.pdf');
     }
 
     /**

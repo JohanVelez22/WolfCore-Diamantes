@@ -33,6 +33,12 @@ class Qr
         \QRcode::png($datos, $ruta, in_array($nivel, ['L', 'M', 'Q', 'H'], true) ? $nivel : 'L', min(max($tamano, 1), 10), 2);
     }
 
+    /** $this->load->library('ciqrcode'): deja cargada la clase QRcode (la usa etiqueta_qr()). */
+    public static function cargarLibreria(): void
+    {
+        self::cargar();
+    }
+
     private static function cargar(): void
     {
         if (self::$cargada) {
