@@ -13,7 +13,8 @@ Estado (2026-12-21):
 * §1 y §2 verificadas contra la base.
 * §3 y §4 documentadas con ejemplo a mano.
 * §5 y §6 documentadas, con revisión de datos.
-* Pendientes: movimientos de caja, cierre de caja, vencidos y remates, anulaciones.
+* §7 y §8 documentadas, con revisión de datos.
+* Pendientes: vencidos y remates, anulaciones.
 
 ## 1. Liquidación de un contrato a una fecha (`fn_compra_liquidacion`)
 
@@ -211,6 +212,65 @@ La utilidad es el valor menos el costo del artículo.
 
 Esto importa para la facturación electrónica: queda para la etapa final con DIAN y Mekano, como pidió el dueño.
 
-## 7. Cómo se repite la verificación
+## 7. Movimientos de caja (`fn_movimiento_nuevo`) y medio de pago (`fn_caja_medio_pago`)
+
+* **Signo:** el de `movimiento_tipo.movimiento_tipo_signo`. Con 1 es ingreso; con otro valor, egreso.
+* **Tipo de caja:**
+
+| Movimiento | Compra tipo 1 | Otros tipos |
+|---|---|---|
+| Ingreso | 10 | 11 |
+| Egreso | 8 | 9 |
+
+  El descuento de un retiro (movimiento tipo 68) siempre queda con tipo de caja 9.
+* **Número:** el máximo más 1, por negocio, signo y tipo de compra, con el turno del negocio.
+* **Caja:** `caja_ingreso` = valor si es ingreso y `caja_egreso` = valor si es egreso. La descripción es la observación de caja o, si no hay, el nombre del tipo de movimiento.
+* **Entre sedes** (respuesta 3B del dueño): `negocio_contraparte` y `movimiento_grupo_id` enlazan el egreso de una sede con el ingreso de la otra.
+* **Medio de pago** (disparador sobre `caja`, solo en ingresos). Lo fija `set_config('dipei.medio_pago')`:
+
+| Medio | `caja_valor_banco` |
+|---|---|
+| EFECTIVO | 0 |
+| BANCO | todo el ingreso |
+| MIXTO | lo que quede de `dipei.pago_banco_restante`, repartido entre los ingresos de la transacción |
+
+  En MIXTO, si a un ingreso le toca todo por banco o nada, queda marcado como BANCO o EFECTIVO.
+
+**Revisión de datos en la copia (movimientos activos de 2026):** de 7.874 movimientos, los 7.874 tienen el signo de su tipo y una fila de caja activa con el mismo valor en el lado correcto.
+
+## 8. Cierre de caja (`M_CierreCaja`, CodeIgniter; disparador `fn_caja_dia_cerrado`)
+
+Respuesta 5 del dueño: la caja se calcula como hoy. Esta es la cuenta de hoy:
+
+```
+saldo inicial     = Σ (ingreso − egreso) de la caja activa del negocio antes del día
+ingresos, egresos = Σ de la caja activa del día
+saldo del sistema = saldo inicial + ingresos − egresos
+no efectivo       = Σ caja_valor_banco del día
+                  + medios de pago distintos de efectivo de las ventas del día cuya caja no trae valor de banco
+                    (ventas anteriores a la columna)
+efectivo esperado = saldo del sistema − no efectivo
+diferencia        = efectivo contado (arqueo por billetes y monedas) − efectivo esperado
+```
+
+* Al guardar, toma la cola del negocio (`pg_advisory_xact_lock(20261105, negocio)`, la misma de `fn_movimiento_modificar`). Si ese día ya tiene un cierre activo, no guarda otro.
+* Con un cierre activo en una fecha, el disparador `fn_caja_dia_cerrado` rechaza todo insert, update o delete de caja de ese día o anterior. Solo se puede si un usuario autorizado reabre el cierre (permiso 108).
+
+**Ejemplo.**
+
+| Concepto | Valor |
+|---|---|
+| Saldo inicial | $ 2.000.000 |
+| Ingresos | $ 1.500.000 |
+| Egresos | $ 700.000 |
+| Saldo del sistema | $ 2.800.000 |
+| Entró por banco | $ 300.000 |
+| Efectivo esperado | $ 2.500.000 |
+| Contado | $ 2.480.000 |
+| Diferencia | −$ 20.000 (faltante) |
+
+**Revisión de datos:** la copia no tiene cierres guardados, porque la tabla es nueva (`sql/2026-11_modificar_movimientos.sql`). Al migrar la pantalla, la paridad debe crear cierres sintéticos y comparar las cifras.
+
+## 9. Cómo se repite la verificación
 
 `tests/Financiero/verificar_formulas.py` (solo lectura; se niega a correr si la base no termina en `_prueba`). Rehace en Python, con `Decimal`, las §1 y §2. Luego las compara contra `fn_compra_liquidacion` y `fn_vencimiento_mover` para todos los contratos vigentes o en remate. Sale con código 1 si hay diferencias.
