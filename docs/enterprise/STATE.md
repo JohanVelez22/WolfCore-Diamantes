@@ -22,7 +22,7 @@
 | `pint --test` | 8 archivos existentes con diferencias de estilo (no se reformatean en esta entrega para no mezclar cambios; ver WCD-REF-001 propuesto) |
 | Secretos o respaldos en el historial de Git | Ninguno |
 | Módulos migrados | Ola 0 + piloto (Acumulado por usuario) + Tablero + Informe de Caja + Búsqueda global + Vencidos (pantallas) + Inventario + Consulta de compras + Imprimir vencidos + Facturas + Ficha del Cliente + Otras compraventas + Flujo de caja + Vitrina + Pre-vencimientos + Oro en desuso + Score de clientes + Indicadores y metas + Herramientas gerenciales + Avalúo (lectura) + Eventos + Sistema de diseño + Fechas de contratos vencidos + Duplicados + Consulta por QR + Tiquetes POS + PDF (ola 2) + Avaluadores + Usuarios + Clientes + Información del Punto + Precios Almacén + Configuración (acciones) + Planos y Plan de Cuentas (ola 3); todos alineados con Proyectodiamantes 3.9.0 |
-| PHPUnit (2026-12-21, tras avalúo de joyas (lectura)) | 110/110 con PostgreSQL |
+| PHPUnit (2026-12-21, tras planos y plan de cuentas) | 161/161 con PostgreSQL |
 | Paridad Diamantes (2026-12-21) | 860/860 igual contra Proyectodiamantes 3.9.0 (usuarios de prueba: perfil 1 administrador de mayores y perfil 4 estándar; laboratorio: `php -S` en 8201/8202 sobre `diamond_app_prueba`) |
 
 ## Cambios de esta entrega
