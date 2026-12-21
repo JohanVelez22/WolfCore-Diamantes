@@ -5,6 +5,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 ## [Sin publicar]
 
 ### Módulos migrados
+* WCD-FEAT-006: Consultas › Compras en Laravel (5 pantallas, permisos 52–56), iguales a la original en 19/19 casos; los AJAX de consulta siguen en CodeIgniter (`docs/modulos/1-consulta-compras.md`).
 * WCD-FEAT-005: Informes › Inventario en Laravel: 5 formularios, detallado (10 categorías, filtros, global) y acumulado, iguales a la original en 38/38 casos; la app móvil sigue en CodeIgniter (`docs/modulos/1-inventario.md`).
 * WCD-FEAT-004: Vencidos › Proceso de remate en Laravel (`compras_vencidas_restriccion`, `_mayor`, `_vehiculo`): las tres pantallas, iguales a la original en 11/11 casos; los botones siguen en CodeIgniter (`docs/modulos/1-compras-vencidas.md`).
 * WCD-FEAT-003: Búsqueda global (Ctrl+K) en Laravel (`buscar_global`): pantallas, contratos y clientes con las mismas acciones por permiso, igual a la original en 34/34 casos (`docs/modulos/1-busqueda-global.md`).

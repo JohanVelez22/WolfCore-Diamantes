@@ -10,7 +10,7 @@
 | Etapa | E0 terminada; E1 hecha en laboratorio con el respaldo de producción; E2 (auditoría financiera) iniciada |
 | Rama | `claude/project-thread-cjm2vh` |
 | Objetivo de la etapa | Contexto consolidado, línea base y protección de datos antes de tocar lógica de negocio |
-| Próxima acción | Aprobar ventana para desplegar migraciones + CodeIgniter de Proyectodiamantes en producción (SCHEMA-ALIGNMENT §4). En paralelo, ola 1: siguiente: consultas de compras, imprimir vencidos, facturas |
+| Próxima acción | Aprobar ventana para desplegar migraciones + CodeIgniter de Proyectodiamantes en producción (SCHEMA-ALIGNMENT §4). En paralelo, ola 1: siguiente: imprimir vencidos, facturas, ficha de cliente |
 
 ## Línea base (2026-12-21)
 
@@ -21,9 +21,9 @@
 | `composer audit` antes / después | 54 avisos en 11 paquetes (3 de severidad alta en `symfony/http-foundation`, 1 en `guzzle`, 1 en `laravel/framework`) / 0 |
 | `pint --test` | 8 archivos existentes con diferencias de estilo (no se reformatean en esta entrega para no mezclar cambios; ver WCD-REF-001 propuesto) |
 | Secretos o respaldos en el historial de Git | Ninguno |
-| Módulos migrados | Ola 0 + piloto (Acumulado por usuario) + Tablero + Informe de Caja + Búsqueda global + Vencidos (pantallas) + Inventario; todos alineados con Proyectodiamantes 3.9.0 |
-| PHPUnit (2026-12-21, tras inventario) | 73/73 con PostgreSQL |
-| Paridad Diamantes (2026-12-21) | 152/152 igual contra Proyectodiamantes 3.9.0 (usuarios de prueba: perfil 1 administrador de mayores y perfil 4 estándar; laboratorio: `php -S` en 8201/8202 sobre `diamond_app_prueba`) |
+| Módulos migrados | Ola 0 + piloto (Acumulado por usuario) + Tablero + Informe de Caja + Búsqueda global + Vencidos (pantallas) + Inventario + Consulta de compras; todos alineados con Proyectodiamantes 3.9.0 |
+| PHPUnit (2026-12-21, tras consulta de compras) | 76/76 con PostgreSQL |
+| Paridad Diamantes (2026-12-21) | 171/171 igual contra Proyectodiamantes 3.9.0 (usuarios de prueba: perfil 1 administrador de mayores y perfil 4 estándar; laboratorio: `php -S` en 8201/8202 sobre `diamond_app_prueba`) |
 
 ## Cambios de esta entrega
 
@@ -42,6 +42,7 @@
 | WCD-FEAT-003 | 2026-12-21 | E3 (ola 1) | Búsqueda global (Ctrl+K) en Laravel | `routes/ci/1-busqueda-global.php`, `BusquedaGlobalController`, `BusquedaGlobalService`, `tests/Feature/Busqueda/BusquedaGlobalTest.php`, `tests/Paridad/casos/1-busqueda-global.php`, `docs/modulos/1-busqueda-global.md`, H-04 | 6 PHPUnit + 34 paridad | (este commit) | `git revert`; en Nginx, quitar la ruta |
 | WCD-FEAT-004 | 2026-12-21 | E3 (ola 1) | Vencidos › Proceso de remate (3 pantallas) en Laravel | `routes/ci/1-compras-vencidas.php`, `ComprasVencidasController`, `VencidosService`, `resources/views/informes/vencidos`, `tests/Feature/Informes/ComprasVencidasTest.php`, `tests/Paridad/casos/1-compras-vencidas.php`, `tests/Paridad/paridad.php` (sesión aparte para accesos negados), `docs/modulos/1-compras-vencidas.md`, H-05 | 4 PHPUnit + 11 paridad | (este commit) | `git revert`; en Nginx, quitar las rutas |
 | WCD-FEAT-005 | 2026-12-21 | E3 (ola 1) | Informes › Inventario (5 formularios, detallado y acumulado) en Laravel | `routes/ci/1-inventario.php`, `InventarioController`, `InventarioService`, `resources/views/informes/inventario`, `tests/Feature/Informes/InventarioTest.php`, `tests/Paridad/casos/1-inventario.php`, `docs/modulos/1-inventario.md`, H-06 | 8 PHPUnit + 38 paridad | (este commit) | `git revert`; en Nginx, quitar las rutas |
+| WCD-FEAT-006 | 2026-12-21 | E3 (ola 1) | Consultas › Compras (5 pantallas) en Laravel; AJAX siguen en CodeIgniter | `routes/ci/1-consulta-compras.php`, `ConsultaComprasController`, `resources/views/compras`, `tests/Feature/Compras/ConsultaComprasTest.php`, `tests/Paridad/casos/1-consulta-compras.php`, `docs/modulos/1-consulta-compras.md` | 3 PHPUnit + 19 paridad | (este commit) | `git revert`; en Nginx, quitar las rutas |
 
 ## Bloqueos
 
