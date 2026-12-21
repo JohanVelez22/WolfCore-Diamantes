@@ -80,4 +80,20 @@ class Gerencia
 
         return ['desde' => $desde, 'hasta' => $hasta, 'ant_desde' => $antDesde, 'ant_hasta' => $antHasta, 'dias' => $dias];
     }
+
+    /**
+     * ger_sql_clase(): LATERAL con la clase (VEHICULOS si el tipo es 4; si no, la pureza del artículo de mayor
+     * valor: ORO / PLATA; sin pureza, VARIOS), el peso y el número de artículos de la compra con alias $alias.
+     * Sin entrada del usuario. Uso: "... FROM dipei.compra c ".Gerencia::sqlClase('c') y cl.clase, cl.peso, cl.articulos.
+     */
+    public static function sqlClase(string $alias = 'c'): string
+    {
+        return " LEFT JOIN LATERAL (SELECT CASE WHEN {$alias}.fk_tipo_compra = 4 THEN 'VEHICULOS'
+				ELSE COALESCE((array_agg(op.pureza_clase ORDER BY d.deco_valor DESC, d.deco_conse))[1], 'VARIOS') END AS clase,
+				COALESCE(sum(COALESCE(NULLIF(d.deco_peso_oro, 0), d.deco_peso, 0)), 0) AS peso, count(d.deco_id) AS articulos
+			FROM dipei.deco d
+			LEFT JOIN dipei.oro_pureza_subgrupo ps ON ps.fk_subgrupo = d.fk_subgrupo
+			LEFT JOIN dipei.oro_pureza op ON op.pureza_id = ps.fk_pureza
+			WHERE d.fk_compra = {$alias}.compra_id) cl ON true ";
+    }
 }
