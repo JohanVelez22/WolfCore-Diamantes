@@ -5,6 +5,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 ## [Sin publicar]
 
 ### Módulos migrados
+* WCD-FEAT-007: Vencidos › Imprimir vencidos e Informes › Facturación en Laravel, iguales a la original en 8/8 casos; búsqueda, guardado, zeta y comprobante de ventas siguen en CodeIgniter (`docs/modulos/1-imprimir-vencidos-facturas.md`).
 * WCD-FEAT-006: Consultas › Compras en Laravel (5 pantallas, permisos 52–56), iguales a la original en 19/19 casos; los AJAX de consulta siguen en CodeIgniter (`docs/modulos/1-consulta-compras.md`).
 * WCD-FEAT-005: Informes › Inventario en Laravel: 5 formularios, detallado (10 categorías, filtros, global) y acumulado, iguales a la original en 38/38 casos; la app móvil sigue en CodeIgniter (`docs/modulos/1-inventario.md`).
 * WCD-FEAT-004: Vencidos › Proceso de remate en Laravel (`compras_vencidas_restriccion`, `_mayor`, `_vehiculo`): las tres pantallas, iguales a la original en 11/11 casos; los botones siguen en CodeIgniter (`docs/modulos/1-compras-vencidas.md`).
