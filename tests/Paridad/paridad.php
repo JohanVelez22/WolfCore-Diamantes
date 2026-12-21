@@ -300,6 +300,8 @@ verificar('sesion_ci_abre_pantalla_laravel', $formLvConCi['codigo'] === 200 && s
 //   'normalizar' => [regex => reemplazo] (SOLO para valores que cambian en cada petición: horas, aleatorios; y avisos de
 //   PHP que CodeIgniter pinta solo en desarrollo, porque en producción no se ven;
 //   cualquier otra diferencia debe estar aprobada en docs/DIFERENCIAS_APROBADAS.md y citada en 'diferencia').
+//   'archivo' => ruta absoluta de un archivo que escribe la petición (p. ej. un plano CSV): se borra antes de cada
+//   aplicación y su contenido debe quedar idéntico byte a byte ('sin_archivo' => true: ninguna de las dos lo escribe).
 $soloModulos = [];
 foreach ($argv as $arg) {
     if (str_starts_with($arg, '--modulo=')) {
@@ -333,10 +335,17 @@ foreach (glob(__DIR__.'/casos/*.php') ?: [] as $archivoCasos) {
         }
         $ruta = $caso['ruta'].($metodo === 'GET' && $datos ? '?'.http_build_query($datos) : '');
         $extra = ($caso['ajax'] ?? false) ? ['X-Requested-With: XMLHttpRequest'] : [];
-        $efectos = $respuestas = $avisos = [];
+        $efectos = $respuestas = $avisos = $archivos = [];
         foreach (['ci' => $urlCi, 'laravel' => $urlLv] as $app => $base) {
             sqlPrueba($caso['antes'] ?? []);
+            if (isset($caso['archivo'])) {
+                @unlink($caso['archivo']);
+            }
             $r = pedir($metodo, $base.$ruta, $ckCaso, $metodo === 'POST' ? $datos : [], $extra);
+            if (isset($caso['archivo'])) {
+                clearstatcache();
+                $archivos[$app] = is_file($caso['archivo']) ? (string) file_get_contents($caso['archivo']) : null;
+            }
             $efectos[$app] = isset($caso['efecto']) ? sqlPrueba([$caso['efecto']]) : null;
             $avisos[$app] = ($caso['avisos'] ?? false) ? avisosNuevos($ckCaso[$cookieSesion] ?? '') : null;
             sqlPrueba($caso['despues'] ?? []);
@@ -352,6 +361,21 @@ foreach (glob(__DIR__.'/casos/*.php') ?: [] as $archivoCasos) {
             $jsonCi = json_encode($efectos['ci'], JSON_UNESCAPED_UNICODE);
             $jsonLv = json_encode($efectos['laravel'], JSON_UNESCAPED_UNICODE);
             verificar("$modulo.$nombre.efecto", $efectos['ci'] !== [] && $jsonCi === $jsonLv, $jsonCi === $jsonLv ? (string) $jsonCi : "CI $jsonCi ≠ Laravel $jsonLv");
+        }
+        if (isset($caso['archivo'])) {
+            $iguales = $archivos['ci'] === $archivos['laravel'];
+            $nota = $archivos['ci'] === null ? 'CodeIgniter no escribió el archivo' : strlen($archivos['ci']).' bytes, '.substr_count($archivos['ci'], "\n").' líneas, md5 '.md5($archivos['ci']);
+            if (! $iguales && $archivos['ci'] !== null && $archivos['laravel'] !== null) {
+                $la = explode("\n", $archivos['ci']);
+                $lb = explode("\n", $archivos['laravel']);
+                foreach ($la as $i => $linea) {
+                    if (($lb[$i] ?? null) !== $linea) {
+                        $nota = 'línea '.($i + 1).': CI «'.$linea.'» ≠ Laravel «'.($lb[$i] ?? '(no hay)').'»';
+                        break;
+                    }
+                }
+            }
+            verificar("$modulo.$nombre.archivo", ($archivos['ci'] !== null || ($caso['sin_archivo'] ?? false)) && $iguales, $iguales ? $nota : ($archivos['laravel'] === null ? 'Laravel no escribió el archivo' : $nota));
         }
         if ($caso['avisos'] ?? false) {
             $jsonCi = json_encode($avisos['ci'], JSON_UNESCAPED_UNICODE);
