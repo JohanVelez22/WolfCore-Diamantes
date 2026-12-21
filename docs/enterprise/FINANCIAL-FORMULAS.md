@@ -14,7 +14,7 @@ Estado (2026-12-21):
 * §3 y §4 documentadas con ejemplo a mano.
 * §5 y §6 documentadas, con revisión de datos.
 * §7 y §8 documentadas, con revisión de datos.
-* Pendientes: vencidos y remates, anulaciones.
+* §9 y §10 documentadas, con revisión de datos. Con esto la auditoría E2 cubre todas las operaciones de dinero de hoy.
 
 ## 1. Liquidación de un contrato a una fecha (`fn_compra_liquidacion`)
 
@@ -271,6 +271,94 @@ diferencia        = efectivo contado (arqueo por billetes y monedas) − efectiv
 
 **Revisión de datos:** la copia no tiene cierres guardados, porque la tabla es nueva (`sql/2026-11_modificar_movimientos.sql`). Al migrar la pantalla, la paridad debe crear cierres sintéticos y comparar las cifras.
 
-## 9. Cómo se repite la verificación
+## 9. Vencidos y remates (`fn_compras_vencidas`, `fn_remate_*`, `fn_compras_vencidas_retiro_automatico`, `fn_retiro_vencidos_tico1`, `fn_compra_vencida_retiro_manual`)
+
+**Quién está vencido** (`fn_compras_vencidas`, pantalla de Vencidos). Para cada contrato vigente (estado 1) del tipo:
+
+```
+pagos         = redondeo( compra_valpro / (compra_valorico × compra_sobre) )   (meses pagados)
+transcurridos = meses completos entre compra_fechaco y la fecha de consulta
+vencido si:  transcurridos − pagos ≥ meses del parámetro
+             y desde ≤ pagos ≤ hasta  (rango del parámetro de `parametros_vencidos`)
+             y compra_fecvenci < fecha de corte
+```
+
+* La columna "vencidos" que se muestra usa la fecha de consulta + 1 día y suma 1 si hay días sueltos (todo mes empezado se cuenta, como en §1).
+* Con "Proceso de Remate" los contratos pasan a estado 8. Si el negocio no tenía ninguno en 8, se guarda `fecha_retiro` = fecha de consulta + 1 día; esa fecha es la que luego cuenta los meses del retiro.
+* **Lote de remate** (`fn_remate_lote_actual`, `fn_remate_decidir`): cada contrato en 8 tiene una decisión SI, NO o APLAZAR con motivo; la decisión anterior queda en el historial (inactiva), no se borra.
+* **Retirar el lote** (`fn_remate_retirar`): los contratos que no se eligieron vuelven a vigentes (estado 1) con decisión NO; los elegidos quedan con SI y se retiran con `fn_compras_vencidas_retiro_automatico`; el lote queda cerrado ('R') con cuántos se retiraron y cuántos se devolvieron. Un lote cerrado no se puede volver a retirar.
+
+**Retiro automático** (`fn_compras_vencidas_retiro_automatico`, solo tipo de compra 1):
+
+```
+meses      = meses entre compra_fechaco y fecha_retiro − pagos + (1 si hay días sueltos)
+sobrecosto = meses × compra_valorico × compra_sobre
+total      = compra_valorico + sobrecosto
+```
+
+* Retiro tipo 'R' a nombre del propio negocio (su `fk_persona`), con la fecha de la operación. Caja tipo 22, ingreso = total, valor inicial = `compra_valorico`, vsobre = sobrecosto. El contrato pasa a estado 2.
+* Número de retiro: el máximo + 1 por negocio y tipo, con el turno del negocio.
+
+**Factura de los retirados** (`fn_retiro_vencidos_tico1`, pantalla Imprimir vencidos): el retiro pasa de 'R' a 'D' y, si el negocio factura, se crea la factura con `total = sobrecosto`, `subtotal = sobrecosto / (1 + iva)`, `iva = subtotal × iva`. CodeIgniter manda iva = 0. La caja cambia de tipo 22 a 19 y toma el número de la factura.
+
+**Retiro manual** (`fn_compra_vencida_retiro_manual`): los valores (valor, meses, sobrecosto) llegan del formulario; la función solo los guarda (retiro 'R', caja 22, total = valor + sobrecosto).
+
+**Ejemplo.** Contrato del 10-ene-2026 por $ 1.000.000 al 5 %, con 2 meses pagados (valpro $ 100.000). Fecha de retiro 15-jun-2026: pasaron 5 meses y 5 días.
+
+| Concepto | Valor |
+|---|---|
+| Meses vencidos | 5 − 2 + 1 = 4 |
+| Sobrecosto | 4 × $ 50.000 = $ 200.000 |
+| Total del retiro (ingreso a caja) | $ 1.200.000 |
+
+**Revisión de datos en la copia (retiros activos desde 2024):**
+
+* 3.328 retiros 'R' y 2.320 'D': en el 100 % el sobrecosto es meses × valorico × porcentaje, y el total es la suma de sus detalles. Los 'R' tienen caja 22 y los 'D' caja 19.
+* 2.306 de los 'D' tienen factura: total = sobrecosto, IVA 0, sin descuadres. Los 14 restantes son de negocios que no facturan.
+* En los 51.326 retiros activos desde 2024, el total coincide con la suma de sus detalles.
+* Hoy no hay contratos en estado 8.
+
+**Observaciones para el dueño:**
+
+* **V-1.** Vencidos y remates cuentan los meses pagados y el sobrecosto con `compra_valorico` (valor inicial). La liquidación (§1) usa `compra_valactual`. Hoy el abono a capital retira el contrato y crea uno nuevo (`compra_rel_abono`), así que los 6.554 contratos vigentes tienen los dos valores iguales y no cambia nada. Si algún día un abono bajara el valor actual del mismo contrato, el remate cobraría sobre el valor inicial. Queda anotado para no cambiarlo sin confirmar.
+* **V-2.** Los meses del retiro automático se cuentan hasta `fecha_retiro` (la fecha de consulta + 1 del proceso de remate), no hasta el día en que se retira. Si no hay `fecha_retiro` para ese negocio y tipo, el sobrecosto queda vacío.
+* **V-3.** `fn_compras_vencidas_retiro_nuevo` no la llama ninguna pantalla. Si se usara con tipo 1 fallaría (usa una variable `importado` que no existe). No se toca; queda anotada para limpiar más adelante.
+
+## 10. Anulaciones (`fn_*_inactivar`) y corrección de movimientos (`fn_movimiento_modificar`)
+
+Ninguna anulación borra filas: marca la operación y su caja como inactivas y deja un `evento` con el motivo en mayúsculas. Como desactivan filas de caja, un día con cierre activo (§8) no deja anular hasta que se reabra.
+
+| Función | Qué deshace | Estado en que queda el contrato |
+|---|---|---|
+| `fn_prorroga_inactivar` | Renovación: caja inactiva; `valpro − valor`; vencimiento con `fn_vencimiento_mover(−meses)`; última prórroga − meses; último pago = la prórroga activa más reciente o la fecha del contrato. Tipo 1 en negocio que factura: no, se anula la factura. | igual |
+| `fn_prorroga_factura_inactivar` | Lo mismo para cada renovación de la factura, y la factura inactiva. Solo tipo 1. | igual |
+| `fn_retiro_inactivar` | Retiro y su caja; descuento (movimiento 68) anulado. Se niega si el retiro generó un contrato por abono a capital todavía vigente, o si es de otro negocio. | el anterior en el histórico (1 u 8), o 1 |
+| `fn_retiro_factura_inactivar` | Cada retiro de la factura, su caja y su descuento; la factura inactiva. Solo tipo 1. | 1 |
+| `fn_venta_inactivar` / `fn_venta_factura_inactivar` | Venta (tipo 5) o venta facturada (tipo 2) y sus cajas. | 3 (para la venta) |
+| `fn_abono_inactivar` | Abono y su caja; separado: abonado − valor, saldo + valor. | igual |
+| `fn_separado_inactivar` | Separado y sus abonos. **Las cajas de los abonos quedan activas** (el evento lo dice: "caja sin modificación"). | 3 |
+| `fn_compra_inactivar` | Contrato sin renovaciones (ni siquiera anuladas), en estado 1 o 3: todas sus cajas inactivas y copia en el histórico. | 7 |
+| `fn_movimiento_inactivar` | Movimiento y su caja. | n/a |
+
+`fn_movimiento_modificar` corrige un movimiento manual (no los automáticos 68 y 126, ni los de una compra, factura o retiro) con motivo de 10 caracteres o más, el mismo signo, fechas dentro del rango permitido y día sin cierre. Los movimientos entre sedes (127 a 130) solo admiten cambiar observación y tercero.
+
+**Revisión de datos en la copia:**
+
+| Revisión | Resultado |
+|---|---|
+| Retiros, renovaciones, abonos o movimientos anulados con su caja todavía activa | 0 |
+| Retiros anulados con varios detalles | 21, todas sus cajas inactivas |
+| Abonos de separados anulados con caja activa | 55 abonos, $ 20.385.000 (2020 a 2026) |
+| Contratos anulados (estado 7) con caja activa | 72 contratos de 2007 a 2020, sin evento de anulación (sistemas anteriores) |
+| Copias de anulación en el histórico de contratos que no quedaron anulados | 6 |
+
+**Observaciones para el dueño:**
+
+* **A-1.** Al anular un separado, la plata de sus abonos sigue en caja (55 abonos, $ 20.385.000 en la copia). Puede ser a propósito, si el cliente pierde lo abonado o se le devuelve con un egreso aparte. Hay que confirmar cuál es la regla.
+* **A-2.** Al anular un retiro suelto, el contrato vuelve al estado que tenía (1 u 8). Al anular la factura de retiros, vuelve siempre a 1.
+* **A-3.** `fn_compra_inactivar` guarda la copia en el histórico antes de validar. Si después rechaza la anulación y quien la llamó no deshace la transacción, queda una copia sin anulación (hay 6). Tampoco revisa que el contrato sea del negocio de la sesión: Laravel lo validará antes de llamarla.
+* **A-4.** Los 72 contratos anulados con caja activa son de 2007 a 2020, sin evento. Son historia de los sistemas anteriores: no se tocan (respuesta 10).
+
+## 11. Cómo se repite la verificación
 
 `tests/Financiero/verificar_formulas.py` (solo lectura; se niega a correr si la base no termina en `_prueba`). Rehace en Python, con `Decimal`, las §1 y §2. Luego las compara contra `fn_compra_liquidacion` y `fn_vencimiento_mover` para todos los contratos vigentes o en remate. Sale con código 1 si hay diferencias.
