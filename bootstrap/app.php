@@ -4,6 +4,7 @@ use App\Http\Middleware\Cabeceras;
 use App\Http\Middleware\CsrfCodeIgniter;
 use App\Http\Middleware\PoliticaContenido;
 use App\Http\Middleware\RequierePermiso;
+use App\Http\Middleware\RequierePermisoOperativo;
 use App\Http\Middleware\RequiereSesion;
 use App\Http\Middleware\SesionCodeIgniter;
 use Illuminate\Foundation\Application;
@@ -45,6 +46,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'ci.sesion' => RequiereSesion::class,
             'ci.permiso' => RequierePermiso::class,
+            'ci.operativo' => RequierePermisoOperativo::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
