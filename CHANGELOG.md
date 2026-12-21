@@ -5,6 +5,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 ## [Sin publicar]
 
 ### Módulos migrados
+* WCD-FEAT-030: Centro de Configuración, acciones AJAX (ajustes, vista previa del aviso, reglas de vencidos, conceptos de remate). La pantalla sigue en CodeIgniter.
 * WCD-FEAT-029: Precios Almacén (ajuste de precios de venta del almacén por porcentaje o gramo, con historial y reversa).
 * WCD-FEAT-028: Información del Punto (datos del negocio, impresión y reglas; info_factura versionada, sin borrar historial). Guardar resoluciones sigue en CodeIgniter.
 * WCD-FEAT-027: Clientes: consulta, resumen de contrato, buscador por nombre y actualización con registro en Eventos.

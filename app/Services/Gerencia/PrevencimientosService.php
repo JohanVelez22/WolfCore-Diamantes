@@ -9,10 +9,13 @@ use stdClass;
 /**
  * Pre-vencimientos (Gerencia › Pre-vencimientos, permiso 116): contratos vigentes (estado 1, tipos 1, 3, 4) que
  * vencen en los próximos 30 días o que ya vencieron, con datos del cliente para avisarle. Solo lee.
- * Mismo SQL que gerencia/M_Prevencimientos::lista (Proyectodiamantes 3.9.0). El aviso y su envío siguen en CodeIgniter.
+ * Mismo SQL que gerencia/M_Prevencimientos::lista (Proyectodiamantes 3.9.0). El envío del aviso sigue en CodeIgniter.
  */
 class PrevencimientosService
 {
+    /** Plantilla del aviso cuando el Centro de Configuración no tiene una (M_Prevencimientos::PLANTILLA_AVISO). */
+    public const PLANTILLA_AVISO = 'Hola {cliente}, le recordamos que su contrato No. {contrato} en {negocio} {cuando}. Puede renovarlo pagando {valor} por mes o retirarlo. {remate}{informes}';
+
     /**
      * Contratos a $fecha. $vencidosDesde: días hacia atrás de vencidos (máximo 3650). $tipos: tipos permitidos.
      * Grupo: vencido, urgente (0-7 días), alerta (8-15) o preventivo (16-30).
@@ -42,5 +45,33 @@ class PrevencimientosService
               AND c.compra_fecvenci BETWEEN ?::date - ?::integer AND ?::date + 30
             ORDER BY c.compra_fecvenci, c.compra_compra',
             [$fecha, $fecha, $fecha, $fecha, $negocio, $fecha, max(0, min(3650, $vencidosDesde)), $fecha]);
+    }
+
+    /**
+     * M_Prevencimientos::textoAviso: texto del aviso al cliente con la plantilla dada (vacía = la de siempre).
+     * Variables: {cliente} {contrato} {negocio} {vence} {dias} {cuando} {valor} {telefono} {remate} {informes}.
+     */
+    public static function textoAviso(object $c, mixed $negocio, mixed $telefono, ?string $plantilla = null): string
+    {
+        $nombre = mb_convert_case(mb_strtolower(trim((string) preg_replace('/\s+/', ' ', $c->cliente))), MB_CASE_TITLE, 'UTF-8');
+        $vence = date('d/m/Y', (int) strtotime($c->vence));
+        $dias = (int) $c->dias;
+        $cuando = $dias < 0 ? 'venció el '.$vence.' (hace '.abs($dias).' día'.(abs($dias) == 1 ? '' : 's').')'
+            : ($dias === 0 ? 'vence hoy '.$vence : 'vence el '.$vence.' (en '.$dias.' día'.($dias == 1 ? '' : 's').')');
+        $telefono = trim((string) $telefono);
+        $plantilla = trim((string) $plantilla) === '' ? self::PLANTILLA_AVISO : (string) $plantilla;
+
+        return strtr($plantilla, [
+            '{cliente}' => $nombre,
+            '{contrato}' => (string) $c->numero,
+            '{negocio}' => trim((string) $negocio),
+            '{vence}' => $vence,
+            '{dias}' => (string) abs($dias),
+            '{cuando}' => $cuando,
+            '{valor}' => '$ '.number_format((float) $c->valor_prorroga, 0, ',', '.'),
+            '{telefono}' => $telefono,
+            '{remate}' => $dias < 0 ? 'Acérquese pronto para evitar el remate. ' : '',
+            '{informes}' => $telefono !== '' ? 'Informes: '.$telefono.'.' : '',
+        ]);
     }
 }

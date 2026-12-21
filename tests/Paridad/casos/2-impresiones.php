@@ -98,7 +98,7 @@ return [
     // PDF con la misma FPDF (el negocio D01 imprime el formato 1 con QR)
     'pdf_movimiento_ingreso' => ['ruta' => 'movimiento', 'datos' => ['idMovimiento' => '271299'], 'normalizar' => $pdf],
     'pdf_movimiento_egreso' => ['ruta' => 'imprimir_movimientos', 'datos' => ['idMovimiento' => '271285'], 'normalizar' => $pdf],
-    'pdf_movimiento_no_existe' => ['ruta' => 'movimiento', 'datos' => ['idMovimiento' => '1']],
+    'pdf_movimiento_no_existe' => ['ruta' => 'movimiento', 'datos' => ['idMovimiento' => '1'], 'normalizar' => $pdf],
     'pdf_contrato' => ['ruta' => 'contrato', 'datos' => ['idCompra' => '666390'], 'normalizar' => $pdf],
     'pdf_contrato_duplicado' => ['ruta' => 'contrato', 'datos' => ['idCompra' => '666390', 'duplicado' => 'true'], 'normalizar' => $pdf],
     'pdf_contrato_mayor' => ['ruta' => 'contrato', 'datos' => ['idCompra' => '664747'], 'normalizar' => $pdf],
