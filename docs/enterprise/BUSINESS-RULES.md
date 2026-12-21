@@ -30,6 +30,20 @@ No son reglas aprobadas: es lo que hace hoy el sistema. Detalle y defectos en [`
 | CUR-05 | Consecutivos de prórroga, factura y contrato: `MAX + 1` sin bloqueo | `fn_prorroga_nueva`, `fn_compra_nueva` |
 | CUR-06 | Tipos de caja de la renovación: 15 (tipo de compra 1), 16 (tipo 3), 17 (tipo 4); factura automática solo para el tipo 1 si el negocio factura | `fn_prorroga_nueva` |
 
+## Respuestas del dueño (2026-12-21)
+
+Respondidas por Johan Velez en el hilo del plan maestro. Las que cambian el comportamiento actual (Q-01, Q-02, Q-03) **no se aplican todavía**: se diseñan e implementan en su fase (5 y 6), con pruebas de dinero en copias `_prueba` y por medio de `dipei.fn_*`. Hasta entonces CodeIgniter y Laravel siguen con CUR-01 a CUR-06.
+
+| Id | Respuesta | Qué implica |
+|---|---|---|
+| Q-01 | **B**: si el cliente paga más que los intereses que debe, todo cuenta como pago adelantado de intereses (no baja el capital) | Fase 5. Falta definir con el dueño cómo se registra el adelanto (meses o saldo a favor) al diseñar la pantalla |
+| Q-02 | **B**: un abono a capital no cierra el contrato; el mismo contrato sigue y solo baja el capital | Cambia CUR-03 (hoy: retroventa + contrato nuevo con sufijo). Fase 5, con migración de la lógica de `C_RetroventaCompras` a una función `dipei.fn_*` nueva y pruebas |
+| Q-03 | **B**: la plata queda en la sede donde pagó; para cuadrar las sedes se hace un movimiento de ingreso y egreso entre las cajas | Cambia CUR-04. Fase 6: definir los tipos de movimiento y el concepto del cruce entre sedes |
+| Q-04 | **A**: contratos y facturas van seguidos, sin saltos y sin repetirse | CUR-05 (`MAX + 1` sin bloqueo) no lo garantiza: hace falta consecutivo con bloqueo por negocio (fase 9). Los 7 repetidos actuales se revisan aparte (FINDINGS §3) |
+| Q-05 | El cierre calcula todo **como está hoy en el proyecto** | Se documenta la fórmula actual desde `M_CierreCaja` / `C_CierreCaja` (fase 7) y se migra igual |
+| Q-06 | **A**: "Acumulado propio" muestra solo los usuarios de la sede donde se está | Confirma D-05 (H-01): Proyectodiamantes 3.9.0 y Laravel ya filtran `u.fk_negocio_id = negocio` |
+| Q-07 | **A**: todas las sedes trabajan con la hora de Colombia | Zona `America/Bogota` para todo el negocio |
+
 ## Preguntas abiertas (necesitan al dueño o el código original)
 
 | Id | Pregunta | Por qué importa | Cómo se responde |

@@ -10,7 +10,7 @@
 | Etapa | E0 terminada; E1 hecha en laboratorio con el respaldo de producción; E2 (auditoría financiera) iniciada |
 | Rama | `claude/project-thread-cjm2vh` |
 | Objetivo de la etapa | Contexto consolidado, línea base y protección de datos antes de tocar lógica de negocio |
-| Próxima acción | Aprobar ventana para desplegar migraciones + CodeIgniter de Proyectodiamantes en producción (SCHEMA-ALIGNMENT §4). En paralelo, ola 1: siguiente: estado del sistema (decisión: se queda en CodeIgniter, ver nota) |
+| Próxima acción | Ola 1 de lectura terminada. Análisis de solo lectura de facturas repetidas y dobles cobros (origen Globus → Diamond). Luego ola 2 (impresiones y QR). Producción: el dueño quiere ir incorporando para probar; confirmar día y hora con él antes de tocarla |
 
 ## Línea base (2026-12-21)
 
@@ -23,7 +23,7 @@
 | Secretos o respaldos en el historial de Git | Ninguno |
 | Módulos migrados | Ola 0 + piloto (Acumulado por usuario) + Tablero + Informe de Caja + Búsqueda global + Vencidos (pantallas) + Inventario + Consulta de compras + Imprimir vencidos + Facturas + Ficha del Cliente + Otras compraventas + Flujo de caja + Vitrina + Pre-vencimientos + Oro en desuso + Score de clientes + Indicadores y metas + Herramientas gerenciales + Avalúo (lectura) + Eventos + Sistema de diseño; todos alineados con Proyectodiamantes 3.9.0 |
 | PHPUnit (2026-12-21, tras avalúo de joyas (lectura)) | 110/110 con PostgreSQL |
-| Paridad Diamantes (2026-12-21) | 326/326 igual contra Proyectodiamantes 3.9.0 (usuarios de prueba: perfil 1 administrador de mayores y perfil 4 estándar; laboratorio: `php -S` en 8201/8202 sobre `diamond_app_prueba`) |
+| Paridad Diamantes (2026-12-21) | 328/328 igual contra Proyectodiamantes 3.9.0 (usuarios de prueba: perfil 1 administrador de mayores y perfil 4 estándar; laboratorio: `php -S` en 8201/8202 sobre `diamond_app_prueba`) |
 
 ## Cambios de esta entrega
 
@@ -56,6 +56,8 @@
 | WCD-FEAT-017 | 2026-12-21 | E3 (ola 1) | Gerencia › Avalúo de Joyas (pantalla y precios vigentes de la cinta) en Laravel; guardar precios y purezas sigue en CodeIgniter | `routes/ci/1-avaluo.php`, `AvaluoController`, `PreciosOroService`, `resources/views/gerencia/avaluo.blade.php`, `tests/Feature/Gerencia/AvaluoTest.php`, `tests/Paridad/casos/1-avaluo.php`, `docs/modulos/1-avaluo.md` | 2 PHPUnit + 7 paridad | (este commit) | `git revert`; en Nginx, quitar las rutas |
 | WCD-FEAT-018 | 2026-12-21 | E3 (ola 1) | Administración › Eventos (operaciones, detalle técnico y línea de tiempo) en Laravel | `routes/ci/1-eventos.php`, `EventosController`, `EventosService`, `EventosNegocio`, `resources/views/admin/eventos.blade.php`, `tests/Feature/Admin/EventosTest.php`, `tests/Paridad/casos/1-eventos.php`, `docs/modulos/1-eventos.md` | 3 PHPUnit + 17 paridad | (este commit) | `git revert`; en Nginx, quitar las rutas |
 | WCD-FEAT-019 | 2026-12-21 | E3 (ola 1) | Página de referencia del sistema de diseño en Laravel (permiso 84) | `routes/ci/1-eventos.php`, `SistemaDisenoController`, `resources/views/admin/sistema_diseno.blade.php`, `tests/Feature/Admin/EventosTest.php`, `tests/Paridad/casos/1-eventos.php`, `docs/modulos/1-eventos.md` §7 | 1 PHPUnit + 2 paridad | (este commit) | `git revert`; en Nginx, quitar las rutas |
+| WCD-DOC-004 | 2026-12-21 | E2 | Respuestas del dueño a Q-01..Q-07, D-05 aprobada, ADR-006 (Dollar = sede 18) | `BUSINESS-RULES.md`, `DECISIONES.md`, `DIFERENCIAS_APROBADAS.md`, `STATE.md` | — | (este commit) | `git revert` |
+| WCD-SEC-003 | 2026-12-21 | E3 | H-07 corregido en Proyectodiamantes (autorizado por el dueño): la búsqueda de Otras compraventas escapa el texto; paridad con casos de inyección y comilla | Proyectodiamantes `application/models/compras/M_ArticulosOtras.php` (rama `claude/h07-otras-compraventas`, PR 1 de ese repo); `tests/Paridad/casos/1-articulos-otras.php`; `docs/HALLAZGOS.md` | 2 paridad nuevas (17/17 en el módulo) | (este commit) | Revertir el commit de Proyectodiamantes |
 
 ## Bloqueos
 
@@ -69,15 +71,12 @@
 ## Decisiones pendientes del dueño
 
 * ~~Estrategia de esquema~~: **decidido 2026-12-21**, llevar las mejoras de WolfCore. Probado en copia (SCHEMA-ALIGNMENT.md). Falta aprobar la ventana de despliegue en producción.
-* Q-03: cómo se registran y liquidan los pagos de intereses recibidos en otra compraventa (hoy todo queda en el negocio del contrato).
-* Revisión con el contador de las 7 facturas con número repetido (FINDINGS §3) y de los 94 probables dobles cobros (FINDINGS §4).
+* Facturas repetidas (7) y probables dobles cobros (94): el dueño pidió revisarlos con mucho cuidado porque la base viene de Globus y luego Diamond; no se toca nada, se prepara un análisis de solo lectura con el origen de cada caso (historial y trazabilidad).
 
 * C-01: confirmar que el rediseño Liquid Glass se hace después de la paridad de cada pantalla (ADR-003), con un ADR-005 para el sistema de diseño.
-* Q-01 a Q-07 de [`BUSINESS-RULES.md`](BUSINESS-RULES.md).
-* D-05 (H-01) y D-06 (H-03), ya propuestas.
+* D-06 (H-03), ya propuesta.
 * RK-06: rol sin dueño del esquema en Diamantes.
-* H-07: autorizar la corrección de la inyección SQL de Otras compraventas en Proyectodiamantes antes de desplegarlo.
-* Preguntas Q-01 a Q-07 y aprobaciones enviadas al dueño en el hilo el 2026-12-21 (numeradas 1 a 11).
+* **Respondidas el 2026-12-21:** Q-01 a Q-07 (ver [`BUSINESS-RULES.md`](BUSINESS-RULES.md) §Respuestas; Q-01, Q-02 y Q-03 cambian reglas de dinero y se hacen en sus fases), H-07 autorizado y corregido, Dollar = sede 18 de la misma base (ADR-006, ya no hace falta su respaldo). Despliegue: el dueño quiere ir incorporando los cambios para probarlos; antes de tocar producción se le confirma día y hora.
 
 ## Propuestas listas para hacer
 

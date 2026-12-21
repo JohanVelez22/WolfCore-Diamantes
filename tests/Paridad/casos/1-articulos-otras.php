@@ -16,6 +16,9 @@ return [
     'contrato_negocios' => $buscar(['estado' => 'contrato', 'negocios' => ['16', '17'], 'texto' => 'cadena']),
     'contrato_valor' => $buscar(['estado' => 'contrato', 'grupo' => '1', 'valor_min' => '50000']),
     'comodin_like' => $buscar(['texto' => 'ORO_18%']),
+    // H-07 corregido en Proyectodiamantes (2026-12-21): el texto ya no se pega sin escapar en ninguno de los dos lados
+    'h07_inyeccion' => $buscar(['texto' => "x' or 1=1 --"]),
+    'h07_comilla' => $buscar(['texto' => "D'ORO"]),
     'rango_letras' => $buscar(['peso_min' => 'abc']),
     'rango_negativo' => $buscar(['valor_max' => '-5']),
     'rango_invertido' => $buscar(['peso_min' => '10', 'peso_max' => '2']),

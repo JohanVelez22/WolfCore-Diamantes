@@ -29,6 +29,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 * WCD-FIX-001: marco común, cierre de sesión y piloto "Acumulado por usuario" alineados con Proyectodiamantes 3.9.0 (cierre de sesión solo por POST, informe "Mayor" solo con permiso 5, fechas inválidas sin error 500, filtro "Propio" corregido, página 404). Paridad completa 41/41.
 
 ### Seguridad
+* WCD-SEC-003: H-07 corregido también en Proyectodiamantes (búsqueda de Otras compraventas escapada), autorizado por el dueño; casos de inyección en la paridad.
 * WCD-SEC-001: dependencias con avisos de seguridad actualizadas; `composer audit` sin avisos (`78b5400`).
 * WCD-SEC-002: `migrate`, `db:wipe`, `db:seed` y demás comandos destructivos bloqueados fuera de bases desechables (`83a6767`).
 
@@ -39,6 +40,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 * WCD-DB-001: migraciones SQL de WolfCore probadas sobre la copia de producción, con prueba de concurrencia antes y después (`docs/enterprise/SCHEMA-ALIGNMENT.md`).
 
 ### Documentación
+* WCD-DOC-004: respuestas del dueño a Q-01..Q-07, D-05 aprobada y ADR-006 (el Dollar es la sede 18 de la base de Diamond).
 * WCD-DOC-001: Laravel Boost e instrucciones del proyecto en `CLAUDE.md` y `AGENTS.md` (`971aabe`).
 * WCD-DOC-002: documentación persistente en `docs/enterprise/` (contexto, fuentes, requisitos, reglas, plan, estado, riesgos, auditoría de base) (`cfbabe7`).
 * WCD-DOC-003: hallazgos sobre el respaldo y el código de producción (`docs/enterprise/FINDINGS-2026-12.md`).
