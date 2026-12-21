@@ -246,7 +246,8 @@ verificar('sesion_ci_abre_pantalla_laravel', $formLvConCi['codigo'] === 200 && s
 //   'ajax' => bool, 'usuario' => 'informe' (por defecto: administrador con permiso de informes) | 'cajero' | 'ninguno'
 //   | 'cajero_<algo>' (el cajero en una sesión aparte: para accesos negados, cuyo aviso saldría en el caso siguiente),
 //   'instancias' => ['diamantes', 'dollar'] (por defecto las dos), 'solo_contenido' => bool,
-//   'normalizar' => [regex => reemplazo] (SOLO para valores que cambian en cada petición: horas, aleatorios;
+//   'normalizar' => [regex => reemplazo] (SOLO para valores que cambian en cada petición: horas, aleatorios; y avisos de
+//   PHP que CodeIgniter pinta solo en desarrollo, porque en producción no se ven;
 //   cualquier otra diferencia debe estar aprobada en docs/DIFERENCIAS_APROBADAS.md y citada en 'diferencia').
 $soloModulos = [];
 foreach ($argv as $arg) {
@@ -364,10 +365,10 @@ $a['cuerpo'] = $b['cuerpo'] = '';
 comparar('cerrar_sesion', $a, $b, $bases);
 $tras = pedir('GET', $urlCi.'dashboard', array_merge($ckLv, $b['cookies']));
 verificar('tras_cerrar_en_laravel_ci_pide_ingreso', $tras['codigo'] !== 200 || ! str_contains($tras['cuerpo'], 'dl-menu-pie'), 'código '.$tras['codigo']);
-verificar('id_anterior_invalidado', sesionArchivo($ckLv[$cookieSesion] ?? "") === null, 'el archivo de la sesión anterior ya no existe');
+verificar('id_anterior_invalidado', sesionArchivo($ckLv[$cookieSesion] ?? '') === null, 'el archivo de la sesión anterior ya no existe');
 
 // ------------------------------------------------------------------ cabeceras de seguridad de Laravel
-$f = pedir("GET", $urlLv."acumulado_usuario", $ckCsp);
+$f = pedir('GET', $urlLv.'acumulado_usuario', $ckCsp);
 $csp = $f['cabeceras']['content-security-policy'] ?? '';
 preg_match('/nonce="([0-9a-f]{32})"/', $f['cuerpo'], $mn);
 verificar('csp_con_nonce_de_la_pagina', isset($mn[1]) && str_contains($csp, "'nonce-{$mn[1]}'") && ! str_contains($csp, 'unsafe-inline\' \'unsafe-eval\' connect'), 'CSP con el nonce de los <script>');

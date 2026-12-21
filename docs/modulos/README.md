@@ -42,3 +42,4 @@ Fecha, instancia, resultado y commit (copiado de PARIDAD.md). Línea de Nginx co
 | 1 | Informes › Caja (Operaciones Diarias) | [1-informe-caja.md](1-informe-caja.md) | Verificado en laboratorio |
 | 1 | Búsqueda global (Ctrl+K) | [1-busqueda-global.md](1-busqueda-global.md) | Verificado en laboratorio |
 | 1 | Vencidos › Proceso de remate (pantallas) | [1-compras-vencidas.md](1-compras-vencidas.md) | Verificado en laboratorio |
+| 1 | Informes › Inventario | [1-inventario.md](1-inventario.md) | Verificado en laboratorio |

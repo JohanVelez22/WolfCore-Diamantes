@@ -44,3 +44,9 @@ Durante la migración se copia el comportamiento de CodeIgniter tal cual, para q
 
 * `informes/vencidos/V_Compras_Vencidas.php` (línea 133) tiene los bytes de control `\x01` y `\x02` alrededor de la palabra "Parámetros". El navegador los dibuja como cuadritos.
 * **Estado:** conservado para tener paridad (la vista Blade los copia). Quitarlos es solo visual; se propone hacerlo en el rediseño de la pantalla (ADR-003), en los dos sistemas a la vez.
+
+## H-06 · Inventario de compra directa por contrato: la vista lee columnas que no existen
+
+* `V_Inventario_Detallado.php` suma `compra_pagado` y `compra_valcobrar` en todas las filas, pero la consulta de compra directa (tipo 2 o 5, por contrato) no trae esas columnas.
+* En producción PHP oculta el aviso y la suma queda en 0 (no se muestra para compra directa). En desarrollo, CodeIgniter pinta dos avisos por fila.
+* **Estado:** Laravel hace lo mismo que producción (`?? null`, suma 0, sin avisos). La paridad quita los avisos de desarrollo de CodeIgniter antes de comparar.
