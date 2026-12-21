@@ -71,9 +71,15 @@ class IngresoController extends Controller
 
     public function salir(Request $request): Response
     {
+        // Solo por POST (con token CSRF): un enlace o una imagen de otro sitio no puede cerrar la sesión
+        if ($request->getRealMethod() !== 'POST') {
+            return Respuestas::redirigir('dashboard');
+        }
         $this->sesion->vaciar();
         $this->sesion->regenerar();
-        $this->sesion->flash('alerta', $request->query('motivo') === 'inactividad' ? 'sesion_inactividad()' : 'sesion_terminada()');
+        // get_post(): primero el formulario, luego la URL
+        $motivo = $request->request->get('motivo', $request->query('motivo'));
+        $this->sesion->flash('alerta', $motivo === 'inactividad' ? 'sesion_inactividad()' : 'sesion_terminada()');
 
         return Respuestas::redirigir('');
     }

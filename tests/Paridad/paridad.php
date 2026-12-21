@@ -355,8 +355,10 @@ verificar('login_incorrecto_mismo_aviso', ($fCi['alerta'] ?? null) === ($fLv['al
 [$ckOtra] = ingresar($urlCi, $admin, $clave); // desbloquea el contador tras el fallo
 [$ckCsp] = ingresar($urlCi, $usuarioInforme, $clave);
 
-$a = pedir('GET', $urlCi.'cerrar_sesion', $ckCi);
-$b = pedir('GET', $urlLv.'cerrar_sesion', $ckLv);
+// Proyectodiamantes 3.9.0: por GET no cierra (vuelve al tablero); solo por POST con el token CSRF
+comparar('cerrar_sesion_por_get_no_cierra', pedir('GET', $urlCi.'cerrar_sesion', $ckCi), pedir('GET', $urlLv.'cerrar_sesion', $ckLv), $bases);
+$a = pedir('POST', $urlCi.'cerrar_sesion', $ckCi, [$cookieCsrf => $ckCi[$cookieCsrf]]);
+$b = pedir('POST', $urlLv.'cerrar_sesion', $ckLv, [$cookieCsrf => $ckLv[$cookieCsrf]]);
 $a['cuerpo'] = $b['cuerpo'] = '';
 comparar('cerrar_sesion', $a, $b, $bases);
 $tras = pedir('GET', $urlCi.'dashboard', array_merge($ckLv, $b['cookies']));

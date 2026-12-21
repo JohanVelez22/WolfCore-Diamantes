@@ -67,7 +67,7 @@
 							</div>
 						</div>
 					</div>
-					<div class="table-responsive" style="overflow:auto;max-height:300px;">
+					<div class="table-responsive dl-desplazable-300">
 						<table class="table table-sm table-hover">
 							<thead class="text-center">
 								<tr>

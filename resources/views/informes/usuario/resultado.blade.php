@@ -60,7 +60,7 @@
 										<td>{{ $row->usuario_usuario }}</td>
 										<td>{{ $row->negocio_nombre }}</td>
 										<td>{{ $row->caja_tipo }}</td>
-										<td>${{ number_format((float) $row->total) }}</td>
+										<td>${{ pesos($row->total) }}</td>
 									</tr>
 								@endforeach
 								</tbody>

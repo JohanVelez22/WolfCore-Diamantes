@@ -9,9 +9,13 @@ use App\Http\Middleware\SesionCodeIgniter;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull;
+use Illuminate\Foundation\Http\Middleware\TrimStrings;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Route;
+use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 $app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -26,8 +30,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // CodeIgniter entrega los campos tal cual (sin recortar ni convertir '' en null)
         $middleware->remove([
-            \Illuminate\Foundation\Http\Middleware\TrimStrings::class,
-            \Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull::class,
+            TrimStrings::class,
+            ConvertEmptyStringsToNull::class,
         ]);
         // El CSRF va antes que la sesión, como en CodeIgniter (CI_Security verifica antes de cargar la sesión):
         // un POST rechazado no toca la sesión (ni envejece sus avisos).
@@ -47,6 +51,18 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->ajax() || $request->expectsJson(),
         );
+        // show_404() de CodeIgniter: ruta inexistente, o una ruta ['get'] pedida por POST (para CodeIgniter tampoco
+        // existe). Misma página para todos, también por AJAX. Otros métodos (PUT, DELETE...) siguen en 405 (D-03).
+        $exceptions->render(function (NotFoundHttpException|MethodNotAllowedHttpException $e, Request $request) {
+            if ($e instanceof MethodNotAllowedHttpException && ! in_array($request->method(), ['GET', 'HEAD', 'POST'], true)) {
+                return null;
+            }
+
+            return response()->view('errores.general', [
+                'titulo' => '404 Page Not Found',
+                'mensaje' => 'The page you requested was not found.',
+            ], 404, ['Content-Type' => 'text/html; charset=UTF-8']);
+        });
     })->create();
 
 // Una base de código, varias instancias: WOLFCORE_INSTANCIA (fastcgi_param en Nginx, o variable de entorno

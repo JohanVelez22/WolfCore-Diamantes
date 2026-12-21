@@ -74,7 +74,7 @@
 			<nav class="navbar topnavbar" aria-label="Barra superior">
 				<!-- Marca: en escritorio queda sobre el menú lateral -->
 				<div class="navbar-header">
-					<a class="navbar-brand" href="{!! base_url() !!}dashboard" title="Ir al Dashboard">
+					<a class="navbar-brand" href="{!! base_url() !!}dashboard" title="Ir al panel">
 						<div class="brand-logo">
 							<img class="img-fluid" src="{!! base_url() !!}{{ $rutaImg }}/1.png" width="200" alt="{{ config('marca.nombre') }}">
 						</div>
@@ -202,7 +202,7 @@
 									@if ($verSistemaDiseno)
 										<a class="dl-hoja-item" href="{!! base_url() !!}sistema_diseno"><em class="fa fa-swatchbook" aria-hidden="true"></em> Sistema de diseño</a>
 									@endif
-									<button type="button" class="dl-hoja-item dl-hoja-peligro" data-dl-ir="{!! base_url('misc/C_Login/cerrarSesion') !!}"><em class="fa fa-right-from-bracket" aria-hidden="true"></em> Cerrar sesión</button>
+									<a class="dl-hoja-item dl-hoja-peligro" href="{!! base_url('cerrar_sesion') !!}" data-dl-salir><em class="fa fa-right-from-bracket" aria-hidden="true"></em> Cerrar sesión</a>
 								</div>
 							</div>
 						</li>
@@ -226,9 +226,9 @@
 				<ul class ="sidebar-nav">
 					<li class="nav-heading"><span>Trabajo diario</span></li>
 					<li class ="{{ 999 == $linkActivo ? 'active' : '' }}">
-						<a href="{!! base_url() !!}dashboard" title="Dashboard" data-dl-tip="Dashboard">
-							<em class="fa fa-tachometer-alt"></em>
-							<span data-localize="sidebar.nav.DASHBOARD">Dashboard </span>
+						<a href="{!! base_url() !!}dashboard" title="Panel" data-dl-tip="Panel">
+							<em class="fa fa-tachometer-alt" aria-hidden="true"></em>
+							<span>Panel</span>
 						</a>
 					</li>
 					<!--Menú dinámico a partir de aquí, Dashboard se deja por fuera ya que tiene un componente adicional-->
@@ -306,7 +306,7 @@
 					<strong>{{ $usuarioSesion }}</strong>
 					<small>{{ $negocioSesion }}</small>
 				</span>
-				<a class="dl-menu-pie-boton" href="{!! base_url('misc/C_Login/cerrarSesion') !!}" title="Cerrar Sesión" aria-label="Cerrar Sesión">
+				<a class="dl-menu-pie-boton" href="{!! base_url('cerrar_sesion') !!}" data-dl-salir title="Cerrar sesión" aria-label="Cerrar sesión">
 					<em class="icon-logout" aria-hidden="true"></em>
 				</a>
 			</div>

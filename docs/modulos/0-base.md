@@ -56,4 +56,5 @@
 ## 6. Verificación y activación
 
 * **Verificación:** ver `PARIDAD.md` (17 y 18 de noviembre de 2026; las dos instancias 31/31).
+* **2026-12-21, alineación con Proyectodiamantes 3.9.0 (WCD-FIX-001):** cerrar sesión solo por POST con token (por GET vuelve al tablero); marco igual al actual (viewport, `asset_v()` en CSS/JS propios, "Panel" en lugar de "Dashboard", sin i18next ni `moment/es.js`, avisos de texto con `swal`); página 404 igual a `show_404()`.
 * **Activación en Diamantes:** 2026-11-18, rutas `iniciar_sesion`, `misc/C_Login`, `cerrar_sesion` y `misc/C_Login/cerrarSesion` en `nginx-diamantes.conf`.

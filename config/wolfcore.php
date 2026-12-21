@@ -16,6 +16,10 @@ return [
     // base_url() de CodeIgniter: las vistas migradas generan los mismos enlaces y cargan los mismos assets
     'url_base' => rtrim((string) env('CI_BASE_URL', env('APP_URL', 'http://localhost')), '/').'/',
 
+    // Carpeta pública de CodeIgniter (su FCPATH, donde están assets/): asset_v() versiona los CSS/JS propios con
+    // la fecha de modificación del archivo, igual que CodeIgniter. Vacía: los enlaces salen sin ?v=.
+    'ruta_publica_ci' => env('CI_RUTA_PUBLICA', ''),
+
     'sesion' => [
         // sess_cookie_name / sess_save_path / sess_expiration de CodeIgniter
         'cookie' => env('CI_SESION_COOKIE', 'ci_session_diamond'),

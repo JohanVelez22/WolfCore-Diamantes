@@ -13,7 +13,7 @@
 				</div>
 			</div>
 			<div class="container-fluid">
-				{!! form_open('informe_usuarios', 'class="form-horizontal"', 'id="informe_usuarios"') !!}
+				{!! form_open('informe_usuarios', 'class="form-horizontal" id="informe_usuarios" data-dl-reenviar') !!}
 					<!-- START card-->
 					<div class="card border-primary mb-3">
 						<!-- START card-header-->
@@ -26,39 +26,43 @@
 						<!-- START card-body-->
 						<div class="card-body">
 
-							<div class="form-group row mb-4">
-								<label class="col-sm-2 col-md-2 col-lg-2 col-form-label font-weight-bold text-center"> Origen </label>
-								<div class="col-lg-2 col-md-2 col-sm-2">
-									<label class="c-radio">
-										<input id="propio" type="radio" name="propio" value="1" checked required>
-										<span class="fa fa-circle"></span> Propio
-									</label>
-								</div>
-								<div class="col-lg-2 col-md-2 col-sm-2">
-									<label class="c-radio">
-										<input id="propio" type="radio" name="propio" value="0" required>
-										<span class="fa fa-circle"></span> Ajeno
-									</label>
-								</div>
-							</div>
+							<fieldset class="form-group mb-4">
+								<div class="row">
+									<legend class="col-sm-2 col-md-2 col-lg-2 col-form-label font-weight-bold text-center">Origen</legend>
+									<div class="col-lg-2 col-md-2 col-sm-2">
+										<label class="c-radio">
+											<input id="propio_1" type="radio" name="propio" value="1" checked required>
+											<span class="fa fa-circle"></span> Propio
+										</label>
+									</div>
+									<div class="col-lg-2 col-md-2 col-sm-2">
+										<label class="c-radio">
+											<input id="propio_0" type="radio" name="propio" value="0" required>
+											<span class="fa fa-circle"></span> Ajeno
+										</label>
+									</div>
+									</div>
+							</fieldset>
 
 							@php $control = (string) $sesion->get('control'); @endphp
 							@if (($control[4] ?? null) == 1)
-								<div class="form-group row mb-4">
-									<label class="col-sm-2 col-md-2 col-lg-2 col-form-label font-weight-bold text-center"> Tipo de Informe </label>
-									<div class="col-lg-2 col-md-2 col-sm-2">
-										<label class="c-radio">
-											<input id="tipoInforme" type="radio" name="tipoInforme" value="1" checked required>
-											<span class="fa fa-circle"></span> Menor
-										</label>
-									</div>
-									<div class="col-lg-2 col-md-2 col-sm-2">
-										<label class="c-radio">
-											<input id="tipoInforme" type="radio" name="tipoInforme" value="5" required>
-											<span class="fa fa-circle"></span> Mayor
-										</label>
-									</div>
-								</div>
+								<fieldset class="form-group mb-4">
+									<div class="row">
+										<legend class="col-sm-2 col-md-2 col-lg-2 col-form-label font-weight-bold text-center">Tipo de informe</legend>
+										<div class="col-lg-2 col-md-2 col-sm-2">
+											<label class="c-radio">
+												<input id="tipoInforme_1" type="radio" name="tipoInforme" value="1" checked required>
+												<span class="fa fa-circle"></span> Menor
+											</label>
+										</div>
+										<div class="col-lg-2 col-md-2 col-sm-2">
+											<label class="c-radio">
+												<input id="tipoInforme_5" type="radio" name="tipoInforme" value="5" required>
+												<span class="fa fa-circle"></span> Mayor
+											</label>
+										</div>
+										</div>
+								</fieldset>
 							@else
 								<input id="tipoInforme" type="hidden" name="tipoInforme" value="1">
 							@endif

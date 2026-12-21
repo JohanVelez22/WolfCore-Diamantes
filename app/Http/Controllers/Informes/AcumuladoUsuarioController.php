@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Informes;
 use App\Http\Controllers\Controller;
 use App\Services\Informes\AcumuladoUsuarioService;
 use App\Support\CodeIgniter\SesionCi;
+use App\Support\Permisos;
 use App\Support\Respuestas;
 use Illuminate\Http\Request;
+use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -17,7 +19,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class AcumuladoUsuarioController extends Controller
 {
-    public function __construct(private AcumuladoUsuarioService $informe, private SesionCi $sesion) {}
+    public function __construct(private AcumuladoUsuarioService $informe, private SesionCi $sesion, private Permisos $permisos) {}
 
     public function formulario(): Response
     {
@@ -32,13 +34,19 @@ class AcumuladoUsuarioController extends Controller
 
     public function informe(Request $request): Response
     {
-        $informeTipo = $request->request->get('tipoInforme');
+        // El informe "Mayor" solo con el permiso 5 (mayores); cualquier otro valor es "Menor"
+        $informeTipo = ($request->request->get('tipoInforme') === '5' && $this->permisos->tiene(5)) ? '5' : '1';
         $fechaDesde = $request->request->get('fechaDesde');
         $fechaHasta = $request->request->get('fechaHasta');
         $propio = $request->request->get('propio');
 
         // form_validation 'fechaDesde' required: sin datos POST o sin fecha vuelve al formulario
         if ($request->request->count() === 0 || ! is_string($fechaDesde) || trim($fechaDesde) === '') {
+            return Respuestas::refrescar(base_url('acumulado_usuario'));
+        }
+        if (! $this->fechasValidas($fechaDesde, $fechaHasta)) {
+            $this->sesion->flash('error', 'Las fechas del informe no son válidas.');
+
             return Respuestas::refrescar(base_url('acumulado_usuario'));
         }
         $negocioId = (int) $this->sesion->get('negocioId');
@@ -61,5 +69,24 @@ class AcumuladoUsuarioController extends Controller
             'linkActivo' => 85,
             'sinMasScripts' => false,
         ]);
+    }
+
+    /**
+     * fechas_validas() de CodeIgniter: cada fecha vacía o aceptada por fecha_sql().
+     */
+    private function fechasValidas(mixed ...$fechas): bool
+    {
+        foreach ($fechas as $fecha) {
+            if ($fecha === null || trim((string) $fecha) === '') {
+                continue;
+            }
+            try {
+                AcumuladoUsuarioService::fechaSql((string) $fecha);
+            } catch (InvalidArgumentException) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }
