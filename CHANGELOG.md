@@ -5,6 +5,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 ## [Sin publicar]
 
 ### Módulos migrados
+* WCD-FEAT-038: Movimientos de caja: ingresos, egresos, movimientos M y guardar (paridad 46/46).
 * WCD-FEAT-036: Gerencia: resumen ejecutivo en PDF y etiquetas de Vitrina (paridad 16/16).
 * WCD-FEAT-035: Gerencia: retirar oro en desuso para fundición con dipei.fn_compra_baja (paridad 20/20).
 * WCD-FEAT-034: Gerencia: exportaciones a Excel de los seis módulos (paridad 26/26, libros iguales).

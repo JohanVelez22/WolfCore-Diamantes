@@ -11,7 +11,9 @@ $reiniciar = "INSERT INTO dipei.persona (persona_id, fk_ciudad, persona_cedula, 
         persona_direccion = 'CALLE 301', persona_telefono = '3010000000', persona_email = 'cliente@prueba.local'";
 $efecto = "SELECT fk_ciudad, persona_cedula, persona_nombre, persona_apellido, persona_direccion, persona_telefono, persona_email,
     (SELECT json_agg(e) FROM (SELECT fk_usuario, fk_negocio, evento_tabla, evento_descripcion, evento_operacion, evento_cambios, evento_ip, evento_origen
-        FROM dipei.evento WHERE evento_tabla = 'persona' AND evento_key = 990301 AND evento_origen IS NOT NULL ORDER BY evento_id DESC LIMIT 2) e) AS eventos
+        FROM dipei.evento WHERE evento_tabla = 'persona' AND evento_key = 990301 AND evento_origen IS NOT NULL ORDER BY evento_id DESC LIMIT 1) e) AS auditoria,
+    (SELECT json_agg(e) FROM (SELECT fk_usuario, fk_negocio, evento_descripcion FROM dipei.evento WHERE evento_tabla = 'persona' AND evento_key = 990301
+        AND evento_descripcion LIKE '%Modificacion de Cliente%' ORDER BY evento_id DESC LIMIT 1) e) AS manual
     FROM dipei.persona WHERE persona_id = 990301";
 $datos = ['idCliente' => '990301', 'Cedula_Cliente' => 'PARIDAD301', 'Telefono_Cliente' => '3019999999', 'Nombres_Cliente' => 'CLIENTE EDITADO',
     'Apellidos_Cliente' => 'DE PARIDAD', 'Direccion_Cliente' => 'CARRERA 301', 'Email_Cliente' => 'editado@prueba.local',

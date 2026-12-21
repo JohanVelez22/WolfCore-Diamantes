@@ -1,0 +1,20 @@
+<?php
+
+// Ola 4 · Movimientos de caja: Ingresos (26), Egresos (27), Movimientos M (28), guardar y catálogos AJAX.
+// Ficha: docs/modulos/4-movimientos.md
+
+use App\Http\Controllers\Movimientos\MovimientosController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware('ci.sesion')->group(function () {
+    Route::match(['GET', 'HEAD', 'POST'], 'ingresos', [MovimientosController::class, 'ingresos'])->middleware('ci.permiso:26');
+    Route::match(['GET', 'HEAD', 'POST'], 'egresos', [MovimientosController::class, 'egresos'])->middleware('ci.permiso:27');
+    Route::match(['GET', 'HEAD', 'POST'], 'movimientos_m', [MovimientosController::class, 'mayores'])->middleware('ci.permiso:28');
+    // Fecha_operacion de CodeIgniter corre después del constructor (que exige uno de los tres permisos)
+    Route::match(['GET', 'HEAD', 'POST'], 'guardar_movimientos', [MovimientosController::class, 'guardar'])
+        ->middleware(['ci.permiso:26,27,28', 'ci.fecha_operacion:Fecha_Movimiento']);
+    Route::match(['GET', 'HEAD', 'POST'], 'obtener_movimientos', [MovimientosController::class, 'conceptos'])->middleware('ci.operativo');
+    foreach (['obtener_negocios_ingreso', 'obtener_negocios_egreso', 'obtener_ingreso_mi_negocio', 'obtener_egreso_mi_negocio'] as $ruta) {
+        Route::match(['GET', 'HEAD', 'POST'], $ruta, [MovimientosController::class, 'negocios'])->middleware('ci.operativo');
+    }
+});
