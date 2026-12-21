@@ -48,3 +48,4 @@ Fecha, instancia, resultado y commit (copiado de PARIDAD.md). Línea de Nginx co
 | 1 | Consultas › Ficha del Cliente | [1-ficha-cliente.md](1-ficha-cliente.md) | Verificado en laboratorio |
 | 1 | Consultas › Otras Compraventas | [1-articulos-otras.md](1-articulos-otras.md) | Verificado en laboratorio |
 | 1 | Gerencia › Flujo de Caja | [1-flujo-caja.md](1-flujo-caja.md) | Verificado en laboratorio |
+| 1 | Gerencia › Vitrina y Etiquetas | [1-vitrina.md](1-vitrina.md) | Verificado en laboratorio |

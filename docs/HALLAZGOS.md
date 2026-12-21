@@ -57,3 +57,9 @@ Durante la migración se copia el comportamiento de CodeIgniter tal cual, para q
 * **Efecto:** cualquier usuario con el permiso 130 puede escribir SQL en "Descripción" (hasta 60 caracteres, en mayúsculas). Probado en el laboratorio: `x' or 1=1 --` devuelve todos los artículos en CodeIgniter. El driver de PostgreSQL acepta varias sentencias en una consulta, así que también podría modificar datos.
 * **Severidad:** alta. Es una pantalla nueva de Proyectodiamantes (no está en el código de producción actual), pero se desplegaría con las migraciones.
 * **Estado:** Laravel manda el texto como parámetro (los comodines `%` y `_` siguen funcionando igual, por paridad). Corrección propuesta en CodeIgniter: quitar el `FALSE` (o escapar con `escape_like_str`) antes de desplegar Proyectodiamantes; pendiente de autorización del dueño.
+
+## H-08 · Vitrina: buscar un texto con comilla simple no encuentra nada
+
+* **Dónde:** Proyectodiamantes 3.9.0, `M_Vitrina::lista()`: el texto pasa por `escape_like_str()` (que en PostgreSQL duplica la comilla) y además va como parámetro enlazado, así que `D'ORO` se busca como `D''ORO`.
+* **Efecto:** una búsqueda por descripción con apóstrofo no devuelve resultados. No es un riesgo de seguridad. Visto leyendo el código; en la copia no hay artículos de vitrina con comilla para comprobarlo con datos.
+* **Estado:** Laravel hace lo mismo por paridad (`VitrinaService::escaparLike`). Corregirlo es quitar la duplicación cuando se apruebe la diferencia.

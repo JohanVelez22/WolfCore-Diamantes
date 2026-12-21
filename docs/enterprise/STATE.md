@@ -10,7 +10,7 @@
 | Etapa | E0 terminada; E1 hecha en laboratorio con el respaldo de producción; E2 (auditoría financiera) iniciada |
 | Rama | `claude/project-thread-cjm2vh` |
 | Objetivo de la etapa | Contexto consolidado, línea base y protección de datos antes de tocar lógica de negocio |
-| Próxima acción | Aprobar ventana para desplegar migraciones + CodeIgniter de Proyectodiamantes en producción (SCHEMA-ALIGNMENT §4). En paralelo, ola 1: siguiente: vitrina, gerencia, estado del sistema |
+| Próxima acción | Aprobar ventana para desplegar migraciones + CodeIgniter de Proyectodiamantes en producción (SCHEMA-ALIGNMENT §4). En paralelo, ola 1: siguiente: gerencia (análisis, indicadores, score, pre-vencimientos, oro en desuso, avalúo), estado del sistema |
 
 ## Línea base (2026-12-21)
 
@@ -21,9 +21,9 @@
 | `composer audit` antes / después | 54 avisos en 11 paquetes (3 de severidad alta en `symfony/http-foundation`, 1 en `guzzle`, 1 en `laravel/framework`) / 0 |
 | `pint --test` | 8 archivos existentes con diferencias de estilo (no se reformatean en esta entrega para no mezclar cambios; ver WCD-REF-001 propuesto) |
 | Secretos o respaldos en el historial de Git | Ninguno |
-| Módulos migrados | Ola 0 + piloto (Acumulado por usuario) + Tablero + Informe de Caja + Búsqueda global + Vencidos (pantallas) + Inventario + Consulta de compras + Imprimir vencidos + Facturas + Ficha del Cliente + Otras compraventas + Flujo de caja; todos alineados con Proyectodiamantes 3.9.0 |
-| PHPUnit (2026-12-21, tras flujo de caja) | 88/88 con PostgreSQL |
-| Paridad Diamantes (2026-12-21) | 218/218 igual contra Proyectodiamantes 3.9.0 (usuarios de prueba: perfil 1 administrador de mayores y perfil 4 estándar; laboratorio: `php -S` en 8201/8202 sobre `diamond_app_prueba`) |
+| Módulos migrados | Ola 0 + piloto (Acumulado por usuario) + Tablero + Informe de Caja + Búsqueda global + Vencidos (pantallas) + Inventario + Consulta de compras + Imprimir vencidos + Facturas + Ficha del Cliente + Otras compraventas + Flujo de caja + Vitrina; todos alineados con Proyectodiamantes 3.9.0 |
+| PHPUnit (2026-12-21, tras vitrina) | 92/92 con PostgreSQL |
+| Paridad Diamantes (2026-12-21) | 233/233 igual contra Proyectodiamantes 3.9.0 (usuarios de prueba: perfil 1 administrador de mayores y perfil 4 estándar; laboratorio: `php -S` en 8201/8202 sobre `diamond_app_prueba`) |
 
 ## Cambios de esta entrega
 
@@ -47,6 +47,7 @@
 | WCD-FEAT-008 | 2026-12-21 | E3 (ola 1) | Consultas › Ficha del Cliente en Laravel; el marco acepta `sinModalNegocio` | `routes/ci/1-ficha-cliente.php`, `FichaClienteController`, `FichaClienteService`, `resources/views/clientes/ficha.blade.php`, `resources/views/layouts/ci.blade.php`, `tests/Feature/Clientes/FichaClienteTest.php`, `tests/Paridad/casos/1-ficha-cliente.php`, `docs/modulos/1-ficha-cliente.md` | 3 PHPUnit + 11 paridad | (este commit) | `git revert`; en Nginx, quitar la ruta |
 | WCD-FEAT-009 | 2026-12-21 | E3 (ola 1) | Consultas › Otras Compraventas (pantalla y búsqueda AJAX) en Laravel; corrige la inyección SQL del original (H-07) | `routes/ci/1-articulos-otras.php`, `ArticulosOtrasController`, `ArticulosOtrasService`, `resources/views/compras/consultas/articulos_otras.blade.php`, `tests/Feature/Compras/ArticulosOtrasTest.php`, `tests/Paridad/casos/1-articulos-otras.php`, `docs/modulos/1-articulos-otras.md`, H-07 | 4 PHPUnit + 15 paridad | (este commit) | `git revert`; en Nginx, quitar las rutas |
 | WCD-FEAT-010 | 2026-12-21 | E3 (ola 1) | Gerencia › Flujo de Caja (pantalla y datos) en Laravel; base común de Gerencia (`App\Support\Gerencia\Gerencia`); Excel sigue en CodeIgniter | `routes/ci/1-flujo-caja.php`, `FlujoCajaController`, `FlujoCajaService`, `app/Support/Gerencia/Gerencia.php`, `resources/views/gerencia/flujo_caja.blade.php`, `tests/Feature/Gerencia/FlujoCajaTest.php`, `tests/Paridad/casos/1-flujo-caja.php`, `docs/modulos/1-flujo-caja.md` | 3 PHPUnit + 13 paridad | (este commit) | `git revert`; en Nginx, quitar las rutas |
+| WCD-FEAT-011 | 2026-12-21 | E3 (ola 1) | Gerencia › Vitrina y Etiquetas (pantalla y datos) en Laravel; Excel y PDF de etiquetas siguen en CodeIgniter; H-08 | `routes/ci/1-vitrina.php`, `VitrinaController`, `VitrinaService`, `resources/views/gerencia/vitrina.blade.php`, `tests/Feature/Gerencia/VitrinaTest.php`, `tests/Paridad/casos/1-vitrina.php`, `docs/modulos/1-vitrina.md` | 4 PHPUnit + 15 paridad | (este commit) | `git revert`; en Nginx, quitar las rutas |
 
 ## Bloqueos
 
