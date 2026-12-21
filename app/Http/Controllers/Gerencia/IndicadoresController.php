@@ -58,6 +58,40 @@ class IndicadoresController extends Controller
         return Gerencia::json($r);
     }
 
+    /**
+     * POST metas_guardar (AJAX): metas del mes (meta[clave]; vacío borra la meta). Pesos y cantidades sin decimales
+     * (puntos de miles); porcentajes con coma o punto decimal.
+     */
+    public function guardarMetas(Request $request): Response
+    {
+        Gerencia::soloAjax($request);
+        $mes = $this->mes($request);
+        $entrada = $request->request->all()['meta'] ?? null;
+        if (! is_array($entrada)) {
+            return Gerencia::json(['ok' => false, 'mensaje' => 'No llegaron metas.']);
+        }
+        $metas = [];
+        foreach (IndicadoresService::INDICADORES as $clave => $d) {
+            if (! array_key_exists($clave, $entrada)) {
+                continue;
+            }
+            $t = str_replace([' ', '$', '%'], '', is_array($entrada[$clave]) ? 'Array' : (string) $entrada[$clave]);
+            if ($t === '') {
+                $metas[$clave] = null;
+
+                continue;
+            }
+            $t = $d[1] === 'pct' ? str_replace(',', '.', $t) : str_replace(['.', ','], '', $t);
+            if (! is_numeric($t) || (float) $t < 0 || ($d[1] === 'pct' && (float) $t > 1000) || (float) $t > 1e13) {
+                return Gerencia::json(['ok' => false, 'mensaje' => 'Revise la meta de '.$d[0].'.']);
+            }
+            $metas[$clave] = round((float) $t, 2);
+        }
+        $ok = $this->indicadores->guardarMetas((int) $this->sesion->get('negocioId'), (int) $this->sesion->get('usuarioId'), $mes, $metas);
+
+        return Gerencia::json(['ok' => $ok, 'mensaje' => $ok ? 'Metas de '.substr($mes, 0, 7).' guardadas.' : 'No se pudieron guardar las metas.']);
+    }
+
     /** Mes pedido (AAAA-MM, GET y luego POST) como 'AAAA-MM-01'; por defecto el de la fecha de trabajo. */
     private function mes(Request $request): string
     {

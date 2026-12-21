@@ -101,4 +101,17 @@ class ScoreService
 
         return $s;
     }
+
+    /**
+     * Recalcula y guarda el score de todos los clientes del negocio a la fecha (dipei.fn_cliente_score_recalcular).
+     *
+     * @return array{clientes: int, ms: float}
+     */
+    public function recalcular(int $negocio, string $fecha): array
+    {
+        $t = microtime(true);
+        $n = (int) ConsultaCi::fila('SELECT dipei.fn_cliente_score_recalcular(?, ?::date) AS n', [$negocio, $fecha])?->n;
+
+        return ['clientes' => $n, 'ms' => round((microtime(true) - $t) * 1000)];
+    }
 }

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Estado | Verificado en Diamantes (laboratorio, copia anonimizada `diamond_app_prueba`) · sin activar en Nginx |
-| Riesgo | Bajo (solo lectura; guardar precios y purezas sigue en CodeIgniter) |
+| Riesgo | Medio (guardar precios y purezas, desde la ola 3) |
 | Permisos | 111 (pantalla; 112 habilita los campos); precios vigentes: 111, 112, 91 o 3-7 |
 
 ## 1. Origen (CodeIgniter, solo referencia: Proyectodiamantes 3.9.0, `54bbbcd`)
@@ -24,7 +24,7 @@
 * **Controlador:** `app/Http/Controllers/Gerencia/AvaluoController.php`.
 * **Servicio:** `app/Services/Gerencia/PreciosOroService.php` (parte de lectura de `M_PreciosOro`, mismo SQL).
 * **Vista:** `resources/views/gerencia/avaluo.blade.php` (convertida).
-* **Siguen en CodeIgniter:** `precios_oro_guardar` y `precios_oro_subgrupo`.
+* `precios_oro_guardar` y `precios_oro_subgrupo` pasaron a Laravel en la ola 3 (WCD-FEAT-032, ficha [3-gerencia-escrituras.md](3-gerencia-escrituras.md)).
 
 ## 4. Diferencias con el original
 

@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Services\Gerencia\ScoreService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Gerencia\Gerencia;
+use App\Support\Permisos;
+use App\Support\Respuestas;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -22,7 +24,7 @@ class ScoreController extends Controller
     /** Pantallas desde las que se puede pedir el chip de un cliente (verificarAlgunPermiso) */
     public const PERMISOS_CHIP = [115, 3, 4, 5, 6, 7, 51, 52, 53, 54, 55, 56];
 
-    public function __construct(private ScoreService $score, private Gerencia $gerencia, private SesionCi $sesion) {}
+    public function __construct(private ScoreService $score, private Gerencia $gerencia, private SesionCi $sesion, private Permisos $permisos) {}
 
     /** GET score_clientes */
     public function index(): Response
@@ -55,6 +57,19 @@ class ScoreController extends Controller
 
         return Gerencia::json(['ok' => true, 'total' => $r['total'], 'filas' => $r['filas'], 'pagina' => $f['pagina'], 'por_pagina' => 100,
             'ms' => round((microtime(true) - $t) * 1000, 1)]);
+    }
+
+    /** POST score_recalcular (AJAX, 115): recalcula y guarda el score de los clientes del negocio a la fecha de trabajo. */
+    public function recalcular(Request $request): Response
+    {
+        Gerencia::soloAjax($request);
+        if (! $this->permisos->tiene(115)) {
+            return Respuestas::denegar($request, 'dashboard');
+        }
+        $r = $this->score->recalcular((int) $this->sesion->get('negocioId'), $this->gerencia->fechaTrabajo());
+
+        return Gerencia::json(['ok' => true, 'mensaje' => 'Score recalculado: '.number_format($r['clientes'], 0, ',', '.').' clientes en '
+            .number_format($r['ms'] / 1000, 1, ',', '.').' s.'] + $r);
     }
 
     /** GET score_cliente (JSON): chip con el score del cliente por ?cedula= o ?persona=. */

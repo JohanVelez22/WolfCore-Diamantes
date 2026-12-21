@@ -3,6 +3,7 @@
 namespace App\Services\Gerencia;
 
 use App\Support\CodeIgniter\ConsultaCi;
+use Illuminate\Support\Facades\DB;
 use stdClass;
 
 /**
@@ -132,5 +133,28 @@ class IndicadoresService
 
         return ['mes' => substr($mes, 0, 7), 'corte' => $corte, 'corte_anterior' => $corteAnt, 'en_curso' => $enCurso,
             'indicadores' => $lista, 'vencimientos' => ['pendientes' => (int) $ven->n, 'capital' => (float) $ven->capital]];
+    }
+
+    /**
+     * Guarda las metas del mes en una transacción: null borra la meta; si no, la crea o la actualiza.
+     *
+     * @param  array<string, float|null>  $metas
+     */
+    public function guardarMetas(int $negocio, int $usuario, string $mes, array $metas): bool
+    {
+        DB::transaction(function () use ($negocio, $usuario, $mes, $metas): void {
+            foreach ($metas as $clave => $valor) {
+                if ($valor === null) {
+                    DB::delete('DELETE FROM dipei.gerencia_meta WHERE fk_negocio = ? AND meta_mes = ? AND meta_clave = ?', [$negocio, $mes, $clave]);
+
+                    continue;
+                }
+                DB::insert('INSERT INTO dipei.gerencia_meta (fk_negocio, meta_mes, meta_clave, meta_valor, fk_usuario) VALUES (?, ?, ?, ?, ?)
+				ON CONFLICT (fk_negocio, meta_mes, meta_clave) DO UPDATE SET meta_valor = EXCLUDED.meta_valor, fk_usuario = EXCLUDED.fk_usuario, actualizado = now()',
+                    [$negocio, $mes, $clave, $valor, $usuario]);
+            }
+        });
+
+        return true;
     }
 }

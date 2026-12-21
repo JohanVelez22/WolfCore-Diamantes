@@ -9,7 +9,7 @@ use stdClass;
 /**
  * Precios del oro por pureza (Contrato / Compra directa), dólar del día, historial de cambios y pureza de cada subgrupo
  * (Gerencia › Avalúo de Joyas). Mismo SQL que la parte de lectura de gerencia/M_PreciosOro (Proyectodiamantes 3.9.0).
- * Guardar precios y asignar la pureza de un subgrupo siguen en CodeIgniter.
+ * También guarda precios (con historial) y la pureza de cada subgrupo, como gerencia/M_PreciosOro.
  *
  * Igual que el original, vigentes() y dolar() crean en 0 las filas que falten del negocio (INSERT ... ON CONFLICT
  * DO NOTHING): no cambian precios existentes, solo dejan la fila "sin valor" de un negocio o una pureza nuevos.
@@ -124,5 +124,76 @@ class PreciosOroService
         }
 
         return $r;
+    }
+
+    /**
+     * Guarda los precios por gramo (pureza => [contrato, compra]) y el dólar del día en una transacción; cada valor
+     * que cambia queda en oro_precio_historial con la observación.
+     *
+     * @param  array<int, array{contrato?: float, compra?: float}>  $precios
+     * @return array{ok: bool, cambios: int, mensaje: string}
+     */
+    public function guardar(int $negocio, int $usuario, array $precios, ?float $dolar, ?string $observacion): array
+    {
+        $cambios = 0;
+        $this->vigentes($negocio);
+        $this->dolar($negocio);
+        DB::transaction(function () use ($negocio, $usuario, $precios, $dolar, $observacion, &$cambios): void {
+            foreach ($precios as $id => $v) {
+                $actual = ConsultaCi::fila('SELECT valor_contrato, valor_compra FROM dipei.oro_precio WHERE fk_negocio = ? AND fk_pureza = ? FOR UPDATE',
+                    [$negocio, (int) $id]);
+                if (! $actual) {
+                    continue;
+                }
+                foreach (['contrato' => 'CONTRATO', 'compra' => 'COMPRA'] as $campo => $nombre) {
+                    if (! isset($v[$campo]) || round((float) $actual->{'valor_'.$campo}, 2) == round((float) $v[$campo], 2)) {
+                        continue;
+                    }
+                    // sql-seguro: $campo sale de una lista fija (contrato|compra)
+                    DB::update('UPDATE dipei.oro_precio SET valor_'.$campo.' = ?, actualizado = now(), fk_usuario = ? WHERE fk_negocio = ? AND fk_pureza = ?',
+                        [$v[$campo], $usuario, $negocio, (int) $id]);
+                    DB::insert('INSERT INTO dipei.oro_precio_historial (fk_negocio, fk_usuario, fk_pureza, campo, valor_antes, valor_despues, observacion)
+					VALUES (?, ?, ?, ?, ?, ?, ?)', [$negocio, $usuario, (int) $id, $nombre, $actual->{'valor_'.$campo}, $v[$campo], $observacion]);
+                    $cambios++;
+                }
+            }
+            if ($dolar !== null) {
+                $actual = ConsultaCi::fila('SELECT valor FROM dipei.oro_dolar WHERE fk_negocio = ? FOR UPDATE', [$negocio]);
+                if (round((float) $actual?->valor, 2) != round($dolar, 2)) {
+                    DB::update('UPDATE dipei.oro_dolar SET valor = ?, actualizado = now(), fk_usuario = ? WHERE fk_negocio = ?', [$dolar, $usuario, $negocio]);
+                    DB::insert("INSERT INTO dipei.oro_precio_historial (fk_negocio, fk_usuario, campo, valor_antes, valor_despues, observacion)
+					VALUES (?, ?, 'DOLAR', ?, ?, ?)", [$negocio, $usuario, $actual?->valor, $dolar, $observacion]);
+                    $cambios++;
+                }
+            }
+        });
+
+        return ['ok' => true, 'cambios' => $cambios,
+            'mensaje' => $cambios ? 'Precios guardados ('.$cambios.' cambio'.($cambios > 1 ? 's' : '').').' : 'No hubo cambios.'];
+    }
+
+    /**
+     * Pureza de un subgrupo de joyería (0 = sin pureza: se borra la asignación).
+     *
+     * @return array{ok: bool, mensaje: string}
+     */
+    public function asignarSubgrupo(int $subgrupo, int $pureza): array
+    {
+        $s = ConsultaCi::fila('SELECT s.subgrupo_id FROM dipei.subgrupo s JOIN dipei.grupo g ON g.grupo_id = s.fk_grupo AND g.oro WHERE s.subgrupo_id = ?', [$subgrupo]);
+        if (! $s) {
+            return ['ok' => false, 'mensaje' => 'El subgrupo no existe o no es de joyería.'];
+        }
+        if ($pureza === 0) {
+            DB::delete('DELETE FROM dipei.oro_pureza_subgrupo WHERE fk_subgrupo = ?', [$subgrupo]);
+
+            return ['ok' => true, 'mensaje' => 'El subgrupo quedó sin pureza (no se sugiere valor).'];
+        }
+        if (! ConsultaCi::fila('SELECT 1 FROM dipei.oro_pureza WHERE pureza_id = ? AND pureza_estado', [$pureza])) {
+            return ['ok' => false, 'mensaje' => 'La pureza no existe.'];
+        }
+        DB::insert('INSERT INTO dipei.oro_pureza_subgrupo (fk_subgrupo, fk_pureza) VALUES (?, ?)
+			ON CONFLICT (fk_subgrupo) DO UPDATE SET fk_pureza = EXCLUDED.fk_pureza', [$subgrupo, $pureza]);
+
+        return ['ok' => true, 'mensaje' => 'Pureza del subgrupo guardada.'];
     }
 }

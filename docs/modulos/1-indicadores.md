@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Estado | Verificado en Diamantes (laboratorio, copia anonimizada `diamond_app_prueba`) · sin activar en Nginx |
-| Riesgo | Bajo (solo lectura; guardar metas sigue en CodeIgniter) |
+| Riesgo | Bajo (lectura; guardar metas, desde la ola 3) |
 | Permisos | 114 |
 
 ## 1. Origen (CodeIgniter, solo referencia: Proyectodiamantes 3.9.0, `54bbbcd`)
@@ -25,7 +25,7 @@
 * **Controlador:** `app/Http/Controllers/Gerencia/IndicadoresController.php`.
 * **Servicios:** `app/Services/Gerencia/IndicadoresService.php` y `app/Services/Gerencia/GerenciaService.php` (port completo de `M_Gerencia`, compartido con Herramientas Gerenciales).
 * **Vista:** `resources/views/gerencia/indicadores.blade.php` (convertida).
-* **Sigue en CodeIgniter:** `metas_guardar` (escribe `gerencia_meta`).
+* `metas_guardar` pasó a Laravel en la ola 3 (WCD-FEAT-032, ficha [3-gerencia-escrituras.md](3-gerencia-escrituras.md)).
 
 ## 4. Diferencias con el original
 

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Estado | Verificado en Diamantes (laboratorio, copia anonimizada `diamond_app_prueba`) · sin activar en Nginx |
-| Riesgo | Bajo (solo lectura; recalcular sigue en CodeIgniter) |
+| Riesgo | Bajo (lectura; recalcular, desde la ola 3) |
 | Permisos | 115 (pantalla y ranking); el chip `score_cliente` acepta 115, 3-7 o 51-56 |
 
 ## 1. Origen (CodeIgniter, solo referencia: Proyectodiamantes 3.9.0, `54bbbcd`)
@@ -24,7 +24,7 @@
 * **Controlador:** `app/Http/Controllers/Gerencia/ScoreController.php`.
 * **Servicio:** `app/Services/Gerencia/ScoreService.php` (mismo SQL; orden de una lista fija; escape del LIKE igual a CodeIgniter).
 * **Vista:** `resources/views/gerencia/score.blade.php` (convertida).
-* **Siguen en CodeIgniter:** `score_recalcular` (escribe `cliente_score`) y el Excel.
+* **Sigue en CodeIgniter:** el Excel. `score_recalcular` pasó a Laravel en la ola 3 (WCD-FEAT-032, ficha [3-gerencia-escrituras.md](3-gerencia-escrituras.md)).
 
 ## 4. Diferencias con el original
 
