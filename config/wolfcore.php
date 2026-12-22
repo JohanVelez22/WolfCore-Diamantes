@@ -31,6 +31,9 @@ return [
         'bits_por_caracter' => (int) env('CI_SESION_BITS_POR_CARACTER', 5),
         'largo_id' => (int) env('CI_SESION_LARGO_ID', 32),
         'samesite' => 'Lax',
+        // Opción 2 de la política de sesión (WCD-SEC-007, desactivada): al cerrar sesión borra también los ids que la sesión
+        // rotó cada 5 minutos. Debe valer lo mismo que sess_borrar_rotados de CodeIgniter.
+        'borrar_rotados' => (bool) env('CI_SESION_BORRAR_ROTADOS', false),
     ],
 
     'csrf' => [

@@ -37,6 +37,9 @@ class SesionCi
 
     private bool $legible = true;
 
+    /** Clave de la sesión con los ids rotados por tiempo (opción 2 de la política de sesión). */
+    public const IDS_ROTADOS = '__wc_ids_rotados';
+
     private bool $enviarCookie = false;
 
     private bool $borrarCookie = false;
@@ -44,7 +47,7 @@ class SesionCi
     private bool $iniciada = false;
 
     /**
-     * @param  array{cookie: string, ruta: string, expiracion: int, patron_id: string, bits_por_caracter: int, largo_id: int, samesite: string}  $config
+     * @param  array{cookie: string, ruta: string, expiracion: int, patron_id: string, bits_por_caracter: int, largo_id: int, samesite: string, borrar_rotados?: bool}  $config
      */
     public function __construct(private array $config) {}
 
@@ -102,6 +105,7 @@ class SesionCi
             } elseif ($this->datos['__ci_last_regenerate'] < time() - $cada) {
                 $this->regenerar(false);
                 $this->rotado = $id;
+                $this->anotarRotado($id);
             }
         }
         $this->envejecerFlash();
@@ -242,7 +246,7 @@ class SesionCi
      */
     public function vaciar(): void
     {
-        $this->datos = array_intersect_key($this->datos, ['__ci_last_regenerate' => true]);
+        $this->datos = array_intersect_key($this->datos, ['__ci_last_regenerate' => true, self::IDS_ROTADOS => true]);
     }
 
     /**
@@ -263,6 +267,9 @@ class SesionCi
         if ($destruir && $this->rotado !== null) {
             @unlink($this->rutaArchivo($this->rotado));
             $this->rotado = null;
+        }
+        if ($destruir) {
+            $this->borrarRotados();
         }
         $this->id = null;
         $this->original = '';
@@ -322,6 +329,36 @@ class SesionCi
     }
 
     // ------------------------------------------------------------------ interno
+
+    /**
+     * Opción 2 de la política de sesión (desactivada por defecto, CI_SESION_BORRAR_ROTADOS=1 en los dos .env): anota en la
+     * sesión el id que se acaba de rotar por tiempo, para borrar su archivo al cerrar sesión. Se guardan los últimos 60
+     * (cada 5 minutos, más de las 4 horas que dura una sesión). La misma clave la usa CodeIgniter (hook Ids_rotados).
+     */
+    private function anotarRotado(string $id): void
+    {
+        if (empty($this->config['borrar_rotados'])) {
+            return;
+        }
+        $lista = is_array($this->datos[self::IDS_ROTADOS] ?? null) ? $this->datos[self::IDS_ROTADOS] : [];
+        $lista[] = $id;
+        $this->datos[self::IDS_ROTADOS] = array_slice(array_values(array_unique($lista)), -60);
+    }
+
+    /** Al cerrar o iniciar sesión (regenerar con $destruir) borra los archivos de los ids rotados anotados. */
+    private function borrarRotados(): void
+    {
+        $lista = $this->datos[self::IDS_ROTADOS] ?? null;
+        unset($this->datos[self::IDS_ROTADOS]);
+        if (empty($this->config['borrar_rotados']) || ! is_array($lista)) {
+            return;
+        }
+        foreach ($lista as $id) {
+            if (is_string($id) && preg_match('/\A'.$this->config['patron_id'].'\z/', $id) && $id !== $this->id) {
+                @unlink($this->rutaArchivo($id));
+            }
+        }
+    }
 
     private function rutaArchivo(string $id): string
     {
