@@ -219,8 +219,8 @@ class ComprasController extends Controller
                 $this->compras->eliminarPrecontrato(intval($precontrato), $tipoCompra);
             }
             $error = $this->validar($post->all(), $tipoCompra);
-            $articulos = $error === '' ? $this->detalle($post->all(), $tipoCompra) : null;
-            $valorTotal = $tipoCompra == 4 ? self::valorPesos($post->get('Valor_Articulo1')) : 0;
+            $articulos = $error === '' ? $this->compras->detalle($post->all(), $tipoCompra) : null;
+            $valorTotal = $tipoCompra == 4 ? ComprasService::valorPesos($post->get('Valor_Articulo1')) : 0;
             if ($tipoCompra != 4 && is_array($articulos)) {
                 foreach ($articulos as $articulo) {
                     $valorTotal += (int) $articulo['deco_valor'];
@@ -313,7 +313,7 @@ class ComprasController extends Controller
         }
         $filas = (int) ($post['TotalFilas'] ?? 0);
         for ($i = 1; $i <= max(1, $filas); $i++) {
-            if (self::valorPesos($post['Valor_Articulo'.$i] ?? null) < 0 || self::valorPesos($post['ValorMinimo_Articulo'.$i] ?? null) < 0) {
+            if (ComprasService::valorPesos($post['Valor_Articulo'.$i] ?? null) < 0 || ComprasService::valorPesos($post['ValorMinimo_Articulo'.$i] ?? null) < 0) {
                 return 'El valor del artículo '.$i.' no es válido: use solo pesos enteros, sin valores negativos.';
             }
         }
@@ -329,55 +329,6 @@ class ComprasController extends Controller
         }
 
         return '';
-    }
-
-    /**
-     * C_GuardarCompras::detalleCompra(): artículos con valor > 0 o el vehículo.
-     *
-     * @param  array<string, mixed>  $post
-     * @return array<int|string, mixed>|null
-     */
-    private function detalle(array $post, mixed $tipoCompra): ?array
-    {
-        $texto = fn (string $campo): string => strtoupper((string) ($post[$campo] ?? ''));
-        if ($tipoCompra == 4) {
-            return [
-                'fk_compra' => 0,
-                'fk_negocio' => $this->sesion->get('negocioId'),
-                'vehiculo_placa' => $texto('Placa_Vehiculo'),
-                'vehiculo_modelo' => $texto('Modelo_Vehiculo'),
-                'vehiculo_clase' => $texto('Clase_Vehiculo'),
-                'vehiculo_color' => $texto('Color_Vehiculo'),
-                'vehiculo_servicio' => $texto('Servicio_Vehiculo'),
-                'vehiculo_marca' => $texto('Marca_Vehiculo'),
-                'vehiculo_chasis' => $texto('Chasis_Vehiculo'),
-                'vehiculo_motor' => $texto('Motor_Vehiculo'),
-                'vehiculo_cilindraje' => $post['Cilindraje_Vehiculo'] ?? null,
-                'vehiculo_kilometraje' => $post['Kilometraje_Vehiculo'] ?? null,
-                'vehiculo_observacion' => $texto('observacion'),
-                'vehiculo_linea' => $post['Linea_Vehiculo'] ?? null,
-                'vehiculo_importado' => true,
-            ];
-        }
-        $articulos = [];
-        $filas = ($post['TotalFilas'] ?? null) == 0 ? 1 : $post['TotalFilas'];
-        for ($i = 1; $i <= $filas; $i++) {
-            $valor = self::valorPesos($post['Valor_Articulo'.$i] ?? null);
-            if ($valor > 0) {
-                $minimo = max(0, self::valorPesos($post['ValorMinimo_Articulo'.$i] ?? null));
-                $articulos[] = [
-                    'deco_conse' => $i,
-                    'fk_subgrupo' => $post['Subgrupo_Articulo'.$i] ?? null,
-                    'deco_descrip' => $texto('Detalle_Articulo'.$i),
-                    'deco_peso' => $post['Peso_Articulo'.$i] ?? null,
-                    'deco_peso_oro' => $post['Precioso_Oro'.$i] ?? null,
-                    'deco_valor' => $valor,
-                    'deco_valminven' => $minimo > 0 ? $minimo : '',
-                ];
-            }
-        }
-
-        return $articulos === [] ? null : $articulos;
     }
 
     /**
@@ -441,16 +392,5 @@ class ComprasController extends Controller
             $observacion, $descripcionCaja, ComprasService::numero($estado), ComprasService::numero($compraOrigen),
             $vencida, ComprasService::numero($valorVenta, false),
         ];
-    }
-
-    /** C_GuardarCompras::valorPesos(): pesos enteros ("1.250.000", "1,250,000" o "1250000"); -1 si no es entero. */
-    private static function valorPesos(mixed $texto): int
-    {
-        $texto = str_replace(['.', ',', ' '], '', trim(is_scalar($texto) ? (string) $texto : ''));
-        if ($texto === '') {
-            return 0;
-        }
-
-        return ctype_digit($texto) ? (int) $texto : -1;
     }
 }
