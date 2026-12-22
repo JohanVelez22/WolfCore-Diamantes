@@ -45,6 +45,14 @@ class PrevencimientosTest extends TestCase
 
                 return [];
             }
+
+            public function contrato(int $negocio, int $compraId, string $fecha): ?\stdClass
+            {
+                $this->prueba->consultas[] = ['contrato', $negocio, $compraId, $fecha];
+
+                return $compraId === 77 ? (object) ['compra_id' => 77, 'numero' => 501, 'tipo' => 3, 'vence' => '2026-12-21', 'dias' => 0,
+                    'valor_prorroga' => 20000, 'capital' => 100000, 'cliente' => 'ana  PÉREZ', 'telefono' => '300-123-4567'] : null;
+            }
         });
     }
 
@@ -76,6 +84,21 @@ class PrevencimientosTest extends TestCase
             ->assertSee('El envío por SMS o WhatsApp está desactivado en este equipo')
             ->assertDontSee('id="Modal_Nego"', false);
         $this->flushHeaders()->conSesion([116])->get('/prevencimientos_datos')->assertNotFound();
+    }
+
+    public function test_aviso_arma_el_texto_sin_enviar_y_respeta_los_tipos_permitidos(): void
+    {
+        config(['wolfcore.integraciones_externas' => false]);
+        $token = str_repeat('c', 32);
+        $aviso = fn (array $permisos, string $compra) => $this->conSesion($permisos)->withUnencryptedCookie('csrf_diamond', $token)
+            ->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->post('/prevencimientos_aviso', ['compra' => $compra, 'csrf_diamond' => $token]);
+
+        $aviso([116, 53, 88], '77')->assertOk()
+            ->assertJsonPath('ok', true)->assertJsonPath('numero', 501)->assertJsonPath('telefono', '3001234567')->assertJsonPath('enviar', false)
+            ->assertJsonPath('mensaje', 'Hola Ana Pérez, le recordamos que su contrato No. 501 en NEGOCIO PRUEBA vence hoy 21/12/2026. Puede renovarlo pagando $ 20.000 por mes o retirarlo. Informes: 1.');
+        $aviso([116, 52], '77')->assertOk()->assertExactJson(['ok' => false, 'mensaje' => 'El contrato no está vigente o no existe.']);
+        $aviso([116, 53], 'abc')->assertOk()->assertJsonPath('ok', false);
+        $this->assertSame(['contrato', 13, 0, '2026-12-21'], end($this->consultas));
     }
 
     /** @param  list<int>  $permisos */

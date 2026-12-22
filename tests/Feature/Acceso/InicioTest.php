@@ -3,6 +3,7 @@
 namespace Tests\Feature\Acceso;
 
 use App\Support\CodeIgniter\SesionCi;
+use App\Support\Configuracion;
 use Tests\TestCase;
 
 /**
@@ -75,5 +76,30 @@ class InicioTest extends TestCase
             ->assertSee('Espere &lt;b&gt;', false)
             ->assertCookieMissing('ci_session_diamond');
         $this->assertFileExists($this->carpeta.DIRECTORY_SEPARATOR.'ci_session_diamond'.$id);
+    }
+
+    public function test_sesion_actividad_responde_los_minutos_y_exige_sesion(): void
+    {
+        $this->app->instance(Configuracion::class, new class extends Configuracion
+        {
+            public function todos(): array
+            {
+                return ['sesion_inactividad_min' => (object) ['clave' => 'sesion_inactividad_min', 'valor' => '15', 'tipo' => 'entero', 'minimo' => '0', 'maximo' => '480', 'opciones' => []]];
+            }
+        });
+        $token = str_repeat('c', 32);
+        $ajax = ['X-Requested-With' => 'XMLHttpRequest'];
+        $this->withUnencryptedCookie('csrf_diamond', $token)->withHeaders($ajax)->post('/sesion_actividad', ['csrf_diamond' => $token])->assertUnauthorized();
+
+        $id = $this->sesionConFlash([]);
+        $control = str_repeat('0', 140);
+        $datos = SesionCi::decodificar((string) file_get_contents($this->carpeta.DIRECTORY_SEPARATOR.'ci_session_diamond'.$id)) + [
+            'usuarioId' => '25', 'usuario' => 'prueba', 'negocioId' => '13', 'negocio' => 'NEGOCIO PRUEBA', 'admin' => 'f', 'mayor' => 0,
+            'control' => $control, 'fechaUsuario' => '2026-12-21', 'cajeroInvitado' => false, 'key' => md5('25'.'230916'.'13'),
+        ];
+        file_put_contents($this->carpeta.DIRECTORY_SEPARATOR.'ci_session_diamond'.$id, SesionCi::codificar($datos));
+        $this->withUnencryptedCookies(['ci_session_diamond' => $id, 'csrf_diamond' => $token])->withHeaders($ajax)
+            ->post('/sesion_actividad', ['csrf_diamond' => $token])->assertOk()->assertExactJson(['ok' => true, 'minutos' => 15]);
+        $this->withUnencryptedCookies(['ci_session_diamond' => $id])->withHeaders($ajax)->get('/sesion_actividad')->assertNotFound();
     }
 }

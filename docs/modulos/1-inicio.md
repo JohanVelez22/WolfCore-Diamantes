@@ -10,7 +10,7 @@
 
 * **Rutas:** raíz (`default_controller`) e `inicio` → `C_Index::index`. **Vistas:** `index/V_Header_Index`, `index/V_Index`, `index/V_Script_Index`.
 * Lee de la sesión el flashdata que deja `C_Login`: `bloqueo_segundos` y `bloqueo_mensaje` (cuenta regresiva por intentos fallidos) y `alerta`. La alerta solo se imprime si es una de cinco llamadas fijas (`error_usuario()`, `error_datos()`, `error_password()`, `sesion_terminada()`, `sesion_inactividad()`); con cualquier alerta, aunque no se imprima, la vista llama `sess_destroy()`.
-* El ingreso (`iniciar_sesion`) y la salida ya estaban migrados (ola 0); esta ficha cubre solo la pantalla.
+* El ingreso (`iniciar_sesion`) y la salida ya estaban migrados (ola 0); esta ficha cubre la pantalla y `sesion_actividad` (`misc/C_Sesion::actividad`, POST AJAX que llama `assets/js/inactividad.js` una vez por minuto: renueva `ultimaActividad` y responde `{ok, minutos}` con el ajuste `sesion_inactividad_min`; no toca la base).
 
 ## 2. Especificación
 
@@ -22,6 +22,7 @@
 
 * `App\Http\Controllers\Acceso\InicioController`, vista `resources/views/inicio/index.blade.php`, rutas `routes/ci/1-inicio.php`.
 * `SesionCi::crear()` (sesión nueva) y `SesionCi::destruir()` (`sess_destroy()`).
+* `App\Http\Controllers\Acceso\ActividadController` (`sesion_actividad`, middleware `ci.sesion`, WCD-FEAT-062).
 
 ## 4. Diferencias con el original
 
@@ -30,11 +31,12 @@
 
 ## 5. Pruebas
 
-* PHPUnit `tests/Feature/Acceso/InicioTest.php` (4) y `tests/Unit/SesionCiTest.php` (+2: reenvío de la cookie, `destruir`).
+* PHPUnit `tests/Feature/Acceso/InicioTest.php` (5, incluida `sesion_actividad`) y `tests/Unit/SesionCiTest.php` (+2: reenvío de la cookie, `destruir`).
 * Paridad `tests/Paridad/casos/1-inicio.php` (30): raíz e `inicio` sin sesión, con sesión, por POST y AJAX; las cinco alertas, una desconocida, una con HTML, una vacía, el bloqueo, bloqueo con alerta y flash viejo. Con `cookie_sesion` se compara además si cada respuesta crea, borra o no toca la cookie y el archivo de la sesión.
+* Paridad `tests/Paridad/casos/1-sesion-actividad.php` (6): con sesión, sin AJAX, cajero, GET, sin sesión con y sin AJAX.
 * El runner de paridad admite `'sesion' => [...]` (archivo de sesión preparado por aplicación) y `'cookie_sesion' => true`.
 
 ## 6. Verificación y activación
 
-* **2026-12-22, Diamantes, laboratorio:** 30/30 sin diferencias.
-* Activación: agregar `/` e `inicio` al bloque de Laravel en Nginx. Reversión: quitarlas.
+* **2026-12-22, Diamantes, laboratorio:** 30/30 sin diferencias; `sesion_actividad` 6/6.
+* Activación: agregar `/`, `inicio` y `sesion_actividad` al bloque de Laravel en Nginx. Reversión: quitarlas.

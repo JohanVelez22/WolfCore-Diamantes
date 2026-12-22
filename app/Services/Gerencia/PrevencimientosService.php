@@ -9,7 +9,7 @@ use stdClass;
 /**
  * Pre-vencimientos (Gerencia › Pre-vencimientos, permiso 116): contratos vigentes (estado 1, tipos 1, 3, 4) que
  * vencen en los próximos 30 días o que ya vencieron, con datos del cliente para avisarle. Solo lee.
- * Mismo SQL que gerencia/M_Prevencimientos::lista (Proyectodiamantes 3.9.0). El envío del aviso sigue en CodeIgniter.
+ * Mismo SQL que gerencia/M_Prevencimientos::lista (Proyectodiamantes 3.9.0). El texto del aviso está en Laravel; el envío (SMS o WhatsApp) sigue en CodeIgniter.
  */
 class PrevencimientosService
 {
@@ -45,6 +45,17 @@ class PrevencimientosService
               AND c.compra_fecvenci BETWEEN ?::date - ?::integer AND ?::date + 30
             ORDER BY c.compra_fecvenci, c.compra_compra',
             [$fecha, $fecha, $fecha, $fecha, $negocio, $fecha, max(0, min(3650, $vencidosDesde)), $fecha]);
+    }
+
+    /** M_Prevencimientos::contrato: un contrato vigente (tipos 1, 3, 4) del negocio para el aviso, o null. */
+    public function contrato(int $negocio, int $compraId, string $fecha): ?stdClass
+    {
+        return ConsultaCi::fila("SELECT c.compra_id, c.compra_compra AS numero, c.fk_tipo_compra AS tipo, c.compra_fecvenci AS vence,
+                (c.compra_fecvenci - ?::date) AS dias, round(c.compra_valorico * c.compra_sobre) AS valor_prorroga, c.compra_valorico AS capital,
+                btrim(pe.persona_nombre || ' ' || COALESCE(pe.persona_apellido, '')) AS cliente, pe.persona_telefono AS telefono
+            FROM dipei.compra c JOIN dipei.persona pe ON pe.persona_id = c.fk_persona
+            WHERE c.compra_id = ? AND c.fk_negocio = ? AND c.compra_estado AND c.fk_estado_compra = 1 AND c.fk_tipo_compra IN (1, 3, 4)",
+            [$fecha, $compraId, $negocio]);
     }
 
     /**

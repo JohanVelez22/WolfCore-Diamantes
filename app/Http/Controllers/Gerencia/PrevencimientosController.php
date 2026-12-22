@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Gerencia;
 use App\Http\Controllers\Controller;
 use App\Services\Gerencia\PrevencimientosService;
 use App\Support\CodeIgniter\SesionCi;
+use App\Support\Configuracion;
 use App\Support\Excel\XlsxSimple;
 use App\Support\Gerencia\Gerencia;
 use App\Support\Permisos;
@@ -15,8 +16,8 @@ use Symfony\Component\HttpFoundation\Response;
  * Gerencia › Pre-vencimientos (permiso 116, lo exige el middleware de las rutas): grupos Urgentes 0-7 / Alerta 8-15 /
  * Preventivo 16-30 / Vencidos, tabla y totales. Solo lee. Migrado de gerencia/C_Prevencimientos (Proyectodiamantes 3.9.0).
  * Tipos de compra: los de las pantallas de consulta o renovación que tenga el usuario (52/9/3 → 1, 53/10/4 → 3,
- * 54/11/5 → 4). Siguen en CodeIgniter: prevencimientos_exportar (Excel), prevencimientos_aviso y prevencimientos_enviar
- * (texto y envío del aviso por SMS o WhatsApp).
+ * 54/11/5 → 4). prevencimientos_aviso solo arma el texto (no envía nada). Sigue en CodeIgniter prevencimientos_enviar
+ * (envío real por SMS o WhatsApp: no se activa en Laravel sin autorización).
  */
 class PrevencimientosController extends Controller
 {
@@ -59,6 +60,22 @@ class PrevencimientosController extends Controller
         $filas = $this->prevencimientos->lista((int) $this->sesion->get('negocioId'), $this->gerencia->fechaTrabajo(), $this->diasVencidos($request), $this->tipos());
 
         return Gerencia::json(['ok' => true, 'fecha' => $this->gerencia->fechaTrabajo(), 'filas' => $filas, 'ms' => round((microtime(true) - $t) * 1000, 1)]);
+    }
+
+    /** POST prevencimientos_aviso (AJAX): {ok, mensaje, telefono, numero, enviar} con el texto del aviso. No envía nada. */
+    public function aviso(Request $request, Configuracion $configuracion): Response
+    {
+        Gerencia::soloAjax($request);
+        $compra = $request->input('compra');
+        $c = $this->prevencimientos->contrato((int) $this->sesion->get('negocioId'), (int) (is_scalar($compra) ? $compra : 0), $this->gerencia->fechaTrabajo());
+        if (! $c || ! in_array((int) $c->tipo, $this->tipos(), true)) {
+            return Gerencia::json(['ok' => false, 'mensaje' => 'El contrato no está vigente o no existe.']);
+        }
+        $plantilla = $configuracion->valor('aviso_texto', PrevencimientosService::PLANTILLA_AVISO);
+
+        return Gerencia::json(['ok' => true,
+            'mensaje' => PrevencimientosService::textoAviso($c, $this->sesion->get('negocio'), $this->sesion->get('negocioTelefono'), $plantilla),
+            'telefono' => preg_replace('/\D/', '', (string) $c->telefono), 'numero' => (int) $c->numero, 'enviar' => $this->puedeEnviar()]);
     }
 
     /**

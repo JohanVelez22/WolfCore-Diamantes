@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Estado | Verificado en Diamantes (laboratorio, copia anonimizada `diamond_app_prueba`) · sin activar en Nginx |
-| Riesgo | Bajo (solo lectura; el envío de avisos sigue en CodeIgniter) |
+| Riesgo | Bajo (solo lectura; el envío real de avisos sigue en CodeIgniter) |
 | Permisos | 116; tipos de compra según 52/9/3 (normal), 53/10/4 (mayores), 54/11/5 (vehículos); 107 enlaza a la ficha; envío con 88 e integraciones activas |
 
 ## 1. Origen (CodeIgniter, solo referencia: Proyectodiamantes 3.9.0, `54bbbcd`)
@@ -24,7 +24,8 @@
 * **Servicio:** `app/Services/Gerencia/PrevencimientosService.php` (mismo SQL; tipos validados contra 1, 3, 4; días como parámetro entero).
 * **Común:** `Gerencia::sqlClase()` (port de `ger_sql_clase`).
 * **Vista:** `resources/views/gerencia/prevencimientos.blade.php` (convertida).
-* **Siguen en CodeIgniter:** texto del aviso y envío por SMS o WhatsApp (mensajes reales: solo con autorización). `prevencimientos_exportar`: Excel migrado en la ola 3 (WCD-FEAT-034, ficha [3-gerencia-excel.md](3-gerencia-excel.md)).
+* **Texto del aviso** (`prevencimientos_aviso`, POST AJAX, WCD-FEAT-062): migrado; arma el mensaje con la plantilla `aviso_texto` del Centro de Configuración y no envía nada.
+* **Sigue en CodeIgniter:** `prevencimientos_enviar`, envío por SMS o WhatsApp (mensajes reales: solo con autorización). `prevencimientos_exportar`: Excel migrado en la ola 3 (WCD-FEAT-034, ficha [3-gerencia-excel.md](3-gerencia-excel.md)).
 
 ## 4. Diferencias con el original
 
@@ -32,10 +33,11 @@
 
 ## 5. Pruebas
 
-* PHPUnit `tests/Feature/Gerencia/PrevencimientosTest.php` (3): permiso 116, tipos según permisos y días de vencidos (por defecto, tope, negativo), envío apagado y solo AJAX.
-* Paridad `tests/Paridad/casos/1-prevencimientos.php` (11): pantalla (normal, negada, sin sesión) y datos (por defecto, 0, 365, tope, negativo, texto, sin AJAX, negado).
+* PHPUnit `tests/Feature/Gerencia/PrevencimientosTest.php` (4): permiso 116, tipos según permisos y días de vencidos (por defecto, tope, negativo), envío apagado, solo AJAX y texto del aviso.
+* Paridad `tests/Paridad/casos/1-prevencimientos.php` (26): pantalla (normal, negada, sin sesión), datos (por defecto, 0, 365, tope, negativo, texto, sin AJAX, negado) y aviso (vencido, mayores, vence hoy, venció ayer, alerta, preventivo, no vigente, tipo no permitido, otro negocio, sin compra, texto, sin AJAX, GET, negado, sin sesión).
 
 ## 6. Verificación y activación
 
+* **2026-12-22, Diamantes, laboratorio:** aviso 15/15 iguales (26/26 el módulo).
 * **2026-12-21, Diamantes, laboratorio:** 11/11 iguales; suite completa 244/244. Captura `capturas/2026-12-21/23-laravel-prevencimientos.png` (datos anonimizados).
 * **Activación:** agregar `prevencimientos` y `prevencimientos_datos` al `location` de Laravel en Nginx. **Revertir:** quitarlas.
