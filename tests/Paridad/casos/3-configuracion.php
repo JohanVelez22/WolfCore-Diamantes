@@ -44,6 +44,20 @@ $ajax = fn (string $ruta, array $datos, string $sesion = 'admin') => ['ruta' => 
 $plantilla = 'Sr(a) {cliente}: su contrato {contrato} de {negocio} {cuando}. Prórroga {valor}. {remate}{informes}';
 
 return [
+    // Pantalla y panel de estado (WCD-FEAT-041). El panel lee respaldos, resoluciones, precios del oro, metas, la
+    // revisión contable, la versión de PHP y las migraciones de sql/ de la instalación de CodeIgniter.
+    'pantalla' => ['ruta' => 'centro_configuracion', 'antes' => $restaurar],
+    'pantalla_jefe' => ['ruta' => 'centro_configuracion', 'usuario' => 'jefe_cfg_pantalla', 'antes' => $restaurar],
+    'pantalla_cajero_negado' => ['ruta' => 'centro_configuracion', 'usuario' => 'cajero_cfg_pantalla'],
+    'pantalla_sin_sesion' => ['ruta' => 'centro_configuracion', 'usuario' => 'ninguno'],
+    'pantalla_reglas_incompletas' => ['ruta' => 'centro_configuracion', 'usuario' => 'cfg_reglas',
+        'antes' => array_merge($restaurar, ['UPDATE dipei.parametros_vencidos SET parametro_activo = false WHERE tipo_compra = 4']), 'despues' => $restaurar],
+    'pantalla_sin_reglas' => ['ruta' => 'centro_configuracion', 'usuario' => 'cfg_sin_reglas',
+        'antes' => array_merge($restaurar, ['UPDATE dipei.parametros_vencidos SET parametro_activo = false']), 'despues' => $restaurar],
+    'estado' => ['ruta' => 'configuracion_estado', 'ajax' => true, 'normalizar' => ['#"hora":"[0-9:]+"#' => '"hora":"H"']],
+    'estado_jefe' => ['ruta' => 'configuracion_estado', 'ajax' => true, 'usuario' => 'jefe_cfg_estado', 'normalizar' => ['#"hora":"[0-9:]+"#' => '"hora":"H"']],
+    'estado_sin_ajax' => ['ruta' => 'configuracion_estado'],
+    'estado_por_post' => ['ruta' => 'configuracion_estado', 'ajax' => true, 'metodo' => 'POST'],
     // Ajustes
     'guardar_sin_ajax' => ['ruta' => 'configuracion_guardar', 'metodo' => 'POST', 'datos' => ['ajuste' => ['panel_oro_dias' => '5']], 'usuario' => 'cfg_sin_ajax'],
     'guardar_por_get' => ['ruta' => 'configuracion_guardar', 'ajax' => true, 'usuario' => 'cfg_get'],

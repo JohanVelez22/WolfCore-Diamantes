@@ -66,7 +66,7 @@ Fecha, instancia, resultado y commit (copiado de PARIDAD.md). Línea de Nginx co
 | 3 | Compras › Imágenes | [3-imagenes.md](3-imagenes.md) | Verificado en laboratorio |
 | 3 | Gerencia › Escrituras (Score, metas, precios del oro) | [3-gerencia-escrituras.md](3-gerencia-escrituras.md) | Verificado en laboratorio |
 | 3 | Herramientas › Exportar a Plano, Parámetros y Plan de Cuentas | [3-planos.md](3-planos.md) | Verificado en laboratorio |
-| 3 | Centro de Configuración (acciones) | [3-configuracion.md](3-configuracion.md) | Verificado en laboratorio |
+| 3 | Centro de Configuración | [3-configuracion.md](3-configuracion.md) | Verificado en laboratorio |
 | 3 | Precios Almacén | [3-precios-almacen.md](3-precios-almacen.md) | Verificado en laboratorio |
 | 3 | Información del Punto | [3-negocio.md](3-negocio.md) | Verificado en laboratorio |
 | 3 | Clientes (consulta y actualización) | [3-clientes.md](3-clientes.md) | Verificado en laboratorio |

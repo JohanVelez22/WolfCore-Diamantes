@@ -13,6 +13,21 @@ use Illuminate\Support\Facades\DB;
 class ConceptosRemateService
 {
     /**
+     * Conceptos de remate (todos o solo los activos) con cuántas decisiones los usan; vacío sin la migración.
+     *
+     * @return list<\stdClass>
+     */
+    public function conceptos(bool $todos = false): array
+    {
+        if (ConsultaCi::fila("SELECT to_regclass('dipei.remate_concepto') IS NOT NULL AS hay")->hay !== 't') {
+            return [];
+        }
+
+        return ConsultaCi::filas('SELECT c.concepto_id, c.nombre, c.orden, c.activo, (SELECT count(*) FROM dipei.remate_decision d WHERE d.fk_concepto = c.concepto_id) AS usos
+			FROM dipei.remate_concepto c'.($todos ? '' : ' WHERE c.activo = true').' ORDER BY c.orden, lower(c.nombre)');
+    }
+
+    /**
      * Crea ($id 0) o renombra un concepto: nombre de 3 a 80 caracteres sin repetir (sin distinguir mayúsculas),
      * orden de 0 a 999.
      *

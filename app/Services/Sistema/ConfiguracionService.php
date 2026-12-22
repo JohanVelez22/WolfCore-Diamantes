@@ -12,8 +12,8 @@ use Throwable;
  * Escrituras del Centro de Configuración: guardar, guardarParametroVencido, activarParametroVencido y solape de
  * sistema/M_Configuracion (Proyectodiamantes 3.9.0), con el mismo SQL. Tablas dipei.configuracion,
  * configuracion_historial y parametros_vencidos (las reglas que deciden qué contratos entran al Proceso de
- * Remate). El panel de estado y la pantalla siguen en CodeIgniter (dependen de Respaldos, Estado del Sistema,
- * facturación y Plan de Cuentas).
+ * Remate). Lecturas de la pantalla: parametrosVencidos, contratosPorParametro e historial. El panel de estado está en
+ * EstadoConfiguracionService.
  */
 class ConfiguracionService
 {
@@ -21,6 +21,63 @@ class ConfiguracionService
     public const TIPOS_VENCIDOS = [1 => 'Normal', 3 => 'Mayores', 4 => 'Vehículos'];
 
     public function __construct(private Configuracion $configuracion) {}
+
+    /**
+     * Reglas de dipei.parametros_vencidos (activas e inactivas) de los tipos 1, 3 y 4, en el orden en que las recorre
+     * Proceso de Remate. Vacío si la migración no está aplicada (sin ajustes en dipei.configuracion).
+     *
+     * @return list<stdClass>
+     */
+    public function parametrosVencidos(): array
+    {
+        if (! $this->configuracion->todos()) {
+            return [];
+        }
+
+        return ConsultaCi::filas('SELECT parametro_id, tipo_compra, parametro_desde, parametro_hasta, parametro_meses, parametro_activo
+			FROM dipei.parametros_vencidos WHERE tipo_compra IN (1, 3, 4) ORDER BY tipo_compra, parametro_id');
+    }
+
+    /**
+     * Contratos que cada regla activa enviaría hoy al Proceso de Remate (solo cuenta): dipei.fn_compras_vencidas con
+     * el día anterior a la fecha de trabajo y corte el 17 del mes anterior a ese día.
+     *
+     * @return array<int, int> parametro_id => cantidad
+     */
+    public function contratosPorParametro(int $negocio, string $fecha): array
+    {
+        $dia = date('Y-m-d', (int) strtotime($fecha.' -1 day'));
+        $corte = date('Y-m-17', (int) strtotime($dia.' -1 month'));
+        $r = [];
+        foreach ($this->parametrosVencidos() as $f) {
+            if ($f->parametro_activo !== 't' || $f->parametro_hasta === null) {
+                continue;
+            }
+            $r[(int) $f->parametro_id] = (int) ConsultaCi::fila('SELECT count(DISTINCT compra) AS n FROM dipei.fn_compras_vencidas(?::date, ?::integer, ?::integer, ?::integer, ?::integer, ?::integer, 3, ?::date, false)',
+                [$dia, $negocio, (int) $f->tipo_compra, (int) $f->parametro_meses, (int) $f->parametro_desde, (int) $f->parametro_hasta, $corte])->n;
+        }
+
+        return $r;
+    }
+
+    /**
+     * Últimos $limite cambios de ajustes: fecha, ajuste, antes, después, usuario, IP y motivo.
+     *
+     * @return list<stdClass>
+     */
+    public function historial(int $limite = 50): array
+    {
+        if (! $this->configuracion->todos()) {
+            return [];
+        }
+
+        return ConsultaCi::filas("SELECT to_char(h.fecha, 'YYYY-MM-DD HH24:MI') AS fecha, h.clave, c.nombre, h.valor_antes, h.valor_despues,
+				COALESCE(u.usuario_usuario, 'SISTEMA') AS usuario, h.ip, h.motivo
+			FROM dipei.configuracion_historial h
+			JOIN dipei.configuracion c ON c.configuracion_id = h.fk_configuracion
+			LEFT JOIN dipei.usuario u ON u.usuario_id = h.fk_usuario
+			ORDER BY h.fecha DESC, h.historial_id DESC LIMIT ?", [$limite]);
+    }
 
     /**
      * Guarda los ajustes (clave => valor) en una transacción. Valida todo antes de escribir: si un valor no es

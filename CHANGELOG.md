@@ -5,6 +5,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 ## [Sin publicar]
 
 ### Módulos migrados
+* WCD-FEAT-041: Centro de Configuración, pantalla y panel de estado (ola 3 completa; paridad 64/64 del módulo).
 * WCD-FEAT-040: Cierre de Caja con arqueo, reapertura y comprobante PDF (paridad 39/39).
 * WCD-FEAT-039: Modificar › Movimientos con dipei.fn_movimiento_modificar (paridad 36/36).
 * WCD-FEAT-038: Movimientos de caja: ingresos, egresos, movimientos M y guardar (paridad 46/46).
