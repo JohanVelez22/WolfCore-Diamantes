@@ -17,4 +17,6 @@ Route::middleware('ci.sesion')->group(function () {
     Route::match(['GET', 'HEAD', 'POST'], 'guardar_retroventa', [RetroventasController::class, 'guardar'])->middleware('ci.permiso:9,13,14,15');
     Route::match(['GET', 'HEAD', 'POST'], 'guardar_retroventa_vencida', [RetroventasController::class, 'guardarVencida'])
         ->middleware(['ci.fecha_operacion:fechaRetiro', 'ci.permiso:31,32,33']); // gancho Fecha_operacion (corre antes del método en CI)
+    // Retiro automático de los vencidos marcados en Imprimir vencidos (permiso 37; CI no le aplica el gancho de fecha)
+    Route::match(['GET', 'HEAD', 'POST'], 'guardar_retroventa_vencida_auto', [RetroventasController::class, 'guardarVencidaAutomatica'])->middleware('ci.permiso:37');
 });

@@ -33,6 +33,19 @@ class ComprasVencidasService
     }
 
     /**
+     * M_ComprasVencidas::consultarRetiros(): retiros por remate (tipo R) activos del día, tipo de compra y negocio, con el
+     * primer artículo de cada compra.
+     *
+     * @return list<stdClass>
+     */
+    public function retirosRemate(mixed $fecha, mixed $tipoCompra, mixed $negocio): array
+    {
+        return ConsultaCi::filas("SELECT retiro_id, retiro_valor_sobre, retiro_valor_total, compra_compra, compra_valactual, (SELECT deco_descrip FROM dipei.deco WHERE compra_id = fk_compra ORDER BY deco_id ASC LIMIT 1)
+            FROM dipei.retiro R JOIN dipei.compra C ON C.compra_id = R.fk_compra
+            WHERE R.retiro_fecha = ? AND R.retiro_tipo = 'R' AND R.fk_tipo_compra = ? AND R.fk_negocio = ? AND R.retiro_estado = true", [$fecha, $tipoCompra, $negocio]);
+    }
+
+    /**
      * Parámetros de vencimiento activos del tipo de compra.
      *
      * @return list<stdClass>|null parametro_meses, parametro_desde, parametro_hasta, adicional

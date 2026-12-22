@@ -8,6 +8,7 @@ use App\Services\Imprimibles\TiquetesService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Pdf\Documentos;
 use App\Support\Respuestas;
+use App\Support\Vista;
 use DateTime;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -87,6 +88,33 @@ class ComprasVencidasController extends Controller
         }
 
         return self::alerta($resultado == -999 ? 'El retiro automático solo está habilitado para compras normales' : 'No hay contratos para retirar');
+    }
+
+    /**
+     * compras/C_ComprasVencidas/consultarRetirosVencidos (AJAX): retiros por remate del día y tipo en el negocio, con la
+     * casilla para imprimirlos. Sin AJAX o sin fecha y tipo no responde nada.
+     */
+    public function retirosVencidos(Request $request): Response
+    {
+        $post = $request->request;
+        if (! Vista::esAjax($request) || empty($post->get('fechaVencidos')) || empty($post->get('tipoVencidos'))) {
+            return response('', 200, ['Content-Type' => 'text/html; charset=UTF-8']);
+        }
+        $retiros = [];
+        $item = 1;
+        foreach ($this->vencidas->retirosRemate($post->get('fechaVencidos'), $post->get('tipoVencidos'), $this->sesion->get('negocioId')) as $row) {
+            $retiros[] = [
+                'imprimir' => '<label class="c-checkbox"><input type="checkbox" name="idRetiro'.$item.'" value="'.$row->retiro_id.'" checked="checked"><span class="fa fa-print"></span></label>',
+                'compra' => $row->compra_compra,
+                'descripcion' => $row->deco_descrip,
+                'valor' => number_format((float) $row->compra_valactual),
+                'sobrecosto' => number_format((float) $row->retiro_valor_sobre),
+                'total' => number_format((float) $row->retiro_valor_total),
+            ];
+            $item++;
+        }
+
+        return response(json_encode($retiros), 200, ['Content-Type' => 'text/html; charset=UTF-8']);
     }
 
     /** cancelar_remate: solo por POST; devuelve a vigentes los contratos en remate y cancela el lote abierto. */

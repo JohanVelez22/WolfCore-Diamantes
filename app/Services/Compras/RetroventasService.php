@@ -42,6 +42,28 @@ class RetroventasService
         ])?->retiro;
     }
 
+    /**
+     * M_Retroventas::retroventaVencidosAutomatica(): dipei.fn_retiro_vencidos_tico1 pasa los retiros por remate (R) de la
+     * lista a retroventa (D) con su factura en los contratos (tipo 1) y devuelve el arreglo de facturas como texto
+     * ("[0:n]={...}"). La lista se limpia como lista_enteros() de CI ('NULL' si no trae enteros).
+     */
+    public function vencidosAutomatica(string $retiros, mixed $negocio, mixed $usuario, mixed $fecha, string $iva): ?string
+    {
+        $enteros = [];
+        foreach (explode(',', $retiros) as $valor) {
+            $valor = trim($valor);
+            if ($valor !== '' && preg_match('/^-?\d+$/', $valor)) {
+                $enteros[] = (int) $valor;
+            }
+        }
+        $fila = ConsultaCi::fila('SELECT dipei.fn_retiro_vencidos_tico1(?, ?, ?, ?, ?) AS facturas', [
+            $enteros ? implode(',', $enteros) : 'NULL', (string) ComprasService::numero($negocio, false), (string) ComprasService::numero($usuario, false),
+            ComprasService::fecha($fecha), (string) ComprasService::numero($iva, false),
+        ]);
+
+        return $fila?->facturas;
+    }
+
     /** Cabecera del contrato para el abono a capital (consultarCompraXid sin los datos de pantalla); null si no existe. */
     public function contrato(mixed $compra): ?stdClass
     {

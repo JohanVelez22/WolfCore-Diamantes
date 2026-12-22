@@ -8,6 +8,7 @@ use App\Services\Compras\ComprasService;
 use App\Services\Compras\RenovacionesService;
 use App\Services\Compras\RetroventasService;
 use App\Services\Imagenes\ImagenesService;
+use App\Services\Imprimibles\TiquetesService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
 use App\Support\ErrorOperacion;
@@ -239,6 +240,44 @@ class RetroventasController extends Controller
         }
 
         return Respuestas::redirigir($ruta.'?limpiarSessionStorage=ok&clase=comprobante&idTipo='.$retiro.'&tipo='.rawurlencode('Retiro'));
+    }
+
+    /**
+     * POST guardar_retroventa_vencida_auto (permiso 37, formulario de Imprimir vencidos): los retiros por remate marcados
+     * (idRetiroN) pasan a retroventa con dipei.fn_retiro_vencidos_tico1 en una transacción y se muestran sus facturas.
+     * Sin retiros marcados vuelve a imprimir_vencidos con respuesta=0.
+     */
+    public function guardarVencidaAutomatica(Request $request, TiquetesService $tiquetes): Response
+    {
+        $post = $request->request;
+        if ($post->count() === 0) {
+            return response('', 200, ['Content-Type' => 'text/html; charset=UTF-8']);
+        }
+        $retiros = '';
+        foreach ($post->all() as $campo => $valor) {
+            if (substr((string) $campo, 0, 8) == 'idRetiro') {
+                $retiros .= (is_scalar($valor) ? $valor : '').',';
+            }
+        }
+        $retiros = substr($retiros, 0, -1);
+        if (! $retiros) {
+            return Respuestas::redirigir('imprimir_vencidos?respuesta=0');
+        }
+        $datos = DB::transaction(fn (): ?string => $this->retroventas->vencidosAutomatica($retiros, $this->sesion->get('negocioId'),
+            $this->sesion->get('usuarioId'), $post->get('fechaVencidos'), '0'));
+        if (is_null($datos)) {
+            return response('Error al guardar', 200, ['Content-Type' => 'text/html; charset=UTF-8']);
+        }
+        // Como CI: quita "[0:n]={" (7 caracteres) y las llaves, y separa los ids
+        $facturas = [];
+        $detalles = [];
+        foreach (explode(',', str_replace(['{', '}'], '', substr($datos, 7))) as $idFactura) {
+            $idFactura = str_replace('=', '', $idFactura);
+            $facturas[] = $tiquetes->factura($idFactura, null);
+            $detalles[] = $tiquetes->detallesFactura($idFactura);
+        }
+
+        return response()->view('imprimibles.tiquetes.facturaVencidos', ['factura' => $facturas, 'result' => $detalles]);
     }
 
     /**

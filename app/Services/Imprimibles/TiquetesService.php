@@ -14,13 +14,13 @@ use stdClass;
 class TiquetesService
 {
     /**
-     * getFactura con el filtro de negocios permitidos.
+     * getFactura con el filtro de negocios permitidos (null: sin filtro, como la llama el retiro automático de vencidos).
      *
-     * @param  list<int>  $negocios
+     * @param  list<int>|null  $negocios
      */
-    public function factura(mixed $idFactura, array $negocios): ?stdClass
+    public function factura(mixed $idFactura, ?array $negocios): ?stdClass
     {
-        [$enNegocios, $ids] = $this->negocios('f.fk_negocio', $negocios);
+        [$enNegocios, $ids] = $negocios === null ? ['TRUE', []] : $this->negocios('f.fk_negocio', $negocios);
 
         return ConsultaCi::fila("SELECT COALESCE(persona_nombre, '') || ' ' || COALESCE(persona_apellido, '') as persona, persona_cedula AS documento,
             factura_factura AS factura, factura_id AS id, factura_total AS valor, factura_fecha AS fecha, tp.tipo_pago, negocio_nombre AS negocio,

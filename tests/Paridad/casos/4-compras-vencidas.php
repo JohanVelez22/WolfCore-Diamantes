@@ -12,6 +12,11 @@
  */
 $sesiones['remate'] = ingresar($urlCi, $usuarioInforme, $clave)[0];
 pedir('POST', $urlCi.'cambiar_negocio', $sesiones['remate'], ['negocio' => '24', $cookieCsrf => $sesiones['remate'][$cookieCsrf]], ['X-Requested-With: XMLHttpRequest']);
+// Retiros por remate ya hechos (solo lectura): el negocio 16 de la copia tiene 15 del 2026-12-11.
+$sesiones['retiros16'] = ingresar($urlCi, $usuarioInforme, $clave)[0];
+pedir('POST', $urlCi.'cambiar_negocio', $sesiones['retiros16'], ['negocio' => '16', $cookieCsrf => $sesiones['retiros16'][$cookieCsrf]], ['X-Requested-With: XMLHttpRequest']);
+$retiros = fn (array $datos, bool $ajax = true, string $usuario = 'retiros16') => ['ruta' => 'compras/C_ComprasVencidas/consultarRetirosVencidos', 'metodo' => 'POST',
+    'ajax' => $ajax, 'datos' => $datos, 'usuario' => $usuario];
 $hoy = date('Y-m-d');
 $rango = fn (string $columna) => "$columna BETWEEN 990100 AND 990149";
 $limpiar = [
@@ -87,4 +92,10 @@ return [
     'cancelar_sin_remate' => $boton('cancelar_remate', [], $preparar),
     'cancelar_por_get' => ['ruta' => 'cancelar_remate', 'ajax' => true, 'usuario' => 'remate', 'antes' => $enRemate, 'efecto' => $efecto, 'despues' => $limpiar],
     'cancelar_sin_permiso' => $boton('cancelar_remate', [], $enRemate, 'cajero_vencidos'),
+    'retiros_remate' => $retiros(['fechaVencidos' => '2026-12-11', 'tipoVencidos' => '1']),
+    'retiros_remate_mayores' => $retiros(['fechaVencidos' => '2026-12-11', 'tipoVencidos' => '3']),
+    'retiros_remate_sin_retiros' => $retiros(['fechaVencidos' => '2026-12-12', 'tipoVencidos' => '1']),
+    'retiros_remate_sin_tipo' => $retiros(['fechaVencidos' => '2026-12-11']),
+    'retiros_remate_sin_ajax' => $retiros(['fechaVencidos' => '2026-12-11', 'tipoVencidos' => '1'], false),
+    'retiros_remate_sin_permiso' => $retiros(['fechaVencidos' => '2026-12-11', 'tipoVencidos' => '1'], true, 'cajero_retiros_remate'),
 ];

@@ -27,6 +27,7 @@ return [
     'consulta' => ['ruta' => 'consulta_clientes'],
     'consulta_con_cedula' => ['ruta' => 'consulta_clientes', 'datos' => ['cedula' => 'PARIDAD301'], 'antes' => [$reiniciar]],
     'consulta_cajero' => ['ruta' => 'consulta_clientes', 'usuario' => 'cajero_clientes'],
+    'consulta_ruta_de_diamond_js' => ['ruta' => 'clientes/C_Clientes/consultaClientes', 'datos' => ['cedula' => 'PARIDAD301'], 'antes' => [$reiniciar]],
     'resumen' => ['ruta' => 'contrato_resumen', 'datos' => ['compra' => '666390']],
     'resumen_vehiculo' => ['ruta' => 'contrato_resumen', 'datos' => ['compra' => '318179']],
     'resumen_con_renovaciones' => ['ruta' => 'contrato_resumen', 'datos' => ['compra' => '664747']],
