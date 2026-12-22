@@ -1,0 +1,92 @@
+# Guía para probar WolfCore en el equipo local
+
+Para el dueño, en Windows (`C:\Proyectos`). Se prueba **siempre contra una copia `_prueba`** de la base, nunca contra producción.
+Actualizada el 2026-12-22, después de fusionar WolfCore PR #1 y Proyectodiamantes PRs 1 a 10.
+
+## 1. Traer lo último de GitHub
+
+En una terminal (PowerShell o Git Bash):
+
+```
+cd C:\Proyectos\proyectodiamantes
+git remote set-url origin https://github.com/JohanVelez22/Proyectodiamantes.git
+git checkout main
+git pull
+
+cd C:\Proyectos\WolfCore-Diamantes
+git checkout main
+git pull
+composer install
+```
+
+* La rama de trabajo de WolfCore ya está fusionada: lo vigente es `main` en los dos repositorios.
+* Si `git pull` se queja de cambios locales, guárdalos con `git stash` antes. **No borres** la carpeta `.lab` ni los `.env*` locales.
+* Proyectodiamantes no necesita `composer install`: el SDK de AWS va dentro del repositorio (ya con Guzzle 8.8.1).
+
+## 2. Poner al día la base de prueba (solo `diamond_app_prueba`)
+
+Dos migraciones nuevas de Proyectodiamantes. En producción **no** se aplican todavía, pero en la copia de prueba sí hacen falta para que todo funcione igual que en la nube:
+
+```
+psql -d diamond_app_prueba -f C:\Proyectos\proyectodiamantes\sql\2026-12_indice_retiro_movimiento.sql
+psql -d diamond_app_prueba -f C:\Proyectos\proyectodiamantes\sql\2026-12_anular_retiro_vehiculo.sql
+```
+
+Las dos se pueden correr otra vez sin daño. Si `psql` pregunta la clave, es la del superusuario local de PostgreSQL.
+
+## 3. Variables de entorno
+
+No hay variables obligatorias nuevas. Dos opcionales, que **deben valer lo mismo** en las dos aplicaciones:
+
+| Aplicación | Variable | Valor por defecto | Para qué |
+|---|---|---|---|
+| CodeIgniter (`proyectodiamantes\.env`) | `SESS_BORRAR_ROTADOS` | 1 (activa) | Sesión opción 2 |
+| Laravel (`WolfCore-Diamantes\.env.diamantes`) | `CI_SESION_BORRAR_ROTADOS` | 1 (activa) | Sesión opción 2 |
+
+Si no las escribes, quedan activas en las dos.
+
+## 4. Arrancar
+
+Con el lanzador del laboratorio: `C:\Proyectos\WolfCore-Diamantes\.lab\iniciar.cmd`. Deja CodeIgniter en `http://127.0.0.1:8201/` y Laravel en `http://127.0.0.1:8202/`. Las dos comparten la sesión: entras en una y la otra te reconoce.
+
+Para ver la misma pantalla en las dos, cambia solo el puerto. Por ejemplo, `http://127.0.0.1:8201/anular` es CodeIgniter y `http://127.0.0.1:8202/anular` es Laravel. Deben verse y comportarse igual.
+
+Usuarios de prueba (negocio 13): `prueba.admin`, `prueba.cajero` y `prueba.jefe`, con la clave de prueba que configuraste.
+
+## 5. Pruebas automáticas (opcional)
+
+Desde `C:\Proyectos\WolfCore-Diamantes`:
+
+| Qué | Comando | Resultado esperado |
+|---|---|---|
+| PHPUnit | `php artisan test --compact` | todas pasan (287 en la nube; sin el rol `wolfcore_prueba` se omiten 13) |
+| Comparación CI ↔ Laravel | `php tests/Paridad/paridad.php diamantes http://127.0.0.1:8201/ http://127.0.0.1:8202/` | `TODO IGUAL` (tarda unos 40 minutos; con `--modulo=4-anular` solo ese módulo) |
+| Dinero de principio a fin | `php tests/Financiero/e2e_operaciones.php` | `TODO CUADRA` (no correrla a la vez que la comparación) |
+
+## 6. Qué revisar a mano (lo nuevo de hoy primero)
+
+| # | Dónde | Qué hacer | Qué debe pasar |
+|---|---|---|---|
+| 1 | Anular › Separado | Busca un separado activo (con su primer pago) | Aviso «Separado con abonos»: no deja anularlo y explica cancelar o anular antes los abonos |
+| 2 | Separados › Cancelar | Cancela ese mismo separado | Se registra el egreso de devolución por lo abonado y el separado queda cerrado |
+| 3 | Anular › Abono y luego Anular › Separado | Anula cada abono de otro separado y después el separado | Cada abono reversa su caja; después el separado sí se anula |
+| 4 | Cerrar sesión | Con dos pestañas abiertas, cierra sesión en una y haz clic en cualquier menú de la otra | Pide iniciar sesión. Lo nuevo (que las llaves viejas de la sesión también dejen de servir) no se ve a simple vista: lo comprueba `tests/seguridad/ids_rotados.sh` de Proyectodiamantes |
+| 5 | Anular › Retroventa de un vehículo | Anula el retiro de un vehículo | El contrato vuelve a vigente **y** el ingreso a caja queda anulado; el comprobante muestra el total real |
+| 6 | Modificar › Movimientos | Busca movimientos | Responde rápido (antes de la migración del índice podía tardar más de 30 s) |
+| 7 | Sistema › Copias de Seguridad | Crear, verificar y probar restauración | Igual en las dos aplicaciones; solo con el permiso 102 |
+| 8 | Contratos, renovaciones, retroventas, ventas, separados, movimientos y cierre de caja | Haz una operación de cada una en Laravel (8202) | Mismo comprobante, misma caja y mismo cierre que en CodeIgniter |
+
+## 7. Si algo no coincide
+
+Escríbeme en el hilo con:
+
+1. La pantalla (o la dirección completa, con el puerto).
+2. El usuario de prueba con el que estabas.
+3. Los pasos que hiciste.
+4. Qué esperabas y qué viste, con una captura (sin datos reales de clientes).
+
+Con eso lo reproduzco en el laboratorio de la nube, lo corrijo con su prueba y te aviso cuando esté en GitHub.
+
+## 8. Lo que todavía no está en Laravel
+
+Facturación electrónica, Mekano y DIAN (al final, por tu decisión); envíos reales de SMS y WhatsApp (apagados); `remate_semanal` y `fotos_heredadas` en las tareas programadas. Esas partes siguen funcionando en CodeIgniter.
