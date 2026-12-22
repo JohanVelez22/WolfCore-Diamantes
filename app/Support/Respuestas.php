@@ -65,6 +65,14 @@ class Respuestas
     }
 
     /**
+     * show_error($mensaje, $codigo) de CodeIgniter: página de error general con el encabezado por defecto.
+     */
+    public static function errorGeneral(string $mensaje, int $codigo = 500, string $titulo = 'An Error Was Encountered'): Response
+    {
+        return response()->view('errores.general', ['titulo' => $titulo, 'mensaje' => $mensaje], $codigo);
+    }
+
+    /**
      * MY_Security::csrf_show_error().
      */
     public static function csrfInvalido(Request $request): Response

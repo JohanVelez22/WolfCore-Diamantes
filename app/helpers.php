@@ -10,6 +10,7 @@
 | texto de las opciones de MY_form_helper (V-19).
 */
 
+use App\Support\Permisos;
 use App\Support\Vista;
 
 if (! function_exists('base_url')) {
@@ -156,6 +157,25 @@ if (! function_exists('form_open')) {
     }
 }
 
+if (! function_exists('form_open_multipart')) {
+    /**
+     * form_open_multipart() de CodeIgniter: form_open() con enctype multipart/form-data.
+     *
+     * @param  array<string, mixed>|string  $attributes
+     * @param  array<string, mixed>|string  $hidden
+     */
+    function form_open_multipart(string $action = '', array|string $attributes = [], array|string $hidden = []): string
+    {
+        if (is_string($attributes)) {
+            $attributes .= ' enctype="multipart/form-data"';
+        } else {
+            $attributes['enctype'] = 'multipart/form-data';
+        }
+
+        return form_open($action, $attributes, $hidden);
+    }
+}
+
 if (! function_exists('form_close')) {
     function form_close(string $extra = ''): string
     {
@@ -176,6 +196,30 @@ if (! function_exists('form_input')) {
         ];
 
         return '<input '._parse_form_attributes($data, $defaults)._attributes_to_string($extra)." />\n";
+    }
+}
+
+if (! function_exists('form_textarea')) {
+    /**
+     * form_textarea() de CodeIgniter 3.1.13.
+     *
+     * @param  array<string, mixed>|string  $data
+     */
+    function form_textarea(array|string $data = '', string $value = '', mixed $extra = ''): string
+    {
+        $defaults = [
+            'name' => is_array($data) ? '' : $data,
+            'cols' => '40',
+            'rows' => '10',
+        ];
+        if (! is_array($data) || ! isset($data['value'])) {
+            $valor = $value;
+        } else {
+            $valor = $data['value'];
+            unset($data['value']);
+        }
+
+        return '<textarea '._parse_form_attributes($data, $defaults)._attributes_to_string($extra).'>'.html_escape($valor)."</textarea>\n";
     }
 }
 
@@ -243,7 +287,7 @@ if (! function_exists('tiene_permiso')) {
     /** Verificar::tienePermiso() para las vistas: posición de la cadena de control o nombre de config/funciones.php */
     function tiene_permiso(int|string $permiso): bool
     {
-        return app(\App\Support\Permisos::class)->tiene($permiso);
+        return app(Permisos::class)->tiene($permiso);
     }
 }
 

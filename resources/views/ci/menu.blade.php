@@ -74,7 +74,7 @@
 			<nav class="navbar topnavbar" aria-label="Barra superior">
 				<!-- Marca: en escritorio queda sobre el menú lateral -->
 				<div class="navbar-header">
-					<a class="navbar-brand" href="{!! base_url() !!}dashboard" title="Ir al Dashboard">
+					<a class="navbar-brand" href="{!! base_url() !!}dashboard" title="Ir al panel">
 						<div class="brand-logo">
 							<img class="img-fluid" src="{!! base_url() !!}{{ $rutaImg }}/1.png" width="200" alt="{{ config('marca.nombre') }}">
 						</div>
@@ -117,7 +117,7 @@
 					<ul class="navbar-nav flex-row dl-barra-der">
 						<!-- Búsqueda global (contratos, clientes y pantallas): la abre assets/js/busquedaGlobal.js -->
 						<li class="nav-item dl-buscar-item">
-							<a class="nav-link dl-buscar" href="#" role="button" id="dl-busqueda-global" aria-haspopup="dialog" title="Buscar contratos, clientes o pantallas (Ctrl+K)" aria-label="Buscar (Ctrl+K)">
+							<a class="nav-link dl-buscar" href="#" role="button" id="dl-busqueda-global" aria-haspopup="dialog" title="Buscar contratos, clientes o pantallas (Ctrl+K)" aria-label="Buscar… (Ctrl+K)">
 								<em class="fa fa-magnifying-glass" aria-hidden="true"></em>
 								<span class="dl-buscar-texto">Buscar…</span>
 								<kbd class="dl-kbd" aria-hidden="true">Ctrl K</kbd>
@@ -177,7 +177,7 @@
 						<li class="nav-item dl-tema" hidden><a class="nav-link" href="#" role="button" data-dl-tema title="Cambiar tema claro/oscuro" aria-label="Cambiar tema claro/oscuro"><em class="fa fa-moon dl-tema-luna"></em><em class="fa fa-sun dl-tema-sol"></em></a></li>
 						<!-- Perfil: usuario, negocio, reloj y acciones de la sesión -->
 						<li class="nav-item dl-perfil-item">
-							<a class="nav-link dl-perfil" href="#" role="button" data-dl-hoja="dl-perfil-hoja" aria-haspopup="true" aria-expanded="false" aria-controls="dl-perfil-hoja" title="Perfil: {{ $usuarioSesion }}" aria-label="Perfil de {{ $usuarioSesion }}">
+							<a class="nav-link dl-perfil" href="#" role="button" data-dl-hoja="dl-perfil-hoja" aria-haspopup="true" aria-expanded="false" aria-controls="dl-perfil-hoja" title="Perfil: {{ $usuarioSesion }}" aria-label="{{ $iniciales }}, perfil de {{ $usuarioSesion }}">
 								<span class="dl-avatar" aria-hidden="true">{{ $iniciales }}</span>
 							</a>
 							<div class="dl-hoja dl-perfil-hoja" id="dl-perfil-hoja" hidden>
@@ -202,7 +202,7 @@
 									@if ($verSistemaDiseno)
 										<a class="dl-hoja-item" href="{!! base_url() !!}sistema_diseno"><em class="fa fa-swatchbook" aria-hidden="true"></em> Sistema de diseño</a>
 									@endif
-									<button type="button" class="dl-hoja-item dl-hoja-peligro" data-dl-ir="{!! base_url('misc/C_Login/cerrarSesion') !!}"><em class="fa fa-right-from-bracket" aria-hidden="true"></em> Cerrar sesión</button>
+									<a class="dl-hoja-item dl-hoja-peligro" href="{!! base_url('cerrar_sesion') !!}" data-dl-salir><em class="fa fa-right-from-bracket" aria-hidden="true"></em> Cerrar sesión</a>
 								</div>
 							</div>
 						</li>
@@ -226,9 +226,9 @@
 				<ul class ="sidebar-nav">
 					<li class="nav-heading"><span>Trabajo diario</span></li>
 					<li class ="{{ 999 == $linkActivo ? 'active' : '' }}">
-						<a href="{!! base_url() !!}dashboard" title="Dashboard" data-dl-tip="Dashboard">
-							<em class="fa fa-tachometer-alt"></em>
-							<span data-localize="sidebar.nav.DASHBOARD">Dashboard </span>
+						<a href="{!! base_url() !!}dashboard" title="Panel" data-dl-tip="Panel">
+							<em class="fa fa-tachometer-alt" aria-hidden="true"></em>
+							<span>Panel</span>
 						</a>
 					</li>
 					<!--Menú dinámico a partir de aquí, Dashboard se deja por fuera ya que tiene un componente adicional-->
@@ -306,7 +306,7 @@
 					<strong>{{ $usuarioSesion }}</strong>
 					<small>{{ $negocioSesion }}</small>
 				</span>
-				<a class="dl-menu-pie-boton" href="{!! base_url('misc/C_Login/cerrarSesion') !!}" title="Cerrar Sesión" aria-label="Cerrar Sesión">
+				<a class="dl-menu-pie-boton" href="{!! base_url('cerrar_sesion') !!}" data-dl-salir title="Cerrar sesión" aria-label="Cerrar sesión">
 					<em class="icon-logout" aria-hidden="true"></em>
 				</a>
 			</div>

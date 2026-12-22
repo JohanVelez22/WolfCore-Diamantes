@@ -180,11 +180,21 @@ class SeguridadTest extends TestCase
             ->assertHeader('Refresh', '0;url=http://wolfcore.test/acumulado_usuario');
     }
 
+    public function test_cerrar_sesion_por_get_no_cierra_y_vuelve_al_tablero(): void
+    {
+        $id = $this->sesionComo(str_repeat('1', 130));
+        $this->withUnencryptedCookie('ci_session_diamond', $id)->get('/cerrar_sesion')
+            ->assertStatus(307)->assertHeader('Location', 'http://wolfcore.test/dashboard');
+        $this->assertFileExists($this->carpeta.DIRECTORY_SEPARATOR.'ci_session_diamond'.$id);
+    }
+
     public function test_cerrar_sesion_invalida_el_id_y_deja_el_aviso(): void
     {
         $id = $this->sesionComo(str_repeat('1', 130));
-        $r = $this->withUnencryptedCookie('ci_session_diamond', $id)->get('/cerrar_sesion');
-        $r->assertStatus(307)->assertHeader('Location', 'http://wolfcore.test/');
+        $token = str_repeat('f', 32);
+        $r = $this->withUnencryptedCookies(['ci_session_diamond' => $id, 'csrf_diamond' => $token])
+            ->post('/cerrar_sesion', ['csrf_diamond' => $token]);
+        $r->assertStatus(303)->assertHeader('Location', 'http://wolfcore.test/');
         $this->assertFileDoesNotExist($this->carpeta.DIRECTORY_SEPARATOR.'ci_session_diamond'.$id);
         $nuevo = collect($r->headers->getCookies())->first(fn ($c) => $c->getName() === 'ci_session_diamond')?->getValue();
         $this->assertNotNull($nuevo);

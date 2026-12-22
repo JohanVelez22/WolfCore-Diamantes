@@ -1,0 +1,122 @@
+# Historial de cambios
+
+Formato: versiones semánticas cuando haya entregas; cada línea cita su id de trazabilidad (`WCD-*`) y su commit. Detalle en `docs/enterprise/STATE.md`.
+
+## [Sin publicar]
+
+### Módulos migrados
+* WCD-FEAT-051: Vencidos › Retirar vencidos y decisión de remate en Laravel, igual a la original en 79/79 (`docs/modulos/4-remates.md`).
+* WCD-FEAT-052: Operaciones › Modificar compras y Corregir datos en Laravel, igual a la original en todos los casos comparados (`docs/modulos/4-modificar-compras.md`).
+* WCD-FEAT-053: Consultas AJAX de una compra (lo que debe, meses, artículos, renovaciones, retiros, abonos) en Laravel, igual a la original en 37/37 (`docs/modulos/4-consultas-compra.md`).
+* WCD-FEAT-054: Consultas AJAX compartidas y cambio de negocio y de fecha en Laravel, igual a la original en 38/38 (`docs/modulos/4-global-misc.md`).
+* WCD-FEAT-055: Retiro automático de vencidos (facturas), retiros por remate del día y ruta de consulta de clientes en Laravel, iguales a la original (`docs/modulos/4-retroventa-automatica.md`).
+* WCD-FEAT-056: Inventario con la app móvil (permiso 87) en Laravel, igual al original (`docs/modulos/4-inventario-app-movil.md`).
+* WCD-FEAT-057: Páginas de error y mantenimiento en Laravel, iguales al original; `comprobante_zetas` es una ruta muerta en CodeIgniter (`docs/modulos/4-errores.md`).
+* WCD-FEAT-058: `codificar_password` (comprobar la clave anterior en Editar Password) en Laravel, igual al original (`docs/modulos/3-usuarios.md`).
+* WCD-FEAT-059: Copias de Seguridad y Estado del Sistema en Laravel, solo lectura (`docs/modulos/4-sistema.md`).
+* WCD-FEAT-060: Tareas programadas en seco con `php artisan wolfcore:tareas` (`docs/modulos/4-sistema.md` §7).
+* WCD-FEAT-061: Pantalla de inicio de sesión en Laravel, igual a la original en 30/30; la cookie de sesión se reenvía solo en AJAX o al regenerar, como en CodeIgniter (`docs/modulos/1-inicio.md`).
+* WCD-FEAT-062: `sesion_actividad` y el texto del aviso de pre-vencimientos (`prevencimientos_aviso`, sin envío) en Laravel, iguales al original (`docs/modulos/1-inicio.md`, `docs/modulos/1-prevencimientos.md`).
+* WCD-FEAT-063: Copias de Seguridad: «Conservar» y descarga del respaldo en Laravel, iguales al original (`docs/modulos/4-sistema.md` §8).
+* WCD-FEAT-064: Copias de Seguridad: crear, verificar, eliminar, retención, probar restauración y borrar la base de verificación en Laravel, iguales al original (`docs/modulos/4-sistema.md` §9).
+* WCD-FEAT-065: `php artisan wolfcore:tareas ... --ejecutar` hace de verdad las tareas de respaldos, igual que CodeIgniter (`docs/modulos/4-sistema.md` §7).
+* WCD-OPS-001: `php artisan wolfcore:nginx` genera el bloque de Nginx con las rutas migradas; guía de convivencia y producción en `docs/enterprise/CONVIVENCIA-DESPLIEGUE.md`.
+* WCD-SEC-009: cerrar sesión invalida también las llaves de sesión rotadas (opción 2, elegida por el dueño), activa por defecto en Laravel y CodeIgniter.
+* WCD-FIN-005: no se anula un separado con abonos activos (regla A-1, opción 3 del dueño); se cancela o se anulan antes sus abonos.
+* WCD-FIN-004: prueba por HTTP de doble envío simultáneo (Laravel y entre aplicaciones) y de permisos en operaciones de dinero (`tests/Financiero/http_doble_envio.php`, 10/10).
+* WCD-SEC-008: Laravel quita la cabecera `X-Powered-By` en todas las respuestas, como CodeIgniter.
+* WCD-SEC-007: Opción 2 de la política de sesión preparada en ramas locales aparte (`claude/sesion-opcion-2` en los dos repositorios), desactivada por defecto; espera la decisión del dueño.
+* WCD-FEAT-050: Vencidos › botones de Proceso de remate (listar, rematar, retiro automático, cancelar) en Laravel, igual a la original en 32/32 (`docs/modulos/4-compras-vencidas.md`).
+* WCD-FEAT-049: Operaciones › Dar de baja en Laravel, igual a la original en 27/27 casos (`docs/modulos/4-baja.md`).
+* WCD-FEAT-048: Compras › Anular en Laravel (todas las operaciones, con validación previa y doble envío sin cambios), igual a la original en 64/64 casos (`docs/modulos/4-anular.md`).
+* WCD-FEAT-047: Compras › Venta de compra directa en Laravel (multipago, valor mínimo, factura compartida), igual a la original en 58/58 casos (`docs/modulos/4-ventas.md`).
+* WCD-FEAT-046: Compras › Separados y abonos en Laravel (separar, abonar, venta al saldar y cancelación), iguales a la original en 76/76 casos; opciones de A-1 documentadas sin cambiar la regla (`docs/modulos/4-separados.md`).
+* WCD-FEAT-045: Compras › Retroventas en Laravel (pantallas, retiro con descuento, abono a capital y retiro manual de vencidos), iguales a la original en 80/80 casos (`docs/modulos/4-retroventas.md`).
+
+* WCD-FEAT-043: Renovaciones con medio de pago y factura de sobrecosto; la factura queda por enviar a Mekano hasta la etapa de facturación electrónica (paridad 52/52 del módulo).
+
+* WCD-FEAT-042: Contratos: formularios de compra, precontratos y guardar_compras con fotos (paridad 96/96 del módulo).
+* WCD-FEAT-041: Centro de Configuración, pantalla y panel de estado (ola 3 completa; paridad 64/64 del módulo).
+* WCD-FEAT-040: Cierre de Caja con arqueo, reapertura y comprobante PDF (paridad 39/39).
+* WCD-FEAT-039: Modificar › Movimientos con dipei.fn_movimiento_modificar (paridad 36/36).
+* WCD-FEAT-038: Movimientos de caja: ingresos, egresos, movimientos M y guardar (paridad 46/46).
+* WCD-FEAT-036: Gerencia: resumen ejecutivo en PDF y etiquetas de Vitrina (paridad 16/16).
+* WCD-FEAT-035: Gerencia: retirar oro en desuso para fundición con dipei.fn_compra_baja (paridad 20/20).
+* WCD-FEAT-034: Gerencia: exportaciones a Excel de los seis módulos (paridad 26/26, libros iguales).
+* WCD-FEAT-033: Imágenes de las compras: subir fotos, QR, contar y ver foto (paridad 47/47, fotos idénticas).
+* WCD-FEAT-032: Gerencia: recalcular Score, guardar metas de Indicadores y precios del oro/dólar del Avalúo (escrituras, paridad 44/44).
+* WCD-FEAT-031: Exportar a Plano, Parámetros Planos y Plan de Cuentas migrados; los planos contables salen idénticos byte a byte a los de CodeIgniter (14 archivos comparados) y se escriben en la misma carpeta, así las dos aplicaciones entregan el mismo archivo. La paridad admite la clave `archivo`.
+* WCD-FEAT-030: Centro de Configuración, acciones AJAX (ajustes, vista previa del aviso, reglas de vencidos, conceptos de remate). La pantalla sigue en CodeIgniter.
+* WCD-FEAT-029: Precios Almacén (ajuste de precios de venta del almacén por porcentaje o gramo, con historial y reversa).
+* WCD-FEAT-028: Información del Punto (datos del negocio, impresión y reglas; info_factura versionada, sin borrar historial). Guardar resoluciones sigue en CodeIgniter.
+* WCD-FEAT-027: Clientes: consulta, resumen de contrato, buscador por nombre y actualización con registro en Eventos.
+* WCD-FEAT-026: Usuarios (crear, editar, clave, habilitar, deshabilitar, desbloquear) con las mismas reglas de CodeIgniter.
+* WCD-FEAT-025: Avaluadores (crear, editar, habilitar, deshabilitar) y contexto de auditoría en la conexión de Laravel.
+* WCD-FEAT-024: PDF de movimientos, contratos, contrato de vehículo, etiquetas y contratos vencidos con la misma FPDF de CodeIgniter.
+* WCD-FEAT-023: Imprimibles › Tiquetes POS: facturaPOS, comprobantePOS, historialPOS, zeta y comprobante_ventas (ola 2).
+* WCD-FEAT-022: Consulta pública del contrato por QR (ola 2): firma HMAC compatible con CodeIgniter, límite de cédulas erradas; H-09 (error 500 con sesión) corregido en Proyectodiamantes PR 2.
+* WCD-FEAT-021: Imprimibles › Duplicados: pantalla, consultar_operacion_duplicado y generar_duplicado (ola 2).
+* WCD-FEAT-020: Vencidos › Imprimir contratos vencidos: pantalla de fechas (ola 2; el PDF sigue en CodeIgniter).
+* WCD-FEAT-019: Página del sistema de diseño (sistema_diseno) en Laravel.
+* WCD-FEAT-018: Administración › Eventos (visor de la auditoría) en Laravel; EventosNegocio es port literal de Eventos_negocio.
+* WCD-FEAT-017: Gerencia › Avalúo de Joyas en Laravel (pantalla y precios_oro_vigentes; guardar precios y purezas siguen en CodeIgniter).
+* WCD-FEAT-016: Gerencia › Herramientas Gerenciales en Laravel (resumen, temporal, rankings, operacional; Excel y PDF siguen en CodeIgniter).
+* WCD-FEAT-015: Gerencia › Indicadores y Metas en Laravel (pantalla y datos; metas_guardar sigue en CodeIgniter). Nuevo GerenciaService (port de M_Gerencia).
+* WCD-FEAT-014: Gerencia › Score de Clientes en Laravel (pantalla, ranking y chip), igual a la original en 17/17 casos; recalcular y Excel siguen en CodeIgniter (`docs/modulos/1-score.md`).
+* WCD-FEAT-013: Gerencia › Oro en Desuso en Laravel (pantalla y datos), igual a la original en 9/9 casos; retirar y Excel siguen en CodeIgniter (`docs/modulos/1-oro-desuso.md`).
+* WCD-FEAT-012: Gerencia › Pre-vencimientos en Laravel (pantalla y datos), igual a la original en 11/11 casos; aviso, envío y Excel siguen en CodeIgniter (`docs/modulos/1-prevencimientos.md`).
+* WCD-FEAT-011: Gerencia › Vitrina y Etiquetas en Laravel (pantalla y datos), igual a la original en 15/15 casos; Excel y PDF de etiquetas siguen en CodeIgniter (`docs/modulos/1-vitrina.md`).
+* WCD-FEAT-010: Gerencia › Flujo de Caja en Laravel (pantalla y datos), igual a la original en 13/13 casos; el Excel sigue en CodeIgniter (`docs/modulos/1-flujo-caja.md`).
+* WCD-FEAT-009: Consultas › Otras Compraventas en Laravel (pantalla y búsqueda), igual a la original en 15/15 casos; el texto de búsqueda va como parámetro (H-07, inyección SQL en el original) (`docs/modulos/1-articulos-otras.md`).
+* WCD-FEAT-008: Consultas › Ficha del Cliente en Laravel (`ficha_cliente`), igual a la original en 11/11 casos (`docs/modulos/1-ficha-cliente.md`).
+* WCD-FEAT-007: Vencidos › Imprimir vencidos e Informes › Facturación en Laravel, iguales a la original en 8/8 casos; búsqueda, guardado, zeta y comprobante de ventas siguen en CodeIgniter (`docs/modulos/1-imprimir-vencidos-facturas.md`).
+* WCD-FEAT-006: Consultas › Compras en Laravel (5 pantallas, permisos 52–56), iguales a la original en 19/19 casos; los AJAX de consulta siguen en CodeIgniter (`docs/modulos/1-consulta-compras.md`).
+* WCD-FEAT-005: Informes › Inventario en Laravel: 5 formularios, detallado (10 categorías, filtros, global) y acumulado, iguales a la original en 38/38 casos; la app móvil sigue en CodeIgniter (`docs/modulos/1-inventario.md`).
+* WCD-FEAT-004: Vencidos › Proceso de remate en Laravel (`compras_vencidas_restriccion`, `_mayor`, `_vehiculo`): las tres pantallas, iguales a la original en 11/11 casos; los botones siguen en CodeIgniter (`docs/modulos/1-compras-vencidas.md`).
+* WCD-FEAT-003: Búsqueda global (Ctrl+K) en Laravel (`buscar_global`): pantallas, contratos y clientes con las mismas acciones por permiso, igual a la original en 34/34 casos (`docs/modulos/1-busqueda-global.md`).
+* WCD-FEAT-002: Informes › Caja (Operaciones Diarias) en Laravel: formulario y los 10 informes (`operaciones_diarias`, `informe_caja`), iguales a la original en 29/29 casos (`docs/modulos/1-informe-caja.md`).
+* WCD-FEAT-001: Tablero (Panel) en Laravel: página y cifras (`dashboard`, `dashboard/estadisticas`), igual a la original en 9/9 casos de paridad (`docs/modulos/1-dashboard.md`).
+
+### Correcciones
+
+* WCD-FIX-004: el comprobante del retiro de un vehículo muestra el contrato, el vehículo y el total (antes salía en $0).
+* WCD-FEAT-044: los avisos de la barra superior (`/notificaciones`) ya responden en Laravel (antes 404).
+* WCD-UX-002: accesibilidad: nombres accesibles en el menú superior; el resto va en los recursos compartidos de CodeIgniter.
+* WCD-UX-001: Cierre de Caja avisa antes de guardar que la observación pide mínimo 10 caracteres cuando hay diferencia.
+* WCD-FIX-003: compatibilidad con Windows: el generador de planos se renombró a `funciones_planos.php` (chocaba con `Planos.php` y daba 500 en Plan de Cuentas) y dos pruebas dejaron de depender de Linux (`rm -rf`, arranque de procesos en 0,5 s).
+* WCD-FIX-002: el documento del cliente (Cedula_Cliente / cedula) se valida y limpia en Laravel igual que el gancho Validar_documento de CodeIgniter (faltaba en las rutas migradas).
+* WCD-FIX-001: marco común, cierre de sesión y piloto "Acumulado por usuario" alineados con Proyectodiamantes 3.9.0 (cierre de sesión solo por POST, informe "Mayor" solo con permiso 5, fechas inválidas sin error 500, filtro "Propio" corregido, página 404). Paridad completa 41/41.
+
+### Seguridad
+* WCD-SEC-006: cerrar sesión invalida también el identificador anterior cuando la petición lo rotó por tiempo (Laravel y CodeIgniter).
+* WCD-SEC-005: `package-lock.json` versionado; instalación limpia reproducible y sin avisos.
+* WCD-SEC-004: `league/commonmark` 2.11.1 (GHSA-3jp3-hwvj-8g9p); auditoría de dependencias, librerías heredadas, permisos por sede y secretos (informe privado del proyecto).
+* WCD-FEAT-037: envío único de formularios (doble clic, F5) y fecha de operación validada en Laravel, sobre la misma tabla de CodeIgniter; pruebas de concurrencia en PostgreSQL (E4).
+* WCD-SEC-003: H-07 corregido también en Proyectodiamantes (búsqueda de Otras compraventas escapada), autorizado por el dueño; casos de inyección en la paridad.
+* WCD-SEC-001: dependencias con avisos de seguridad actualizadas; `composer audit` sin avisos (`78b5400`).
+* WCD-SEC-002: `migrate`, `db:wipe`, `db:seed` y demás comandos destructivos bloqueados fuera de bases desechables (`83a6767`).
+
+### Finanzas
+* WCD-FIN-003: validación de principio a fin de las operaciones de dinero en la copia (39/39), sin dejar nada escrito.
+* WCD-FIN-002: prueba de integridad con concurrencia real (contratos y renovaciones simultáneos, reverso, rechazo y centavos), 13/13 en la copia.
+* WCD-DOC-007: auditoría financiera (E2), parte 3: movimientos de caja, medio de pago y cierre de caja.
+* WCD-DOC-008: auditoría financiera (E2), parte 4: vencidos, remates y anulaciones.
+* WCD-DOC-006: auditoría financiera (E2), parte 2. Separados, sus abonos y la venta, con el cálculo del IVA. Observaciones de datos para revisar con el dueño al final, con la facturación electrónica.
+* WCD-DOC-005: auditoría financiera (E2), parte 1. `docs/enterprise/FINANCIAL-FORMULAS.md` documenta la liquidación, el vencimiento y el día hábil, la renovación y la retroventa. `tests/Financiero/verificar_formulas.py` las verifica contra la base (65.500 cálculos sin diferencias).
+* WCD-FIN-001: `php artisan wolfcore:integridad`, auditoría diaria de solo lectura de consecutivos repetidos, dobles operaciones, abonos a capital huérfanos y fechas imposibles.
+
+### Base de datos
+* WCD-DB-001: migraciones SQL de WolfCore probadas sobre la copia de producción, con prueba de concurrencia antes y después (`docs/enterprise/SCHEMA-ALIGNMENT.md`).
+
+### Documentación
+* WCD-DOC-004: respuestas del dueño a Q-01..Q-07, D-05 aprobada y ADR-006 (el Dollar es la sede 18 de la base de Diamond).
+* WCD-DOC-001: Laravel Boost e instrucciones del proyecto en `CLAUDE.md` y `AGENTS.md` (`971aabe`).
+* WCD-DOC-002: documentación persistente en `docs/enterprise/` (contexto, fuentes, requisitos, reglas, plan, estado, riesgos, auditoría de base) (`cfbabe7`).
+* WCD-DOC-003: hallazgos sobre el respaldo y el código de producción (`docs/enterprise/FINDINGS-2026-12.md`).
+
+## 0.1.0 · 2026-11-18 (primera etapa, sin etiqueta)
+
+* Ola 0: sesión compartida con CodeIgniter, inicio y cierre de sesión, layout, CSRF, CSP con nonce y permisos (`f9c5782`, `57e11c5`, `c6fe355`, `ddf78e7`).
+* Piloto: Informes › Acumulado por usuario (`aab1786`), activo en el sitio local de Diamantes (`51b3963`).
+* Pruebas de paridad contra CodeIgniter: 31 casos iguales en Diamantes y Dollar (`2f863e1`, `69de613`).
+* Decisiones ADR-001 a ADR-004 (`758861d`).

@@ -1,0 +1,3 @@
+{{-- Tarjeta de cifra del tablero: $id prefijo de los ids que llena dashboard.script, $tono familia de color,
+     $col columnas de Bootstrap (4 por fila en escritorio, 2 en celular). --}}
+<div class="{{ $col ?? 'col-6 col-lg-3' }} d-flex"><article class="dl-kpi" data-tono="{{ $tono }}" aria-labelledby="kpi-{{ $id }}-t"><span class="dl-kpi-icono" aria-hidden="true"><i class="{{ $icono }}"></i></span><div class="dl-kpi-cuerpo"><h3 class="dl-kpi-titulo" id="kpi-{{ $id }}-t">{{ $titulo }}</h3><p class="dl-kpi-valor" id="kpi-{{ $id }}" aria-live="polite">—</p><p class="dl-kpi-pie" id="kpi-{{ $id }}-pie"></p></div></article></div>

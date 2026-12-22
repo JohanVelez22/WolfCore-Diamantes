@@ -44,3 +44,11 @@ Cada decisión importante del proyecto: el contexto, lo que se decidió, quién 
   * `WOLFCORE_INSTANCIA=diamantes|dollar` elige el `.env`.
   * Marca, banderas de funciones y mapa de permisos están en `config/marca.php` y `config/funciones.php`.
   * Cada regla distinta entre empresas conserva por defecto el comportamiento actual de cada una (ver [`DIFERENCIAS_D_L.md`](DIFERENCIAS_D_L.md)).
+
+## ADR-006 · El Dollar es una sede de la base de Diamond
+
+* **Fecha:** 2026-12-21 · **Aprobó:** Johan Velez (respuesta 9 en el hilo del plan maestro).
+* **Contexto:** ADR-004 preveía dos instancias (Diamantes y Dollar) con bases separadas. El respaldo de producción (`dmnd_2026-12-19.backup`, del código `diamond_nuevo`) ya trae al Dollar como el negocio 18, "JOYERIAS EL DOLLAR S.A.S" (código D14).
+* **Decisión:** el Dollar se trata como una sede más de la base de Diamond, no como sistema aparte. No hace falta un respaldo separado de Dollar. El repositorio `eldollar` sigue siendo solo referencia.
+* **Consecuencias:** la instancia `WOLFCORE_INSTANCIA=dollar` de ADR-004 deja de ser necesaria para producción; se conserva en el código hasta revisar `DIFERENCIAS_D_L.md` y decidir regla por regla (por defecto, la de Proyectodiamantes). Las cifras por sede siguen separadas por `fk_negocio`.
+

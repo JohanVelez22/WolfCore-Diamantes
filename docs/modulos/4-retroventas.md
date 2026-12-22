@@ -1,0 +1,46 @@
+# Ola 4 · Compras › Retroventas
+
+| | |
+|---|---|
+| Estado | Verificado en Diamantes (laboratorio, copia anonimizada `diamond_app_prueba`) · sin activar en Nginx |
+| Riesgo | Crítico (cobra capital e intereses, factura el sobrecosto, egreso por descuento, abono a capital crea un contrato nuevo) |
+| Permisos | 13 contratos, 14 mayores, 15 vehículos; vencidos 31, 32, 33; botón Retirar de Consultas: el del tipo o 9 + consulta del tipo (52, 53, 54); guardar 9, 13, 14 o 15; guardar vencida 31, 32 o 33 |
+
+## 1. Origen (CodeIgniter, solo referencia: Proyectodiamantes 3.9.0)
+
+* **Rutas:** `retroventa_compras`, `retroventa_compras_mayores`, `retroventa_compras_vehiculos`, `vencidos_compras`, `vencidos_compras_mayores`, `vencidos_compras_vehiculos`, `retirar_compras` (POST desde Consultas), `guardar_retroventa`, `guardar_retroventa_vencida` → `compras/C_RetroventaCompras`.
+* **Modelos:** `compras/M_Retroventas`, `compras/M_Facturas::consultaNumeroFactura`; para el abono a capital `M_ConsultaCompras` (cabecera y artículos), `M_IngresoCompras::getNumeroContrato`, `M_GuardarCompras` (`guardarCompra`, `guardarRelAbono`), `libraries/Configuracion` (`abono_capital_meses_min`), `helpers/subida::fotos_heredar`; `helpers/pagos_helper`; `facte/M_FacturasFE::sendFactura` (Mekano).
+* **Vistas:** `compras/retroventas/V_Retroventa_Compras_Vigentes`, `compras/vencidos/V_Retroventa_Compras_Vigentes_Vencidas`, `compras/V_Medio_Pago`, `compras/V_Script_Compras`.
+* **Base:** `dipei.fn_retiro_nuevo` (valida capital, sobrecosto, meses y descuento contra `fn_compra_liquidacion`; escribe histórico, retiro C, detalle, caja, factura de sobrecosto y su detalle, egreso del descuento con `fn_movimiento_nuevo`; compra a estado 2), `dipei.fn_compra_vencida_retiro_manual` (retiro R a nombre del negocio, caja tipo 22). Fórmulas en `docs/enterprise/FINANCIAL-FORMULAS.md` §4.
+* **Se queda en CodeIgniter:** `guardar_retroventa_vencida_auto` (permiso 37, formulario de Imprimir vencidos, plantilla `facturaVencidos`).
+
+## 2. Especificación
+
+* Guardar retroventa, en una transacción: medio de pago; fecha dentro del rango de trabajo y al menos un contrato; una llamada a `fn_retiro_nuevo` por contrato (la factura de la primera la usan las demás). Si en un pago mixto el banco supera lo cobrado, se deshace todo.
+* Abono a capital (`abonoCapital_i`): de a un contrato por operación. Si el contrato ya nació de un abono (sufijo > 1) debe tener los meses mínimos de configuración. Se retira el contrato y se crea uno nuevo con el siguiente consecutivo, por capital − abono (artículos iguales con el valor repartido en centavos), plazo 4, sufijo siguiente, mismo cliente, avaluador y porcentaje, y la relación en `compra_rel_abono`. El abono debe ser mayor que cero y menor que el capital. Si algo falla se deshace también el retiro y vuelve a Compras. Al confirmar hereda las fotos y abre la impresión del contrato nuevo.
+* Respuesta: vuelve a la pantalla con `limpiarSessionStorage=ok`, los egresos de descuento (`movimiento=ok&idMovimiento=...`) y la factura (`tipo=SOBRECOSTO`) o el comprobante del retiro.
+* Vencida manual: una llamada por contrato a `fn_compra_vencida_retiro_manual` (la fecha la valida antes `ci.fecha_operacion:fechaRetiro`, como el gancho `Fecha_operacion` de CodeIgniter); vuelve con el comprobante del último retiro o "No se pudo guardar la retroventa.".
+
+## 3. Implementación (Laravel)
+
+* **Rutas:** `routes/ci/4-retroventas.php`.
+* **Controlador:** `app/Http/Controllers/Compras/RetroventasController.php`.
+* **Servicio:** `app/Services/Compras/RetroventasService.php`; `ComprasService::guardarCompra` admite los 18 parámetros de `fn_compra_nueva` (sufijo y fecha real); `ImagenesService::heredarFotos` (antes privado en ComprasController).
+* **Vistas:** `resources/views/compras/retroventas/vigentes.blade.php`, `resources/views/compras/vencidos/retroventa_vencidas.blade.php`.
+
+## 4. Diferencias con el original
+
+* **Mekano:** igual que en Renovaciones, la factura queda por enviar (ver `4-renovaciones.md` §4).
+* `retirar_compras` con un tipo distinto de 1, 3 o 4: CodeIgniter falla por variables sin definir; Laravel vuelve al tablero (sin permiso del tipo).
+* Error de base: CodeIgniter en el laboratorio corre con db_debug (500); Laravel responde lo que da producción. Se prueba en PHPUnit.
+
+## 5. Pruebas
+
+* PHPUnit `tests/Feature/Compras/RetroventasTest.php` (5): motivo de la base, pago mixto mayor que lo cobrado, factura compartida y nunca enviada con egreso de descuento, abono a capital con retiro rechazado (no crea contrato), botón de Consultas sin permiso.
+* Paridad `tests/Paridad/casos/4-retroventas.php`: 6 pantallas, botón de Consultas, y 18 escrituras con verificación de lo escrito (efectivo, banco, mixto, mixto mayor, medio inválido, descuento, dos contratos con una factura, mayores, fecha fuera de rango, sin contratos, ruta externa, cajero, abono a capital válido, igual al capital, con otro contrato, meses mínimos, vencida manual y sus errores). Tres contratos sintéticos fijos 990400–990402: retirarlos deja una fila en `historial_estado_compra` (disparador, la aplicación no la puede borrar), así que se crean una vez y vuelven a vigentes antes de cada aplicación; el contrato del abono (990403+) se borra.
+* Pendiente para Anulaciones (aviso del hilo de conciliación): las pruebas de anulación deben incluir un retiro de vehículo (tipo 4 no tiene `retiro_detalle`; ver `sql/2026-12_anular_retiro_vehiculo.sql` de Proyectodiamantes, sin publicar).
+
+## 6. Verificación y activación
+
+* **2026-12-22, Diamantes, laboratorio:** 80/80 iguales (36 casos); PHPUnit 215/215.
+* Activación: agregar las rutas de §1 (salvo `guardar_retroventa_vencida_auto`) al bloque de Laravel en Nginx. Reversión: quitarlas.

@@ -2,25 +2,26 @@
 
 namespace App\Services\Informes;
 
+use App\Services\Dashboard\CifrasTableroService;
 use App\Support\CodeIgniter\ConsultaCi;
 use InvalidArgumentException;
 use stdClass;
 
 /**
  * Informe acumulado por usuario: ingresos de caja (dipei.caja) por usuario, negocio y tipo de caja.
- * Traducción 1:1 de M_AcumuladoXUsuario (CodeIgniter): mismas condiciones, mismo orden y mismo GROUP BY,
- * para que el resultado sea idéntico (paridad, docs/PARIDAD.md).
+ * Traducción 1:1 de M_AcumuladoXUsuario de Proyectodiamantes 3.9.0: mismas condiciones, mismo orden y mismo
+ * GROUP BY, para que el resultado sea idéntico (paridad, docs/PARIDAD.md).
  *
- * HALLAZGO conservado a propósito (docs/HALLAZGOS.md H-01): en getAcumuladoPropio la condición
- * "u.fk_negocio_id NOT IN (SELECT u1.usuario_id ...)" compara un id de negocio con ids de usuario.
- * Se migra igual; corregirlo cambia cifras y se decide aparte.
+ * Filtro de tipos de compra: criterio único de caja (helpers/caja_helper.php de CodeIgniter): el informe
+ * "Mayor" (5) cuenta todos los tipos; cualquier otro, solo los de menores (1 y 2). El informe "Propio" cuenta
+ * la caja de este negocio movida por usuarios de este negocio (la versión 3.9.0 corrigió H-01 / D-05).
  */
 class AcumuladoUsuarioService
 {
     /**
      * Ingresos de caja en el negocio entre las fechas (hasta hoy si no hay fecha final).
      *
-     * @param  string  $informeTipo  '1' = solo tipos de compra 1 y 2 (sin mayores ni vehículos); otro = todos
+     * @param  string  $informeTipo  '5' = informe Mayor (todos los tipos de compra); otro = solo menores (1 y 2)
      * @return list<stdClass>
      */
     public function getAcumuladoPropio(int $negocioId, mixed $informeTipo, string $fechaDesde, string $fechaHasta): array
@@ -48,20 +49,19 @@ class AcumuladoUsuarioService
 
         $donde = [];
         $parametros = [];
-        if ($informeTipo == '1') {
-            $donde[] = "fk_tipo_compra IN ('1', '2')";
-            $donde[] = 'fk_caja_tipo not in(1, 2, 3)';
+        if ((string) $informeTipo !== '5') {
+            $donde[] = 'c.fk_tipo_compra IN ('.implode(',', CifrasTableroService::TIPOS_COMPRA_MENOR).')';
         }
         if ($propio) {
             $donde[] = 'c.fk_negocio = ?';
-            $donde[] = 'u.fk_negocio_id NOT IN(SELECT u1.usuario_id FROM dipei.usuario u1 WHERE u1.fk_negocio_id=?)';
+            $donde[] = 'u.fk_negocio_id = ?';
         } else {
             $donde[] = 'c.fk_negocio <> ?';
             $donde[] = 'c.fk_usuario IN(SELECT u1.usuario_id FROM dipei.usuario u1 WHERE u1.fk_negocio_id=?)';
         }
         array_push($parametros, $negocioId, $negocioId);
-        // CodeIgniter interpolaba las fechas entre comillas (BETWEEN 'AAAA-MM-DD' AND 'now()'). Un parámetro preparado
-        // llega a PostgreSQL con tipo "unknown", igual que ese literal, y toma el tipo de caja_fecha: mismo resultado.
+        // CodeIgniter interpola las fechas ya validadas entre comillas (BETWEEN 'AAAA-MM-DD' AND 'now()'). Un parámetro
+        // preparado llega a PostgreSQL con tipo "unknown", igual que ese literal, y toma el tipo de caja_fecha.
         $donde[] = 'caja_fecha BETWEEN ? AND ?';
         array_push($parametros, $desde, $hasta ?? 'now()');
 

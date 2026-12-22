@@ -1,0 +1,166 @@
+<?php
+
+namespace Tests\Feature\Compras;
+
+use App\Services\Compras\RenovacionesService;
+use App\Support\CodeIgniter\SesionCi;
+use App\Support\Configuracion;
+use App\Support\Facturacion\EnvioMekano;
+use App\Support\Pagos\MedioPago;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
+use Illuminate\Testing\TestResponse;
+use PDOException;
+use Tests\TestCase;
+
+/**
+ * Renovaciones (docs/modulos/4-renovaciones.md): rechazo de la base con su motivo (CodeIgniter en producción,
+ * db_debug apagado), pago mixto que supera lo cobrado (se deshace todo) y la factura, que nunca se envía a Mekano.
+ * Pantallas y escrituras se comparan contra CodeIgniter en tests/Paridad/casos/4-renovaciones.php.
+ */
+class RenovacionesTest extends TestCase
+{
+    private string $carpeta;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->carpeta = sys_get_temp_dir().DIRECTORY_SEPARATOR.'wolfcore_renovaciones_'.bin2hex(random_bytes(4));
+        mkdir($this->carpeta);
+        config(['wolfcore.sesion.ruta' => $this->carpeta, 'wolfcore.url_base' => 'http://wolfcore.test/']);
+        $this->app->instance(Configuracion::class, new class extends Configuracion
+        {
+            public function todos(): array
+            {
+                return [];
+            }
+        });
+    }
+
+    protected function tearDown(): void
+    {
+        File::deleteDirectory($this->carpeta);
+        parent::tearDown();
+    }
+
+    public function test_motivo_de_la_base_vuelve_con_el_aviso(): void
+    {
+        $this->falsos(error: 'SQLSTATE[P0001]: Raise exception: 7 ERROR:  DL: La renovación del contrato 7 por 1 mes(es) vale 100000, no 5. Vuelva a consultar el contrato.');
+        $this->guardar()->assertStatus(303)->assertHeader('Location', 'http://wolfcore.test/renovacion_compras');
+        $this->assertSame('La renovación del contrato 7 por 1 mes(es) vale 100000, no 5. Vuelva a consultar el contrato. No se registró ningún cambio.', $this->aviso());
+    }
+
+    public function test_pago_mixto_mayor_que_lo_cobrado_no_confirma(): void
+    {
+        [$renovaciones] = $this->falsos(errorPago: 'El valor por banco ($150.000) es mayor que lo que se cobra. Revise el pago mixto: no se guardó nada.');
+        $this->guardar(['numeroContratos' => '2', 'numContrato_2' => '8', 'valor_2' => '100000', 'numMeses_2' => '1'])->assertStatus(303)
+            ->assertHeader('Location', 'http://wolfcore.test/renovacion_compras');
+        $this->assertSame(2, $renovaciones->llamadas);
+        $this->assertStringStartsWith('El valor por banco', (string) $this->aviso());
+    }
+
+    public function test_la_factura_queda_por_enviar_y_la_segunda_renovacion_usa_la_misma(): void
+    {
+        config(['wolfcore.integraciones_externas' => true]); // Ni con el envío encendido se contacta Mekano
+        [$renovaciones, $mekano] = $this->falsos();
+        $this->guardar(['numeroContratos' => '2', 'numContrato_2' => '8', 'valor_2' => '100000', 'numMeses_2' => '1'])->assertStatus(303)
+            ->assertHeader('Location', 'http://wolfcore.test/renovacion_compras?limpiarSessionStorage=ok&clase=factura&idFactura=55&tipo=PRORROGA&idTipo=21&negocioId=13')
+            ->assertSee('la factura queda por enviar', false);
+        $this->assertSame([null, '55'], $renovaciones->facturas);
+        $this->assertSame(['55'], $mekano->facturas);
+    }
+
+    /** @param array<string, string> $cambios */
+    private function guardar(array $cambios = []): TestResponse
+    {
+        return $this->conSesion()->post('/guardar_renovacion', $cambios + [
+            'csrf_diamond' => 'ficha', 'ruta' => 'renovacion_compras', 'negocio_id' => '13', 'numeroContratos' => '1', 'fechaProrroga' => '2026-12-21',
+            'numContrato_1' => '7', 'valor_1' => '100000', 'numMeses_1' => '1', 'medio_pago' => 'EFECTIVO',
+        ]);
+    }
+
+    /** @return array{0: RenovacionesService, 1: EnvioMekano} */
+    private function falsos(?string $error = null, string $errorPago = ''): array
+    {
+        $renovaciones = new class($error) extends RenovacionesService
+        {
+            public int $llamadas = 0;
+
+            /** @var list<?string> */
+            public array $facturas = [];
+
+            public function __construct(private ?string $error) {}
+
+            public function puedeFacturar(mixed $negocio): bool
+            {
+                return true;
+            }
+
+            public function nueva(mixed $negocio, mixed $usuario, mixed $compra, string $fecha, mixed $valor, mixed $meses, ?string $factura, ?string $prorroga): ?string
+            {
+                if ($this->error !== null) {
+                    throw new QueryException('pgsql', 'SELECT dipei.fn_prorroga_nueva(...)', [], new PDOException($this->error));
+                }
+                $this->llamadas++;
+                $this->facturas[] = $factura === 'null' ? null : $factura;
+
+                return '[0:1]={'.(19 + $this->llamadas).',55}';
+            }
+        };
+        $medioPago = new class($errorPago) extends MedioPago
+        {
+            public function __construct(private string $errorPago) {}
+
+            public function preparar(Request $request): string
+            {
+                return '';
+            }
+
+            public function cerrar(Request $request): string
+            {
+                return $this->errorPago;
+            }
+        };
+        $mekano = new class extends EnvioMekano
+        {
+            /** @var list<string> */
+            public array $facturas = [];
+
+            public function __construct() {}
+
+            public function enviar(mixed $idFactura): string
+            {
+                $this->facturas[] = (string) $idFactura;
+
+                return 'El envío a Mekano se activa en la etapa de facturación electrónica: la factura queda por enviar.';
+            }
+        };
+        $this->app->instance(RenovacionesService::class, $renovaciones);
+        $this->app->instance(MedioPago::class, $medioPago);
+        $this->app->instance(EnvioMekano::class, $mekano);
+
+        return [$renovaciones, $mekano];
+    }
+
+    private function aviso(): ?string
+    {
+        $datos = SesionCi::decodificar((string) file_get_contents($this->carpeta.DIRECTORY_SEPARATOR.'ci_session_diamond'.str_repeat('7', 32))) ?? [];
+
+        return $datos['error'] ?? null;
+    }
+
+    private function conSesion(): static
+    {
+        $control = str_repeat('0', 140);
+        $control[8] = '1';
+        file_put_contents($this->carpeta.DIRECTORY_SEPARATOR.'ci_session_diamond'.str_repeat('7', 32), SesionCi::codificar([
+            '__ci_last_regenerate' => time(), 'usuarioId' => '25', 'usuario' => 'prueba', 'negocioId' => '13', 'negocio' => 'NEGOCIO PRUEBA',
+            'negocioCodigo' => '01', 'admin' => 'f', 'mayor' => 0, 'control' => $control, 'fechaUsuario' => '2026-12-21',
+            'fechaMin' => '2026-12-21', 'fechaMax' => '2026-12-21', 'cajeroInvitado' => false, 'negocios' => [13 => 'NEGOCIO PRUEBA'],
+            'menuNivel0' => [], 'menuNivel1' => [], 'menuNivel2' => [], 'menuNivel3' => [], 'key' => md5('25'.'230916'.'13'),
+        ]));
+
+        return $this->withUnencryptedCookies(['ci_session_diamond' => str_repeat('7', 32), 'csrf_diamond' => 'ficha']);
+    }
+}

@@ -16,6 +16,10 @@ return [
     // base_url() de CodeIgniter: las vistas migradas generan los mismos enlaces y cargan los mismos assets
     'url_base' => rtrim((string) env('CI_BASE_URL', env('APP_URL', 'http://localhost')), '/').'/',
 
+    // Carpeta pública de CodeIgniter (su FCPATH, donde están assets/): asset_v() versiona los CSS/JS propios con
+    // la fecha de modificación del archivo, igual que CodeIgniter. Vacía: los enlaces salen sin ?v=.
+    'ruta_publica_ci' => env('CI_RUTA_PUBLICA', ''),
+
     'sesion' => [
         // sess_cookie_name / sess_save_path / sess_expiration de CodeIgniter
         'cookie' => env('CI_SESION_COOKIE', 'ci_session_diamond'),
@@ -27,6 +31,10 @@ return [
         'bits_por_caracter' => (int) env('CI_SESION_BITS_POR_CARACTER', 5),
         'largo_id' => (int) env('CI_SESION_LARGO_ID', 32),
         'samesite' => 'Lax',
+        // Opción 2 de la política de sesión (WCD-SEC-007, elegida por el dueño el 2026-12-22, ACTIVA por defecto): al cerrar
+        // o iniciar sesión borra también los ids que la sesión rotó cada 5 minutos. CI_SESION_BORRAR_ROTADOS=0 la apaga;
+        // debe valer lo mismo que SESS_BORRAR_ROTADOS de CodeIgniter.
+        'borrar_rotados' => (bool) env('CI_SESION_BORRAR_ROTADOS', true),
     ],
 
     'csrf' => [
@@ -39,6 +47,17 @@ return [
 
     // Política de contenido; {nonce} se reemplaza por el nonce guardado en la sesión (dl_csp_nonce)
     'csp' => env('CSP_POLITICA', "default-src 'self'; script-src 'self' 'nonce-{nonce}' 'unsafe-eval' connect.facebook.net; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' *.facebook.com connect.facebook.net; frame-src 'self' blob: *.facebook.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"),
+
+    // Consulta pública del contrato por QR (consulta_qr/C_info_contrato): firma HMAC con la MISMA llave que
+    // APP_ENCRYPTION_KEY de CodeIgniter (si difieren, los QR impresos por una no se aceptan en la otra) y
+    // QR_FIRMA_DESDE (Y-m-d): desde esa fecha de creación del contrato se exige la firma; vacía = se aceptan
+    // todos los QR sin firma, como en CodeIgniter.
+    'qr' => [
+        'llave' => (string) env('APP_ENCRYPTION_KEY', ''),
+        'firma_desde' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) env('QR_FIRMA_DESDE', '')) ? (string) env('QR_FIRMA_DESDE') : '',
+        'max_intentos_ip' => 5,
+        'max_intentos_contrato' => 10,
+    ],
 
     'login' => [
         // Bloqueo por usuario (dipei.loguear / dipei.login_bloqueo_segundos)
@@ -55,7 +74,25 @@ return [
         'proxys' => array_filter(array_map('trim', explode(',', (string) env('PROXY_IPS', '')))),
     ],
 
+    // WCD-SEC-002: bases sobre las que se permiten migrate, db:wipe, db:seed... (App\Support\ProteccionBase)
+    'patron_base_desechable' => env('WOLFCORE_PATRON_BASE_DESECHABLE', '/_(prueba|test|sintetica)$/'),
+
     // 0 = ninguna operación contacta Mekano, WhatsApp ni AWS (pruebas)
     'integraciones_externas' => (bool) env('INTEGRACIONES_EXTERNAS', false),
+
+    // Copias de seguridad (application/config/respaldos.php de CodeIgniter): las mismas variables de su .env. Laravel solo
+    // las lee (pantalla y Estado del Sistema); los respaldos los hace CodeIgniter.
+    'respaldos' => [
+        'dir' => env('BACKUP_DIR', ''),
+        'pg_dump' => env('PG_DUMP_PATH', ''),
+        'pg_restore' => env('PG_RESTORE_PATH', ''),
+        'esquema' => env('BACKUP_ESQUEMA', ''),
+        'retener_diarios' => env('BACKUP_RETENER_DIARIOS', ''),
+        'retener_semanales' => env('BACKUP_RETENER_SEMANALES', ''),
+        'retener_mensuales' => env('BACKUP_RETENER_MENSUALES', ''),
+        'retener_manuales_dias' => env('BACKUP_RETENER_MANUALES_DIAS', ''),
+        'incluir_archivos' => env('BACKUP_INCLUIR_ARCHIVOS', ''),
+        'alerta_horas' => env('BACKUP_ALERTA_HORAS', ''),
+    ],
 
 ];

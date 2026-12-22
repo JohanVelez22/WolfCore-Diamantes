@@ -33,3 +33,45 @@ Durante la migración se copia el comportamiento de CodeIgniter tal cual, para q
 * En `C_Login::cargarSesion()`, `userdata('admin') == true` es verdadero tanto para `'t'` como para `'f'`, porque PHP compara un texto no vacío como verdadero.
 * Por eso todos los usuarios reciben en su sesión la lista de negocios. La ventana para cambiar de negocio solo se dibuja para administradores y cajeros invitados.
 * **Estado:** conservado para tener paridad; el riesgo es bajo, porque la lista solo queda en la sesión del servidor. Corregirlo (`=== 't'`) es trivial cuando se migre `cambiar_negocio`.
+
+## H-04 · Búsqueda global: clientes con el mismo nombre salen en orden no fijo
+
+* `M_BusquedaGlobal::clientes` ordena por nombre y apellido y corta en 6 (`LIMIT 6`). Si hay más de 6 personas con el mismo nombre, PostgreSQL puede devolver cualquiera de ellas, y dos búsquedas seguidas pueden mostrar clientes distintos.
+* En la copia anonimizada pasa mucho (321 nombres distintos para 213.221 personas); en producción solo con homónimos reales.
+* **Estado:** conservado para tener paridad. Propuesta (no aplicada): añadir `p.persona_id` como desempate al final del `ORDER BY`. La paridad compara esas búsquedas sin documento ni teléfono.
+
+## H-05 · Compras vencidas: caracteres de control junto a "Parámetros"
+
+* `informes/vencidos/V_Compras_Vencidas.php` (línea 133) tiene los bytes de control `\x01` y `\x02` alrededor de la palabra "Parámetros". El navegador los dibuja como cuadritos.
+* **Estado:** conservado para tener paridad (la vista Blade los copia). Quitarlos es solo visual; se propone hacerlo en el rediseño de la pantalla (ADR-003), en los dos sistemas a la vez.
+
+## H-06 · Inventario de compra directa por contrato: la vista lee columnas que no existen
+
+* `V_Inventario_Detallado.php` suma `compra_pagado` y `compra_valcobrar` en todas las filas, pero la consulta de compra directa (tipo 2 o 5, por contrato) no trae esas columnas.
+* En producción PHP oculta el aviso y la suma queda en 0 (no se muestra para compra directa). En desarrollo, CodeIgniter pinta dos avisos por fila.
+* **Estado:** Laravel hace lo mismo que producción (`?? null`, suma 0, sin avisos). La paridad quita los avisos de desarrollo de CodeIgniter antes de comparar.
+
+## H-07 · Otras compraventas: el texto de búsqueda entra sin escapar en el SQL (inyección)
+
+* **Dónde:** Proyectodiamantes 3.9.0, `application/models/compras/M_ArticulosOtras.php`, `buscar()`: `like('d.deco_descrip', $f['texto'], 'both', FALSE)`. Con `FALSE` CodeIgniter 3 no escapa el valor y lo pega entre comillas.
+* **Efecto:** cualquier usuario con el permiso 130 puede escribir SQL en "Descripción" (hasta 60 caracteres, en mayúsculas). Probado en el laboratorio: `x' or 1=1 --` devuelve todos los artículos en CodeIgniter. El driver de PostgreSQL acepta varias sentencias en una consulta, así que también podría modificar datos.
+* **Severidad:** alta. Es una pantalla nueva de Proyectodiamantes (no está en el código de producción actual), pero se desplegaría con las migraciones.
+* **Estado:** corregido en los dos lados. Laravel manda el texto como parámetro. En Proyectodiamantes el dueño autorizó la corrección (2026-12-21): rama `claude/h07-otras-compraventas`, [PR 1 de Proyectodiamantes](https://github.com/JohanVelez22/Proyectodiamantes/pull/1); el texto entra como literal escapado y `%` y `_` siguen siendo comodines. La paridad incluye los casos `h07_inyeccion` y `h07_comilla`.
+
+## H-08 · Vitrina: buscar un texto con comilla simple no encuentra nada
+
+* **Dónde:** Proyectodiamantes 3.9.0, `M_Vitrina::lista()`: el texto pasa por `escape_like_str()` (que en PostgreSQL duplica la comilla) y además va como parámetro enlazado, así que `D'ORO` se busca como `D''ORO`.
+* **Efecto:** una búsqueda por descripción con apóstrofo no devuelve resultados. No es un riesgo de seguridad. Visto leyendo el código; en la copia no hay artículos de vitrina con comilla para comprobarlo con datos.
+* **Estado:** Laravel hace lo mismo por paridad (`VitrinaService::escaparLike`). Corregirlo es quitar la duplicación cuando se apruebe la diferencia.
+
+## H-09 · Consulta por QR con sesión iniciada: error 500
+
+* **Dónde:** Proyectodiamantes 3.9.0, `herramientas/V_Inactividad.php` (la incluye `V_Footer`): usa `$this->configuracion` desde el Loader, que solo existe si el controlador ya cargó la librería (`Verificar`). `consulta_qr/C_info_contrato` no carga `Verificar`.
+* **Efecto:** un usuario con sesión que abre el QR de un contrato de otra sede, o consulta por cédula, recibe un error 500 (`Call to a member function entero() on null`). El cliente sin sesión no se ve afectado. Visto en la paridad de la ola 2.
+* **Estado:** Laravel muestra la página bien. Corregido en Proyectodiamantes (rama `claude/h09-qr-pie-sesion`, [PR 2 de ese repositorio](https://github.com/JohanVelez22/Proyectodiamantes/pull/2)); el laboratorio de CodeIgniter corre con H-07 y H-09 juntos.
+
+## H-10 · CodeIgniter en Linux: ningún PDF se genera (mayúsculas en el nombre de la librería)
+
+* **Dónde:** Proyectodiamantes 3.9.0 (y `diamond_nuevo`): los controladores cargan `$this->load->library('FPDF')` y `library('PDF_HTML')`, pero los archivos se llaman `libraries/fpdf.php` y `libraries/pdf_html.php`; además `pdf_html.php` hace `require('FPDF.php')`. CodeIgniter 3.1 busca `FPDF.php` / `PDF_HTML.php` con esas mayúsculas.
+* **Efecto:** en un servidor con sistema de archivos que distingue mayúsculas (Linux) todos los PDF (contratos, movimientos, etiquetas, contratos vencidos, remates, cierre de caja) responden "Unable to load the requested class: FPDF". En Windows funcionan. Importa si el sistema se lleva a un servidor Linux.
+* **Estado:** Laravel no tiene el problema (carga los archivos por ruta). En el laboratorio de CodeIgniter se agregaron enlaces `FPDF.php → fpdf.php` y `PDF_HTML.php → pdf_html.php` (sin versionar) para poder comparar. La corrección en CodeIgniter (renombrar los archivos) queda propuesta, no aplicada: un cambio solo de mayúsculas en Git sobre Windows es delicado y hoy no hace falta.

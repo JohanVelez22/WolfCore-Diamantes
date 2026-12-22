@@ -2,6 +2,7 @@
 
 namespace App\Support\CodeIgniter;
 
+use App\Support\Vista;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
@@ -26,6 +27,9 @@ class SesionCi
 
     private ?string $id = null;
 
+    /** Id que traía la cookie si esta petición lo rotó por tiempo: su archivo sigue vivo hasta cerrar o ingresar. */
+    private ?string $rotado = null;
+
     /** @var resource|null */
     private $archivo = null;
 
@@ -33,12 +37,17 @@ class SesionCi
 
     private bool $legible = true;
 
+    /** Clave de la sesión con los ids rotados por tiempo (opción 2 de la política de sesión). */
+    public const IDS_ROTADOS = '__wc_ids_rotados';
+
     private bool $enviarCookie = false;
+
+    private bool $borrarCookie = false;
 
     private bool $iniciada = false;
 
     /**
-     * @param  array{cookie: string, ruta: string, expiracion: int, patron_id: string, bits_por_caracter: int, largo_id: int, samesite: string}  $config
+     * @param  array{cookie: string, ruta: string, expiracion: int, patron_id: string, bits_por_caracter: int, largo_id: int, samesite: string, borrar_rotados?: bool}  $config
      */
     public function __construct(private array $config) {}
 
@@ -57,9 +66,11 @@ class SesionCi
         $this->soltar();
         $this->datos = [];
         $this->id = null;
+        $this->rotado = null;
         $this->original = '';
         $this->legible = true;
         $this->enviarCookie = false;
+        $this->borrarCookie = false;
         $this->iniciada = true;
         $id = $peticion->cookies->get($this->config['cookie']);
         if (! is_string($id) || ! preg_match('#\A'.$this->config['patron_id'].'\z#', $id)) {
@@ -81,17 +92,20 @@ class SesionCi
 
             return;
         }
-        // CodeIgniter vuelve a enviar la cookie en cada petición para extender su vencimiento
-        $this->enviarCookie = true;
         // sess_time_to_update (300 s): nuevo id cada 5 minutos en peticiones que no son AJAX, sin borrar el
         // archivo anterior (sess_regenerate_destroy = FALSE), igual que CI_Session::__construct()
         $ajax = strtolower((string) $peticion->headers->get('X-Requested-With', '')) === 'xmlhttprequest';
         $cada = (int) ($this->config['regenerar_cada'] ?? 300);
+        // CI_Session::__construct() solo reenvía la cookie (para extender su vencimiento) en las peticiones AJAX o si
+        // no hay regeneración; en las demás la envía únicamente al regenerar el id (WCD-FEAT-061).
+        $this->enviarCookie = $ajax || $cada <= 0;
         if (! $ajax && $cada > 0 && $this->legible) {
             if (! isset($this->datos['__ci_last_regenerate'])) {
                 $this->datos['__ci_last_regenerate'] = time();
             } elseif ($this->datos['__ci_last_regenerate'] < time() - $cada) {
                 $this->regenerar(false);
+                $this->rotado = $id;
+                $this->anotarRotado($id);
             }
         }
         $this->envejecerFlash();
@@ -117,12 +131,40 @@ class SesionCi
         $this->soltar();
         if ($this->enviarCookie && $this->id !== null) {
             $respuesta->headers->setCookie($this->cookie($this->id, time() + $this->config['expiracion']));
+        } elseif ($this->borrarCookie) {
+            $respuesta->headers->setCookie($this->cookie('', 1)); // _cookie_destroy(): cookie vacía y vencida
         }
 
         return $respuesta;
     }
 
     // ------------------------------------------------------------------ datos
+
+    /**
+     * session_start() de CodeIgniter en una pantalla sin sesión (p. ej. el inicio de sesión): crea la sesión si no
+     * existe, con __ci_last_regenerate, y envía su cookie.
+     */
+    public function crear(): void
+    {
+        $this->asegurar();
+    }
+
+    /**
+     * sess_destroy(): borra el archivo de la sesión y la cookie del navegador.
+     */
+    public function destruir(): void
+    {
+        $id = $this->id;
+        $this->soltar();
+        if ($id !== null) {
+            @unlink($this->rutaArchivo($id));
+        }
+        $this->id = null;
+        $this->datos = [];
+        $this->original = '';
+        $this->enviarCookie = false;
+        $this->borrarCookie = true;
+    }
 
     public function existe(): bool
     {
@@ -204,13 +246,14 @@ class SesionCi
      */
     public function vaciar(): void
     {
-        $this->datos = array_intersect_key($this->datos, ['__ci_last_regenerate' => true]);
+        $this->datos = array_intersect_key($this->datos, ['__ci_last_regenerate' => true, self::IDS_ROTADOS => true]);
     }
 
     /**
      * sess_regenerate($destruir): nuevo id con los mismos datos. Con $destruir (inicio y cierre de sesión) el
      * archivo anterior se borra; sin él (rotación cada 5 minutos) queda como estaba, igual que
-     * session_regenerate_id(FALSE).
+     * session_regenerate_id(FALSE). Si esta misma petición ya había rotado el id por tiempo, $destruir borra también
+     * ese archivo: si no, la cookie de antes de cerrar la sesión seguiría abriendo el sistema.
      */
     public function regenerar(bool $destruir = true): void
     {
@@ -220,6 +263,13 @@ class SesionCi
             if ($destruir && $anterior !== null) {
                 @unlink($this->rutaArchivo($anterior));
             }
+        }
+        if ($destruir && $this->rotado !== null) {
+            @unlink($this->rutaArchivo($this->rotado));
+            $this->rotado = null;
+        }
+        if ($destruir) {
+            $this->borrarRotados();
         }
         $this->id = null;
         $this->original = '';
@@ -279,6 +329,36 @@ class SesionCi
     }
 
     // ------------------------------------------------------------------ interno
+
+    /**
+     * Opción 2 de la política de sesión (activa por defecto; CI_SESION_BORRAR_ROTADOS=0 en los dos .env la apaga): anota en la
+     * sesión el id que se acaba de rotar por tiempo, para borrar su archivo al cerrar sesión. Se guardan los últimos 60
+     * (cada 5 minutos, más de las 4 horas que dura una sesión). La misma clave la usa CodeIgniter (hook Ids_rotados).
+     */
+    private function anotarRotado(string $id): void
+    {
+        if (empty($this->config['borrar_rotados'])) {
+            return;
+        }
+        $lista = is_array($this->datos[self::IDS_ROTADOS] ?? null) ? $this->datos[self::IDS_ROTADOS] : [];
+        $lista[] = $id;
+        $this->datos[self::IDS_ROTADOS] = array_slice(array_values(array_unique($lista)), -60);
+    }
+
+    /** Al cerrar o iniciar sesión (regenerar con $destruir) borra los archivos de los ids rotados anotados. */
+    private function borrarRotados(): void
+    {
+        $lista = $this->datos[self::IDS_ROTADOS] ?? null;
+        unset($this->datos[self::IDS_ROTADOS]);
+        if (empty($this->config['borrar_rotados']) || ! is_array($lista)) {
+            return;
+        }
+        foreach ($lista as $id) {
+            if (is_string($id) && preg_match('/\A'.$this->config['patron_id'].'\z/', $id) && $id !== $this->id) {
+                @unlink($this->rutaArchivo($id));
+            }
+        }
+    }
 
     private function rutaArchivo(string $id): string
     {
@@ -375,7 +455,7 @@ class SesionCi
     {
         return Cookie::create(
             $this->config['cookie'], $id, $vence, '/', null,
-            \App\Support\Vista::cookieSegura(), true, true, strtolower($this->config['samesite'])
+            Vista::cookieSegura(), true, true, strtolower($this->config['samesite'])
         );
     }
 }

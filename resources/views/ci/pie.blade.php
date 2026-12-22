@@ -18,9 +18,6 @@
 	<script src="{!! base_url() !!}vendor/modernizr/modernizr.custom.js"></script>
 	<!-- STORAGE API-->
 	<script src="{!! base_url() !!}vendor/js-storage/js.storage.js"></script>
-	<!-- i18next-->
-	<script src="{!! base_url() !!}vendor/i18next/i18next.js"></script>
-	<script src="{!! base_url() !!}vendor/i18next-xhr-backend/i18nextXHRBackend.js"></script>
 	<!-- BOOTSTRAP 4.6.2 (el bundle trae Popper 1.16.1; docs/DISENO.md "Librerías")-->
 	<script src="{!! base_url() !!}vendor/bootstrap/dist/js/bootstrap.bundle.js?v=4.6.2"></script>
 	<!--        =============== PAGE VENDOR SCRIPTS ===============-->
@@ -65,9 +62,8 @@
 	@endif
 	<!-- SWEET ALERT-->
 	<script src="{!! base_url() !!}vendor/sweetalert/dist/sweetalert.min.js"></script>
-	<!-- MOMENT JS-->
+	<!-- MOMENT JS (moment-with-locales ya trae el español)-->
 	<script src="{!! base_url() !!}vendor/moment/min/moment-with-locales.js"></script>
-	<script src="{!! base_url() !!}vendor/moment/min/es.js"></script>
 	<!-- DATETIMEPICKER-->
 	<script src="{!! base_url() !!}vendor/bootstrap-datepicker/dist/js/bootstrap-datepicker.js"></script>
 	<script src="{!! base_url() !!}vendor/bootstrap-datepicker/dist/locale/bootstrap-datepicker.es.min.js"></script>
@@ -76,20 +72,26 @@
 	<!-- SELECT2-->
 	<script src="{!! base_url() !!}vendor/select2/dist/js/select2.full.js"></script>
 	<!-- Controles v6: desplegables con búsqueda (select2, tema "dl") y calendario de los campos de fecha (docs/DISENO.md)-->
-	<script src="{!! base_url() !!}assets/js/controles.js?v=20261204"></script>
+	<script src="{!! asset_v('assets/js/controles.js') !!}"></script>
 	<!-- =============== APP SCRIPTS ===============-->
-	<script src="{!! base_url() !!}assets/js/app.js"></script>
+	<script src="{!! asset_v('assets/js/app.js') !!}"></script>
 	<!-- Custom Diamond JavaScript -->
-	<script src="{!! base_url() !!}assets/js/diamond.js?v=20261210"></script>
+	<script src="{!! asset_v('assets/js/diamond.js') !!}"></script>
 	@include('ci.parciales.busqueda_global')
 	@include('ci.parciales.inactividad')
 	<!-- Interfaz v5: hojas de la barra, buscador del menú, atajos, avisos y formularios (docs/DISENO.md) -->
-	<script src="{!! base_url() !!}assets/js/interfaz.js?v=20261220"></script>
+	<script src="{!! asset_v('assets/js/interfaz.js') !!}"></script>
 	@php $alertaFlash = (string) $sesion->flashdata('alerta'); @endphp
 	@if ($alertaFlash)
 		{{-- Los controladores de CodeIgniter dejan aquí una llamada fija entre etiquetas script (avaluadores, usuarios):
 		     se vuelve a envolver con el nonce de esta página (CSP, V-15); otro texto, como antes. --}}
-		{!! preg_match('#^\s*<script[^>]*>(.*)</script>\s*$#s', $alertaFlash, $alertaJs) ? csp_script($alertaJs[1]) : $alertaFlash !!}
+		@if (preg_match('#^\s*<script[^>]*>(.*)</script>\s*$#s', $alertaFlash, $alertaJs))
+		{!! csp_script($alertaJs[1]) !!}
+		@elseif (preg_match('/^\s*swal\(/', $alertaFlash))
+		{!! csp_script($alertaFlash) !!}
+		@elseif (empty($avisoMostrado))
+	<script nonce="{{ csp_nonce() }}">swal("Aviso", {!! json_encode($alertaFlash, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}, "warning");</script>
+		@endif
 	@endif
 	@if (empty($avisoMostrado))
 		@foreach (array('ok' => array('Hecho', 'success'), 'error' => array('Error', 'error')) as $claveAviso => $aviso)
@@ -106,15 +108,15 @@
 	@endif
 	@if (isset($consultasCompras) && $consultasCompras == true)
 		<!-- Consulta Compras JavaScript -->
-		<script src="{!! base_url() !!}assets/js/consultaCompras.js?v=20261210"></script>
+		<script src="{!! asset_v('assets/js/consultaCompras.js') !!}"></script>
 	@endif
 	@if (isset($consultasClientes) && $consultasClientes == true)
 		<!-- Consulta Clientes JavaScript -->
-		<script src="{!! base_url() !!}assets/js/consultaClientes.js?v=20261210"></script>
+		<script src="{!! asset_v('assets/js/consultaClientes.js') !!}"></script>
 	@endif
 	@if (isset($modificarCompras) && $modificarCompras == true)
 		<!-- Consulta Compras JavaScript -->
-		<script src="{!! base_url() !!}assets/js/modificarCompras.js?v=20261210"></script>
+		<script src="{!! asset_v('assets/js/modificarCompras.js') !!}"></script>
 		<script nonce="{{ csp_nonce() }}">
 			$('#compra_compra').focus();
 			var admin_usuario = "{!! js_texto($sesion->get('admin')) !!}";

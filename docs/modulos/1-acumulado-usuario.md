@@ -56,7 +56,18 @@
   * Sin fecha y por GET.
   * CSRF, sin sesión, sin permiso, AJAX.
 
+## 5b. Alineación con Proyectodiamantes 3.9.0 (2026-12-21, WCD-FIX-001)
+
+El original cambió después del piloto y Laravel se puso al día:
+* Informe "Mayor" solo con el permiso 5 (otro valor = "Menor").
+* Filtro de tipos con el criterio único de caja: "Menor" = tipos de compra 1 y 2 (ya no se quitan los tipos de caja 1, 2 y 3).
+* "Propio": usuarios de este negocio (`u.fk_negocio_id = negocio`). Esto corrige H-01, así que D-05 queda resuelta en el original.
+* Fechas inválidas: aviso "Las fechas del informe no son válidas." y vuelta al formulario (antes, error 500).
+* Valores con `pesos()` (1.234.567) y formulario con `fieldset`/`legend` y `data-dl-reenviar`.
+
 ## 6. Verificación y activación
+
+* **2026-12-21, contra Proyectodiamantes 3.9.0:** suite completa de paridad 41/41 igual en Diamantes (laboratorio).
 
 * **Verificación:**
   * 2026-11-17: Diamantes 31/31 y Dollar 31/31 igual.

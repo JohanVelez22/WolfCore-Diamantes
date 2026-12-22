@@ -4,6 +4,7 @@ Sistema de compraventa y joyería de **El Diamante** y **Joyerías El Dólar** e
 
 Reemplaza, **módulo por módulo**, a las dos aplicaciones CodeIgniter 3 (`Proyectodiamantes` y `eldollar`). Las dos conviven con este proyecto hasta que todo esté migrado.
 
+* **[Documentación empresarial (estado, plan, requisitos)](docs/enterprise/README.md)**
 * [Plan de migración](docs/PLAN_MIGRACION.md)
 * [Inventario de controladores, modelos y vistas](docs/INVENTARIO.md)
 * [Diferencias Diamantes/Dollar](docs/DIFERENCIAS_D_L.md)

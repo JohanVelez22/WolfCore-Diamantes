@@ -4,7 +4,7 @@
 <head>
 	<meta charset = "utf-8"/>
 	<meta http-equiv = "x-ua-compatible" content="ie=edge"/>
-	<meta name ="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+	<meta name ="viewport" content="width=device-width, initial-scale=1">
 	<meta name ="description" content="{{ config('marca.descripcion') }}">
 	<meta name ="keywords" content="app, compraventas, jquery, bootstrap">
 	<meta name="csrf-name" content="{!! csrf_nombre() !!}">
@@ -37,21 +37,19 @@
 	<link rel ="stylesheet" href="{!! base_url() !!}vendor/bootstrap-daterangepicker/dist/daterangepicker.css">
 	<!-- SELECT2 (estructura; el aspecto es el tema "dl" de la skin, assets/css/skin/_controles.css)-->
 	<link rel ="stylesheet" href="{!! base_url() !!}vendor/select2/dist/css/select2.css">
-	<!-- WYSIWYG-->
-	<link rel ="stylesheet" href="{!! base_url() !!}vendor/bootstrap-wysiwyg/css/style.css">
 	<!--=============== BOOTSTRAP STYLES ===============-->
-	<link rel ="stylesheet" href="{!! base_url() !!}assets/css/bootstrap.css" id="bscss">
+	<link rel ="stylesheet" href="{!! asset_v('assets/css/bootstrap.css') !!}" id="bscss">
 	<!--=============== APP STYLES ===============-->
-	<link rel ="stylesheet" href="{!! base_url() !!}assets/css/app.css?v=20261104" id="maincss">
-	<link id="autoloaded-stylesheet" rel="stylesheet" href="{!! base_url() !!}assets/css/theme-e.css">
+	<link rel ="stylesheet" href="{!! asset_v('assets/css/app.css') !!}" id="maincss">
+	<link id="autoloaded-stylesheet" rel="stylesheet" href="{!! asset_v('assets/css/theme-e.css') !!}">
 	<!-- SKIN de la marca: solo apariencia (config/marca.php 'skin') -->
-	<link rel ="stylesheet" href="{!! base_url() !!}assets/css/{{ config('marca.skin') }}.css?v={{ config('marca.skin_version_css') }}" id="skincss">
-	<script src="{!! base_url() !!}assets/js/{{ config('marca.skin') }}.js?v={{ config('marca.skin_version_js') }}"></script>
+	<link rel ="stylesheet" href="{!! asset_v('assets/css/'.config('marca.skin').'.css') !!}" id="skincss">
+	<script src="{!! asset_v('assets/js/'.config('marca.skin').'.js') !!}"></script>
 	<!-- JQUERY-->
 	<script src="{!! base_url() !!}vendor/jquery/dist/jquery.js"></script>
-	<script src="{!! base_url() !!}assets/js/seguridad.js?v=20261211"></script>
+	<script nonce="{{ csp_nonce() }}">
+		//URL base de la aplicación para el JavaScript: base_url('ruta') -> https://.../ruta
+		const base_url = (link = '') => '{!! js_texto(base_url()) !!}' + link;
+	</script>
+	<script src="{!! asset_v('assets/js/seguridad.js') !!}"></script>
 </head>
-<script nonce="{{ csp_nonce() }}">
-	//Función variables de sesión de PHP a JS.
-	const base_url = (link = '') => '{!! base_url() !!}'+link;
-</script>
