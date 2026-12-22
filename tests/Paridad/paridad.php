@@ -437,7 +437,7 @@ foreach (glob(__DIR__.'/casos/*.php') ?: [] as $archivoCasos) {
         }
     }
 }
-if ($soloModulos) {
+if ($soloModulos && ! in_array('base', $soloModulos, true)) { // --modulo=base sigue con las comprobaciones generales
     terminar();
 }
 
@@ -516,6 +516,21 @@ comparar('cerrar_sesion', $a, $b, $bases);
 $tras = pedir('GET', $urlCi.'dashboard', array_merge($ckLv, $b['cookies']));
 verificar('tras_cerrar_en_laravel_ci_pide_ingreso', $tras['codigo'] !== 200 || ! str_contains($tras['cuerpo'], 'dl-menu-pie'), 'código '.$tras['codigo']);
 verificar('id_anterior_invalidado', sesionArchivo($ckLv[$cookieSesion] ?? '') === null, 'el archivo de la sesión anterior ya no existe');
+// Regresión: cerrar sesión pasados 5 minutos de la última rotación. La petición rota el id al empezar; el de la cookie
+// también se tiene que borrar o seguiría abriendo el sistema hasta que venza (falla encontrada en el equipo local).
+foreach (['ci' => $urlCi, 'laravel' => $urlLv] as $app => $url) {
+    [$ckR] = ingresar($url, $admin, $clave);
+    $archivoR = $rutaSesiones.DIRECTORY_SEPARATOR.$cookieSesion.($ckR[$cookieSesion] ?? '');
+    $datosR = is_file($archivoR) ? SesionCi::decodificar((string) file_get_contents($archivoR)) : [];
+    $datosR['__ci_last_regenerate'] = time() - 400;
+    file_put_contents($archivoR, SesionCi::codificar($datosR));
+    pedir('POST', $url.'cerrar_sesion', $ckR, [$cookieCsrf => $ckR[$cookieCsrf] ?? '']);
+    clearstatcache(); // is_file() de arriba quedó en la caché de PHP
+    $borrado = ! is_file($archivoR);
+    $tras = pedir('GET', $urlCi.'dashboard', $ckR); // CodeIgniter abre un archivo vacío con ese id: no debe ver una sesión
+    verificar("id_rotado_invalidado_al_cerrar_$app", $borrado && ! str_contains($tras['cuerpo'], 'dl-menu-pie'),
+        'archivo '.($borrado ? 'borrado' : 'sigue').', tablero con la cookie anterior: código '.$tras['codigo']);
+}
 
 // ------------------------------------------------------------------ cabeceras de seguridad de Laravel
 $f = pedir('GET', $urlLv.'acumulado_usuario', $ckCsp);

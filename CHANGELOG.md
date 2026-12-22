@@ -60,6 +60,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 * WCD-FIX-001: marco común, cierre de sesión y piloto "Acumulado por usuario" alineados con Proyectodiamantes 3.9.0 (cierre de sesión solo por POST, informe "Mayor" solo con permiso 5, fechas inválidas sin error 500, filtro "Propio" corregido, página 404). Paridad completa 41/41.
 
 ### Seguridad
+* WCD-SEC-006: cerrar sesión invalida también el identificador anterior cuando la petición lo rotó por tiempo (Laravel y CodeIgniter).
 * WCD-SEC-005: `package-lock.json` versionado; instalación limpia reproducible y sin avisos.
 * WCD-SEC-004: `league/commonmark` 2.11.1 (GHSA-3jp3-hwvj-8g9p); auditoría de dependencias, librerías heredadas, permisos por sede y secretos (informe privado del proyecto).
 * WCD-FEAT-037: envío único de formularios (doble clic, F5) y fecha de operación validada en Laravel, sobre la misma tabla de CodeIgniter; pruebas de concurrencia en PostgreSQL (E4).
