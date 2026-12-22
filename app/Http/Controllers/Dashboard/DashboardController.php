@@ -87,6 +87,21 @@ class DashboardController extends Controller
         if (! Vista::esAjax($request) && stripos((string) $request->headers->get('Accept'), 'application/json') === false) {
             abort(404);
         }
+
+        return response((string) json_encode($this->datosTablero()), 200, [
+            'Content-Type' => 'application/json; charset=UTF-8',
+            'Cache-Control' => 'no-store',
+        ]);
+    }
+
+    /**
+     * Cifras del tablero que el perfil puede ver (cartera, almacén y caja quedan en null sin su permiso).
+     * La usan dashboard/estadisticas y Diamantes AI (solo lectura).
+     *
+     * @return array<string, mixed>
+     */
+    public function datosTablero(): array
+    {
         $negocio = (int) $this->sesion->get('negocioId');
         $fecha = $this->fechaTrabajo();
         $res = ['ok' => true, 'fecha' => $fecha, 'cartera' => null, 'almacen' => null, 'caja' => null,
@@ -108,10 +123,7 @@ class DashboardController extends Controller
             [$res['caja'], $res['graficos']['caja_dia'], $res['graficos']['operaciones']] = $this->caja($negocio, $fecha);
         }
 
-        return response((string) json_encode($res), 200, [
-            'Content-Type' => 'application/json; charset=UTF-8',
-            'Cache-Control' => 'no-store',
-        ]);
+        return $res;
     }
 
     /**

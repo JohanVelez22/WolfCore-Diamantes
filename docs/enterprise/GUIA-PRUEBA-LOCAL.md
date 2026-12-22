@@ -68,6 +68,7 @@ Desde `C:\Proyectos\WolfCore-Diamantes`:
 | # | Dónde | Qué hacer | Qué debe pasar |
 |---|---|---|---|
 | 0 | **Diseño nuevo del tablero y del menú** (vista previa) | Con sesión iniciada en Laravel (8202) abre `http://127.0.0.1:8202/interfaz_nueva`; para volver, el botón «Volver al diseño anterior» o `/interfaz_actual` | Tablero con saludo, «¿Qué vas a hacer?» con los accesos de tu perfil, caja de hoy, «Requiere atención» y gráficos a la vista; en el celular, barra inferior. Las cifras son las mismas del diseño actual. Solo cambia tu navegador |
+| 0b | **Inicio de sesión, barra superior y Diamantes AI** (misma vista previa) | Con la vista previa activa, cierra sesión: el inicio de sesión sale con el diseño nuevo. Ya dentro, el buscador ancho de arriba y el botón «Diamantes AI» abajo a la derecha | Pregunta «¿Cuál es el saldo en caja?», «¿Cómo renuevo un contrato?» o «buscar el contrato 123». Si pides una operación («anula el contrato 123») responde que solo consulta. Cada consulta queda en `storage/logs/asistente-*.log` |
 | 1 | Anular › Separado | Busca un separado activo (con su primer pago) | Aviso «Separado con abonos»: no deja anularlo y explica cancelar o anular antes los abonos |
 | 2 | Separados › Cancelar | Cancela ese mismo separado | Se registra el egreso de devolución por lo abonado y el separado queda cerrado |
 | 3 | Anular › Abono y luego Anular › Separado | Anula cada abono de otro separado y después el separado | Cada abono reversa su caja; después el separado sí se anula |

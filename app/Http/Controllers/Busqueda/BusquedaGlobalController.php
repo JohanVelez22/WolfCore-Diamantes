@@ -52,6 +52,21 @@ class BusquedaGlobalController extends Controller
         $q = $request->query('q');
         $q = trim((string) preg_replace('/\s+/u', ' ', is_string($q) ? $q : ''));
         $q = mb_substr($q, 0, 60);
+        $grupos = $this->resultados($q);
+        $json = json_encode(['ok' => true, 'q' => $q, 'grupos' => $grupos],
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+
+        return response((string) $json, 200, ['Content-Type' => 'application/json; charset=utf-8', 'Cache-Control' => 'no-store']);
+    }
+
+    /**
+     * Grupos de resultados para un texto ya limpio, solo con lo que el usuario puede abrir.
+     * La usan buscar_global y Diamantes AI (solo lectura).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function resultados(string $q): array
+    {
         $grupos = [];
         if (mb_strlen($q) >= 2) {
             $negocio = (int) $this->sesion->get('negocioId');
@@ -63,10 +78,8 @@ class BusquedaGlobalController extends Controller
                 $this->agregar($grupos, 'clientes', 'Clientes', $this->clientes($negocio, $q));
             }
         }
-        $json = json_encode(['ok' => true, 'q' => $q, 'grupos' => $grupos],
-            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
-        return response((string) $json, 200, ['Content-Type' => 'application/json; charset=utf-8', 'Cache-Control' => 'no-store']);
+        return $grupos;
     }
 
     /**

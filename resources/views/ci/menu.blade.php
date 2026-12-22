@@ -344,6 +344,9 @@
 		@endif
 		<a href="#" data-toggle-state="aside-toggled" data-no-persist="true" role="button" aria-label="Abrir el menú completo"><em class="fa fa-bars" aria-hidden="true"></em><span>Menú</span></a>
 	</nav>
+	@if (config('wolfcore.asistente.activo'))
+		@include('ci.parciales.diamantes_ai')
+	@endif
 	@endif
 	<!-- Atajos de teclado (tecla "?") -->
 	<div class="dl-paleta dl-atajos" id="dl-atajos" role="dialog" aria-modal="true" aria-labelledby="dl-atajos-titulo" hidden>
