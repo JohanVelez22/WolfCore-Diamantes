@@ -69,6 +69,17 @@ class CierreCajaTest extends TestCase
         $this->assertSame([], $falso->recibido);
     }
 
+    public function test_la_diferencia_exige_diez_caracteres_despues_de_normalizar_espacios_y_unicode(): void
+    {
+        $falso = $this->falso(esperado: 600000.0);
+        $this->guardar(['observacion' => " 1234   \n 5678 "])->assertJsonPath('codigo', 'observacion');
+        $this->guardar(['observacion' => '12345678😀'])->assertJsonPath('codigo', 'observacion');
+        $this->assertSame([], $falso->recibido);
+
+        $this->guardar(['observacion' => " 1234   \n 56789 "])->assertJsonPath('ok', true);
+        $this->assertSame('1234 56789', $falso->recibido['observacion']);
+    }
+
     /** WCD-UX-001: con diferencia, la pantalla avisa antes de guardar que la observación pide mínimo 10 caracteres. */
     public function test_script_avisa_en_vivo_el_minimo_de_la_observacion(): void
     {

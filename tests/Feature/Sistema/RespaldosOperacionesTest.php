@@ -3,8 +3,10 @@
 namespace Tests\Feature\Sistema;
 
 use App\Support\Sistema\RespaldosOperaciones;
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\DB;
 use PDO;
+use Symfony\Component\Process\ExecutableFinder;
 use Tests\TestCase;
 use Throwable;
 use ZipArchive;
@@ -56,8 +58,11 @@ class RespaldosOperacionesTest extends TestCase
         } catch (Throwable $e) {
             $this->markTestSkipped('Sin PostgreSQL para pruebas ('.$e->getMessage().')');
         }
-        if (! is_executable('/usr/bin/pg_dump') && trim((string) shell_exec('command -v pg_dump')) === '') {
-            $this->markTestSkipped('Sin pg_dump en el equipo');
+        $buscador = new ExecutableFinder;
+        foreach (['pg_dump', 'pg_restore'] as $herramienta) {
+            if ($buscador->find($herramienta) === null) {
+                $this->markTestSkipped("No se encontró {$herramienta} en el PATH del equipo");
+            }
         }
         config([
             'database.default' => 'pgsql',
@@ -121,8 +126,12 @@ class RespaldosOperacionesTest extends TestCase
         if (isset($this->admin)) {
             $this->borrarBasesDePrueba();
         }
-        if (isset($this->carpeta)) {
-            shell_exec('rm -rf '.escapeshellarg($this->carpeta));
+        if (isset($this->carpeta) && is_dir($this->carpeta)) {
+            $ruta = realpath($this->carpeta);
+            if ($ruta !== false && dirname($ruta) === realpath(sys_get_temp_dir())
+                && preg_match('/^wolfcore_resp_[a-f0-9]{8}$/D', basename($ruta)) && ! is_link($this->carpeta)) {
+                (new Filesystem)->deleteDirectory($ruta);
+            }
         }
         parent::tearDown();
     }
