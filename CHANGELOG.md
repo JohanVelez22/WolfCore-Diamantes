@@ -15,6 +15,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 * WCD-FEAT-058: `codificar_password` (comprobar la clave anterior en Editar Password) en Laravel, igual al original (`docs/modulos/3-usuarios.md`).
 * WCD-FEAT-059: Copias de Seguridad y Estado del Sistema en Laravel, solo lectura (`docs/modulos/4-sistema.md`).
 * WCD-FEAT-060: Tareas programadas en seco con `php artisan wolfcore:tareas` (`docs/modulos/4-sistema.md` §7).
+* WCD-SEC-007: Opción 2 de la política de sesión preparada en ramas locales aparte (`claude/sesion-opcion-2` en los dos repositorios), desactivada por defecto; espera la decisión del dueño.
 * WCD-FEAT-050: Vencidos › botones de Proceso de remate (listar, rematar, retiro automático, cancelar) en Laravel, igual a la original en 32/32 (`docs/modulos/4-compras-vencidas.md`).
 * WCD-FEAT-049: Operaciones › Dar de baja en Laravel, igual a la original en 27/27 casos (`docs/modulos/4-baja.md`).
 * WCD-FEAT-048: Compras › Anular en Laravel (todas las operaciones, con validación previa y doble envío sin cambios), igual a la original en 64/64 casos (`docs/modulos/4-anular.md`).
