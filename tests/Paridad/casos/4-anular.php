@@ -76,7 +76,7 @@ $preparar = array_merge($limpiar, [
     // Eventos nuevos desde aquí (la tabla de eventos no se puede borrar)
     'CREATE TEMP TABLE IF NOT EXISTS par_anu (desde bigint)',
     'DELETE FROM par_anu',
-    'INSERT INTO par_anu SELECT coalesce(max(evento_id), 0) FROM dipei.evento',
+    'INSERT INTO par_anu SELECT last_value FROM dipei.evento_evento_id_seq', // hay eventos con id manual muy alto: se usa la secuencia,
 ]);
 // Números de cada operación (iguales en cada preparación: las secuencias vuelven al máximo)
 sqlPrueba($preparar);

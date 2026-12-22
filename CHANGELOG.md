@@ -5,6 +5,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 ## [Sin publicar]
 
 ### Módulos migrados
+* WCD-FEAT-049: Operaciones › Dar de baja en Laravel, igual a la original en 27/27 casos (`docs/modulos/4-baja.md`).
 * WCD-FEAT-048: Compras › Anular en Laravel (todas las operaciones, con validación previa y doble envío sin cambios), igual a la original en 64/64 casos (`docs/modulos/4-anular.md`).
 * WCD-FEAT-047: Compras › Venta de compra directa en Laravel (multipago, valor mínimo, factura compartida), igual a la original en 58/58 casos (`docs/modulos/4-ventas.md`).
 * WCD-FEAT-046: Compras › Separados y abonos en Laravel (separar, abonar, venta al saldar y cancelación), iguales a la original en 76/76 casos; opciones de A-1 documentadas sin cambiar la regla (`docs/modulos/4-separados.md`).
