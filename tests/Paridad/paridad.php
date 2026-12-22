@@ -219,7 +219,7 @@ function ingresar(string $base, string $usuario, string $clave): array
     $inicio = pedir('GET', $base);
     $cookies = $inicio['cookies'];
     if (! isset($cookies[$cookieCsrf])) {
-        $cookies[$cookieCsrf] = md5(uniqid('', true)); // Laravel no sirve la pantalla de ingreso: la cookie CSRF la pone el cliente
+        $cookies[$cookieCsrf] = md5(uniqid('', true)); // por si la pantalla de ingreso no la envía: la cookie CSRF la pone el cliente
     }
     $r = pedir('POST', $base.'iniciar_sesion', $cookies, ['usuario' => $usuario, 'password' => $clave, $cookieCsrf => $cookies[$cookieCsrf]]);
 
@@ -330,6 +330,9 @@ verificar('sesion_ci_abre_pantalla_laravel', $formLvConCi['codigo'] === 200 && s
 //   Con una lista de rutas se comparan todas (presencia y md5 de cada una).
 //   'normalizar_cabeceras' => [regex => reemplazo]: como 'normalizar', en las cabeceras (p. ej. la hora en el nombre de un PDF).
 //   'xlsx' => true: la respuesta es un .xlsx; se compara el contenido de cada parte del zip (no las fechas del zip).
+//   'sesion' => [clave => valor]: antes de cada aplicación se crea un archivo de sesión nuevo con esos datos (p. ej.
+//     flashdata con '__ci_vars') y la petición va con su cookie. 'cookie_sesion' => true compara además si la respuesta
+//     crea, borra o no toca la cookie de sesión, si el archivo de la sesión enviada sigue y las claves de la nueva.
 //   'subidas' => ['campo' => [ruta, ...]]: POST multipart con esos archivos como campo[0], campo[1]...; con
 //     'campo' => ruta va un solo archivo en el campo simple.
 $soloModulos = [];
@@ -375,13 +378,29 @@ foreach (glob(__DIR__.'/casos/*.php') ?: [] as $archivoCasos) {
         }
         $ruta = $caso['ruta'].($metodo === 'GET' && $datos ? '?'.http_build_query($datos) : '');
         $extra = ($caso['ajax'] ?? false) ? ['X-Requested-With: XMLHttpRequest'] : [];
-        $efectos = $respuestas = $avisos = $archivos = [];
+        $efectos = $respuestas = $avisos = $archivos = $cookiesSesion = [];
         foreach (['ci' => $urlCi, 'laravel' => $urlLv] as $app => $base) {
             sqlPrueba($caso['antes'] ?? []);
             foreach ((array) ($caso['archivo'] ?? []) as $rutaArchivo) {
                 @unlink($rutaArchivo);
             }
-            $r = pedir($metodo, $base.$ruta, $ckCaso, $metodo === 'POST' ? $datos : [], $extra);
+            $ckPeticion = $ckCaso;
+            if (isset($caso['sesion'])) { // Sesión preparada (p. ej. con flashdata): un archivo nuevo por aplicación
+                $ckPeticion[$cookieSesion] = bin2hex(random_bytes(16));
+                file_put_contents($rutaSesiones.DIRECTORY_SEPARATOR.$cookieSesion.$ckPeticion[$cookieSesion], SesionCi::codificar($caso['sesion']));
+            }
+            $r = pedir($metodo, $base.$ruta, $ckPeticion, $metodo === 'POST' ? $datos : [], $extra);
+            if ($caso['cookie_sesion'] ?? false) {
+                $nueva = $r['cookies'][$cookieSesion] ?? null;
+                $cookiesSesion[$app] = match (true) {
+                    $nueva === null => 'sin cookie',
+                    $nueva === '' || $nueva === 'deleted' => 'cookie borrada',
+                    default => 'cookie nueva',
+                }.(isset($ckPeticion[$cookieSesion]) ? (is_file($rutaSesiones.DIRECTORY_SEPARATOR.$cookieSesion.$ckPeticion[$cookieSesion]) ? ', archivo conservado' : ', archivo borrado') : '');
+                if ($nueva && $nueva !== 'deleted') {
+                    $cookiesSesion[$app] .= ', '.implode(',', array_keys(array_diff_key(sesionArchivo($nueva) ?? [], ['__ci_last_regenerate' => 1])));
+                }
+            }
             if (isset($caso['archivo'])) {
                 clearstatcache();
                 $archivos[$app] = is_array($caso['archivo'])
@@ -429,6 +448,9 @@ foreach (glob(__DIR__.'/casos/*.php') ?: [] as $archivoCasos) {
                 }
             }
             verificar("$modulo.$nombre.archivo", ($archivos['ci'] !== null || ($caso['sin_archivo'] ?? false)) && $iguales, $iguales ? $nota : ($archivos['laravel'] === null ? 'Laravel no escribió el archivo' : $nota));
+        }
+        if ($caso['cookie_sesion'] ?? false) {
+            verificar("$modulo.$nombre.cookie_sesion", $cookiesSesion['ci'] === $cookiesSesion['laravel'], $cookiesSesion['ci'] === $cookiesSesion['laravel'] ? $cookiesSesion['ci'] : "CI {$cookiesSesion['ci']} ≠ Laravel {$cookiesSesion['laravel']}");
         }
         if ($caso['avisos'] ?? false) {
             $jsonCi = json_encode($avisos['ci'], JSON_UNESCAPED_UNICODE);
@@ -537,7 +559,9 @@ $f = pedir('GET', $urlLv.'acumulado_usuario', $ckCsp);
 $csp = $f['cabeceras']['content-security-policy'] ?? '';
 preg_match('/nonce="([0-9a-f]{32})"/', $f['cuerpo'], $mn);
 verificar('csp_con_nonce_de_la_pagina', isset($mn[1]) && str_contains($csp, "'nonce-{$mn[1]}'") && ! str_contains($csp, 'unsafe-inline\' \'unsafe-eval\' connect'), 'CSP con el nonce de los <script>');
-verificar('cookie_sesion_httponly_samesite', (bool) preg_match('/ci_session_diamond=.*httponly.*samesite=lax/i', implode(' ', (array) ($f['cabeceras']['set-cookie'] ?? ''))), $f['cabeceras']['set-cookie'] ?? '');
+// Como CI_Session, la cookie solo se reenvía al crear o regenerar la sesión o en AJAX: se revisa la que crea la pantalla de ingreso
+$fIngreso = pedir('GET', $urlLv.'inicio');
+verificar('cookie_sesion_httponly_samesite', (bool) preg_match('/ci_session_diamond=.*httponly.*samesite=lax/i', implode(' ', (array) ($fIngreso['cabeceras']['set-cookie'] ?? ''))), $fIngreso['cabeceras']['set-cookie'] ?? '');
 verificar('cabeceras_x_frame_y_nosniff', ($f['cabeceras']['x-frame-options'] ?? '') === 'SAMEORIGIN' && ($f['cabeceras']['x-content-type-options'] ?? '') === 'nosniff', '');
 
 // ------------------------------------------------------------------ resumen

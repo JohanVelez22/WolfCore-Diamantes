@@ -76,6 +76,7 @@ Fecha, instancia, resultado y commit (copiado de PARIDAD.md). Línea de Nginx co
 | 4 | Informes › Inventario con la app móvil | [4-inventario-app-movil.md](4-inventario-app-movil.md) | Verificado en laboratorio |
 | 4 | Páginas de error y mantenimiento | [4-errores.md](4-errores.md) | Verificado en laboratorio |
 | 4 | Herramientas › Copias de Seguridad y Estado del Sistema (solo lectura) | [4-sistema.md](4-sistema.md) | Verificado en laboratorio |
+| 0 | Pantalla de inicio de sesión | [1-inicio.md](1-inicio.md) | Verificado en laboratorio |
 | 3 | Gerencia › Retirar oro en desuso | [3-oro-desuso-retirar.md](3-oro-desuso-retirar.md) | Verificado en laboratorio |
 | 3 | Gerencia › PDF del resumen ejecutivo y etiquetas | [3-gerencia-pdf.md](3-gerencia-pdf.md) | Verificado en laboratorio |
 | 3 | Gerencia › Exportaciones a Excel | [3-gerencia-excel.md](3-gerencia-excel.md) | Verificado en laboratorio |

@@ -39,6 +39,8 @@ class SesionCi
 
     private bool $enviarCookie = false;
 
+    private bool $borrarCookie = false;
+
     private bool $iniciada = false;
 
     /**
@@ -65,6 +67,7 @@ class SesionCi
         $this->original = '';
         $this->legible = true;
         $this->enviarCookie = false;
+        $this->borrarCookie = false;
         $this->iniciada = true;
         $id = $peticion->cookies->get($this->config['cookie']);
         if (! is_string($id) || ! preg_match('#\A'.$this->config['patron_id'].'\z#', $id)) {
@@ -86,12 +89,13 @@ class SesionCi
 
             return;
         }
-        // CodeIgniter vuelve a enviar la cookie en cada petición para extender su vencimiento
-        $this->enviarCookie = true;
         // sess_time_to_update (300 s): nuevo id cada 5 minutos en peticiones que no son AJAX, sin borrar el
         // archivo anterior (sess_regenerate_destroy = FALSE), igual que CI_Session::__construct()
         $ajax = strtolower((string) $peticion->headers->get('X-Requested-With', '')) === 'xmlhttprequest';
         $cada = (int) ($this->config['regenerar_cada'] ?? 300);
+        // CI_Session::__construct() solo reenvía la cookie (para extender su vencimiento) en las peticiones AJAX o si
+        // no hay regeneración; en las demás la envía únicamente al regenerar el id (WCD-FEAT-061).
+        $this->enviarCookie = $ajax || $cada <= 0;
         if (! $ajax && $cada > 0 && $this->legible) {
             if (! isset($this->datos['__ci_last_regenerate'])) {
                 $this->datos['__ci_last_regenerate'] = time();
@@ -123,12 +127,40 @@ class SesionCi
         $this->soltar();
         if ($this->enviarCookie && $this->id !== null) {
             $respuesta->headers->setCookie($this->cookie($this->id, time() + $this->config['expiracion']));
+        } elseif ($this->borrarCookie) {
+            $respuesta->headers->setCookie($this->cookie('', 1)); // _cookie_destroy(): cookie vacía y vencida
         }
 
         return $respuesta;
     }
 
     // ------------------------------------------------------------------ datos
+
+    /**
+     * session_start() de CodeIgniter en una pantalla sin sesión (p. ej. el inicio de sesión): crea la sesión si no
+     * existe, con __ci_last_regenerate, y envía su cookie.
+     */
+    public function crear(): void
+    {
+        $this->asegurar();
+    }
+
+    /**
+     * sess_destroy(): borra el archivo de la sesión y la cookie del navegador.
+     */
+    public function destruir(): void
+    {
+        $id = $this->id;
+        $this->soltar();
+        if ($id !== null) {
+            @unlink($this->rutaArchivo($id));
+        }
+        $this->id = null;
+        $this->datos = [];
+        $this->original = '';
+        $this->enviarCookie = false;
+        $this->borrarCookie = true;
+    }
 
     public function existe(): bool
     {

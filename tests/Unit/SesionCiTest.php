@@ -196,4 +196,37 @@ class SesionCiTest extends TestCase
         $s->cerrar(new Response);
         $this->assertSame('esto no es una sesión', file_get_contents($archivo));
     }
+
+    public function test_reenvia_la_cookie_solo_en_ajax_o_al_regenerar_como_ci_session(): void
+    {
+        $id = str_repeat('f', 32);
+        file_put_contents($this->carpeta.DIRECTORY_SEPARATOR.'ci_session_test'.$id, SesionCi::codificar(['__ci_last_regenerate' => time(), 'x' => 1]));
+
+        $s = $this->sesion();
+        $s->iniciar($this->peticion($id));
+        $this->assertSame([], $s->cerrar(new Response)->headers->getCookies(), 'navegación normal: sin Set-Cookie');
+
+        $s = $this->sesion();
+        $s->iniciar(Request::create('/', 'GET', [], ['ci_session_test' => $id], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']));
+        $cookies = $s->cerrar(new Response)->headers->getCookies();
+        $this->assertCount(1, $cookies, 'AJAX: extiende el vencimiento');
+        $this->assertSame($id, $cookies[0]->getValue());
+    }
+
+    public function test_destruir_borra_el_archivo_y_la_cookie(): void
+    {
+        $id = str_repeat('g', 32);
+        $archivo = $this->carpeta.DIRECTORY_SEPARATOR.'ci_session_test'.$id;
+        file_put_contents($archivo, SesionCi::codificar(['__ci_last_regenerate' => time(), 'alerta' => 'error_usuario()']));
+
+        $s = $this->sesion();
+        $s->iniciar($this->peticion($id));
+        $s->destruir();
+        $cookies = $s->cerrar(new Response)->headers->getCookies();
+
+        $this->assertFileDoesNotExist($archivo);
+        $this->assertFalse($s->existe());
+        $this->assertCount(1, $cookies);
+        $this->assertTrue($cookies[0]->isCleared(), 'cookie vacía y vencida, como _cookie_destroy()');
+    }
 }

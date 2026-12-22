@@ -1,0 +1,40 @@
+# Pantalla de inicio de sesión
+
+| | |
+|---|---|
+| Estado | Verificado en Diamantes (laboratorio) · sin activar en Nginx |
+| Riesgo | Medio (toca la sesión compartida con CodeIgniter) |
+| Permisos | Ninguno (no exige sesión) |
+
+## 1. Origen (CodeIgniter, solo referencia: Proyectodiamantes 3.9.0)
+
+* **Rutas:** raíz (`default_controller`) e `inicio` → `C_Index::index`. **Vistas:** `index/V_Header_Index`, `index/V_Index`, `index/V_Script_Index`.
+* Lee de la sesión el flashdata que deja `C_Login`: `bloqueo_segundos` y `bloqueo_mensaje` (cuenta regresiva por intentos fallidos) y `alerta`. La alerta solo se imprime si es una de cinco llamadas fijas (`error_usuario()`, `error_datos()`, `error_password()`, `sesion_terminada()`, `sesion_inactividad()`); con cualquier alerta, aunque no se imprima, la vista llama `sess_destroy()`.
+* El ingreso (`iniciar_sesion`) y la salida ya estaban migrados (ola 0); esta ficha cubre solo la pantalla.
+
+## 2. Especificación
+
+* Sin cookie de sesión: crea una sesión nueva (con `__ci_last_regenerate`) y envía su cookie, como `session_start()`.
+* Con alerta: borra el archivo de la sesión y envía la cookie vencida (`sess_destroy()`).
+* Con sesión válida y sin alerta: no reenvía la cookie (ver §4).
+
+## 3. Implementación (Laravel)
+
+* `App\Http\Controllers\Acceso\InicioController`, vista `resources/views/inicio/index.blade.php`, rutas `routes/ci/1-inicio.php`.
+* `SesionCi::crear()` (sesión nueva) y `SesionCi::destruir()` (`sess_destroy()`).
+
+## 4. Diferencias con el original
+
+* Ninguna en lo comparado.
+* Al compararlo apareció una diferencia general del puente de sesión, ya corregida: `CI_Session` solo reenvía la cookie de una sesión existente en peticiones AJAX (o al regenerar el id); `SesionCi` la reenviaba en toda petición. Ahora sigue la misma regla. El vencimiento real no cambia: la navegación normal regenera el id cada 5 minutos y envía la cookie nueva.
+
+## 5. Pruebas
+
+* PHPUnit `tests/Feature/Acceso/InicioTest.php` (4) y `tests/Unit/SesionCiTest.php` (+2: reenvío de la cookie, `destruir`).
+* Paridad `tests/Paridad/casos/1-inicio.php` (30): raíz e `inicio` sin sesión, con sesión, por POST y AJAX; las cinco alertas, una desconocida, una con HTML, una vacía, el bloqueo, bloqueo con alerta y flash viejo. Con `cookie_sesion` se compara además si cada respuesta crea, borra o no toca la cookie y el archivo de la sesión.
+* El runner de paridad admite `'sesion' => [...]` (archivo de sesión preparado por aplicación) y `'cookie_sesion' => true`.
+
+## 6. Verificación y activación
+
+* **2026-12-22, Diamantes, laboratorio:** 30/30 sin diferencias.
+* Activación: agregar `/` e `inicio` al bloque de Laravel en Nginx. Reversión: quitarlas.
