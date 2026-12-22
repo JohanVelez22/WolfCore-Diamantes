@@ -6,10 +6,10 @@ Punto de retome para cualquier agente (Claude, Codex u otro). Se actualiza al te
 
 | | |
 |---|---|
-| Última tarea completada | Publicación y fusión autorizadas el 2026-12-22 13:02 (WolfCore PR #1 y #2; Proyectodiamantes PRs 1 a 10). Tablero `REPORTE_AVANCES.md` y este archivo creados |
+| Última tarea completada | WCD-FIN-006: integridad del dinero de la sección 7 revisada punto por punto (`REPORTE_AVANCES.md`) y 5 comprobaciones nuevas en `wolfcore:integridad` |
 | Trabajo en ejecución | Orden maestra del 2026-12-22 14:04: revisión de integridad del dinero (sección 7), tareas `remate_semanal` y `fotos_heredadas`, rediseño (E7) y manuales (E10) |
 | Último commit en GitHub | `main` = `31d19c2` (WolfCore). Proyectodiamantes `main` con PRs 1 a 10 |
-| Commits locales sin publicar | los de esta etapa en `claude/project-thread-cjm2vh` (ver `git log origin/main..`). **Publicar o fusionar requiere autorización expresa del dueño (sección 17 de la orden maestra)** |
+| Publicación | **Autorizada por el dueño el 2026-12-22 14:07 para cada etapa validada**: rama `claude/project-thread-cjm2vh` → PR → fusión a `main`, y aviso en el reporte de la etapa. Producción, bases reales y envíos siguen requiriendo autorización aparte |
 | Laboratorio de la nube | PostgreSQL 16 en 127.0.0.1:5432, base `diamond_app_prueba`; CodeIgniter en 8201 (rama local `lab/integracion` = `main`), Laravel en 8202, proxy en 8200 (`/home/user/lab/scripts/proxy.js`). Si el contenedor se reinicia: `pg_ctlcluster 16 main start` y arrancar los tres (ver `GUIA-PRUEBA-LOCAL.md` §4) |
 | Laboratorio del dueño | Windows, `C:\Proyectos\WolfCore-Diamantes\.lab` (CI 8201, Laravel 8202, PostgreSQL 5434). No accesible desde la nube; versión sin confirmar |
 | Últimas pruebas (sobre lo fusionado) | Paridad 2077 sin diferencias; PHPUnit 287/287 (1367 aserciones); `e2e_operaciones` 42/42; concurrencia y doble envío HTTP sin diferencias; validador 103/107 (4 = permisos del cajero de laboratorio); Proyectodiamantes `verificar_todo.sh` en orden |
@@ -37,4 +37,4 @@ Punto de retome para cualquier agente (Claude, Codex u otro). Se actualiza al te
 
 ## Próxima acción concreta
 
-Revisar en el laboratorio los casos de dinero de la sección 7 de la orden maestra que aún no tengan prueba propia. Después, portar `remate_semanal` con paridad.
+Portar `remate_semanal` y `fotos_heredadas` (tareas programadas) con ejecución real y paridad contra `php index.php tareas`.

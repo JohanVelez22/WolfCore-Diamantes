@@ -98,6 +98,27 @@ Siguen solo en CodeIgniter (18 rutas), todas por decisión del dueño o porque e
 | 5 | Facturación electrónica, Mekano, DIAN | ⚪ | ⚪ | ⚪ | 🟠 | decisión del dueño: al final | P1 |
 | 5 | Mensajería (SMS, WhatsApp) | ⚪ | ⚪ | ⚪ | 🟠 | envíos reales sin autorizar | P2 |
 
+## Integridad del dinero (sección 7 de la orden maestra)
+
+Cada punto con su evidencia en el laboratorio (copia anonimizada `diamond_app_prueba`). Ninguna prueba corrige saldos históricos.
+
+| Punto | Evidencia | Estado |
+|---|---|---|
+| Una operación se registra una sola vez | `tests/Financiero/http_doble_envio.php` (6 envíos simultáneos, CI ↔ Laravel); middleware `EnvioUnico` (WCD-FEAT-037) | 🟢 |
+| Consecutivos correctos y operaciones simultáneas | `tests/Financiero/integridad_concurrencia.php` (contratos y renovaciones a la vez) | 🟢 |
+| Saldos, caja, pagos y comprobantes coinciden | `tests/Financiero/e2e_operaciones.php` 42/42; paridad con efecto en la base (caja, movimientos, facturas) | 🟢 |
+| Anulaciones con su efecto | paridad de Anular 72/72 (cada `fn_*_inactivar`, doble envío) | 🟢 |
+| Operación fallida sin registros a medias | funciones `dipei.fn_*` en una transacción; PHPUnit de motivo de la base (`AnularTest`, `MovimientosTest`) | 🟢 |
+| Cálculos, redondeos, vencimientos y festivos | `FINANCIAL-FORMULAS.md` §1-§4: 65.500 cálculos sin diferencias; 26.200 vencimientos con 124 festivos | 🟢 |
+| Permisos financieros | paridad con cajero y jefe; validador de seguridad 103/107 (4 = permisos del cajero de laboratorio) | 🟢 |
+| Historial y trazabilidad (empleado, fecha, sede) | `ContextoAuditoria` fija usuario, IP y ruta en cada escritura de Laravel; eventos comparados en la paridad | 🟢 |
+| Anulación de retiros de vehículos | paridad + `retiro_vehiculo_anulado_con_caja_activa` = 0 (WCD-FIN-006) | 🟢 en laboratorio; SQL sin aplicar en producción |
+| Separados cancelados | `separado_cancelado_sin_egreso` = 0 | 🟢 |
+| Abonos activos después de anular | A-1 opción 3 (WCD-FIN-005); `abono_de_separado_anulado_con_caja_activa` = 1 histórico | 🟢 hacia adelante; histórico documentado |
+| Separados con abonado distinto de sus abonos | `separado_abono_descuadrado` = 28 (observación E2, sin regla del dueño) | 🟡 documentado, sin corregir |
+| Cierres y reaperturas | paridad de Cierre de Caja 39/39 y permisos de reabrir (WCD-FIN-004) | 🟢 |
+| Facturación relacionada | facturas iguales en la paridad; envío a Mekano y FE apagado hasta la etapa final | 🟡 hasta FE |
+
 ## Etapas del plan maestro
 
 | Etapa | Contenido | Avance | Base |
