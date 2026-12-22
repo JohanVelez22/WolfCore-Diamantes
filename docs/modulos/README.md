@@ -65,7 +65,7 @@ Fecha, instancia, resultado y commit (copiado de PARIDAD.md). Línea de Nginx co
 | 4 | Compras › Retroventas | [4-retroventas.md](4-retroventas.md) | Verificado en laboratorio (factura sin enviar a Mekano; retiro automático de vencidos sigue en CI) |
 | 4 | Compras › Separados y abonos | [4-separados.md](4-separados.md) | Verificado en laboratorio (factura sin enviar a Mekano; A-1 decidida: opción 3, WCD-FIN-005) |
 | 4 | Compras › Venta de compra directa | [4-ventas.md](4-ventas.md) | Verificado en laboratorio (factura sin enviar a Mekano) |
-| 4 | Compras › Anular | [4-anular.md](4-anular.md) | Verificado en laboratorio (retiro de vehículo requiere la migración sin publicar; A-1 sin cambiar) |
+| 4 | Compras › Anular | [4-anular.md](4-anular.md) | Verificado en laboratorio (retiro de vehículo requiere la migración SQL, sin aplicar en producción; A-1 opción 3, WCD-FIN-005) |
 | 4 | Operaciones › Dar de baja | [4-baja.md](4-baja.md) | Verificado en laboratorio |
 | 4 | Vencidos › botones de Proceso de remate | [4-compras-vencidas.md](4-compras-vencidas.md) | Verificado en laboratorio |
 | 4 | Vencidos › Retirar vencidos y decisión de remate | [4-remates.md](4-remates.md) | Verificado en laboratorio |
@@ -75,7 +75,7 @@ Fecha, instancia, resultado y commit (copiado de PARIDAD.md). Línea de Nginx co
 | 4 | Retiro automático de vencidos y consultas sueltas | [4-retroventa-automatica.md](4-retroventa-automatica.md) | Verificado en laboratorio |
 | 4 | Informes › Inventario con la app móvil | [4-inventario-app-movil.md](4-inventario-app-movil.md) | Verificado en laboratorio |
 | 4 | Páginas de error y mantenimiento | [4-errores.md](4-errores.md) | Verificado en laboratorio |
-| 4 | Herramientas › Copias de Seguridad y Estado del Sistema (solo lectura) | [4-sistema.md](4-sistema.md) | Verificado en laboratorio |
+| 4 | Herramientas › Copias de Seguridad (lectura y escritura) y Estado del Sistema | [4-sistema.md](4-sistema.md) | Verificado en laboratorio |
 | 0 | Pantalla de inicio de sesión | [1-inicio.md](1-inicio.md) | Verificado en laboratorio |
 | 3 | Gerencia › Retirar oro en desuso | [3-oro-desuso-retirar.md](3-oro-desuso-retirar.md) | Verificado en laboratorio |
 | 3 | Gerencia › PDF del resumen ejecutivo y etiquetas | [3-gerencia-pdf.md](3-gerencia-pdf.md) | Verificado en laboratorio |
