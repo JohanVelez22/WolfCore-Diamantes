@@ -3,6 +3,7 @@
 namespace App\Services\Imagenes;
 
 use App\Support\CodeIgniter\ConsultaCi;
+use Illuminate\Support\Facades\Log;
 
 /**
  * imagenes/M_Imagenes y subida_helper de Proyectodiamantes 3.9.0: fotos de las compras en
@@ -95,5 +96,33 @@ class ImagenesService
         }
 
         return true;
+    }
+
+    /** fotos_heredar() de subida_helper: copia las fotos del contrato de origen si la compra nueva no tiene. */
+    public function heredarFotos(int $negocio, int $origen, int $nueva): int
+    {
+        if ($negocio < 1 || $origen < 1 || $nueva < 1 || $origen === $nueva) {
+            return 0;
+        }
+        $destino = $this->carpeta($negocio, $nueva);
+        if (glob($destino.'/'.$nueva.'_*.jpg')) {
+            return 0;
+        }
+        $copiadas = 0;
+        foreach (glob($this->carpeta($negocio, $origen).'/'.$origen.'_*.jpg') ?: [] as $archivo) {
+            if (! preg_match('/_(\d*)\.jpg$/', $archivo, $m)) {
+                continue;
+            }
+            if (! is_dir($destino) && ! @mkdir($destino, 0777, true)) {
+                Log::error("fotos_heredar: no se pudo crear {$destino}");
+
+                return $copiadas;
+            }
+            if (@copy($archivo, $destino.'/'.$nueva.'_'.$m[1].'.jpg')) {
+                $copiadas++;
+            }
+        }
+
+        return $copiadas;
     }
 }

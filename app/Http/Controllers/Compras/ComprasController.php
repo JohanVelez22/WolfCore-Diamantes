@@ -292,36 +292,8 @@ class ComprasController extends Controller
         }
         $origen = $request->request->get('Compra_Origen');
         if (is_scalar($origen) && ctype_digit((string) $origen)) {
-            $this->heredarFotos($imagenes, (int) $idNegocio, (int) $origen, (int) $idCompra);
+            $imagenes->heredarFotos((int) $idNegocio, (int) $origen, (int) $idCompra);
         }
-    }
-
-    /** fotos_heredar() de subida_helper: copia las fotos del contrato de origen si la compra nueva no tiene. */
-    private function heredarFotos(ImagenesService $imagenes, int $negocio, int $origen, int $nueva): int
-    {
-        if ($negocio < 1 || $origen < 1 || $nueva < 1 || $origen === $nueva) {
-            return 0;
-        }
-        $destino = $imagenes->carpeta($negocio, $nueva);
-        if (glob($destino.'/'.$nueva.'_*.jpg')) {
-            return 0;
-        }
-        $copiadas = 0;
-        foreach (glob($imagenes->carpeta($negocio, $origen).'/'.$origen.'_*.jpg') ?: [] as $archivo) {
-            if (! preg_match('/_(\d*)\.jpg$/', $archivo, $m)) {
-                continue;
-            }
-            if (! is_dir($destino) && ! @mkdir($destino, 0777, true)) {
-                Log::error("fotos_heredar: no se pudo crear {$destino}");
-
-                return $copiadas;
-            }
-            if (@copy($archivo, $destino.'/'.$nueva.'_'.$m[1].'.jpg')) {
-                $copiadas++;
-            }
-        }
-
-        return $copiadas;
     }
 
     /**

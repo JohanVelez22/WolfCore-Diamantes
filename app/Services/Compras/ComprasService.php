@@ -164,7 +164,7 @@ class ComprasService
      * M_GuardarCompras::guardarCompra(): dipei.fn_compra_nueva y luego los artículos (dipei.deco) o el vehículo.
      * Corre dentro de la transacción del controlador; los errores de la base suben como QueryException.
      *
-     * @param  list<?string>  $parametros  los 16 parámetros de fn_compra_nueva en su orden
+     * @param  list<?string>  $parametros  los 16 (o 18) parámetros de fn_compra_nueva en su orden
      * @param  array<int|string, mixed>|null  $articulos
      */
     public function guardarCompra(array $parametros, ?array $articulos, mixed $tipoCompra): int|string
@@ -172,8 +172,10 @@ class ComprasService
         if (empty($articulos)) {
             return 'Error';
         }
+        // 16 parámetros (contrato nuevo) o 18 con sufijo y fecha real (contrato que nace de un abono a capital)
+        $extra = count($parametros) === 18 ? ', ?::integer, ?::date' : '';
         $id = (int) DB::selectOne('SELECT dipei.fn_compra_nueva(?::integer, ?::integer, ?::integer, ?::integer, ?::integer, ?::integer, ?::date, ?::integer,
-            ?::numeric, ?::numeric, ?::varchar, ?::varchar, ?::integer, ?::integer, ?::boolean, ?::numeric) AS id', $parametros)?->id;
+            ?::numeric, ?::numeric, ?::varchar, ?::varchar, ?::integer, ?::integer, ?::boolean, ?::numeric'.$extra.') AS id', $parametros)?->id;
         if ($id <= 0) {
             return 'Error';
         }
