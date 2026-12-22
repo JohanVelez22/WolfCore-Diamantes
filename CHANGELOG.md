@@ -6,6 +6,8 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ### Módulos migrados
 
+* WCD-FEAT-043: Renovaciones con medio de pago y factura de sobrecosto; la factura queda por enviar a Mekano hasta la etapa de facturación electrónica (paridad 52/52 del módulo).
+
 * WCD-FEAT-042: Contratos: formularios de compra, precontratos y guardar_compras con fotos (paridad 96/96 del módulo).
 * WCD-FEAT-041: Centro de Configuración, pantalla y panel de estado (ola 3 completa; paridad 64/64 del módulo).
 * WCD-FEAT-040: Cierre de Caja con arqueo, reapertura y comprobante PDF (paridad 39/39).

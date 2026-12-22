@@ -1,0 +1,16 @@
+<?php
+
+// Ola 4 · Renovaciones: pantallas (9, 10, 11), botón Renovar de Consultas y guardar_renovacion.
+// Ficha: docs/modulos/4-renovaciones.md
+
+use App\Http\Controllers\Compras\RenovacionesController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware('ci.sesion')->group(function () {
+    foreach (['renovacion_compras' => [1, 9], 'renovacion_compras_mayores' => [3, 10], 'renovacion_compras_vehiculos' => [4, 11]] as $ruta => [$tipo, $permiso]) {
+        Route::match(['GET', 'HEAD', 'POST'], $ruta, [RenovacionesController::class, 'pantalla'])->defaults('tipo', $tipo)->middleware('ci.permiso:'.$permiso);
+    }
+    // El permiso depende del tipo de compra recibido (verificarPermisoBoton): lo revisa el controlador
+    Route::match(['GET', 'HEAD', 'POST'], 'renovar_compras', [RenovacionesController::class, 'renovar']);
+    Route::match(['GET', 'HEAD', 'POST'], 'guardar_renovacion', [RenovacionesController::class, 'guardar'])->middleware('ci.permiso:9,10,11');
+});
