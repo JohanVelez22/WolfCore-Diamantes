@@ -37,3 +37,14 @@
 
 * **2026-12-22, Diamantes, laboratorio:** 12/12 sin diferencias; PHPUnit del módulo 4/4.
 * Activación: agregar `respaldos`, `respaldos_lista` y `estado_sistema` al bloque de Laravel en Nginx (las demás rutas de respaldos se quedan en CodeIgniter). Reversión: quitarlas.
+
+## 7. Tareas programadas en seco (WCD-FEAT-060)
+
+* `php artisan wolfcore:tareas {tarea} [argumentos]` (`app/Console/Commands/TareasProgramadas.php`) repite las tareas de `sistema/C_Tareas` **sin escribir**: dice lo que haría cada una. Las tareas de verdad siguen en CodeIgniter (`php index.php tareas ...`), que es lo que se programa.
+* `estado`: completa (solo lee); mismo texto y código de salida que CodeIgniter (comparado a mano en el laboratorio: igual salvo la hora).
+* `respaldo [con_archivos|sin_archivos]`: problemas de configuración (código 1) o qué base, esquema y carpeta respaldaría, si incluiría fotos y planos (regla `BACKUP_INCLUIR_ARCHIVOS`, semanal = si no hay un respaldo con fotos en 7 días) y qué eliminaría la retención.
+* `verificar [id]`, `restaurar_prueba [id] [conservar]`: qué respaldo verificaría o restauraría y en qué base nueva; no corre pg_restore ni crea bases.
+* `retencion`: qué respaldos se eliminarían (#ids) y cuánto espacio se liberaría.
+* `fotos_heredadas [negocio]`: cuántas compras recibirían fotos de su contrato de origen y cuántas fotos (sin copiar).
+* `remate_semanal [AAAA-MM-DD]`: por negocio que opera, cuántos contratos con restricción irían a proceso de remate (con `fn_compras_vencidas` sin modificar `fecha_retiro`; no pasa nada a estado 8 ni abre lotes). Diferencia conocida: el proceso real primero devuelve a vigentes las compras del negocio que estén en estado 8; el conteo en seco no las cuenta si la función solo lista vigentes.
+* PHPUnit `tests/Feature/Sistema/TareasProgramadasTest.php` (2).

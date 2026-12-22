@@ -34,6 +34,28 @@ class RespaldosService
         return ConsultaCi::filas($sql);
     }
 
+    /** Un respaldo por id (solo dígitos), o null. */
+    public function obtener(mixed $id): ?stdClass
+    {
+        if (! ctype_digit((string) $id)) {
+            return null;
+        }
+
+        return ConsultaCi::fila('SELECT '.self::COLUMNAS.'
+		          FROM dipei.respaldo r
+		          LEFT JOIN dipei.usuario u ON u.usuario_id = r.fk_usuario
+		          LEFT JOIN dipei.usuario d ON d.usuario_id = r.descargado_por
+		          LEFT JOIN dipei.usuario e ON e.usuario_id = r.eliminado_por
+		         WHERE r.respaldo_id = ?', [(int) $id]);
+    }
+
+    /** ¿Hay un respaldo correcto con fotos y planos desde hace $dias días? */
+    public function hayArchivosDesde(int $dias): bool
+    {
+        return ConsultaCi::fila("SELECT 1 AS hay FROM dipei.respaldo WHERE respaldo_estado = 'OK'
+		         AND respaldo_archivos IS NOT NULL AND respaldo_fecha >= now() - (? || ' days')::interval LIMIT 1", [$dias]) !== null;
+    }
+
     /**
      * Respaldos con archivos en disco (estado OK), del más reciente al más antiguo.
      *
