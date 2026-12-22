@@ -160,7 +160,8 @@ class DashboardTest extends TestCase
             ->assertSee('id="sec-caja"', false)
             ->assertSee('<body class="offsidebar-open" id="bodyDiamond">', false)
             ->assertDontSee('wc-tablero', false)
-            ->assertDontSee('wc-barra-movil', false);
+            ->assertDontSee('wc-barra-movil', false)
+            ->assertSee('<span class="dl-buscar-texto">Buscar…</span>', false);
     }
 
     public function test_diseno_nuevo_conserva_los_ids_de_las_cifras_y_los_permisos(): void
@@ -175,6 +176,7 @@ class DashboardTest extends TestCase
             ->assertSee('id="kpi-saldo"', false)
             ->assertSee('id="kpi-ingresoshoy"', false)
             ->assertSee('id="graf-caja"', false)
+            ->assertSee('Buscar cliente, contrato o pantalla…', false)
             // Sin permisos de cartera ni almacén: esas cifras no aparecen
             ->assertDontSee('id="kpi-vigentes"', false)
             ->assertDontSee('id="kpi-venta"', false)

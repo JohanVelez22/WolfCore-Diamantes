@@ -8,6 +8,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 * WCD-UI-002 · Diseño nuevo del tablero y del menú (vista previa que cada usuario activa en `/interfaz_nueva`): accesos frecuentes según su perfil, caja de hoy, lo que requiere atención y gráficos a la vista; en el celular, barra inferior. Sin activarla todo sigue igual.
 * WCD-UI-003 · La misma vista previa mejora las demás pantallas: opciones como tarjetas (Informe de caja), pestañas claras (Consulta de clientes), encabezados de tabla fijos y botones de guardar siempre visibles en formularios largos (Contrato nuevo).
+* WCD-UI-004 · La vista previa también cambia el inicio de sesión (panel de marca y formulario más grande) y la barra superior (buscador ancho de clientes, contratos y pantallas; precios del oro en su propia franja). Revisado en modo claro y oscuro.
 
 ### Cierre de caja
 
