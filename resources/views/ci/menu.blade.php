@@ -117,7 +117,7 @@
 					<ul class="navbar-nav flex-row dl-barra-der">
 						<!-- Búsqueda global (contratos, clientes y pantallas): la abre assets/js/busquedaGlobal.js -->
 						<li class="nav-item dl-buscar-item">
-							<a class="nav-link dl-buscar" href="#" role="button" id="dl-busqueda-global" aria-haspopup="dialog" title="Buscar contratos, clientes o pantallas (Ctrl+K)" aria-label="Buscar… (Ctrl+K)">
+							<a class="nav-link dl-buscar" href="#" role="button" id="dl-busqueda-global" aria-haspopup="dialog" title="Buscar contratos, clientes o pantallas (Ctrl+K)" aria-label="Buscar… Ctrl K" aria-keyshortcuts="Control+K">
 								<em class="fa fa-magnifying-glass" aria-hidden="true"></em>
 								<span class="dl-buscar-texto">Buscar…</span>
 								<kbd class="dl-kbd" aria-hidden="true">Ctrl K</kbd>

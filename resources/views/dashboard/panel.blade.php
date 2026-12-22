@@ -85,7 +85,7 @@
 		<!-- Carrusel de gráficos: una diapositiva por gráfico (se arma según los permisos) -->
 		<section class="dl-seccion" aria-labelledby="sec-graficos">
 			<h2 class="dl-seccion-titulo" id="sec-graficos"><i class="fa fa-chart-column" aria-hidden="true"></i> Análisis</h2>
-			<div class="card dl-carrusel" id="dl-carrusel" role="region" aria-roledescription="carrusel" aria-labelledby="sec-graficos">
+			<div class="card dl-carrusel" id="dl-carrusel" role="group" aria-roledescription="carrusel" aria-labelledby="sec-graficos">
 				<div class="dl-carrusel-pista" id="dl-carrusel-pista">
 					@if ($verCaja)
 					<div class="dl-carrusel-diapo" role="group" aria-roledescription="diapositiva" aria-label="Caja del mes por día">

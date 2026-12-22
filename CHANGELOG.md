@@ -26,6 +26,8 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 * WCD-DOC-009: guía para probar en el equipo local después de la fusión (`docs/enterprise/GUIA-PRUEBA-LOCAL.md`).
 * WCD-DOC-010: tablero de avance (`REPORTE_AVANCES.md`) y archivo de continuidad (`CONTINUIDAD_AUTONOMA.md`).
 * WCD-FIN-006: la auditoría de integridad revisa separados, abonos de separados anulados, anulaciones de vehículos y compras separadas.
+* WCD-UI-001: recorrido visual en navegador de las 83 pantallas del menú (iguales a CodeIgniter en escritorio y celular) y accesibilidad estructural: fallas de axe de 3.693 a 650.
+* WCD-DOC-011: plan de despliegue por fases y de reversión; respaldo y restauración comprobados en el laboratorio.
 * WCD-FEAT-066: `php artisan wolfcore:tareas fotos_heredadas|remate_semanal --ejecutar` hacen de verdad lo mismo que CodeIgniter; ya están todas las tareas programadas en Laravel (`docs/modulos/4-sistema.md` §7).
 * WCD-FIN-004: prueba por HTTP de doble envío simultáneo (Laravel y entre aplicaciones) y de permisos en operaciones de dinero (`tests/Financiero/http_doble_envio.php`, 10/10).
 * WCD-SEC-008: Laravel quita la cabecera `X-Powered-By` en todas las respuestas, como CodeIgniter.
