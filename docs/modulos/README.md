@@ -65,6 +65,7 @@ Fecha, instancia, resultado y commit (copiado de PARIDAD.md). Línea de Nginx co
 | 4 | Compras › Retroventas | [4-retroventas.md](4-retroventas.md) | Verificado en laboratorio (factura sin enviar a Mekano; retiro automático de vencidos sigue en CI) |
 | 4 | Compras › Separados y abonos | [4-separados.md](4-separados.md) | Verificado en laboratorio (factura sin enviar a Mekano; A-1 pendiente del dueño) |
 | 4 | Compras › Venta de compra directa | [4-ventas.md](4-ventas.md) | Verificado en laboratorio (factura sin enviar a Mekano) |
+| 4 | Compras › Anular | [4-anular.md](4-anular.md) | Verificado en laboratorio (retiro de vehículo requiere la migración sin publicar; A-1 sin cambiar) |
 | 3 | Gerencia › Retirar oro en desuso | [3-oro-desuso-retirar.md](3-oro-desuso-retirar.md) | Verificado en laboratorio |
 | 3 | Gerencia › PDF del resumen ejecutivo y etiquetas | [3-gerencia-pdf.md](3-gerencia-pdf.md) | Verificado en laboratorio |
 | 3 | Gerencia › Exportaciones a Excel | [3-gerencia-excel.md](3-gerencia-excel.md) | Verificado en laboratorio |
