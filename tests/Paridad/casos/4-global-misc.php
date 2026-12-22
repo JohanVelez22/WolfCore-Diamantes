@@ -13,7 +13,7 @@ $sesionTras = function (string $base) use ($urlCi, $usuarioInforme, $clave, $coo
     $s = ingresar($urlCi, $usuarioInforme, $clave)[0];
     pedir('POST', $base.'cambiar_negocio', $s, ['negocio' => '22', $cookieCsrf => $s[$cookieCsrf]], ['X-Requested-With: XMLHttpRequest']);
     $datos = sesionArchivo($s[$cookieSesion] ?? '') ?? [];
-    unset($datos['__ci_last_regenerate'], $datos['__ci_vars'], $datos['dl_csp_nonce'], $datos['usuarioVerificado']); // por sesión o por hora
+    unset($datos['__ci_last_regenerate'], $datos['__ci_vars'], $datos['dl_csp_nonce'], $datos['usuarioVerificado'], $datos['ultimaActividad']); // por sesión o por hora (ultimaActividad es time() de la petición)
     ksort($datos);
 
     return $datos;
