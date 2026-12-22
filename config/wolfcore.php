@@ -76,4 +76,19 @@ return [
     // 0 = ninguna operación contacta Mekano, WhatsApp ni AWS (pruebas)
     'integraciones_externas' => (bool) env('INTEGRACIONES_EXTERNAS', false),
 
+    // Copias de seguridad (application/config/respaldos.php de CodeIgniter): las mismas variables de su .env. Laravel solo
+    // las lee (pantalla y Estado del Sistema); los respaldos los hace CodeIgniter.
+    'respaldos' => [
+        'dir' => env('BACKUP_DIR', ''),
+        'pg_dump' => env('PG_DUMP_PATH', ''),
+        'pg_restore' => env('PG_RESTORE_PATH', ''),
+        'esquema' => env('BACKUP_ESQUEMA', ''),
+        'retener_diarios' => env('BACKUP_RETENER_DIARIOS', ''),
+        'retener_semanales' => env('BACKUP_RETENER_SEMANALES', ''),
+        'retener_mensuales' => env('BACKUP_RETENER_MENSUALES', ''),
+        'retener_manuales_dias' => env('BACKUP_RETENER_MANUALES_DIAS', ''),
+        'incluir_archivos' => env('BACKUP_INCLUIR_ARCHIVOS', ''),
+        'alerta_horas' => env('BACKUP_ALERTA_HORAS', ''),
+    ],
+
 ];
