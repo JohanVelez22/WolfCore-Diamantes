@@ -24,6 +24,13 @@ class Documentos
         require_once __DIR__.'/Terceros/etiquetas.php';
     }
 
+    /** FPDF, documentos_helper y remates_helper (Terceros/remates.php) para el listado de decisión del remate. */
+    public static function cargarRemates(): void
+    {
+        self::cargar();
+        require_once __DIR__.'/Terceros/remates.php';
+    }
+
     public static function cargarHtml(): void
     {
         self::cargar();
