@@ -71,6 +71,7 @@ Fecha, instancia, resultado y commit (copiado de PARIDAD.md). Línea de Nginx co
 | 4 | Vencidos › Retirar vencidos y decisión de remate | [4-remates.md](4-remates.md) | Verificado en laboratorio |
 | 4 | Operaciones › Modificar compras y Corregir datos | [4-modificar-compras.md](4-modificar-compras.md) | Verificado en laboratorio |
 | 4 | Consultas AJAX de una compra | [4-consultas-compra.md](4-consultas-compra.md) | Verificado en laboratorio |
+| 4 | Consultas AJAX compartidas y cambio de negocio y de fecha | [4-global-misc.md](4-global-misc.md) | Verificado en laboratorio |
 | 3 | Gerencia › Retirar oro en desuso | [3-oro-desuso-retirar.md](3-oro-desuso-retirar.md) | Verificado en laboratorio |
 | 3 | Gerencia › PDF del resumen ejecutivo y etiquetas | [3-gerencia-pdf.md](3-gerencia-pdf.md) | Verificado en laboratorio |
 | 3 | Gerencia › Exportaciones a Excel | [3-gerencia-excel.md](3-gerencia-excel.md) | Verificado en laboratorio |
