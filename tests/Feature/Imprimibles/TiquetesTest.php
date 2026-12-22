@@ -88,7 +88,7 @@ class TiquetesTest extends TestCase
             /** @var list<int> */
             public array $negociosProrroga = [];
 
-            public function factura(mixed $idFactura, array $negocios): ?stdClass
+            public function factura(mixed $idFactura, ?array $negocios): ?stdClass
             {
                 $this->negociosConsultados[] = $negocios;
 
