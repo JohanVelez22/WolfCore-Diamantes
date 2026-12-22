@@ -65,6 +65,15 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // WCD-AI-001: registro de cada consulta a Diamantes AI (usuario, sede, intención y pregunta)
+        'asistente' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/asistente.log'),
+            'level' => 'info',
+            'days' => env('WOLFCORE_ASISTENTE_DIAS_REGISTRO', 365),
+            'replace_placeholders' => true,
+        ],
+
         'daily' => [
             'driver' => 'daily',
             'path' => storage_path('logs/laravel.log'),

@@ -125,7 +125,7 @@
 						<li class="nav-item dl-buscar-item">
 							<a class="nav-link dl-buscar" href="#" role="button" id="dl-busqueda-global" aria-haspopup="dialog" title="Buscar contratos, clientes o pantallas (Ctrl+K)" aria-label="Buscar… Ctrl K" aria-keyshortcuts="Control+K">
 								<em class="fa fa-magnifying-glass" aria-hidden="true"></em>
-								<span class="dl-buscar-texto">Buscar…</span>
+								<span class="dl-buscar-texto">{{ $interfazNueva ? 'Buscar cliente, contrato o pantalla…' : 'Buscar…' }}</span>
 								<kbd class="dl-kbd" aria-hidden="true">Ctrl K</kbd>
 							</a>
 						</li>
@@ -344,6 +344,9 @@
 		@endif
 		<a href="#" data-toggle-state="aside-toggled" data-no-persist="true" role="button" aria-label="Abrir el menú completo"><em class="fa fa-bars" aria-hidden="true"></em><span>Menú</span></a>
 	</nav>
+	@if (config('wolfcore.asistente.activo'))
+		@include('ci.parciales.diamantes_ai')
+	@endif
 	@endif
 	<!-- Atajos de teclado (tecla "?") -->
 	<div class="dl-paleta dl-atajos" id="dl-atajos" role="dialog" aria-modal="true" aria-labelledby="dl-atajos-titulo" hidden>

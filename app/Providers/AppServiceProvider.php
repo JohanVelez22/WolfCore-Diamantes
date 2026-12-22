@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Support\Asistente\Proveedor;
+use App\Support\Asistente\SimuladorLocal;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
 use App\Support\ContextoAuditoria;
@@ -20,6 +22,14 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(SesionCi::class, fn () => new SesionCi(config('wolfcore.sesion')));
         $this->app->scoped(Configuracion::class, fn () => new Configuracion);
         $this->app->scoped(Permisos::class, fn ($app) => new Permisos($app->make(SesionCi::class)));
+        // WCD-AI-001: solo existe el simulador local; otro valor de wolfcore.asistente.proveedor no arranca nada externo
+        $this->app->bind(Proveedor::class, function (): Proveedor {
+            if (config('wolfcore.asistente.proveedor') !== 'simulador') {
+                throw new \RuntimeException('Diamantes AI: proveedor no autorizado; solo existe "simulador".');
+            }
+
+            return new SimuladorLocal;
+        });
     }
 
     public function boot(): void

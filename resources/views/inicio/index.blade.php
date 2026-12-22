@@ -25,11 +25,31 @@
 	<!-- SKIN EL DIAMANTE: solo apariencia. Quitar esta linea restaura el aspecto original (docs/DISENO.md) -->
 	<link rel="stylesheet" href="{!! asset_v('assets/css/skin-diamante.css') !!}" id="skincss">
 	<script src="{!! asset_v('assets/js/skin-diamante.js') !!}"></script>
-</head><body class="dl-login">
+	@php $interfazNueva = \App\Support\Interfaz::nueva(); @endphp
+	@if ($interfazNueva)
+		@include('inicio.interfaz_nueva')
+	@endif
+</head><body class="dl-login{{ $interfazNueva ? ' wc-nueva wc-login' : '' }}">
 	<!-- SKIN EL DIAMANTE: tema claro/oscuro (visible solo con skin-diamante.css) -->
 	<button type="button" class="dl-tema-btn" hidden data-dl-tema title="Cambiar tema claro/oscuro" aria-label="Cambiar tema claro/oscuro"><i class="fa fa-moon dl-tema-luna"></i><i class="fa fa-sun dl-tema-sol"></i></button>
 	{{-- Bloqueo temporal por intentos fallidos: $bloqueoSegundos y $bloqueoMensaje los lee InicioController del flashdata --}}
 	<div class="wrapper">
+		@if ($interfazNueva)
+		{{-- WCD-UI-004: panel de marca del diseño nuevo (vista previa) --}}
+		<aside class="wc-login-marca" aria-label="WolfCore Diamantes">
+			<div class="wc-login-marca-cuerpo">
+				<p class="wc-login-producto"><i class="fas fa-gem" aria-hidden="true"></i> WolfCore Diamantes</p>
+				<h2 class="wc-login-lema">Compraventa y joyería, al día y en orden.</h2>
+				<ul class="wc-login-puntos">
+					<li><i class="fas fa-file-signature" aria-hidden="true"></i> Contratos, renovaciones y retroventas en pocos pasos</li>
+					<li><i class="fas fa-cash-register" aria-hidden="true"></i> Caja del día y cierre con el mismo cálculo de siempre</li>
+					<li><i class="fas fa-mobile-screen" aria-hidden="true"></i> Funciona en computador, tableta y celular</li>
+					<li><i class="fas fa-shield-halved" aria-hidden="true"></i> Cada usuario ve solo lo que su perfil permite</li>
+				</ul>
+			</div>
+			<p class="wc-login-marca-pie">El Diamante · Joyería y Compraventa</p>
+		</aside>
+		@endif
 		<main class="block-center mt-4 wd-xl dl-login-escena">
 			<!-- Marca -->
 			<div class="dl-login-marca">

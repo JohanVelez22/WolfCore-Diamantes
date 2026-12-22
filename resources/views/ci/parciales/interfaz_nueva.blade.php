@@ -165,4 +165,17 @@
 	.wc-nueva .card-footer.bg-primary > .btn { flex: 1 1 auto; }
 }
 @media (prefers-reduced-motion: reduce) { .wc-acceso, .wc-punto > summary::after, .wc-nueva fieldset label.c-radio, .wc-nueva fieldset .c-radio > label { transition: none; } }
+/* WCD-UI-004: barra superior. El buscador pasa a ser un campo ancho junto al botón del menú y la cinta de precios
+   baja a una franja propia debajo, para que ninguno de los dos quede recortado. */
+@media (min-width: 768px) {
+	.wc-nueva .dl-barra { flex-wrap: wrap; }
+	.wc-nueva .dl-barra > .dl-cinta { order: 9; flex: 1 0 100%; max-width: none; margin-left: 0; padding: 2px 6px 6px; }
+	.wc-nueva .dl-barra > .dl-barra-der { flex: 1 1 auto; min-width: 0; }
+	.wc-nueva .dl-barra .dl-buscar-item { flex: 1 1 auto; min-width: 0; max-width: 560px; margin-right: auto; }
+	.wc-nueva.wc-nueva .topnavbar .dl-barra .dl-buscar { width: 100%; min-width: 0; padding: 0 8px 0 14px; border: 1px solid var(--dl-borde); background-color: var(--dl-campo); border-radius: var(--dl-r-pill); }
+	.wc-nueva .dl-barra .dl-buscar .dl-buscar-texto { display: inline !important; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+}
+@media (min-width: 1280px) {
+	.wc-nueva .dl-barra .dl-buscar .dl-kbd { display: inline-block !important; }
+}
 </style>

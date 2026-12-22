@@ -50,6 +50,33 @@ class InicioTest extends TestCase
         }
     }
 
+    public function test_sin_la_cookie_el_inicio_de_sesion_queda_igual_que_codeigniter(): void
+    {
+        $this->get('/')->assertOk()
+            ->assertSee('</head><body class="dl-login">', false)
+            ->assertDontSee('wc-login', false);
+    }
+
+    public function test_diseno_nuevo_del_inicio_conserva_el_formulario(): void
+    {
+        $this->withUnencryptedCookie('wc_interfaz', 'nueva')->get('/')->assertOk()
+            ->assertSee('<body class="dl-login wc-nueva wc-login">', false)
+            ->assertSee('class="wc-login-marca"', false)
+            ->assertSee('action="http://wolfcore.test/iniciar_sesion"', false)
+            ->assertSee('id="usuario"', false)
+            ->assertSee('id="password"', false)
+            ->assertSee('id="dl-bloqueo"', false);
+    }
+
+    public function test_diseno_nuevo_apagado_por_configuracion_deja_el_inicio_actual(): void
+    {
+        config(['wolfcore.interfaz_nueva' => false]);
+
+        $this->withUnencryptedCookie('wc_interfaz', 'nueva')->get('/')->assertOk()
+            ->assertSee('</head><body class="dl-login">', false)
+            ->assertDontSee('wc-login', false);
+    }
+
     public function test_alerta_fija_se_pinta_y_destruye_la_sesion(): void
     {
         $id = $this->sesionConFlash(['alerta' => 'error_password();']);

@@ -21,6 +21,13 @@ return [
     // WCD-UI-002: permite activar la vista previa del diseño nuevo (cookie wc_interfaz=nueva por navegador)
     'interfaz_nueva' => (bool) env('WOLFCORE_INTERFAZ_NUEVA', true),
 
+    // WCD-AI-001: Diamantes AI en modo de solo consulta. Proveedor 'simulador' = plantillas locales, sin red.
+    // Un proveedor externo necesita autorización del dueño (docs/modulos/7-diamantes-ai.md).
+    'asistente' => [
+        'activo' => (bool) env('WOLFCORE_ASISTENTE', true),
+        'proveedor' => env('WOLFCORE_ASISTENTE_PROVEEDOR', 'simulador'),
+    ],
+
     'ruta_publica_ci' => env('CI_RUTA_PUBLICA', ''),
 
     'sesion' => [
