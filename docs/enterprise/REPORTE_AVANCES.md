@@ -11,26 +11,25 @@ Estado vivo para retomar el trabajo: [`CONTINUIDAD_AUTONOMA.md`](CONTINUIDAD_AUT
 
 ## Niveles de avance (sobre 260 rutas reales de Proyectodiamantes)
 
-Se cuentan las rutas de `application/config/routes.php`: 264 claves, menos 3 de configuración (`default_controller`, `404_override`, `translate_uri_dashes`) y 1 ruta muerta (`guardar_clientes`). Comparación automática contra `php artisan route:list` el 2026-12-22. (Informes anteriores decían 245/263 con otro conteo; este es el que vale desde ahora.)
+Se cuentan las rutas de `application/config/routes.php`: 264 claves, menos 3 de configuración (`default_controller`, `404_override`, `translate_uri_dashes`) y 1 ruta muerta (`guardar_clientes`). Comparación automática contra `php artisan route:list` el 2026-12-22. `tareas` y `tareas/(.+)` solo se usan por consola: en Laravel las cubre `php artisan wolfcore:tareas` (WCD-FEAT-066). (Informes anteriores decían 245/263 con otro conteo; este es el que vale desde ahora.)
 
 | Nivel | Rutas | % |
 |---|---|---|
-| Diseñada (especificada en `docs/modulos/`) | 242 | 93 % |
-| Programada en Laravel | 242 | 93 % |
-| Probada (paridad exacta contra CodeIgniter + PHPUnit) | 242 | 93 % |
-| Integrada en `main` de GitHub | 242 | 93 % |
-| Disponible en el equipo del dueño | 242 si hizo `git pull` después del 2026-12-22 13:45 | sin confirmar |
-| Preparada para producción (falta la ventana y las migraciones SQL) | 242 | 93 % |
+| Diseñada (especificada en `docs/modulos/`) | 244 | 94 % |
+| Programada en Laravel | 244 | 94 % |
+| Probada (paridad exacta contra CodeIgniter + PHPUnit) | 244 | 94 % |
+| Integrada en `main` de GitHub | 244 | 94 % |
+| Disponible en el equipo del dueño | 244 si hizo `git pull` después del 2026-12-22 13:45 | sin confirmar |
+| Preparada para producción (falta la ventana y las migraciones SQL) | 244 | 94 % |
 | Desplegada en producción | 0 | 0 % |
 
-Siguen solo en CodeIgniter (18 rutas), todas por decisión del dueño o porque envían cosas reales:
+Siguen solo en CodeIgniter (16 rutas), todas por decisión del dueño o porque envían cosas reales:
 
 | Grupo | Rutas | Motivo |
 |---|---|---|
 | Mekano | `pendientes_mekano`, `pendientes_mekano_soporte`, `pendientes_mekano_notas` | etapa final (FE, Mekano, DIAN) |
 | Facturación electrónica | `facteSend`, `facte_estado`, `actualizar_resoluciones` | etapa final |
 | Mensajería | `mensajes`, `api/whatsapp/*` (4), `api/mensajes-auto`, `api/exchangeCode`, `listarWabas`, `cargarCuentasMeta`, `prevencimientos_enviar` | envían SMS/WhatsApp reales: no se activan sin autorización |
-| Tareas programadas | `tareas`, `tareas/(.+)` | Laravel ya hace las de respaldos (`wolfcore:tareas --ejecutar`); faltan `remate_semanal` y `fotos_heredadas` |
 
 ## Módulos
 
@@ -94,7 +93,7 @@ Siguen solo en CodeIgniter (18 rutas), todas por decisión del dueño o porque e
 | 2 | Consulta pública por QR | 🟢 | 🟢 paridad + PHPUnit | 🟢 en `main` | 🟢 | — | — |
 | 2 | Imprimibles › Duplicados | 🟢 | 🟢 paridad + PHPUnit | 🟢 en `main` | 🟢 | — | — |
 | 2 | Vencidos › Imprimir contratos vencidos (fechas) | 🟢 | 🟢 paridad + PHPUnit | 🟢 en `main` | 🟢 | — | — |
-| 4 | Tareas programadas (`remate_semanal`, `fotos_heredadas`) | 🟡 en seco | 🟡 | 🟢 | 🔵 | ejecutar de verdad con paridad | P1 |
+| 4 | Tareas programadas (todas: respaldos, `estado`, `remate_semanal`, `fotos_heredadas`) | 🟢 | 🟢 comparadas con CI + PHPUnit | 🟢 en `main` | 🟢 | el dueño decide cuándo programar Laravel en lugar de CI | — |
 | 5 | Facturación electrónica, Mekano, DIAN | ⚪ | ⚪ | ⚪ | 🟠 | decisión del dueño: al final | P1 |
 | 5 | Mensajería (SMS, WhatsApp) | ⚪ | ⚪ | ⚪ | 🟠 | envíos reales sin autorizar | P2 |
 
@@ -137,7 +136,7 @@ Cada punto con su evidencia en el laboratorio (copia anonimizada `diamond_app_pr
 | E11 | Mekano y facturación electrónica | 0 % | reservada |
 | E12 | Auditoría final | 0 % | al final |
 
-Promedio simple de las 13 etapas: **≈ 61 %**. El porcentaje por rutas (93 %) mide solo la migración del código.
+Promedio simple de las 13 etapas: **≈ 61 %**. El porcentaje por rutas (94 %) mide solo la migración del código.
 
 ## Criterios de finalización (sección 18 de la orden maestra)
 

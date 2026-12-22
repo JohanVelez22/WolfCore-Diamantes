@@ -24,7 +24,7 @@ Guía para el día en que el dueño autorice activar módulos de Laravel en un s
 ## 3. Tareas programadas
 
 * Siguen siendo las de CodeIgniter (`php index.php tareas respaldo`, `estado`, `fotos_heredadas`, `remate_semanal`).
-* Desde WCD-FEAT-065, `php artisan wolfcore:tareas respaldo|verificar|retencion|restaurar_prueba --ejecutar` hace lo mismo que CodeIgniter (mismos textos y código de salida). Cambiar el Programador de tareas o cron a Laravel es decisión del dueño; sin `--ejecutar` todo es en seco. `remate_semanal` y `fotos_heredadas` siguen solo en CodeIgniter.
+* Desde WCD-FEAT-065, `php artisan wolfcore:tareas respaldo|verificar|retencion|restaurar_prueba --ejecutar` hace lo mismo que CodeIgniter (mismos textos y código de salida). Cambiar el Programador de tareas o cron a Laravel es decisión del dueño; sin `--ejecutar` todo es en seco. Desde WCD-FEAT-066 también `remate_semanal` y `fotos_heredadas` con `--ejecutar`, comparadas con CodeIgniter en el laboratorio. Hay que programar una sola de las dos aplicaciones para cada tarea, nunca las dos (el remate correría dos veces).
 * «Probar restauración» necesita que el rol de la base tenga CREATEDB (igual en las dos aplicaciones).
 
 ## 4. Antes de activar en producción (requiere autorización del dueño)

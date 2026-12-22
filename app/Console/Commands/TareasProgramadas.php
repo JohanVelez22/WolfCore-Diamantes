@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\Compras\ComprasVencidasService;
+use App\Services\Imagenes\ImagenesService;
 use App\Services\Sistema\RespaldosService;
 use App\Support\CodeIgniter\ConsultaCi;
 use App\Support\Configuracion;
@@ -15,8 +16,9 @@ use Illuminate\Console\Command;
  *
  * Tareas programadas de sistema/C_Tareas (Proyectodiamantes 3.9.0). Por omisión EN SECO: dice lo que haría cada tarea
  * sin escribir en la base ni en disco. Con --ejecutar, las tareas de respaldos (respaldo, verificar, retencion,
- * restaurar_prueba) se ejecutan de verdad con RespaldosOperaciones y escriben lo mismo que CodeIgniter (WCD-FEAT-065).
- * fotos_heredadas y remate_semanal siguen solo en seco (las de verdad, en CodeIgniter: "php index.php tareas ...").
+ * restaurar_prueba) se ejecutan de verdad con RespaldosOperaciones y escriben lo mismo que CodeIgniter (WCD-FEAT-065),
+ * y también fotos_heredadas (copia las fotos con ImagenesService::heredarFotos) y remate_semanal (abre el lote con
+ * ComprasVencidasService::procesoRemate), con los mismos textos que C_Tareas (WCD-FEAT-066).
  * "estado" es completa porque solo lee.
  *
  * Tareas: respaldo [con_archivos|sin_archivos], verificar [id], retencion, restaurar_prueba [id] [conservar], estado,
@@ -27,9 +29,9 @@ class TareasProgramadas extends Command
     protected $signature = 'wolfcore:tareas
         {tarea? : respaldo, verificar, retencion, restaurar_prueba, estado, fotos_heredadas o remate_semanal}
         {argumentos?* : Los mismos de "php index.php tareas" de CodeIgniter}
-        {--ejecutar : Ejecuta de verdad las tareas de respaldos (sin esta opción, todo es en seco)}';
+        {--ejecutar : Ejecuta de verdad la tarea (sin esta opción, todo es en seco)}';
 
-    protected $description = 'Tareas programadas de CodeIgniter (en seco por omisión; --ejecutar hace de verdad las de respaldos)';
+    protected $description = 'Tareas programadas de CodeIgniter (en seco por omisión; --ejecutar las hace de verdad)';
 
     public function handle(Respaldos $respaldos, RespaldosService $consultas): int
     {
@@ -47,8 +49,8 @@ class TareasProgramadas extends Command
             'verificar' => $this->verificar($respaldos, $consultas, $primero),
             'retencion' => $this->salir(true, $this->retencion($respaldos, $consultas)),
             'restaurar_prueba' => $this->restaurarPrueba($respaldos, $consultas, $primero, (string) ($argumentos[1] ?? '')),
-            'fotos_heredadas' => $this->fotosHeredadas($primero),
-            'remate_semanal' => $this->remateSemanal($primero),
+            'fotos_heredadas' => $this->fotosHeredadas($primero, (bool) $this->option('ejecutar')),
+            'remate_semanal' => $this->remateSemanal($primero, (bool) $this->option('ejecutar')),
             default => $this->salir(false, 'Tarea desconocida: '.$tarea.'.'),
         };
     }
@@ -132,21 +134,27 @@ class TareasProgramadas extends Command
     }
 
     /** fotos_heredadas: cuántas fotos se copiarían a cada compra con contrato de origen (sin copiar). */
-    private function fotosHeredadas(string $negocio): int
+    /** fotos_heredadas [negocio]: compras que vienen de otro contrato y no tienen fotos; con --ejecutar las copia. */
+    private function fotosHeredadas(string $negocio, bool $ejecutar = false): int
     {
         $filtro = ctype_digit($negocio) ? (int) $negocio : 0;
         $filas = ConsultaCi::filas('SELECT compra_id, fk_compra_origen, fk_negocio FROM dipei.compra
 			WHERE fk_compra_origen IS NOT NULL AND compra_estado AND (? = 0 OR fk_negocio = ?) ORDER BY compra_id', [$filtro, $filtro]);
         $sitio = rtrim((string) config('wolfcore.ruta_publica_ci'), '/\\');
+        $imagenes = $ejecutar ? app(ImagenesService::class) : null;
         $compras = $fotos = 0;
         foreach ($filas as $f) {
-            $n = $this->fotosPorHeredar($sitio, (int) $f->fk_negocio, (int) $f->fk_compra_origen, (int) $f->compra_id);
+            $n = $imagenes !== null
+                ? $imagenes->heredarFotos((int) $f->fk_negocio, (int) $f->fk_compra_origen, (int) $f->compra_id)
+                : $this->fotosPorHeredar($sitio, (int) $f->fk_negocio, (int) $f->fk_compra_origen, (int) $f->compra_id);
             if ($n > 0) {
                 $compras++;
                 $fotos += $n;
             }
         }
-        $this->line('Compras revisadas: '.count($filas).'; con fotos que se copiarían del contrato: '.$compras.' ('.$fotos.' fotos). OK (en seco)');
+        $this->line($ejecutar
+            ? 'Compras revisadas: '.count($filas).'; con fotos copiadas del contrato: '.$compras.' ('.$fotos.' fotos). OK'
+            : 'Compras revisadas: '.count($filas).'; con fotos que se copiarían del contrato: '.$compras.' ('.$fotos.' fotos). OK (en seco)');
 
         return self::SUCCESS;
     }
@@ -166,10 +174,12 @@ class TareasProgramadas extends Command
     }
 
     /**
-     * remate_semanal: por negocio que opera, cuántos contratos con restricción (tipo 1) irían a proceso de remate. Usa
-     * dipei.fn_compras_vencidas sin modificar fecha_retiro y no pasa nada a estado 8 ni abre lotes.
+     * remate_semanal: por negocio que opera, cuántos contratos con restricción (tipo 1) irían a proceso de remate. En seco
+     * usa dipei.fn_compras_vencidas sin modificar fecha_retiro y no pasa nada a estado 8 ni abre lotes. Con --ejecutar
+     * hace lo de C_Tareas::remate_semanal: con el usuario tarea_auto y origen TAREA en la auditoría, llama procesoRemate
+     * (el mismo del botón "Proceso de Remate") en cada negocio sin un lote abierto. Nunca retira.
      */
-    private function remateSemanal(string $fecha): int
+    private function remateSemanal(string $fecha, bool $ejecutar = false): int
     {
         if (! app(Configuracion::class)->booleano('remate_lote_semanal', false)) {
             $this->line('Lote semanal desactivado en el Centro de Configuración. OK');
@@ -177,7 +187,8 @@ class TareasProgramadas extends Command
             return self::SUCCESS;
         }
         $fecha = preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha) ? $fecha : date('Y-m-d');
-        if (! ConsultaCi::fila("SELECT usuario_id FROM dipei.usuario WHERE usuario_usuario = 'tarea_auto'")) {
+        $tarea = ConsultaCi::fila("SELECT usuario_id FROM dipei.usuario WHERE usuario_usuario = 'tarea_auto'");
+        if (! $tarea) {
             $this->line('Falta el usuario tarea_auto: ejecute sql/2026-11_diamante_remate_auto.sql.');
 
             return self::SUCCESS;
@@ -195,6 +206,14 @@ class TareasProgramadas extends Command
 
                 continue;
             }
+            if ($ejecutar) {
+                ConsultaCi::fila("SELECT set_config('diamond.negocio_id', ?, false), set_config('diamond.usuario_id', ?, false), set_config('diamond.origen', 'TAREA', false)",
+                    [(string) $n->negocio_id, (string) $tarea->usuario_id]);
+                $cantidad = $vencidas->procesoRemate((int) $n->negocio_id, 1, $fecha, (int) $tarea->usuario_id);
+                $this->line("{$n->negocio_globus}: {$cantidad} contrato(s) en proceso de remate");
+
+                continue;
+            }
             $compras = [];
             foreach ((array) $vencidas->parametros(1) as $p) {
                 foreach ((array) $vencidas->vencidas($dia->format('Y-m-d'), $n->negocio_id, 1, $p->parametro_meses, $p->parametro_desde, $p->parametro_hasta, 3, $corte) as $fila) {
@@ -205,7 +224,7 @@ class TareasProgramadas extends Command
             }
             $this->line("{$n->negocio_globus}: ".count($compras).' contrato(s) irían a proceso de remate (en seco)');
         }
-        $this->line('OK (en seco)');
+        $this->line($ejecutar ? 'OK' : 'OK (en seco)');
 
         return self::SUCCESS;
     }

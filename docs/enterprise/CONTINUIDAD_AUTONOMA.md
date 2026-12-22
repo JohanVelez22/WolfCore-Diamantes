@@ -6,8 +6,8 @@ Punto de retome para cualquier agente (Claude, Codex u otro). Se actualiza al te
 
 | | |
 |---|---|
-| Última tarea completada | WCD-FIN-006: integridad del dinero de la sección 7 revisada punto por punto (`REPORTE_AVANCES.md`) y 5 comprobaciones nuevas en `wolfcore:integridad` |
-| Trabajo en ejecución | Orden maestra del 2026-12-22 14:04: revisión de integridad del dinero (sección 7), tareas `remate_semanal` y `fotos_heredadas`, rediseño (E7) y manuales (E10) |
+| Última tarea completada | WCD-FEAT-066: `remate_semanal` y `fotos_heredadas` con ejecución real en `wolfcore:tareas`, comparadas con CodeIgniter (todas las tareas programadas ya existen en Laravel) |
+| Trabajo en ejecución | Orden maestra del 2026-12-22 14:04: rediseño (E7), manuales y procedimientos (E10), medición de rendimiento |
 | Último commit en GitHub | `main` = `31d19c2` (WolfCore). Proyectodiamantes `main` con PRs 1 a 10 |
 | Publicación | **Autorizada por el dueño el 2026-12-22 14:07 para cada etapa validada**: rama `claude/project-thread-cjm2vh` → PR → fusión a `main`, y aviso en el reporte de la etapa. Producción, bases reales y envíos siguen requiriendo autorización aparte |
 | Laboratorio de la nube | PostgreSQL 16 en 127.0.0.1:5432, base `diamond_app_prueba`; CodeIgniter en 8201 (rama local `lab/integracion` = `main`), Laravel en 8202, proxy en 8200 (`/home/user/lab/scripts/proxy.js`). Si el contenedor se reinicia: `pg_ctlcluster 16 main start` y arrancar los tres (ver `GUIA-PRUEBA-LOCAL.md` §4) |
@@ -18,7 +18,6 @@ Punto de retome para cualquier agente (Claude, Codex u otro). Se actualiza al te
 
 | Prioridad | Problema | Siguiente paso |
 |---|---|---|
-| P1 | `remate_semanal` y `fotos_heredadas` solo en seco en Laravel | Portar la ejecución real con paridad (cambian estados de contratos y copian fotos) |
 | P2 | Rediseño de pantallas (E7) sin empezar | Tablero, menú y caja primero; sin cambiar ids, names ni respuestas |
 | P2 | Manuales de uso (E10) | Uno por módulo, desde las fichas de `docs/modulos/` |
 | P3 | Observaciones del dueño abiertas (Corregir datos parcial, historial de abonos, tiquete en blanco de mayores, `codificar_password`, rematar fija fecha) | Documentadas; no cambiar reglas sin su confirmación |
@@ -37,4 +36,4 @@ Punto de retome para cualquier agente (Claude, Codex u otro). Se actualiza al te
 
 ## Próxima acción concreta
 
-Portar `remate_semanal` y `fotos_heredadas` (tareas programadas) con ejecución real y paridad contra `php index.php tareas`.
+E7: rediseño del tablero y del menú sobre el sistema de diseño existente, sin cambiar ids, names ni respuestas; paridad completa después de cada pantalla y prueba en navegador real.
