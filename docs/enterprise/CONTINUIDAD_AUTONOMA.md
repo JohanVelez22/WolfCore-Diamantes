@@ -24,7 +24,7 @@ Punto de retome para cualquier agente (Claude, Codex u otro). Se actualiza al te
 
 ## Dependencias
 
-* Rama de Codex `codex/control-paridad` (`3caa211`, `7aeab35`, `0f703ca`): no está en GitHub ni en los archivos del proyecto. Para integrarla: `git bundle create codex.bundle codex/control-paridad` en el equipo del dueño y subirla a `laboratorio/`.
+* Codex: su integración `codex/integracion-pr4` (desde `a68133f`) llegó como parche el 2026-12-22 y quedó integrada en `main` (WCD-QA-002/003, WCD-UX-003/004). Próximas entregas de Codex: mismo camino (parche o rama), aplicar en una rama de prueba, batería completa y PR.
 
 ## Decisiones pendientes del dueño
 
