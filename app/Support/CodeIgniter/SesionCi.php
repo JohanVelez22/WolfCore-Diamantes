@@ -2,6 +2,7 @@
 
 namespace App\Support\CodeIgniter;
 
+use App\Support\Vista;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
@@ -25,6 +26,9 @@ class SesionCi
     private array $datos = [];
 
     private ?string $id = null;
+
+    /** Id que traía la cookie si esta petición lo rotó por tiempo: su archivo sigue vivo hasta cerrar o ingresar. */
+    private ?string $rotado = null;
 
     /** @var resource|null */
     private $archivo = null;
@@ -57,6 +61,7 @@ class SesionCi
         $this->soltar();
         $this->datos = [];
         $this->id = null;
+        $this->rotado = null;
         $this->original = '';
         $this->legible = true;
         $this->enviarCookie = false;
@@ -92,6 +97,7 @@ class SesionCi
                 $this->datos['__ci_last_regenerate'] = time();
             } elseif ($this->datos['__ci_last_regenerate'] < time() - $cada) {
                 $this->regenerar(false);
+                $this->rotado = $id;
             }
         }
         $this->envejecerFlash();
@@ -210,7 +216,8 @@ class SesionCi
     /**
      * sess_regenerate($destruir): nuevo id con los mismos datos. Con $destruir (inicio y cierre de sesión) el
      * archivo anterior se borra; sin él (rotación cada 5 minutos) queda como estaba, igual que
-     * session_regenerate_id(FALSE).
+     * session_regenerate_id(FALSE). Si esta misma petición ya había rotado el id por tiempo, $destruir borra también
+     * ese archivo: si no, la cookie de antes de cerrar la sesión seguiría abriendo el sistema.
      */
     public function regenerar(bool $destruir = true): void
     {
@@ -220,6 +227,10 @@ class SesionCi
             if ($destruir && $anterior !== null) {
                 @unlink($this->rutaArchivo($anterior));
             }
+        }
+        if ($destruir && $this->rotado !== null) {
+            @unlink($this->rutaArchivo($this->rotado));
+            $this->rotado = null;
         }
         $this->id = null;
         $this->original = '';
@@ -375,7 +386,7 @@ class SesionCi
     {
         return Cookie::create(
             $this->config['cookie'], $id, $vence, '/', null,
-            \App\Support\Vista::cookieSegura(), true, true, strtolower($this->config['samesite'])
+            Vista::cookieSegura(), true, true, strtolower($this->config['samesite'])
         );
     }
 }

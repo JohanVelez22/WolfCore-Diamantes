@@ -158,6 +158,23 @@ class SesionCiTest extends TestCase
         $this->assertGreaterThanOrEqual(time() - 1, $s->get('__ci_last_regenerate'));
     }
 
+    public function test_cerrar_sesion_despues_de_cinco_minutos_borra_tambien_el_id_de_la_cookie(): void
+    {
+        $id = str_repeat('e', 32);
+        $archivo = $this->carpeta.DIRECTORY_SEPARATOR.'ci_session_test'.$id;
+        file_put_contents($archivo, SesionCi::codificar(['__ci_last_regenerate' => time() - 301, 'usuarioId' => '25']));
+
+        $s = $this->sesion();
+        $s->iniciar($this->peticion($id)); // rota por tiempo y deja el archivo anterior
+        $this->assertFileExists($archivo);
+        $s->vaciar();
+        $s->regenerar(); // cierre de sesión
+        $s->cerrar(new Response);
+
+        $this->assertFileDoesNotExist($archivo, 'la cookie anterior ya no abre la sesión');
+        $this->assertCount(1, glob($this->carpeta.DIRECTORY_SEPARATOR.'*') ?: [], 'solo queda la sesión nueva, vacía');
+    }
+
     public function test_archivo_vacio_no_se_adopta(): void
     {
         $id = str_repeat('e', 32);
