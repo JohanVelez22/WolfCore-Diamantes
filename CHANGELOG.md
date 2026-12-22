@@ -4,6 +4,18 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ## [Sin publicar]
 
+### Cierre de caja
+
+* WCD-UX-003 · Cierre y reapertura usan el mismo conteo de texto útil al confirmar. Se agregó una prueba en navegador con operaciones simuladas.
+
+* WCD-UX-004 · La ayuda de la observación cuenta caracteres Unicode y agrupa espacios antes de confirmar una diferencia. Las tablas con desplazamiento se pueden enfocar con el teclado.
+
+### Control de pruebas
+
+* WCD-QA-003 · Comprueba los módulos actuales, distingue la referencia histórica de la ejecución completa y permite ejecutar en Windows las pruebas de respaldos y de la configuración de Nginx.
+
+* WCD-QA-002 · El control de paridad de Diamantes detecta casos ausentes, lotes mezclados y resultados incompletos. El panel local muestra el avance de cada módulo sin publicar registros.
+
 ### Módulos migrados
 * WCD-FEAT-051: Vencidos › Retirar vencidos y decisión de remate en Laravel, igual a la original en 79/79 (`docs/modulos/4-remates.md`).
 * WCD-FEAT-052: Operaciones › Modificar compras y Corregir datos en Laravel, igual a la original en todos los casos comparados (`docs/modulos/4-modificar-compras.md`).

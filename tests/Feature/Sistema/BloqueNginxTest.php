@@ -16,7 +16,8 @@ class BloqueNginxTest extends TestCase
         Route::get('ruta_fuera_del_grupo_ci', fn () => 'x');
 
         Artisan::call('wolfcore:nginx', ['--publica' => '/srv/wolfcore/public', '--php' => '127.0.0.1:9083']);
-        $salida = Artisan::output();
+        // Symfony Console usa los saltos de línea de la plataforma.
+        $salida = str_replace("\r\n", "\n", Artisan::output());
 
         $this->assertStringContainsString("location = / {\n", $salida);
         $this->assertStringContainsString('fastcgi_param WOLFCORE_INSTANCIA diamantes;', $salida);
