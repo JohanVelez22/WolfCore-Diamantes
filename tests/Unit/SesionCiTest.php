@@ -29,11 +29,12 @@ class SesionCiTest extends TestCase
         parent::tearDown();
     }
 
-    private function sesion(): SesionCi
+    private function sesion(bool $borrarRotados = false): SesionCi
     {
         return new SesionCi([
             'cookie' => 'ci_session_test', 'ruta' => $this->carpeta, 'expiracion' => 14400,
             'patron_id' => '[0-9a-v]{32}', 'bits_por_caracter' => 5, 'largo_id' => 32, 'samesite' => 'Lax',
+            'borrar_rotados' => $borrarRotados,
         ]);
     }
 
@@ -173,6 +174,47 @@ class SesionCiTest extends TestCase
 
         $this->assertFileDoesNotExist($archivo, 'la cookie anterior ya no abre la sesión');
         $this->assertCount(1, glob($this->carpeta.DIRECTORY_SEPARATOR.'*') ?: [], 'solo queda la sesión nueva, vacía');
+    }
+
+    public function test_opcion_2_al_cerrar_sesion_borra_todos_los_ids_rotados_antes(): void
+    {
+        $viejo = str_repeat('f', 32);
+        file_put_contents($this->carpeta.DIRECTORY_SEPARATOR.'ci_session_test'.$viejo, SesionCi::codificar(['__ci_last_regenerate' => time() - 301, 'usuarioId' => '25']));
+        $s = $this->sesion(true);
+        $s->iniciar($this->peticion($viejo)); // primera rotación por tiempo: anota $viejo
+        $s->cerrar(new Response);
+        $intermedio = (string) $s->id();
+        $this->assertSame([$viejo], $s->get(SesionCi::IDS_ROTADOS));
+
+        // Cinco minutos después: segunda rotación desde el id intermedio
+        $archivo = $this->carpeta.DIRECTORY_SEPARATOR.'ci_session_test'.$intermedio;
+        $datos = SesionCi::decodificar((string) file_get_contents($archivo));
+        $datos['__ci_last_regenerate'] = time() - 301;
+        file_put_contents($archivo, SesionCi::codificar($datos));
+        $s = $this->sesion(true);
+        $s->iniciar($this->peticion($intermedio));
+        $s->cerrar(new Response);
+        $actual = (string) $s->id();
+        $this->assertSame([$viejo, $intermedio], $s->get(SesionCi::IDS_ROTADOS));
+        $this->assertCount(3, glob($this->carpeta.DIRECTORY_SEPARATOR.'*') ?: [], 'sin cerrar sesión los tres archivos siguen');
+
+        $s = $this->sesion(true);
+        $s->iniciar($this->peticion($actual));
+        $s->vaciar();
+        $s->regenerar(); // cierre de sesión
+        $s->cerrar(new Response);
+        $this->assertCount(1, glob($this->carpeta.DIRECTORY_SEPARATOR.'*') ?: [], 'solo queda la sesión nueva');
+        $this->assertNull($s->get(SesionCi::IDS_ROTADOS));
+    }
+
+    public function test_sin_la_opcion_2_no_anota_ids_rotados(): void
+    {
+        $id = str_repeat('g', 32);
+        file_put_contents($this->carpeta.DIRECTORY_SEPARATOR.'ci_session_test'.$id, SesionCi::codificar(['__ci_last_regenerate' => time() - 301]));
+        $s = $this->sesion();
+        $s->iniciar($this->peticion($id));
+        $s->cerrar(new Response);
+        $this->assertNull($s->get(SesionCi::IDS_ROTADOS));
     }
 
     public function test_archivo_vacio_no_se_adopta(): void
