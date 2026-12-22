@@ -24,6 +24,8 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 * WCD-SEC-009: cerrar sesión invalida también las llaves de sesión rotadas (opción 2, elegida por el dueño), activa por defecto en Laravel y CodeIgniter.
 * WCD-FIN-005: no se anula un separado con abonos activos (regla A-1, opción 3 del dueño); se cancela o se anulan antes sus abonos.
 * WCD-DOC-009: guía para probar en el equipo local después de la fusión (`docs/enterprise/GUIA-PRUEBA-LOCAL.md`).
+* WCD-DOC-010: tablero de avance (`REPORTE_AVANCES.md`) y archivo de continuidad (`CONTINUIDAD_AUTONOMA.md`).
+* WCD-FIN-006: la auditoría de integridad revisa separados, abonos de separados anulados, anulaciones de vehículos y compras separadas.
 * WCD-FIN-004: prueba por HTTP de doble envío simultáneo (Laravel y entre aplicaciones) y de permisos en operaciones de dinero (`tests/Financiero/http_doble_envio.php`, 10/10).
 * WCD-SEC-008: Laravel quita la cabecera `X-Powered-By` en todas las respuestas, como CodeIgniter.
 * WCD-SEC-007: Opción 2 de la política de sesión preparada en ramas locales aparte (`claude/sesion-opcion-2` en los dos repositorios), desactivada por defecto; espera la decisión del dueño.

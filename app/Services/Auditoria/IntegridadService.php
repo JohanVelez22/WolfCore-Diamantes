@@ -93,6 +93,68 @@ class IntegridadService
                             FROM dipei.compra_rel_abono r
                            WHERE NOT EXISTS (SELECT 1 FROM dipei.compra c WHERE c.compra_id = r.compra_fk_abono)',
             ],
+            // WCD-FIN-006: comprobaciones de la sección 7 de la orden maestra (separados, abonos, anulaciones de vehículos)
+            'separado_abono_descuadrado' => [
+                'severidad' => 'P1',
+                'descripcion' => 'Separados activos cuyo abonado no es la suma de sus abonos activos (observación conocida de la auditoría E2)',
+                'sql' => 'SELECT s.separado_id AS separado, s.fk_negocio AS negocio, s.separado_fecha::text AS fecha,
+                                 s.separado_abono AS abonado,
+                                 COALESCE((SELECT SUM(a.abono_valor) FROM dipei.abono a
+                                            WHERE a.fk_separado = s.separado_id AND a.abono_estado), 0) AS suma_abonos
+                            FROM dipei.separado s
+                           WHERE s.separado_estado AND s.separado_fecha >= :desde
+                             AND s.separado_abono <> COALESCE((SELECT SUM(a.abono_valor) FROM dipei.abono a
+                                                               WHERE a.fk_separado = s.separado_id AND a.abono_estado), 0)
+                           ORDER BY s.separado_fecha',
+            ],
+            'abono_de_separado_anulado_con_caja_activa' => [
+                'severidad' => 'P1',
+                'descripcion' => 'Abonos de separados anulados (no cancelados) con su caja activa: regla A-1 antes de la opción 3 (histórico, no se corrige solo)',
+                'sql' => 'SELECT a.abono_id AS abono, s.separado_id AS separado, s.fk_negocio AS negocio,
+                                 a.abono_fecha::text AS fecha, a.abono_valor AS valor
+                            FROM dipei.abono a
+                            JOIN dipei.separado s ON s.separado_id = a.fk_separado
+                           WHERE NOT s.separado_estado AND s.cancelado_tipo IS NULL AND a.abono_fecha >= :desde
+                             AND EXISTS (SELECT 1 FROM dipei.caja c
+                                          WHERE c.caja_activa
+                                            AND (c.caja_id = a.fk_caja
+                                                 OR (c.fk_numero = a.abono_id AND c.fk_caja_tipo IN (1, 2) AND c.fk_compra = s.fk_compra)))
+                           ORDER BY a.abono_fecha',
+            ],
+            'retiro_vehiculo_anulado_con_caja_activa' => [
+                'severidad' => 'P0',
+                'descripcion' => 'Retiros de vehículo anulados cuyo ingreso a caja sigue activo (falla corregida por sql/2026-12_anular_retiro_vehiculo.sql)',
+                'sql' => 'SELECT r.retiro_id AS retiro, r.fk_compra AS compra, r.fk_negocio AS negocio,
+                                 r.retiro_fecha::text AS fecha, r.retiro_valor_total AS valor
+                            FROM dipei.retiro r
+                           WHERE NOT r.retiro_estado AND r.fk_tipo_compra = 4 AND r.retiro_fecha >= :desde
+                             AND EXISTS (SELECT 1 FROM dipei.caja c
+                                          WHERE c.fk_numero = r.retiro_id AND c.fk_compra = r.fk_compra
+                                            AND c.fk_negocio = r.fk_negocio AND c.fk_caja_tipo IN (19, 20, 21, 22) AND c.caja_activa)
+                           ORDER BY r.retiro_fecha',
+            ],
+            'separado_cancelado_sin_egreso' => [
+                'severidad' => 'P0',
+                'descripcion' => 'Separados cancelados sin el egreso de devolución (movimiento 126) que hace fn_separado_cancelar',
+                'sql' => "SELECT s.separado_id AS separado, s.fk_negocio AS negocio, s.separado_cancelado::date::text AS fecha,
+                                 s.separado_abono AS abonado
+                            FROM dipei.separado s
+                            JOIN dipei.compra c ON c.compra_id = s.fk_compra
+                           WHERE s.cancelado_tipo IS NOT NULL AND s.separado_cancelado >= :desde
+                             AND NOT EXISTS (SELECT 1 FROM dipei.movimiento m
+                                              WHERE m.fk_negocio = s.fk_negocio AND m.fk_movimiento_tipo = 126
+                                                AND m.movimiento_descripcion LIKE 'CANCELADO % SEP. COMPRA ' || c.compra_compra)
+                           ORDER BY s.separado_cancelado",
+            ],
+            'compra_separada_sin_separado_activo' => [
+                'severidad' => 'P1',
+                'descripcion' => 'Compras en estado SEPARADO (5) sin un separado activo: no se pueden vender ni volver a separar',
+                'sql' => 'SELECT c.compra_id AS compra, c.fk_negocio AS negocio, c.compra_fechaco::text AS fecha
+                            FROM dipei.compra c
+                           WHERE c.fk_estado_compra = 5 AND c.compra_estado
+                             AND NOT EXISTS (SELECT 1 FROM dipei.separado s WHERE s.fk_compra = c.compra_id AND s.separado_estado)
+                           ORDER BY c.compra_id',
+            ],
         ];
     }
 
