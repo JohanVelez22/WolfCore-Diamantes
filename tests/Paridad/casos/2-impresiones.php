@@ -81,6 +81,8 @@ return [
     'pos_comprobante_renovacion' => ['ruta' => 'comprobantePOS', 'datos' => ['idTipo' => '14880', 'tipo' => 'Renovación', 'tico' => '1']],
     'pos_comprobante_renovacion_mayor' => ['ruta' => 'comprobantePOS', 'datos' => ['idTipo' => '2424', 'tipo' => 'PRORROGA', 'tico' => '3', 'n' => '13']],
     'pos_comprobante_retiro' => ['ruta' => 'comprobantePOS', 'datos' => ['idTipo' => '654269', 'tipo' => 'Retiro']],
+    // Retiro de vehículo (sin retiro_detalle): contrato, vehículo, meses, sobrecosto y total (corrección del hilo de conciliación)
+    'pos_comprobante_retiro_vehiculo' => ['ruta' => 'comprobantePOS', 'datos' => ['idTipo' => '638938', 'tipo' => 'Retiro']],
     'pos_comprobante_salida_almacen' => ['ruta' => 'comprobantePOS', 'datos' => ['idTipo' => '655647', 'tipo' => 'Salida de Almacén']],
     'pos_comprobante_abono' => ['ruta' => 'comprobantePOS', 'datos' => ['idTipo' => '4325', 'tipo' => 'Abono']],
     'pos_comprobante_id_vacio' => ['ruta' => 'comprobantePOS', 'datos' => ['idTipo' => '', 'tipo' => 'Retiro']],

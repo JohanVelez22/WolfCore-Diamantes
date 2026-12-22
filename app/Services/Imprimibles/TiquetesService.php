@@ -91,17 +91,28 @@ class TiquetesService
     }
 
     /**
-     * getRetiroDetalles: contratos incluidos en el retiro.
+     * getRetiroDetalles: contratos incluidos en el retiro. Un retiro de vehículo no tiene retiro_detalle: sus valores
+     * salen del propio retiro (antes el comprobante salía con TOTAL $0 y sin ítems; corrección del hilo de
+     * conciliación, parche 0002 de Proyectodiamantes, sin publicar).
      *
      * @return list<stdClass>
      */
     public function detallesRetiro(mixed $idRetiro): array
     {
-        return ConsultaCi::filas('SELECT compra_compra AS compra, compra_fecvenci AS vence, compra_feculpago AS hasta, retiro_detalle_sobrecosto AS valor,
+        $detalles = ConsultaCi::filas('SELECT compra_compra AS compra, compra_fecvenci AS vence, compra_feculpago AS hasta, retiro_detalle_sobrecosto AS valor,
             retiro_detalle_valor AS total, retiro_meses_vencido AS meses, retiro_retiro AS numero,
             (select string_agg(deco_descrip, \', \') from dipei.deco d where d.fk_compra=c.compra_id group by fk_compra) AS detalle
             FROM dipei.retiro_detalle r JOIN dipei.compra c ON r.fk_compra=c.compra_id JOIN dipei.retiro rt ON r.fk_retiro=rt.retiro_id
             WHERE fk_retiro = ?', [$idRetiro]);
+        if ($detalles !== []) {
+            return $detalles;
+        }
+
+        return ConsultaCi::filas('SELECT compra_compra AS compra, compra_fecvenci AS vence, compra_feculpago AS hasta, retiro_valor_sobre AS valor,
+            retiro_valor_total AS total, retiro_meses_vencido AS meses, retiro_retiro AS numero,
+            (select string_agg(concat_ws(\' \', vehiculo_clase, vehiculo_placa), \', \') from dipei.vehiculo v where v.fk_compra=c.compra_id and vehiculo_estado) AS detalle
+            FROM dipei.retiro rt JOIN dipei.compra c ON rt.fk_compra=c.compra_id
+            WHERE retiro_id = ? AND rt.fk_tipo_compra = 4', [$idRetiro]);
     }
 
     /**

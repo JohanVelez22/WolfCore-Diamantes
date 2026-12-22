@@ -8,7 +8,7 @@
  * (inventario), comprobante (factura y su consecutivo) y auditoría (dipei.evento). Todo pasa dentro de UNA
  * transacción que se deshace al final; las secuencias vuelven al valor que tenían. No queda nada escrito.
  *
- * Operaciones: contrato, renovación, retroventa y su anulación, compra directa, venta y su anulación, separado,
+ * Operaciones: contrato, renovación, retroventa y su anulación (también de un vehículo), compra directa, venta y su anulación, separado,
  * abonos, anulación de abono, cancelación del separado, movimiento de caja y su anulación, día con cierre de caja
  * (no admite movimientos) y reapertura.
  *
@@ -209,6 +209,27 @@ try {
     verificar('consistencia del contrato: préstamo + renovación (lo anulado no cuenta)', $neto($contrato) === -900000.0, 'neto '.$neto($contrato));
     $egresoDirecta = (float) $uno("SELECT coalesce(sum(caja_egreso), 0) FROM dipei.caja WHERE caja_activa AND fk_compra = $directa AND caja_egreso = 500000");
     verificar('consistencia de la compra directa: solo la compra (venta anulada y separado devuelto)', $neto($directa) === -$egresoDirecta, 'neto '.$neto($directa).", compra $egresoDirecta");
+
+    // 7b. Retroventa de un vehículo (sin retiro_detalle) y su anulación: la caja también se reversa (corrección del hilo
+    // de conciliación, sql/2026-12_anular_retiro_vehiculo.sql de Proyectodiamantes; sin ella esta comprobación falla)
+    $vehiculo = (int) $uno("SELECT dipei.fn_compra_nueva(?, ?, ?, ?, 9907803, 4, '2026-09-01', 4, 5000000, 5, 'E2E VEHICULO', 'MOTO', 1, NULL, false, 0)",
+        [PERSONA, NEGOCIO, USUARIO, AVALUADOR]);
+    $pdo->exec("INSERT INTO dipei.vehiculo (fk_compra, fk_negocio, vehiculo_placa, vehiculo_clase, vehiculo_estado) VALUES ($vehiculo, ".NEGOCIO.", 'E2E001', 'MOTOCICLETA', true)");
+    $liqV = $fila("SELECT meses, debe FROM dipei.fn_compra_liquidacion($vehiculo, current_date)");
+    $a = $foto();
+    $uno("SELECT dipei.fn_retiro_nuevo($vehiculo, ".NEGOCIO.', '.USUARIO.', current_date, 5000000, ?, ?, NULL, 0)', [(int) $liqV['meses'], $liqV['debe']]);
+    $d = $cambio($a, $foto());
+    $esperadoV = round(5000000 + (float) $liqV['debe'], 2);
+    verificar('retroventa de vehículo: entra a caja capital + intereses y sale de vigentes', $d['saldo'] === $esperadoV && $estado($vehiculo) === 2, "saldo +{$d['saldo']}");
+    $idRetiroV = (int) $uno("SELECT max(retiro_id) FROM dipei.retiro WHERE fk_compra = $vehiculo");
+    $a = $foto();
+    $uno('SELECT dipei.fn_retiro_inactivar(?, ?, ?, ?)', [$idRetiroV, USUARIO, NEGOCIO, 'E2E ANULACION VEHICULO']);
+    $d = $cambio($a, $foto());
+    verificar('anular retroventa de vehículo: el ingreso sale de caja y el contrato vuelve a vigente', $d['saldo'] === -$esperadoV && $estado($vehiculo) === 1,
+        "saldo {$d['saldo']}, estado ".$estado($vehiculo));
+    $a = $foto();
+    $doble = (int) $uno('SELECT dipei.fn_retiro_inactivar(?, ?, ?, ?)', [$idRetiroV, USUARIO, NEGOCIO, 'E2E DOBLE ENVIO']);
+    verificar('doble envío de la anulación del vehículo: no reversa dos veces', $doble < 0 && $cambio($a, $foto())['saldo'] === 0.0, "resultado $doble");
 
     // 8. Anular un separado con abonos (observación A-1 ya reportada al dueño: la base no reversa la caja de los abonos)
     $sep2 = $uno("SELECT dipei.fn_separado_nuevo(?, $directa, ".NEGOCIO.', '.USUARIO.", current_date, current_date + 30, 800000, 150000, NULL, 'E2E SEPARADO 2')", [PERSONA]);

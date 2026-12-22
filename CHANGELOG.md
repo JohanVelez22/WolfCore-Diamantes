@@ -53,6 +53,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ### Correcciones
 
+* WCD-FIX-004: el comprobante del retiro de un vehículo muestra el contrato, el vehículo y el total (antes salía en $0).
 * WCD-FEAT-044: los avisos de la barra superior (`/notificaciones`) ya responden en Laravel (antes 404).
 * WCD-UX-002: accesibilidad: nombres accesibles en el menú superior; el resto va en los recursos compartidos de CodeIgniter.
 * WCD-UX-001: Cierre de Caja avisa antes de guardar que la observación pide mínimo 10 caracteres cuando hay diferencia.

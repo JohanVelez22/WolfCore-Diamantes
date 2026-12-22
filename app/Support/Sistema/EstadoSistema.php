@@ -56,6 +56,8 @@ class EstadoSistema
         '2026-11_respaldos.sql' => 'SELECT to_regclass(\'dipei.respaldo\') IS NOT NULL',
         '2026-11_ux_textos.sql' => 'SELECT EXISTS (SELECT 1 FROM dipei.menu WHERE menu_id = 69 AND menu_nombre = \'Facturas\')',
         '2026-11_integridad_dinero.sql' => 'SELECT to_regclass(\'dipei.envio_formulario\') IS NOT NULL AND to_regprocedure(\'dipei.fn_compra_liquidacion(integer,date)\') IS NOT NULL',
+        // Anular un retiro de vehículo también anula su caja (si se reaplica integridad_dinero hay que repetirla)
+        '2026-12_anular_retiro_vehiculo.sql' => 'SELECT EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = \'dipei\' AND p.proname = \'fn_retiro_inactivar\' AND p.prosrc LIKE \'%Retiro sin detalle (vehículos)%\')',
         '2026-11_auditoria_completa.sql' => 'SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = \'dipei\' AND table_name = \'evento\' AND column_name = \'evento_peticion\') AND EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = \'tr_auditoria_update\' AND tgrelid = to_regclass(\'dipei.oro_precio\'))',
         '2026-11_integridad_operaciones.sql' => 'SELECT count(*) = 9 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = \'dipei\' AND p.prosrc LIKE \'%r8: guardia doble anulacion%\'',
         '2026-11_configuracion.sql' => 'SELECT to_regclass(\'dipei.configuracion_historial\') IS NOT NULL AND EXISTS (SELECT 1 FROM dipei.menu WHERE menu_id = 128) AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = \'dipei\' AND table_name = \'parametros_vencidos\' AND column_name = \'parametro_activo\')',
