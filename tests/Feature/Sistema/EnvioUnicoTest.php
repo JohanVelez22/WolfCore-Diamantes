@@ -243,10 +243,10 @@ class EnvioUnicoTest extends TestCase
      */
     private function enParalelo(int $cuantos, string $codigo): array
     {
-        $salida = microtime(true) + 0.5; // Todos arrancan juntos
+        $salida = microtime(true) + 3; // Todos arrancan juntos (margen para Windows, donde abrir procesos es lento)
         $dsn = "pgsql:host={$this->pg['host']};port={$this->pg['puerto']};dbname=".self::BASE;
         $script = '$pdo = new PDO('.var_export($dsn, true).', '.var_export($this->pg['usuario'], true).', '.var_export($this->pg['clave'], true)
-            .', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]); time_sleep_until('.$salida.'); '.$codigo;
+            .', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]); if (microtime(true) < '.$salida.') { time_sleep_until('.$salida.'); } '.$codigo;
         $procesos = [];
         for ($i = 0; $i < $cuantos; $i++) {
             $proceso = proc_open([PHP_BINARY, '-r', $script], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $tubos);

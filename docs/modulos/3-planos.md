@@ -28,7 +28,7 @@
 * **Rutas:** `routes/ci/3-planos.php`, `routes/ci/3-plan-cuentas.php`.
 * **Controladores:** `app/Http/Controllers/Planos/PlanosController.php`, `PlanCuentasController.php`.
 * **Servicios:** `app/Services/Planos/PlanosService.php` (M_Planos), `PlanCuentasService.php` (M_PlanCuentas).
-* **Generador:** `app/Support/Planos/planos.php` (port del helper, mismas funciones globales) cargado por `App\Support\Planos\Planos::cargar()`.
+* **Generador:** `app/Support/Planos/funciones_planos.php` (port del helper, mismas funciones globales) cargado por `App\Support\Planos\Planos::cargar()`.
 * **Vistas:** `resources/views/planos/exportar.blade.php`, `parametros.blade.php`, `plan_cuentas.blade.php`; parcial `ci/parciales/alertas.blade.php` (V_Alertas).
 
 ## 4. Diferencias con el original

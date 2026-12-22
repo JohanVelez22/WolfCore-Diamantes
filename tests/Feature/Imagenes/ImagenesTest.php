@@ -6,6 +6,7 @@ use App\Services\Imagenes\ImagenesService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 /**
@@ -45,7 +46,7 @@ class ImagenesTest extends TestCase
 
     protected function tearDown(): void
     {
-        exec('rm -rf '.escapeshellarg($this->carpeta));
+        File::deleteDirectory($this->carpeta);
         parent::tearDown();
     }
 

@@ -14,7 +14,7 @@ use stdClass;
  * Plano, permiso 73) y sus parámetros (Parámetros Planos, permiso 81). Cada fila de caja activa del rango se cruza
  * con los parámetros de su operación y del archivo (caja_parametros.cuenta_tipo: 1 Menores, 2 Mayores, 3 NIIF); el
  * parámetro dice la cuenta, el lado y la columna de caja (campo_caja: 0 egreso, 1 ingreso, 2 sobrecosto, 3 valor
- * inicial). Las líneas las escribe app/Support/Planos/planos.php (port literal del helper).
+ * inicial). Las líneas las escribe app/Support/Planos/funciones_planos.php (port literal del helper).
  */
 class PlanosService
 {
