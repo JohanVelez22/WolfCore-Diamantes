@@ -10,6 +10,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 * WCD-UI-003 · La misma vista previa mejora las demás pantallas: opciones como tarjetas (Informe de caja), pestañas claras (Consulta de clientes), encabezados de tabla fijos y botones de guardar siempre visibles en formularios largos (Contrato nuevo).
 * WCD-UI-004 · La vista previa también cambia el inicio de sesión (panel de marca y formulario más grande) y la barra superior (buscador ancho de clientes, contratos y pantallas; precios del oro en su propia franja). Revisado en modo claro y oscuro.
 * WCD-AI-001 · Diamantes AI (solo consulta) en la vista previa: preguntas sobre la caja, los contratos que vencen, el almacén, búsqueda de clientes y contratos y pasos de los manuales, con los permisos de cada usuario. No hace operaciones ni se conecta a servicios externos; cada consulta queda registrada.
+* WCD-DOC-013 · Tablero de avance en HTML (docs/enterprise/tablero-avance.html) con los frentes separados, las 20 áreas y las automatizaciones; se imprime a PDF.
 
 ### Cierre de caja
 

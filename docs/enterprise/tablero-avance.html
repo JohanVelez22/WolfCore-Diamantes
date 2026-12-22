@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WolfCore Diamantes · Tablero de avance</title>
+<style>
+:root { --fondo:#f4f6f9; --tarjeta:#fff; --texto:#17212e; --suave:#5a6677; --borde:#dde3ea; --barra:#1f5fa8; --pista:#e6ebf1; --marca:#0b2440; --oro:#c99a00; }
+@media (prefers-color-scheme: dark) { :root { --fondo:#0f1620; --tarjeta:#17212e; --texto:#e8edf3; --suave:#9fb0c3; --borde:#2a3747; --barra:#5b9ae0; --pista:#253244; --marca:#0b2440; --oro:#f0c419; } }
+* { box-sizing: border-box; }
+body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--fondo); color:var(--texto); }
+header { background:linear-gradient(135deg,#12406e,#0b2440); color:#fff; padding:28px clamp(16px,4vw,48px); }
+header h1 { margin:0 0 4px; font-size:clamp(1.4rem,1rem + 1.5vw,2rem); }
+header p { margin:0; opacity:.85; }
+main { max-width:1200px; margin:0 auto; padding:24px clamp(12px,3vw,32px) 48px; }
+h2 { font-size:1.15rem; margin:32px 0 12px; }
+.cifras { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; }
+.cifra { background:var(--tarjeta); border:1px solid var(--borde); border-radius:16px; padding:16px 18px; }
+.cifra b { display:block; font-size:2.2rem; line-height:1.1; font-variant-numeric:tabular-nums; }
+.cifra span { color:var(--suave); font-size:.85rem; }
+.cifra .pista { height:8px; border-radius:4px; background:var(--pista); margin:10px 0 8px; overflow:hidden; }
+.cifra .pista i { display:block; height:100%; border-radius:4px; background:var(--barra); }
+.nota { color:var(--suave); font-size:.85rem; }
+.filtros { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0 12px; }
+.filtros input, .filtros select, .filtros button { min-height:40px; padding:0 12px; border-radius:10px; border:1px solid var(--borde); background:var(--tarjeta); color:var(--texto); font:inherit; }
+.filtros input { flex:1 1 220px; }
+table { width:100%; border-collapse:collapse; background:var(--tarjeta); border:1px solid var(--borde); border-radius:14px; overflow:hidden; }
+th, td { text-align:left; vertical-align:top; padding:10px 12px; border-bottom:1px solid var(--borde); }
+th { font-size:.8rem; text-transform:uppercase; letter-spacing:.03em; color:var(--suave); background:var(--pista); }
+td.n { width:36px; color:var(--suave); }
+.estado { white-space:nowrap; }
+.leyenda { display:flex; flex-wrap:wrap; gap:6px 16px; font-size:.85rem; color:var(--suave); }
+.tabla { overflow-x:auto; }
+footer { margin-top:28px; color:var(--suave); font-size:.8rem; }
+@media print { header { -webkit-print-color-adjust:exact; print-color-adjust:exact; } .filtros { display:none; } body { background:#fff; } table, .cifra { break-inside:avoid; } }
+</style>
+</head>
+<body>
+<header>
+	<h1>💎 WolfCore Diamantes · Tablero de avance</h1>
+	<p id="corte"></p>
+</header>
+<main>
+	<section aria-labelledby="t-cifras">
+		<h2 id="t-cifras">Avance por frente</h2>
+		<div class="cifras" id="cifras"></div>
+		<p class="nota">Global = promedio simple de los cuatro frentes. Sube cuando avanza el rediseño visual y cuando haya salida a producción (hoy 0 %, porque nada está desplegado). Antes se informaba ≈60 % porque no se separaban el frente visual ni la producción.</p>
+	</section>
+
+	<section aria-labelledby="t-areas">
+		<h2 id="t-areas">Las 20 áreas en el orden que pediste</h2>
+		<div class="leyenda">
+			<span>⚪ Pendiente</span><span>🔵 En desarrollo</span><span>🟡 Implementado, pendiente de pruebas o parcial</span><span>🟣 Validado en laboratorio</span><span>🟢 Integrado en main</span><span>🟠 Pendiente de autorización</span><span>🔴 Problema crítico</span><span>✅ Disponible para probar en su computador</span>
+		</div>
+		<div class="filtros">
+			<label class="sr" for="buscar" hidden>Buscar</label>
+			<input id="buscar" type="search" placeholder="Buscar área o nota…" aria-label="Buscar área o nota">
+			<select id="filtro" aria-label="Filtrar por estado visual">
+				<option value="">Todos los estados visuales</option>
+				<option value="🟢">🟢 Rediseñada (vista previa)</option>
+				<option value="🟡">🟡 Parcial</option>
+				<option value="⚪">⚪ Sin rediseño</option>
+			</select>
+			<button type="button" id="imprimir">Imprimir o guardar PDF</button>
+		</div>
+		<div class="tabla">
+		<table>
+			<thead><tr><th>#</th><th>Área</th><th>Código en Laravel</th><th>Funcional (paridad)</th><th>Visual</th><th>Evidencia y pendientes</th></tr></thead>
+			<tbody id="filas"></tbody>
+		</table>
+		</div>
+	</section>
+
+	<section aria-labelledby="t-auto">
+		<h2 id="t-auto">Automatizaciones (inventario aparte)</h2>
+		<div class="tabla">
+		<table>
+			<thead><tr><th>Tipo</th><th>Qué hay</th><th>Estado</th></tr></thead>
+			<tbody id="auto"></tbody>
+		</table>
+		</div>
+	</section>
+
+	<section aria-labelledby="t-pruebas">
+		<h2 id="t-pruebas">Pruebas de esta versión</h2>
+		<div class="tabla">
+		<table>
+			<thead><tr><th>Prueba</th><th>Resultado</th></tr></thead>
+			<tbody id="pruebas"></tbody>
+		</table>
+		</div>
+	</section>
+	<footer>Fuente: docs/enterprise/STATE.md, REPORTE_AVANCES.md y las corridas de pruebas indicadas. Nada de este tablero está desplegado en producción.</footer>
+</main>
+<script>
+const DATOS = {
+	corte: 'Corte: 22 de diciembre de 2026, hora de Colombia · versión main con WCD-UI-004 y WCD-AI-001',
+	cifras: [
+		{ nombre: 'Migración de código', valor: 94, detalle: '244 de 260 rutas reales en Laravel' },
+		{ nombre: 'Funcional (paridad)', valor: 94, detalle: '244 rutas con paridad exacta contra CodeIgniter' },
+		{ nombre: 'Visual (rediseño)', valor: 30, detalle: '6 de 20 áreas (🟢 = 1, 🟡 = ½)' },
+		{ nombre: 'Salida a producción', valor: 0, detalle: 'Nada desplegado: requiere tu autorización' },
+	],
+	areas: [
+		['Inicio de sesión', '🟢', '🟢', '🟢', 'WCD-UI-004: panel de marca y formulario más grande; claro y oscuro. ✅ con git pull'],
+		['Tablero', '🟢', '🟢', '🟢', 'WCD-UI-002 (PR 7). Filtros por fecha, sede y periodo y comparaciones: ⚪ pendientes, esperan indicadores con fuente validada'],
+		['Menú lateral', '🟢', '🟢', '🟢', 'WCD-UI-002: Frecuentes por perfil y barra inferior en el celular'],
+		['Barra superior y buscador', '🟢', '🟢', '🟢', 'WCD-UI-004: buscador ancho de clientes, contratos y pantallas; precios del oro en su franja'],
+		['Caja y movimientos', '🟢', '🟢', '🟡', 'WCD-UI-003 (PR 8): opciones como tarjetas, tablas con encabezado fijo. Falta rediseño propio'],
+		['Contratos', '🟢', '🟢', '🟡', 'WCD-UI-003: botones de guardar siempre visibles. Falta rediseño propio'],
+		['Renovaciones', '🟢', '🟢', '⚪', 'Solo estilos generales de la vista previa'],
+		['Retroventas', '🟢', '🟢', '⚪', 'Solo estilos generales de la vista previa'],
+		['Separados y abonos', '🟢', '🟢', '⚪', 'Regla A-1 opción 3 aplicada (WCD-FIN-005)'],
+		['Ventas', '🟢', '🟢', '⚪', 'Factura queda sin enviar a Mekano, como hoy con integraciones apagadas'],
+		['Clientes', '🟢', '🟢', '🟡', 'WCD-UI-003: pestañas claras. Falta rediseño propio'],
+		['Inventarios', '🟢', '🟢', '⚪', 'Incluye la app móvil de inventario'],
+		['Remates y vencimientos', '🟢', '🟢', '⚪', 'Pantallas, botones y retiro de vencidos'],
+		['Informes gerenciales', '🟢', '🟢', '⚪', 'Flujo de caja, indicadores, score, Excel y PDF'],
+		['Administración y configuración', '🟢', '🟢', '⚪', 'Usuarios, avaluadores, punto, planos, plan de cuentas, Centro de Configuración'],
+		['Copias de seguridad', '🟢', '🟢', '⚪', 'Lista, descarga, crear y verificar; tareas con wolfcore:tareas'],
+		['Facturación electrónica', '🟠', '🟠', '⚪', '6 rutas siguen en CodeIgniter (FE 3, Mekano 3): etapa final con DIAN, por tu decisión'],
+		['Centro de ayuda', '🟡', '—', '⚪', 'Manuales por perfil en main (WCD-DOC-012) y Diamantes AI los consulta. El Centro de Ayuda de Codex no está en los archivos ni en GitHub: se evalúa cuando llegue'],
+		['Mensajería y automatizaciones', '🟠', '🟠', '⚪', 'Mensajería: 10 rutas en CodeIgniter porque envían SMS/WhatsApp reales. Tareas programadas: 🟢 en Laravel'],
+		['Diamantes AI', '🟡', '🟡', '🟡', 'WCD-AI-001: solo consulta con simulador local, permisos y registro. Proveedor real: 🟠 autorización'],
+	],
+	automatizaciones: [
+		['Operativas', 'Retiro automático de vencidos y remate semanal (usuario tarea_auto)', '🟢 en Laravel (wolfcore:tareas), apagadas hasta producción'],
+		['Tareas programadas', 'respaldo, verificar, retención, restaurar copia de prueba, estado, fotos heredadas, remate semanal', '🟢 en Laravel, en seco por omisión; --ejecutar las hace de verdad'],
+		['Mensajería', 'Pre-vencimientos por SMS/WhatsApp, mensajes automáticos, plantillas de WhatsApp', '🟠 en CodeIgniter, envíos reales: no se activan sin tu autorización'],
+		['Integraciones', 'Mekano (3 rutas), facturación electrónica y DIAN (3 rutas)', '🟠 en CodeIgniter; en Laravel quedan sin enviar'],
+		['Colas', 'No hay colas en uso: todo corre en la petición o por tarea programada', '— no aplica'],
+		['IA', 'Diamantes AI de solo consulta', '🟡 simulador local, sin envío de datos a terceros'],
+	],
+	pruebas: [
+		['PHPUnit completo', '307 de 307 (1.466 comprobaciones)'],
+		['Paridad CodeIgniter vs Laravel', '2077 de 2077 sin diferencias; tablero, búsqueda e inicio repetidos sobre la versión final: iguales'],
+		['Revisión visual del tablero nuevo en 7 resoluciones', 'sin desbordes ni textos cortados; axe 0 en 1366 y 390 px'],
+		['Inicio de sesión nuevo, claro y oscuro', 'sin desbordes ni errores; axe: los mismos 2 avisos del diseño actual (falso positivo por el degradado)'],
+	],
+};
+const $ = s => document.querySelector(s);
+const el = (tag, texto, clase) => { const e = document.createElement(tag); if (texto !== undefined) { e.textContent = texto; } if (clase) { e.className = clase; } return e; };
+$('#corte').textContent = DATOS.corte;
+const global = Math.round(DATOS.cifras.reduce((a, c) => a + c.valor, 0) / DATOS.cifras.length);
+[...DATOS.cifras, { nombre: 'Global', valor: global, detalle: 'Promedio de los cuatro frentes' }].forEach(c => {
+	const d = el('div', undefined, 'cifra'); d.append(el('span', c.nombre), el('b', c.valor + ' %'));
+	const pista = el('div', undefined, 'pista'); pista.setAttribute('role', 'img'); pista.setAttribute('aria-label', c.nombre + ': ' + c.valor + ' %');
+	const barra = el('i'); barra.style.width = c.valor + '%'; pista.append(barra); d.append(pista, el('span', c.detalle)); $('#cifras').append(d);
+});
+function pintar() {
+	const q = $('#buscar').value.toLowerCase(), f = $('#filtro').value; const tb = $('#filas'); tb.textContent = '';
+	DATOS.areas.forEach((a, i) => {
+		if (f && a[3] !== f) { return; }
+		if (q && !(a[0] + ' ' + a[4]).toLowerCase().includes(q)) { return; }
+		const tr = el('tr'); tr.append(el('td', String(i + 1), 'n'), el('td', a[0]), el('td', a[1], 'estado'), el('td', a[2], 'estado'), el('td', a[3], 'estado'), el('td', a[4])); tb.append(tr);
+	});
+}
+$('#buscar').addEventListener('input', pintar); $('#filtro').addEventListener('change', pintar); $('#imprimir').addEventListener('click', () => window.print());
+DATOS.automatizaciones.forEach(a => { const tr = el('tr'); a.forEach(t => tr.append(el('td', t))); $('#auto').append(tr); });
+DATOS.pruebas.forEach(a => { const tr = el('tr'); a.forEach(t => tr.append(el('td', t))); $('#pruebas').append(tr); });
+pintar();
+</script>
+</body>
+</html>
