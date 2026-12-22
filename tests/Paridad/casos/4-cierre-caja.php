@@ -41,6 +41,10 @@ $ux001 = [
     '#<small class="form-text d-none" id="ccObsEstado" aria-live="polite"></small>#' => '',
     '#avisoObservacion\(dif\);#' => '',
     '#/\* WCD-UX-001:.*?\$\(\'\#formArqueo\'\)\.on\(\'input\', \'\#ccObservacion\', function\(\)\{ recalcular\(\); \}\);#s' => '',
+    // WCD-UX-003/004 (D-07, Codex): al confirmar, Laravel cuenta el texto útil como el controlador (espacios seguidos = uno,
+    // un carácter Unicode = uno); CodeIgniter cuenta con $.trim(...).length. Solo esas dos comparaciones.
+    "#longitudMotivo\\((\\$\\('\\#ccObservacion'\\)\\.val\\(\\))\\) < 10#" => '$.trim($1).length < 10',
+    '#longitudMotivo\\(motivo\\) < 10#' => '$.trim(motivo).length < 10',
 ];
 
 return [

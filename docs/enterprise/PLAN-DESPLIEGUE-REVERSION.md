@@ -31,6 +31,8 @@ Plan para el día en que el dueño autorice llevar Laravel a producción. **Nada
 | Prueba de restauración | `php artisan wolfcore:tareas restaurar_prueba 10 --ejecutar` | restaurado en una base nueva en 47 s: 76 tablas y 8.570.668 filas iguales al respaldo; la base de verificación se borró sola |
 | Restauración real (solo si hay que volver atrás con datos) | `pg_restore --clean --if-exists -d <base> <archivo.dump>` con las aplicaciones detenidas | no se ejecuta sobre una base real sin autorización; la prueba anterior demuestra que el archivo sirve |
 
+El respaldo #10 era solo para esta prueba: después se borró su fila y su archivo del laboratorio (la paridad de Copias de Seguridad cuenta con que el respaldo sintético 990001 sea el último automático).
+
 Regla: si el respaldo o su prueba de restauración fallan, **no se publica**.
 
 ## 4. Despliegue por fases
