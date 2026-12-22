@@ -21,6 +21,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 * WCD-FEAT-064: Copias de Seguridad: crear, verificar, eliminar, retención, probar restauración y borrar la base de verificación en Laravel, iguales al original (`docs/modulos/4-sistema.md` §9).
 * WCD-FEAT-065: `php artisan wolfcore:tareas ... --ejecutar` hace de verdad las tareas de respaldos, igual que CodeIgniter (`docs/modulos/4-sistema.md` §7).
 * WCD-OPS-001: `php artisan wolfcore:nginx` genera el bloque de Nginx con las rutas migradas; guía de convivencia y producción en `docs/enterprise/CONVIVENCIA-DESPLIEGUE.md`.
+* WCD-SEC-009: cerrar sesión invalida también las llaves de sesión rotadas (opción 2, elegida por el dueño), activa por defecto en Laravel y CodeIgniter.
 * WCD-FIN-004: prueba por HTTP de doble envío simultáneo (Laravel y entre aplicaciones) y de permisos en operaciones de dinero (`tests/Financiero/http_doble_envio.php`, 10/10).
 * WCD-SEC-008: Laravel quita la cabecera `X-Powered-By` en todas las respuestas, como CodeIgniter.
 * WCD-SEC-007: Opción 2 de la política de sesión preparada en ramas locales aparte (`claude/sesion-opcion-2` en los dos repositorios), desactivada por defecto; espera la decisión del dueño.

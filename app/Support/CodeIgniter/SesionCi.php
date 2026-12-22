@@ -331,7 +331,7 @@ class SesionCi
     // ------------------------------------------------------------------ interno
 
     /**
-     * Opción 2 de la política de sesión (desactivada por defecto, CI_SESION_BORRAR_ROTADOS=1 en los dos .env): anota en la
+     * Opción 2 de la política de sesión (activa por defecto; CI_SESION_BORRAR_ROTADOS=0 en los dos .env la apaga): anota en la
      * sesión el id que se acaba de rotar por tiempo, para borrar su archivo al cerrar sesión. Se guardan los últimos 60
      * (cada 5 minutos, más de las 4 horas que dura una sesión). La misma clave la usa CodeIgniter (hook Ids_rotados).
      */
