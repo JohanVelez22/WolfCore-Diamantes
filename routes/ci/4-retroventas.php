@@ -15,5 +15,6 @@ Route::middleware('ci.sesion')->group(function () {
     // El permiso depende del tipo de compra recibido (verificarPermisoBoton): lo revisa el controlador
     Route::match(['GET', 'HEAD', 'POST'], 'retirar_compras', [RetroventasController::class, 'retirar']);
     Route::match(['GET', 'HEAD', 'POST'], 'guardar_retroventa', [RetroventasController::class, 'guardar'])->middleware('ci.permiso:9,13,14,15');
-    Route::match(['GET', 'HEAD', 'POST'], 'guardar_retroventa_vencida', [RetroventasController::class, 'guardarVencida'])->middleware('ci.permiso:31,32,33');
+    Route::match(['GET', 'HEAD', 'POST'], 'guardar_retroventa_vencida', [RetroventasController::class, 'guardarVencida'])
+        ->middleware(['ci.fecha_operacion:fechaRetiro', 'ci.permiso:31,32,33']); // gancho Fecha_operacion (corre antes del método en CI)
 });

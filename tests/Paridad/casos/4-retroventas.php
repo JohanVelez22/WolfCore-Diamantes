@@ -120,6 +120,7 @@ return [
         ["UPDATE dipei.compra SET sufijo = 2, compra_fechaco = '{$hoy}'::date - 5 WHERE compra_id = 990400"]),
     'vencida_manual' => $escritura('ret_v1', $vencida, 'guardar_retroventa_vencida'),
     'vencida_mixto_banco_mayor' => $sinAvisoPhp + $escritura('ret_v2', ['medio_pago' => 'MIXTO', 'valor_banco' => '9000000'] + $vencida, 'guardar_retroventa_vencida'),
+    'vencida_fecha_fuera_de_rango' => $escritura('ret_v4', ['fechaRetiro' => '2020-01-01'] + $vencida, 'guardar_retroventa_vencida'),
     'vencida_sin_contratos' => $escritura('ret_v3', ['numeroContratos' => '0'] + $vencida, 'guardar_retroventa_vencida'),
     'vencida_cajero' => $escritura('cajero_ret_vg', $vencida, 'guardar_retroventa_vencida'),
     // Valores que no cuadran con la liquidación o descuento mayor que el sobrecosto: la base rechaza (DL: ...). En el

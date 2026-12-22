@@ -5,7 +5,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 ## [Sin publicar]
 
 ### Módulos migrados
-* WCD-FEAT-045: Compras › Retroventas en Laravel (pantallas, retiro con descuento, abono a capital y retiro manual de vencidos), iguales a la original en 77/77 casos (`docs/modulos/4-retroventas.md`).
+* WCD-FEAT-045: Compras › Retroventas en Laravel (pantallas, retiro con descuento, abono a capital y retiro manual de vencidos), iguales a la original en 80/80 casos (`docs/modulos/4-retroventas.md`).
 
 * WCD-FEAT-043: Renovaciones con medio de pago y factura de sobrecosto; la factura queda por enviar a Mekano hasta la etapa de facturación electrónica (paridad 52/52 del módulo).
 

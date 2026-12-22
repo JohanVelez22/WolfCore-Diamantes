@@ -19,7 +19,7 @@
 * Guardar retroventa, en una transacción: medio de pago; fecha dentro del rango de trabajo y al menos un contrato; una llamada a `fn_retiro_nuevo` por contrato (la factura de la primera la usan las demás). Si en un pago mixto el banco supera lo cobrado, se deshace todo.
 * Abono a capital (`abonoCapital_i`): de a un contrato por operación. Si el contrato ya nació de un abono (sufijo > 1) debe tener los meses mínimos de configuración. Se retira el contrato y se crea uno nuevo con el siguiente consecutivo, por capital − abono (artículos iguales con el valor repartido en centavos), plazo 4, sufijo siguiente, mismo cliente, avaluador y porcentaje, y la relación en `compra_rel_abono`. El abono debe ser mayor que cero y menor que el capital. Si algo falla se deshace también el retiro y vuelve a Compras. Al confirmar hereda las fotos y abre la impresión del contrato nuevo.
 * Respuesta: vuelve a la pantalla con `limpiarSessionStorage=ok`, los egresos de descuento (`movimiento=ok&idMovimiento=...`) y la factura (`tipo=SOBRECOSTO`) o el comprobante del retiro.
-* Vencida manual: una llamada por contrato a `fn_compra_vencida_retiro_manual` (como en CodeIgniter, sin validar el rango de la fecha); vuelve con el comprobante del último retiro o "No se pudo guardar la retroventa.".
+* Vencida manual: una llamada por contrato a `fn_compra_vencida_retiro_manual` (la fecha la valida antes `ci.fecha_operacion:fechaRetiro`, como el gancho `Fecha_operacion` de CodeIgniter); vuelve con el comprobante del último retiro o "No se pudo guardar la retroventa.".
 
 ## 3. Implementación (Laravel)
 
@@ -42,5 +42,5 @@
 
 ## 6. Verificación y activación
 
-* **2026-12-22, Diamantes, laboratorio:** 77/77 iguales (35 casos); PHPUnit 215/215.
+* **2026-12-22, Diamantes, laboratorio:** 80/80 iguales (36 casos); PHPUnit 215/215.
 * Activación: agregar las rutas de §1 (salvo `guardar_retroventa_vencida_auto`) al bloque de Laravel en Nginx. Reversión: quitarlas.

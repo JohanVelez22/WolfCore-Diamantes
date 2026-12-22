@@ -195,8 +195,8 @@ class RetroventasController extends Controller
 
     /**
      * POST guardar_retroventa_vencida: retiro manual de vencidos (dipei.fn_compra_vencida_retiro_manual) en una
-     * transacción y vuelve con el comprobante del último retiro. Como en CodeIgniter, la fecha no pasa por la
-     * validación del rango de trabajo.
+     * transacción y vuelve con el comprobante del último retiro. La fecha la valida antes el middleware
+     * ci.fecha_operacion (gancho Fecha_operacion de CodeIgniter).
      */
     public function guardarVencida(Request $request, MedioPago $medioPago): Response
     {
