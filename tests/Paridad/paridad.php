@@ -330,7 +330,8 @@ verificar('sesion_ci_abre_pantalla_laravel', $formLvConCi['codigo'] === 200 && s
 //   Con una lista de rutas se comparan todas (presencia y md5 de cada una).
 //   'normalizar_cabeceras' => [regex => reemplazo]: como 'normalizar', en las cabeceras (p. ej. la hora en el nombre de un PDF).
 //   'xlsx' => true: la respuesta es un .xlsx; se compara el contenido de cada parte del zip (no las fechas del zip).
-//   'subidas' => ['campo' => [ruta, ...]]: POST multipart con esos archivos como campo[0], campo[1]...
+//   'subidas' => ['campo' => [ruta, ...]]: POST multipart con esos archivos como campo[0], campo[1]...; con
+//     'campo' => ruta va un solo archivo en el campo simple.
 $soloModulos = [];
 foreach ($argv as $arg) {
     if (str_starts_with($arg, '--modulo=')) {
@@ -363,6 +364,11 @@ foreach (glob(__DIR__.'/casos/*.php') ?: [] as $archivoCasos) {
             $datos[$cookieCsrf] = $ckCaso[$cookieCsrf];
         }
         foreach ($caso['subidas'] ?? [] as $campo => $rutas) {
+            if (is_string($rutas)) { // Un solo archivo en un campo simple (p. ej. foto_1)
+                $datos[$campo] = new CURLFile($rutas, '', basename($rutas));
+
+                continue;
+            }
             foreach (array_values($rutas) as $i => $rutaSubida) {
                 $datos["{$campo}[{$i}]"] = new CURLFile($rutaSubida, '', basename($rutaSubida));
             }

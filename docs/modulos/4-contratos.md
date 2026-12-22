@@ -1,0 +1,49 @@
+# Ola 4 · Compras › Contratos y compra directa
+
+| | |
+|---|---|
+| Estado | Verificado en Diamantes (laboratorio, copia anonimizada `diamond_app_prueba`) · sin activar en Nginx |
+| Riesgo | Crítico (crea el contrato, su consecutivo y el egreso de caja) |
+| Permisos | 3 contrato, 4 mayores, 5 vehículos, 6 compra directa, 7 directa mayores, 35 y 36 compras vencidas de almacén; guardar con cualquiera de ellos; precontratos y cliente por AJAX con 3–7 |
+
+## 1. Origen (CodeIgniter, solo referencia: Proyectodiamantes 3.9.0)
+
+* **Rutas:** `compras`, `compras_mayores`, `compras_vehiculos`, `compras_almacen`, `compras_almacen_mayores`, `vencidas_compras_almacen`, `vencidas_compras_almacen_mayores` → `compras/C_Compras`; `guardar_compras` → `compras/C_GuardarCompras::guardarCompras`; AJAX `compras/C_Compras/{compraTemporal, listarPreContrato, listadoPreContratos, eliminarPreContrato}` y `compras/C_GuardarCompras/{crearPersonaPreContrato, actualizarDatosCliente}`.
+* **Modelos:** `compras/M_IngresoCompras::getNumeroContrato` (siguiente número con las listas de exclusión por negocio), `compras/M_GuardarCompras` (`guardarCompra`, `guardarDetalleCompra`, `guardarDetalleVehiculo`), `misc/M_GlobalMisc` (grupos, avaluadores, precontratos, cliente).
+* **Vistas:** `compras/ingresos/V_Compras_Vigentes`, `V_Compras_Almacen`, `V_Fotos_Compra`, `V_Pedir_Foto`, `compras/vencidos/V_Compras_Vencidas_Almacen`, `compras/V_Script_Compras`.
+* **Base:** `dipei.fn_compra_nueva` (turno del negocio, número libre si otra cajera ya lo usó, compra, caja de egreso y su enlace); `dipei.deco`, `dipei.vehiculo`, `dipei.compra_tmp`, `dipei.persona`. Fotos en `public/imagen/<negocio>/compras/<id>/` de la carpeta pública de CodeIgniter.
+
+## 2. Especificación
+
+* Pantallas: número siguiente si la numeración no es manual (`manual = 'f'`), departamentos, ciudades, grupos, avaluadores activos del negocio y, en contratos (1, 3, 4), los precontratos del tipo.
+* Guardar, en una transacción: borra el precontrato usado (aunque después la validación devuelva un aviso, como hoy); valida tipo 1–5, fecha dentro del rango de trabajo (salvo compras vencidas), valores en pesos enteros no negativos, porcentaje 0–100 y plazo 0–120 (no en compra directa) y al menos un artículo con valor; crea o actualiza el cliente (contratos) o usa la persona del negocio (compra directa, estado 3); llama `fn_compra_nueva` con los mismos 16 parámetros y luego inserta artículos (valor mínimo = valor si no se da) o el vehículo. Después de confirmar guarda `foto_1..3` (`<id>_.jpg`, `<id>_1.jpg`, `<id>_2.jpg`; solo imágenes reales) y, si hay contrato de origen, copia sus fotos si la compra nueva no tiene. Vuelve a la pantalla con `?print=contrato | contrato_vehiculo | qr&idCompra=`.
+* Error de la base: vuelve con el motivo `DL: ...` o "No se pudo guardar la compra. No se registró ningún cambio; intente de nuevo."
+* Precontratos: guardar (valor = suma de los artículos), listar, datos de uno (o valores por defecto: plazo 4, porcentaje 10) y borrar (solo del negocio; con el id "0" responde `false`).
+
+## 3. Implementación (Laravel)
+
+* **Rutas:** `routes/ci/4-contratos.php`.
+* **Controlador:** `app/Http/Controllers/Compras/ComprasController.php` (pantallas, AJAX, guardar y fotos).
+* **Servicio:** `app/Services/Compras/ComprasService.php` (mismo SQL; exclusiones del consecutivo copiadas tal cual).
+* **Vistas:** `resources/views/compras/ingresos/{vigentes,almacen,fotos_compra,pedir_foto}.blade.php`, `resources/views/compras/vencidos/vencidas_almacen.blade.php` (convertidas literal) y el script ya migrado `compras/script.blade.php`.
+
+## 4. Diferencias con el original
+
+* Ninguna en pantallas, respuestas, lo escrito (compra, caja, artículos, vehículo, cliente, precontratos) ni las fotos.
+* Error de base: CodeIgniter en el laboratorio corre con db_debug (500); Laravel responde lo que da producción. Se prueba en PHPUnit.
+
+## 5. Observaciones para el dueño (se conservan iguales; no se corrigen sin su visto bueno)
+
+* O-42a: un porcentaje con coma ("7,5") pasa la validación pero `sql_numero` lo rechaza: error 500 y no se guarda nada (igual en Laravel).
+* O-42b: en `compraTemporal` la condición "tipo distinto de 4" siempre se cumple; el precontrato de vehículos guarda artículos en vez del vehículo.
+* O-42c: el precontrato usado se borra aunque el contrato no se guarde por un aviso de validación.
+
+## 6. Pruebas
+
+* PHPUnit `tests/Feature/Compras/ComprasTest.php` (4): motivo de la base, aviso por defecto, impresión y carpeta de fotos, porcentaje con coma.
+* Paridad `tests/Paridad/casos/4-contratos.php` (47 casos, 96 verificaciones): las 7 pantallas, permisos y sesión, precontratos, cliente por AJAX y 20 escrituras con verificación de lo escrito (contrato, mayores, vehículo, directa, directa mayores, vencida con fotos heredadas, fotos válidas y falsas, validaciones). Compras de prueba con id 990500+ y precontratos 990600+; se borran después con su caja, artículos y vehículo, y las secuencias vuelven al máximo.
+
+## 7. Verificación y activación
+
+* **2026-12-22, Diamantes, laboratorio:** 96/96 iguales; regresión completa 1252/1252, PHPUnit 202/202.
+* Activación: agregar las rutas de §1 al bloque de Laravel en Nginx. Reversión: quitarlas.
