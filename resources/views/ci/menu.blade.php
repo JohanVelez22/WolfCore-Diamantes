@@ -117,7 +117,7 @@
 					<ul class="navbar-nav flex-row dl-barra-der">
 						<!-- Búsqueda global (contratos, clientes y pantallas): la abre assets/js/busquedaGlobal.js -->
 						<li class="nav-item dl-buscar-item">
-							<a class="nav-link dl-buscar" href="#" role="button" id="dl-busqueda-global" aria-haspopup="dialog" title="Buscar contratos, clientes o pantallas (Ctrl+K)" aria-label="Buscar (Ctrl+K)">
+							<a class="nav-link dl-buscar" href="#" role="button" id="dl-busqueda-global" aria-haspopup="dialog" title="Buscar contratos, clientes o pantallas (Ctrl+K)" aria-label="Buscar… (Ctrl+K)">
 								<em class="fa fa-magnifying-glass" aria-hidden="true"></em>
 								<span class="dl-buscar-texto">Buscar…</span>
 								<kbd class="dl-kbd" aria-hidden="true">Ctrl K</kbd>
@@ -177,7 +177,7 @@
 						<li class="nav-item dl-tema" hidden><a class="nav-link" href="#" role="button" data-dl-tema title="Cambiar tema claro/oscuro" aria-label="Cambiar tema claro/oscuro"><em class="fa fa-moon dl-tema-luna"></em><em class="fa fa-sun dl-tema-sol"></em></a></li>
 						<!-- Perfil: usuario, negocio, reloj y acciones de la sesión -->
 						<li class="nav-item dl-perfil-item">
-							<a class="nav-link dl-perfil" href="#" role="button" data-dl-hoja="dl-perfil-hoja" aria-haspopup="true" aria-expanded="false" aria-controls="dl-perfil-hoja" title="Perfil: {{ $usuarioSesion }}" aria-label="Perfil de {{ $usuarioSesion }}">
+							<a class="nav-link dl-perfil" href="#" role="button" data-dl-hoja="dl-perfil-hoja" aria-haspopup="true" aria-expanded="false" aria-controls="dl-perfil-hoja" title="Perfil: {{ $usuarioSesion }}" aria-label="{{ $iniciales }}, perfil de {{ $usuarioSesion }}">
 								<span class="dl-avatar" aria-hidden="true">{{ $iniciales }}</span>
 							</a>
 							<div class="dl-hoja dl-perfil-hoja" id="dl-perfil-hoja" hidden>
