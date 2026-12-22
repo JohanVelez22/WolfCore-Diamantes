@@ -67,6 +67,7 @@ Desde `C:\Proyectos\WolfCore-Diamantes`:
 
 | # | Dónde | Qué hacer | Qué debe pasar |
 |---|---|---|---|
+| 0 | **Diseño nuevo del tablero y del menú** (vista previa) | Con sesión iniciada en Laravel (8202) abre `http://127.0.0.1:8202/interfaz_nueva`; para volver, el botón «Volver al diseño anterior» o `/interfaz_actual` | Tablero con saludo, «¿Qué vas a hacer?» con los accesos de tu perfil, caja de hoy, «Requiere atención» y gráficos a la vista; en el celular, barra inferior. Las cifras son las mismas del diseño actual. Solo cambia tu navegador |
 | 1 | Anular › Separado | Busca un separado activo (con su primer pago) | Aviso «Separado con abonos»: no deja anularlo y explica cancelar o anular antes los abonos |
 | 2 | Separados › Cancelar | Cancela ese mismo separado | Se registra el egreso de devolución por lo abonado y el separado queda cerrado |
 | 3 | Anular › Abono y luego Anular › Separado | Anula cada abono de otro separado y después el separado | Cada abono reversa su caja; después el separado sí se anula |

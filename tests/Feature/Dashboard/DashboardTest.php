@@ -6,6 +6,7 @@ use App\Services\Dashboard\CifrasTableroService;
 use App\Services\Dashboard\PanelService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
+use Illuminate\Testing\TestResponse;
 use stdClass;
 use Tests\TestCase;
 
@@ -150,6 +151,111 @@ class DashboardTest extends TestCase
             ->assertSee('Progreso de deudas entre negocios')
             ->assertSee('$1.250.000', false)
             ->assertDontSee('en proceso de remate');
+    }
+
+    public function test_sin_la_cookie_sale_el_diseno_actual_igual_que_codeigniter(): void
+    {
+        $this->conSesion([58], [], ['menuNivel1' => $this->menu(['compras'])])->get('/dashboard')
+            ->assertOk()
+            ->assertSee('id="sec-caja"', false)
+            ->assertSee('<body class="offsidebar-open" id="bodyDiamond">', false)
+            ->assertDontSee('wc-tablero', false)
+            ->assertDontSee('wc-barra-movil', false);
+    }
+
+    public function test_diseno_nuevo_conserva_los_ids_de_las_cifras_y_los_permisos(): void
+    {
+        $this->falsearPanel(factura: 'f', remates: 3);
+
+        $this->conSesion([58, 29], ['wc_interfaz' => 'nueva'], ['menuNivel1' => $this->menu(['compras', 'operaciones_diarias'])])
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('<body class="offsidebar-open wc-nueva" id="bodyDiamond">', false)
+            ->assertSee('wc-tablero', false)
+            ->assertSee('id="kpi-saldo"', false)
+            ->assertSee('id="kpi-ingresoshoy"', false)
+            ->assertSee('id="graf-caja"', false)
+            // Sin permisos de cartera ni almacén: esas cifras no aparecen
+            ->assertDontSee('id="kpi-vigentes"', false)
+            ->assertDontSee('id="kpi-venta"', false)
+            ->assertDontSee('id="graf-vencimientos"', false)
+            ->assertSee('3 contrato(s) en proceso de remate sin decisión')
+            ->assertSee('Volver al diseño anterior')
+            ->assertSee('wc-barra-movil', false)
+            ->assertSee('<span>Caja</span>', false)
+            ->assertSee('<span>Nuevo</span>', false);
+    }
+
+    public function test_accesos_frecuentes_salen_solo_del_menu_del_perfil(): void
+    {
+        $respuesta = $this->conSesion([], ['wc_interfaz' => 'nueva'], ['menuNivel1' => $this->menu(['consulta_clientes', 'indicadores'])])
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('href="http://wolfcore.test/consulta_clientes"', false)
+            ->assertSee('href="http://wolfcore.test/indicadores"', false)
+            ->assertDontSee('Contrato nuevo')
+            // La barra del celular no ofrece Caja sin el Informe de Caja en el menú
+            ->assertDontSee('<span>Caja</span>', false);
+        $this->assertStringNotContainsString('id="kpi-saldo"', (string) $respuesta->getContent());
+        // Solo los dos accesos del menú del perfil (la hoja "Accesos" de la barra sigue igual que en CodeIgniter)
+        $this->assertSame(2, substr_count((string) $respuesta->getContent(), 'class="wc-acceso"'));
+    }
+
+    public function test_diseno_nuevo_apagado_por_configuracion_ignora_la_cookie(): void
+    {
+        config(['wolfcore.interfaz_nueva' => false]);
+
+        $this->conSesion([58], ['wc_interfaz' => 'nueva'])->get('/dashboard')
+            ->assertOk()
+            ->assertSee('id="sec-caja"', false)
+            ->assertDontSee('wc-tablero', false);
+    }
+
+    public function test_activar_y_quitar_la_vista_previa_pone_y_borra_la_cookie(): void
+    {
+        $activar = $this->conSesion([])->get('/interfaz_nueva')->assertRedirect('http://wolfcore.test/dashboard');
+        $this->assertMatchesRegularExpression('/^wc_interfaz=nueva; expires=/', (string) $this->cookieDe($activar, 'wc_interfaz'));
+
+        $quitar = $this->conSesion([])->get('/interfaz_actual')->assertRedirect('http://wolfcore.test/dashboard');
+        $this->assertStringContainsString('wc_interfaz=deleted', (string) $this->cookieDe($quitar, 'wc_interfaz'));
+    }
+
+    public function test_vista_previa_sin_sesion_no_pone_la_cookie(): void
+    {
+        $respuesta = $this->get('/interfaz_nueva');
+
+        $this->assertNull($this->cookieDe($respuesta, 'wc_interfaz'));
+    }
+
+    /**
+     * Opciones de menú con enlace, como las deja C_Login::adquirirMenu en la sesión.
+     *
+     * @param  list<string>  $rutas
+     * @return list<stdClass>
+     */
+    private function menu(array $rutas): array
+    {
+        return array_map(function (string $ruta): stdClass {
+            $nodo = new stdClass;
+            $nodo->menu_id = 1000;
+            $nodo->menu_id_padre = 999;
+            $nodo->menu_link = 't';
+            $nodo->menu_referencia = $ruta;
+            $nodo->menu_nombre = $ruta;
+
+            return $nodo;
+        }, $rutas);
+    }
+
+    private function cookieDe(TestResponse $respuesta, string $nombre): ?string
+    {
+        foreach ($respuesta->headers->all('set-cookie') as $linea) {
+            if (str_starts_with($linea, $nombre.'=')) {
+                return $linea;
+            }
+        }
+
+        return null;
     }
 
     /**

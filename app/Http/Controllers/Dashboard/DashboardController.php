@@ -7,6 +7,7 @@ use App\Services\Dashboard\CifrasTableroService;
 use App\Services\Dashboard\PanelService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
+use App\Support\Interfaz;
 use App\Support\Permisos;
 use App\Support\Vista;
 use Illuminate\Http\Request;
@@ -57,7 +58,9 @@ class DashboardController extends Controller
         $factura = $negocio && $negocio->factura == 't';
         $fechaTrabajo = $this->fechaTrabajo();
 
-        return response()->view('dashboard.panel', [
+        $nueva = Interfaz::nueva();
+
+        return response()->view($nueva ? 'dashboard.nuevo' : 'dashboard.panel', [
             'tittle' => 'Panel',
             'negocio' => $negocio,
             'ventasRes' => $factura ? $this->panel->datosResolucion($negocioId, 'V') : null,
@@ -71,6 +74,11 @@ class DashboardController extends Controller
             'avisos' => $this->avisos($negocioId, $fechaTrabajo),
             // Deudas entre negocios: solo si existen (con una sola sede la tabla queda vacía)
             'deudas' => $factura ? $this->panel->deudasPorGrupo($negocioId) : [],
+            // WCD-UI-002: solo para el diseño nuevo (accesos según el menú del perfil)
+            'accesos' => $nueva ? Interfaz::accesosFrecuentes($this->sesion) : [],
+            'usuarioNombre' => (string) $this->sesion->get('usuario'),
+            'verVencidos' => $nueva && Interfaz::puede($this->sesion, 'vencidos_compras'),
+            'verPrevencimientos' => $nueva && Interfaz::puede($this->sesion, 'prevencimientos'),
         ]);
     }
 
