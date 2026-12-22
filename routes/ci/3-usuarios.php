@@ -14,5 +14,6 @@ Route::middleware(['ci.sesion', 'ci.permiso:71'])->group(function () {
     Route::match(['GET', 'HEAD', 'POST'], 'actualizar_password', [UsuariosController::class, 'actualizarPassword']);
     Route::match(['GET', 'HEAD', 'POST'], 'habilitar_usuario', [UsuariosController::class, 'habilitar']);
     Route::match(['GET', 'HEAD', 'POST'], 'deshabilitar_usuario', [UsuariosController::class, 'deshabilitar']);
+    Route::match(['GET', 'HEAD', 'POST'], 'codificar_password', [UsuariosController::class, 'codificarPassword']);
     Route::match(['GET', 'HEAD', 'POST'], 'desbloquear_usuario', [UsuariosController::class, 'desbloquear']);
 });

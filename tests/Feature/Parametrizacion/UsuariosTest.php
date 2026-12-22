@@ -88,6 +88,18 @@ class UsuariosTest extends TestCase
         $this->assertSame([], $falso->actualizados);
     }
 
+    public function test_codificar_password_responde_si_coincide_y_se_bloquea_tras_cinco_fallos(): void
+    {
+        $this->falso();
+        $this->conSesion([71]);
+        $datos = ['csrf_diamond' => 'ficha', 'idUsuario' => '7'];
+        $this->assertSame('true', $this->post('/codificar_password', ['passwordUsuario' => 'Clave123'] + $datos)->assertOk()->getContent());
+        for ($i = 0; $i < 5; $i++) {
+            $this->assertSame('false', $this->post('/codificar_password', ['passwordUsuario' => 'mala'] + $datos)->getContent());
+        }
+        $this->assertSame('false', $this->post('/codificar_password', ['passwordUsuario' => 'Clave123'] + $datos)->getContent());
+    }
+
     public function test_regla_de_contrasena(): void
     {
         $this->assertSame('', UsuariosService::errorPassword('Nueva123'));

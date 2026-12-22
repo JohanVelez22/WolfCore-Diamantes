@@ -211,6 +211,32 @@ class UsuariosController extends Controller
         return $this->volver('alerta', '<script>usuario_actualizado();</script>');
     }
 
+    /**
+     * codificar_password (C_Login::codificarPassword): AJAX de Editar Password que comprueba en el servidor la
+     * contraseña anterior de idUsuario; responde true o false en JSON. Comparte el contador de intentos con
+     * actualizar_password: bloqueado, responde false sin comprobar.
+     */
+    public function codificarPassword(Request $request): Response
+    {
+        if ($this->limite->bloqueado('clave_usuario')) {
+            return $this->json(false);
+        }
+        $coincide = $this->usuarios->passwordCoincide((int) $request->post('idUsuario'), (string) $request->post('passwordUsuario'));
+        if ($coincide) {
+            $this->limite->exito('clave_usuario');
+        } else {
+            $this->limite->fallo('clave_usuario');
+        }
+
+        return $this->json($coincide);
+    }
+
+    /** die(json_encode($valor)) de CodeIgniter: JSON con la cabecera HTML por defecto. */
+    private function json(bool $valor): Response
+    {
+        return response(json_encode($valor), 200, ['Content-Type' => 'text/html; charset=UTF-8']);
+    }
+
     /** POST habilitar_usuario: activa y desbloquea. */
     public function habilitar(Request $request): Response
     {

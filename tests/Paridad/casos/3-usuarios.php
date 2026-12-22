@@ -16,6 +16,8 @@ $reiniciar = "INSERT INTO dipei.usuario (usuario_id, usuario_usuario, usuario_pa
         rango_fechas = EXCLUDED.rango_fechas, fk_perfil = EXCLUDED.fk_perfil, usuario_identificacion = EXCLUDED.usuario_identificacion,
         usuario_telefono = EXCLUDED.usuario_telefono, usuario_email = EXCLUDED.usuario_email, usuario_direccion = EXCLUDED.usuario_direccion,
         usuario_fallos = 0, usuario_bloqueo_hasta = NULL";
+$cp = fn (array $datos, string $sesion) => ['ruta' => 'codificar_password', 'metodo' => 'POST', 'datos' => $datos, 'usuario' => $sesion, 'ajax' => true,
+    'antes' => [$reiniciar]];
 $propios = 'UPDATE dipei.usuario SET usuario_estado = true WHERE usuario_id IN (101, 990200)';
 $bloqueado = "UPDATE dipei.usuario SET usuario_estado = false, usuario_fallos = 5, usuario_bloqueo_hasta = '2099-01-01 00:00:00+00' WHERE usuario_id = 990201";
 $evento = "(SELECT row_to_json(e) FROM (SELECT fk_usuario, fk_negocio, evento_operacion,
@@ -98,4 +100,17 @@ return [
     'deshabilitar_jefe_a_un_administrador' => $escribir('deshabilitar_usuario', 'jefe_deshab_admin', ['idUsuario' => '990202'], $admin2),
     'deshabilitar_por_get' => ['ruta' => 'deshabilitar_usuario', 'datos' => ['idUsuario' => '990201'], 'usuario' => 'u_deshab_get',
         'antes' => [$reiniciar], 'efecto' => $uno, 'despues' => [$reiniciar], 'avisos' => true],
+
+    // codificar_password (AJAX de Editar Password): true/false. El contador de intentos es de la sesión y CI y
+    // Laravel comparten la sesión: cada caso cuenta dos intentos (uno por aplicación).
+    'codificar_correcta' => $cp(['idUsuario' => '990201', 'passwordUsuario' => 'Clave123'], 'cp_ok'),
+    'codificar_errada' => $cp(['idUsuario' => '990201', 'passwordUsuario' => 'Otra123'], 'cp_mal'),
+    'codificar_bloqueo_1' => $cp(['idUsuario' => '990201', 'passwordUsuario' => 'Otra123'], 'cp_bloq'),
+    'codificar_bloqueo_2' => $cp(['idUsuario' => '990201', 'passwordUsuario' => 'Otra123'], 'cp_bloq'),
+    'codificar_bloqueo_3' => $cp(['idUsuario' => '990201', 'passwordUsuario' => 'Otra123'], 'cp_bloq'),
+    'codificar_bloqueada_aun_correcta' => $cp(['idUsuario' => '990201', 'passwordUsuario' => 'Clave123'], 'cp_bloq'),
+    'codificar_usuario_inexistente' => $cp(['idUsuario' => '999999', 'passwordUsuario' => 'Clave123'], 'cp_inex'),
+    'codificar_por_get' => ['ruta' => 'codificar_password', 'usuario' => 'cp_get', 'ajax' => true],
+    'codificar_sin_sesion' => $cp(['idUsuario' => '990201', 'passwordUsuario' => 'Clave123'], 'ninguno'),
+    'codificar_cajero_sin_permiso' => $cp(['idUsuario' => '990201', 'passwordUsuario' => 'Clave123'], 'cajero_cp'),
 ];
