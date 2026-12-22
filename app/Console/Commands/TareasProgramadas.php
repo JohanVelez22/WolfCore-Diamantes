@@ -7,14 +7,17 @@ use App\Services\Sistema\RespaldosService;
 use App\Support\CodeIgniter\ConsultaCi;
 use App\Support\Configuracion;
 use App\Support\Sistema\Respaldos;
+use App\Support\Sistema\RespaldosOperaciones;
 use Illuminate\Console\Command;
 
 /**
  * php artisan wolfcore:tareas {tarea} [argumentos]
  *
- * Tareas programadas de sistema/C_Tareas (Proyectodiamantes 3.9.0) EN SECO: dice lo que haría cada tarea sin escribir
- * en la base ni en disco. Las tareas de verdad siguen en CodeIgniter ("php index.php tareas ..."), que es lo que
- * programa el Programador de tareas o cron. "estado" sí es completa porque solo lee.
+ * Tareas programadas de sistema/C_Tareas (Proyectodiamantes 3.9.0). Por omisión EN SECO: dice lo que haría cada tarea
+ * sin escribir en la base ni en disco. Con --ejecutar, las tareas de respaldos (respaldo, verificar, retencion,
+ * restaurar_prueba) se ejecutan de verdad con RespaldosOperaciones y escriben lo mismo que CodeIgniter (WCD-FEAT-065).
+ * fotos_heredadas y remate_semanal siguen solo en seco (las de verdad, en CodeIgniter: "php index.php tareas ...").
+ * "estado" es completa porque solo lee.
  *
  * Tareas: respaldo [con_archivos|sin_archivos], verificar [id], retencion, restaurar_prueba [id] [conservar], estado,
  * fotos_heredadas [negocio], remate_semanal [AAAA-MM-DD]. Código de salida 0 = correcto, 1 = falla, como en CodeIgniter.
@@ -23,15 +26,19 @@ class TareasProgramadas extends Command
 {
     protected $signature = 'wolfcore:tareas
         {tarea? : respaldo, verificar, retencion, restaurar_prueba, estado, fotos_heredadas o remate_semanal}
-        {argumentos?* : Los mismos de "php index.php tareas" de CodeIgniter}';
+        {argumentos?* : Los mismos de "php index.php tareas" de CodeIgniter}
+        {--ejecutar : Ejecuta de verdad las tareas de respaldos (sin esta opción, todo es en seco)}';
 
-    protected $description = 'Tareas programadas de CodeIgniter en seco (solo dicen lo que harían; estado es completa)';
+    protected $description = 'Tareas programadas de CodeIgniter (en seco por omisión; --ejecutar hace de verdad las de respaldos)';
 
     public function handle(Respaldos $respaldos, RespaldosService $consultas): int
     {
         $tarea = (string) $this->argument('tarea');
         $argumentos = array_values((array) $this->argument('argumentos'));
         $primero = (string) ($argumentos[0] ?? '');
+        if ($this->option('ejecutar') && in_array($tarea, ['respaldo', 'verificar', 'retencion', 'restaurar_prueba'], true)) {
+            return $this->ejecutar($tarea, $primero, (string) ($argumentos[1] ?? ''), $consultas, app(RespaldosOperaciones::class));
+        }
 
         return match ($tarea) {
             '' => $this->salir(true, 'Tareas: respaldo [con_archivos|sin_archivos], verificar [id], retencion, restaurar_prueba [id] [conservar], estado, fotos_heredadas [negocio], remate_semanal [AAAA-MM-DD]'),
@@ -201,6 +208,45 @@ class TareasProgramadas extends Command
         $this->line('OK (en seco)');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Tareas de respaldos de verdad, con los mismos textos y códigos de salida que C_Tareas: respaldo AUTOMATICO y,
+     * si salió bien, la retención; verificar y restaurar_prueba (por omisión el último correcto; la base de verificación
+     * se borra al final salvo con "conservar"); retención.
+     */
+    private function ejecutar(string $tarea, string $primero, string $segundo, RespaldosService $consultas, RespaldosOperaciones $operaciones): int
+    {
+        if (in_array($tarea, ['verificar', 'restaurar_prueba'], true) && $primero === '') {
+            $primero = (string) ($consultas->ultimo(null, 'OK')->respaldo_id ?? 0);
+        }
+        if ($tarea === 'respaldo') {
+            $r = $operaciones->crear('AUTOMATICO', $primero === 'con_archivos' ? true : ($primero === 'sin_archivos' ? false : null));
+            $texto = $r['mensaje'];
+            if ($r['ok']) {
+                $ret = $operaciones->retencion();
+                if ($ret['eliminados']) {
+                    $texto .= "\nRetención: ".count($ret['eliminados']).' respaldo(s) eliminado(s) (#'.implode(', #', $ret['eliminados']).'), '
+                        .Respaldos::tamano($ret['liberado']).' liberados.';
+                }
+            }
+
+            return $this->salir($r['ok'], $texto);
+        }
+        if ($tarea === 'verificar') {
+            $r = $operaciones->verificar($primero);
+
+            return $this->salir($r['ok'], '#'.$primero.': '.$r['mensaje']);
+        }
+        if ($tarea === 'retencion') {
+            $ret = $operaciones->retencion();
+
+            return $this->salir(true, count($ret['eliminados']).' respaldo(s) eliminado(s)'.($ret['eliminados'] ? ' (#'.implode(', #', $ret['eliminados']).')' : '')
+                .', '.Respaldos::tamano($ret['liberado']).' liberados.');
+        }
+        $r = $operaciones->restaurarPrueba($primero, null, $segundo !== 'conservar');
+
+        return $this->salir($r['ok'], '#'.$primero.': '.$r['mensaje']);
     }
 
     /** Resultado con fecha, como C_Tareas::salir(), y código de salida. */

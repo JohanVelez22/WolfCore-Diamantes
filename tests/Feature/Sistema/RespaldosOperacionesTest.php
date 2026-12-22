@@ -253,4 +253,31 @@ class RespaldosOperacionesTest extends TestCase
         $this->assertSame(['ELIMINADO', 'RETENCION'], array_values((array) DB::table('dipei.respaldo')->where('respaldo_id', $viejo['id'])->first(['respaldo_estado', 'eliminado_motivo'])));
         $this->assertSame('OK', DB::table('dipei.respaldo')->where('respaldo_id', $nuevo['id'])->value('respaldo_estado'));
     }
+
+    public function test_tareas_de_respaldo_con_ejecutar_escriben_y_sin_ella_no(): void
+    {
+        $this->artisan('wolfcore:tareas', ['tarea' => 'respaldo', 'argumentos' => ['sin_archivos']])
+            ->expectsOutputToContain('(en seco) Se haría un respaldo AUTOMATICO')
+            ->assertExitCode(0);
+        $this->assertSame(0, DB::table('dipei.respaldo')->count());
+
+        $this->artisan('wolfcore:tareas', ['tarea' => 'respaldo', 'argumentos' => ['sin_archivos'], '--ejecutar' => true])
+            ->expectsOutputToContain('OK Copia de seguridad #1 creada (')
+            ->assertExitCode(0);
+        $this->assertSame(['AUTOMATICO', 'OK', true], array_values((array) DB::table('dipei.respaldo')->first(['respaldo_tipo', 'respaldo_estado', 'verificado_ok'])));
+
+        $this->artisan('wolfcore:tareas', ['tarea' => 'verificar', '--ejecutar' => true])
+            ->expectsOutputToContain('OK #1: Verificado: SHA-256 correcta y pg_restore lee ')
+            ->assertExitCode(0);
+        $this->artisan('wolfcore:tareas', ['tarea' => 'restaurar_prueba', '--ejecutar' => true])
+            ->expectsOutputToContain('iguales al respaldo. Base de verificación '.self::BASE.'_verif_')
+            ->assertExitCode(0);
+        $this->assertSame(0, (int) $this->admin->query("SELECT count(*) FROM pg_database WHERE datname LIKE '".self::BASE."\\_verif\\_%'")->fetchColumn());
+        $this->artisan('wolfcore:tareas', ['tarea' => 'retencion', '--ejecutar' => true])
+            ->expectsOutputToContain('OK 0 respaldo(s) eliminado(s), 0 B liberados.')
+            ->assertExitCode(0);
+        $this->artisan('wolfcore:tareas', ['tarea' => 'verificar', 'argumentos' => ['999'], '--ejecutar' => true])
+            ->expectsOutputToContain('ERROR #999: El respaldo no existe o no tiene archivos.')
+            ->assertExitCode(1);
+    }
 }

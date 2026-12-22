@@ -30,7 +30,7 @@ Las de la §5 del plan v3, más las vigentes del proyecto:
 | E7 | 14, 15, 16 | Sistema de diseño (ADR-005), rediseño pantalla por pantalla, responsive y accesibilidad, documentos e impresiones | C-01 confirmado; pantalla ya migrada | Pendiente |
 | E8 | 13, 17 | Auditoría de seguridad y rendimiento completas | E6 | En curso: auditorías de dependencias, validador y medición de 305 pantallas (2026-12-22) |
 | E9 | 18, 19, 20, 21 | Diamantes AI, cola, WhatsApp/Telegram, automatizaciones | E6, B-04 | Pendiente |
-| E10 | 23, 24, 25 | Paridad completa, convivencia, preparación para producción, manuales | E6 a E9 | Pendiente |
+| E10 | 23, 24, 25 | Paridad completa, convivencia, preparación para producción, manuales | E6 a E9 | En curso: generador del bloque de Nginx y guía `CONVIVENCIA-DESPLIEGUE.md` (2026-12-22); activación en producción espera autorización |
 | E11 | 26 | Mekano y facturación electrónica | Autorización expresa | Reservada |
 | E12 | 27 | Auditoría independiente final | Todo | Pendiente |
 
