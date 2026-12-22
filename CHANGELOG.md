@@ -52,17 +52,20 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ### Correcciones
 
+* WCD-UX-001: Cierre de Caja avisa antes de guardar que la observación pide mínimo 10 caracteres cuando hay diferencia.
 * WCD-FIX-003: compatibilidad con Windows: el generador de planos se renombró a `funciones_planos.php` (chocaba con `Planos.php` y daba 500 en Plan de Cuentas) y dos pruebas dejaron de depender de Linux (`rm -rf`, arranque de procesos en 0,5 s).
 * WCD-FIX-002: el documento del cliente (Cedula_Cliente / cedula) se valida y limpia en Laravel igual que el gancho Validar_documento de CodeIgniter (faltaba en las rutas migradas).
 * WCD-FIX-001: marco común, cierre de sesión y piloto "Acumulado por usuario" alineados con Proyectodiamantes 3.9.0 (cierre de sesión solo por POST, informe "Mayor" solo con permiso 5, fechas inválidas sin error 500, filtro "Propio" corregido, página 404). Paridad completa 41/41.
 
 ### Seguridad
+* WCD-SEC-004: `league/commonmark` 2.11.1 (GHSA-3jp3-hwvj-8g9p); auditoría de dependencias, librerías heredadas, permisos por sede y secretos (informe privado del proyecto).
 * WCD-FEAT-037: envío único de formularios (doble clic, F5) y fecha de operación validada en Laravel, sobre la misma tabla de CodeIgniter; pruebas de concurrencia en PostgreSQL (E4).
 * WCD-SEC-003: H-07 corregido también en Proyectodiamantes (búsqueda de Otras compraventas escapada), autorizado por el dueño; casos de inyección en la paridad.
 * WCD-SEC-001: dependencias con avisos de seguridad actualizadas; `composer audit` sin avisos (`78b5400`).
 * WCD-SEC-002: `migrate`, `db:wipe`, `db:seed` y demás comandos destructivos bloqueados fuera de bases desechables (`83a6767`).
 
 ### Finanzas
+* WCD-FIN-002: prueba de integridad con concurrencia real (contratos y renovaciones simultáneos, reverso, rechazo y centavos), 13/13 en la copia.
 * WCD-DOC-007: auditoría financiera (E2), parte 3: movimientos de caja, medio de pago y cierre de caja.
 * WCD-DOC-008: auditoría financiera (E2), parte 4: vencidos, remates y anulaciones.
 * WCD-DOC-006: auditoría financiera (E2), parte 2. Separados, sus abonos y la venta, con el cálculo del IVA. Observaciones de datos para revisar con el dueño al final, con la facturación electrónica.

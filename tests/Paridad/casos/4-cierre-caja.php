@@ -33,18 +33,28 @@ $reabrir = fn (string $usuario, array $datos) => ['ruta' => 'cierre_caja_reabrir
     'antes' => array_merge($limpiar, [$cierre(990401, '2026-12-19')]), 'efecto' => $efecto, 'despues' => $limpiar] + $ajax;
 $conCierres = array_merge($limpiar, [$cierre(990401, '2026-12-18', true, '123456'), $cierre(990402, '2026-12-19', false), $cierre(990403, '2026-12-19')]);
 
+// WCD-UX-001 (diferencia aprobada, pedida por el dueño el 2026-12-22): Laravel avisa en vivo que la observación
+// pide mínimo 10 caracteres cuando hay diferencia. Se quita aquí para comparar el resto de la pantalla.
+$ux001 = [
+    '#: mínimo 10 caracteres\)</small>#u' => ')</small>',
+    '# aria-describedby="ccObsAyuda ccObsEstado"#' => '',
+    '#<small class="form-text d-none" id="ccObsEstado" aria-live="polite"></small>#' => '',
+    '#avisoObservacion\(dif\);#' => '',
+    '#/\* WCD-UX-001:.*?\$\(\'\#formArqueo\'\)\.on\(\'input\', \'\#ccObservacion\', function\(\)\{ recalcular\(\); \}\);#s' => '',
+];
+
 return [
-    'pantalla' => ['ruta' => 'cierre_caja', 'antes' => $limpiar],
-    'pantalla_dia_sin_fotos' => ['ruta' => 'cierre_caja?fecha=2026-12-18'],
-    'pantalla_fecha_fuera_de_rango' => ['ruta' => 'cierre_caja?fecha=2026-11-01'],
+    'pantalla' => ['ruta' => 'cierre_caja', 'antes' => $limpiar, 'normalizar' => $ux001],
+    'pantalla_dia_sin_fotos' => ['ruta' => 'cierre_caja?fecha=2026-12-18', 'normalizar' => $ux001],
+    'pantalla_fecha_fuera_de_rango' => ['ruta' => 'cierre_caja?fecha=2026-11-01', 'normalizar' => $ux001],
     // CodeIgniter en desarrollo pinta el aviso "Array to string conversion"; en producción no se ve
-    'pantalla_fecha_rara' => ['ruta' => 'cierre_caja?fecha[]=2026-12-19', 'normalizar' => ['#<div style="border:1px solid \\#990000;.*?</div>#s' => '']],
-    'pantalla_jefe_mes' => ['ruta' => 'cierre_caja?fecha=2026-12-01', 'usuario' => 'jefe_cierre'],
-    'pantalla_cajero' => ['ruta' => 'cierre_caja?fecha=2026-12-19', 'usuario' => 'cajero_cierre'],
+    'pantalla_fecha_rara' => ['ruta' => 'cierre_caja?fecha[]=2026-12-19', 'normalizar' => ['#<div style="border:1px solid \\#990000;.*?</div>#s' => ''] + $ux001],
+    'pantalla_jefe_mes' => ['ruta' => 'cierre_caja?fecha=2026-12-01', 'usuario' => 'jefe_cierre', 'normalizar' => $ux001],
+    'pantalla_cajero' => ['ruta' => 'cierre_caja?fecha=2026-12-19', 'usuario' => 'cajero_cierre', 'normalizar' => $ux001],
     'pantalla_sin_sesion' => ['ruta' => 'cierre_caja', 'usuario' => 'ninguno'],
-    'pantalla_con_cierres' => ['ruta' => 'cierre_caja?fecha=2026-12-18', 'antes' => $conCierres, 'despues' => $limpiar],
-    'pantalla_cerrado_y_reabierto' => ['ruta' => 'cierre_caja?fecha=2026-12-19', 'antes' => $conCierres, 'despues' => $limpiar],
-    'pantalla_cajero_cerrado' => ['ruta' => 'cierre_caja?fecha=2026-12-19', 'usuario' => 'cajero_cierre2', 'antes' => $conCierres, 'despues' => $limpiar],
+    'pantalla_con_cierres' => ['ruta' => 'cierre_caja?fecha=2026-12-18', 'antes' => $conCierres, 'despues' => $limpiar, 'normalizar' => $ux001],
+    'pantalla_cerrado_y_reabierto' => ['ruta' => 'cierre_caja?fecha=2026-12-19', 'antes' => $conCierres, 'despues' => $limpiar, 'normalizar' => $ux001],
+    'pantalla_cajero_cerrado' => ['ruta' => 'cierre_caja?fecha=2026-12-19', 'usuario' => 'cajero_cierre2', 'antes' => $conCierres, 'despues' => $limpiar, 'normalizar' => $ux001],
     'guardar_sin_ajax' => ['ruta' => 'cierre_caja_guardar', 'metodo' => 'POST', 'datos' => ['fecha' => '2026-12-20']],
     'guardar_fecha_fuera' => ['ruta' => 'cierre_caja_guardar', 'datos' => ['fecha' => '2026-11-01'] + $arqueo] + $ajax,
     'guardar_fecha_futura' => ['ruta' => 'cierre_caja_guardar', 'datos' => ['fecha' => date('Y-m-d', strtotime('+1 day'))] + $arqueo] + $ajax,

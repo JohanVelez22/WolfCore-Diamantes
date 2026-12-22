@@ -24,8 +24,26 @@
 			var etiqueta = Math.abs(dif) < 1 ? '<span class="badge badge-success">Cuadrada</span>'
 				: (dif > 0 ? '<span class="badge badge-info">Sobrante</span>' : '<span class="badge badge-danger">Faltante</span>');
 			$('#ccDiferencia').html(etiqueta + ' ' + (dif < 0 ? '−' : '') + pesos(Math.abs(dif)));
+			avisoObservacion(dif);
 			return { total: total, dif: dif };
 		}
+		/* WCD-UX-001: con diferencia, avisa antes de guardar que la observación pide mínimo 10 caracteres y cuántos lleva. */
+		function avisoObservacion(dif) {
+			var obs = $('#ccObservacion'), estado = $('#ccObsEstado');
+			if (!obs.length) return;
+			var largo = $.trim(obs.val()).length;
+			if (Math.abs(dif) < 1) {
+				obs.removeClass('is-invalid is-valid').removeAttr('aria-required');
+				estado.addClass('d-none').text('');
+				return;
+			}
+			var falta = largo < 10;
+			obs.attr('aria-required', 'true').toggleClass('is-invalid', falta).toggleClass('is-valid', !falta);
+			estado.removeClass('d-none text-danger text-success').addClass(falta ? 'text-danger' : 'text-success')
+				.text(falta ? 'Hay una diferencia de ' + (dif < 0 ? '−' : '') + pesos(Math.abs(dif)) + ': explique en la observación con al menos 10 caracteres (lleva ' + largo + ').'
+					: 'Observación suficiente (' + largo + ' caracteres).');
+		}
+		$('#formArqueo').on('input', '#ccObservacion', function(){ recalcular(); });
 		$('#formArqueo').on('input', '.cc-cantidad, #ccOtros', function(){
 			if (this.id === 'ccOtros') { var d = digitos(this.value); this.value = d ? Number(d).toLocaleString('es-CO') : ''; }
 			recalcular();

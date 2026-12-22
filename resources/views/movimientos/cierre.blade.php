@@ -125,8 +125,10 @@ $cambio = $cierre ? round((float) $r['saldo_sistema'] - (float) $cierre->cierre_
 										</table>
 									</div>
 									<div class="form-group">
-										<label for="ccObservacion">Observación <small class="text-muted" id="ccObsAyuda">(obligatoria si hay diferencia)</small></label>
-										<textarea class="form-control" id="ccObservacion" name="observacion" rows="2" maxlength="300"></textarea>
+										<label for="ccObservacion">Observación <small class="text-muted" id="ccObsAyuda">(obligatoria si hay diferencia: mínimo 10 caracteres)</small></label>
+										<textarea class="form-control" id="ccObservacion" name="observacion" rows="2" maxlength="300" aria-describedby="ccObsAyuda ccObsEstado"></textarea>
+										{{-- WCD-UX-001: aviso en vivo del mínimo de 10 caracteres cuando el arqueo no cuadra (pedido del dueño, 2026-12-22). --}}
+										<small class="form-text d-none" id="ccObsEstado" aria-live="polite"></small>
 									</div>
 								</div>
 								<div class="card-footer">

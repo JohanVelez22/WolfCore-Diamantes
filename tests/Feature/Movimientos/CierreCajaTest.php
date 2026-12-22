@@ -69,6 +69,15 @@ class CierreCajaTest extends TestCase
         $this->assertSame([], $falso->recibido);
     }
 
+    /** WCD-UX-001: con diferencia, la pantalla avisa antes de guardar que la observación pide mínimo 10 caracteres. */
+    public function test_script_avisa_en_vivo_el_minimo_de_la_observacion(): void
+    {
+        $script = view('movimientos.cierre_script')->render();
+        $this->assertStringContainsString('avisoObservacion(dif);', $script);
+        $this->assertStringContainsString("on('input', '#ccObservacion'", $script);
+        $this->assertStringContainsString('con al menos 10 caracteres (lleva', $script);
+    }
+
     public function test_compras_sin_fotos_solo_las_autoriza_el_permiso_108(): void
     {
         $falso = $this->falso(esperado: 574500.0, sinFotos: [['id' => 9, 'contrato' => '181728', 'tipo' => 'COMPRA', 'fotos' => 0]]);
