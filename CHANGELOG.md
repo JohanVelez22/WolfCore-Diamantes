@@ -5,6 +5,8 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 ## [Sin publicar]
 
 ### Módulos migrados
+* WCD-FEAT-047: Compras › Venta de compra directa en Laravel (multipago, valor mínimo, factura compartida), igual a la original en 58/58 casos (`docs/modulos/4-ventas.md`).
+* WCD-FEAT-046: Compras › Separados y abonos en Laravel (separar, abonar, venta al saldar y cancelación), iguales a la original en 76/76 casos; opciones de A-1 documentadas sin cambiar la regla (`docs/modulos/4-separados.md`).
 * WCD-FEAT-045: Compras › Retroventas en Laravel (pantallas, retiro con descuento, abono a capital y retiro manual de vencidos), iguales a la original en 80/80 casos (`docs/modulos/4-retroventas.md`).
 
 * WCD-FEAT-043: Renovaciones con medio de pago y factura de sobrecosto; la factura queda por enviar a Mekano hasta la etapa de facturación electrónica (paridad 52/52 del módulo).
