@@ -43,6 +43,9 @@
 		),
 	);
 	$negocioCerrado = \App\Support\Vista::negocioSoloConsulta();
+	// WCD-UI-002: diseño nuevo (vista previa por navegador). Sin la cookie el HTML es el de CodeIgniter.
+	$interfazNueva = \App\Support\Interfaz::nueva();
+	$frecuentes = $interfazNueva ? \App\Support\Interfaz::accesosFrecuentes($sesion) : array();
 	// Migas de pan (solo instancias con funciones.migas: Dollar, diseño v9). Diamantes las quitó en v10.
 	$conMigas = (bool) config('funciones.funciones.migas');
 	$migas = array();
@@ -62,7 +65,10 @@
 		}
 	}
 @endphp
-<body class="offsidebar-open" id="bodyDiamond">
+<body class="offsidebar-open{{ $interfazNueva ? ' wc-nueva' : '' }}" id="bodyDiamond">
+	@if ($interfazNueva)
+		@include('ci.parciales.interfaz_nueva')
+	@endif
 	<a class="dl-saltar" href="#dl-contenido">Saltar al contenido</a>
 	@if ($negocioCerrado)
 		<div class="dl-cerrado" role="status"><i class="fa fa-lock" aria-hidden="true"></i>
@@ -199,6 +205,9 @@
 									@endif
 									<a class="dl-hoja-item" href="#" data-toggle="modal" data-target="#buscarDocumento"><em class="fa fa-id-card" aria-hidden="true"></em> Buscar documento <kbd class="dl-kbd">F4</kbd></a>
 									<a class="dl-hoja-item" href="#" data-dl-atajos><em class="fa fa-keyboard" aria-hidden="true"></em> Atajos de teclado <kbd class="dl-kbd">?</kbd></a>
+									@if ($interfazNueva)
+										<a class="dl-hoja-item" href="{!! base_url('interfaz_actual') !!}"><em class="fa fa-rotate-left" aria-hidden="true"></em> Volver al diseño anterior</a>
+									@endif
 									@if ($verSistemaDiseno)
 										<a class="dl-hoja-item" href="{!! base_url() !!}sistema_diseno"><em class="fa fa-swatchbook" aria-hidden="true"></em> Sistema de diseño</a>
 									@endif
@@ -224,6 +233,12 @@
 				<p class="dl-menu-vacio" id="dl-menu-vacio" hidden>Ninguna opción coincide.</p>
 				<!-- START sidebar nav-->
 				<ul class ="sidebar-nav">
+					@if ($interfazNueva && $frecuentes)
+						<li class="nav-heading wc-frecuentes-titulo"><span>Frecuentes</span></li>
+						@foreach (array_slice($frecuentes, 0, 5) as $f)
+							<li class="wc-frecuente"><a href="{!! base_url($f['ruta']) !!}" title="{{ $f['nombre'] }}" data-dl-tip="{{ $f['nombre'] }}"><em class="{{ $f['icono'] }}" aria-hidden="true"></em><span>{{ $f['nombre'] }}</span></a></li>
+						@endforeach
+					@endif
 					<li class="nav-heading"><span>Trabajo diario</span></li>
 					<li class ="{{ 999 == $linkActivo ? 'active' : '' }}">
 						<a href="{!! base_url() !!}dashboard" title="Panel" data-dl-tip="Panel">
@@ -312,6 +327,24 @@
 			</div>
 		</div>
 	</aside>
+	@if ($interfazNueva)
+	<!-- WCD-UI-002: barra inferior en el celular (inicio, acción principal, búsqueda, caja y menú) -->
+	@php
+		$principal = $frecuentes[0] ?? null;
+		$verCajaDia = \App\Support\Interfaz::puede($sesion, 'operaciones_diarias');
+	@endphp
+	<nav class="wc-barra-movil" aria-label="Navegación rápida">
+		<a href="{!! base_url('dashboard') !!}" class="{{ $linkActivo == 999 ? 'wc-activo' : '' }}"{!! $linkActivo == 999 ? ' aria-current="page"' : '' !!}><em class="fa fa-house" aria-hidden="true"></em><span>Inicio</span></a>
+		@if ($principal)
+			<a href="{!! base_url($principal['ruta']) !!}"><em class="{{ $principal['icono'] }}" aria-hidden="true"></em><span>{{ $principal['ruta'] === 'compras' ? 'Nuevo' : $principal['nombre'] }}</span></a>
+		@endif
+		<a href="#" data-dl-buscar role="button"><em class="fa fa-magnifying-glass" aria-hidden="true"></em><span>Buscar</span></a>
+		@if ($verCajaDia)
+			<a href="{!! base_url('operaciones_diarias') !!}"><em class="fa fa-cash-register" aria-hidden="true"></em><span>Caja</span></a>
+		@endif
+		<a href="#" data-toggle-state="aside-toggled" data-no-persist="true" role="button" aria-label="Abrir el menú completo"><em class="fa fa-bars" aria-hidden="true"></em><span>Menú</span></a>
+	</nav>
+	@endif
 	<!-- Atajos de teclado (tecla "?") -->
 	<div class="dl-paleta dl-atajos" id="dl-atajos" role="dialog" aria-modal="true" aria-labelledby="dl-atajos-titulo" hidden>
 		<div class="dl-paleta-hoja">

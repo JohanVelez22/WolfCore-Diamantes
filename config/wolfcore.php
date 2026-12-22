@@ -18,6 +18,9 @@ return [
 
     // Carpeta pública de CodeIgniter (su FCPATH, donde están assets/): asset_v() versiona los CSS/JS propios con
     // la fecha de modificación del archivo, igual que CodeIgniter. Vacía: los enlaces salen sin ?v=.
+    // WCD-UI-002: permite activar la vista previa del diseño nuevo (cookie wc_interfaz=nueva por navegador)
+    'interfaz_nueva' => (bool) env('WOLFCORE_INTERFAZ_NUEVA', true),
+
     'ruta_publica_ci' => env('CI_RUTA_PUBLICA', ''),
 
     'sesion' => [

@@ -4,6 +4,10 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ## [Sin publicar]
 
+### Interfaz
+
+* WCD-UI-002 · Diseño nuevo del tablero y del menú (vista previa que cada usuario activa en `/interfaz_nueva`): accesos frecuentes según su perfil, caja de hoy, lo que requiere atención y gráficos a la vista; en el celular, barra inferior. Sin activarla todo sigue igual.
+
 ### Cierre de caja
 
 * WCD-UX-003 · Cierre y reapertura usan el mismo conteo de texto útil al confirmar. Se agregó una prueba en navegador con operaciones simuladas.

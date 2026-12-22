@@ -43,3 +43,11 @@
 * **2026-12-21, Diamantes, laboratorio:** 9/9 iguales (cuerpo completo) contra Proyectodiamantes 3.9.0 sobre `diamond_app_prueba`; suite completa 41/41. Repetido con los usuarios de prueba en perfiles 1 (administrador de mayores) y 4 (estándar): 9/9.
 * **Activación:** agregar `dashboard` y `dashboard/estadisticas` a la lista del `location` de Laravel en Nginx, después de desplegar las migraciones de WolfCore (sin ellas, las tablas de remate y Mekano no existen en producción).
 * **Revertir:** quitar las dos rutas del `location`.
+
+## 7. Diseño nuevo (WCD-UI-002, vista previa)
+
+* **Qué es:** el tablero reorganizado para el trabajo del día: saludo y fecha de trabajo, «¿Qué vas a hacer?» (hasta 8 accesos de operación y 2 de gerencia, tomados del menú que el perfil ya tiene en la sesión), «Caja de hoy» (saldo, ingresos y egresos del día), «Requiere atención» (avisos, vencen esta semana, vencidos sin procesar y en remate, con enlace solo si el perfil tiene esa pantalla), cartera y almacén, operaciones del mes, gráficos a la vista sin carrusel y «Punto y facturación» plegable. El menú suma la sección «Frecuentes» y, en el celular, una barra inferior (inicio, acción principal, buscar, caja y menú).
+* **Cómo se activa:** cada usuario en su navegador con `GET interfaz_nueva` (cookie `wc_interfaz=nueva`, un año); `GET interfaz_actual` la quita. `WOLFCORE_INTERFAZ_NUEVA=0` la apaga para todos. Son rutas solo de Laravel y exigen sesión.
+* **Qué no cambia:** permisos, consultas, cifras (`dashboard/estadisticas` y `dashboard.script` son los mismos), rutas y el HTML de quien no la active (la paridad compara sin la cookie).
+* **Pruebas:** PHPUnit `DashboardTest` (6 nuevas: sin cookie igual a CodeIgniter, ids de cifras y permisos, accesos solo del menú del perfil, apagado por configuración, activar y quitar, sin sesión). Revisión en navegador en 7 resoluciones (1920×1080 a 360×800) con administrador, jefe y cajero: sin desborde horizontal, sin textos cortados, sin errores de JavaScript ni HTTP, axe 0 fallas en 1366 y 390. Capturas con cifras sintéticas en `capturas/2026-12-22/rediseno-tablero/` de la carpeta del proyecto.
+* **Siguiente:** cuando el dueño lo apruebe, pasarlo a diseño por defecto (y anotar la diferencia aprobada en `docs/DIFERENCIAS_APROBADAS.md`), y seguir con caja, contratos y clientes.
