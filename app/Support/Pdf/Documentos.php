@@ -46,6 +46,22 @@ class Documentos
         ]);
     }
 
+    /**
+     * Output('D', $nombre) de FPDF: descarga con Content-Type application/x-download y Content-Disposition attachment,
+     * con las mismas cabeceras de caché.
+     */
+    public static function descarga(\FPDF $pdf, string $nombre): Response
+    {
+        $contenido = $pdf->Output('S', $nombre);
+
+        return response($contenido, 200, [
+            'Content-Type' => 'application/x-download',
+            'Content-Disposition' => 'attachment; '.self::nombreArchivo($nombre),
+            'Cache-Control' => 'private, max-age=0, must-revalidate',
+            'Pragma' => 'public',
+        ]);
+    }
+
     /** FPDF::_httpencode('filename', $nombre, false): ASCII tal cual; si no, filename*=UTF-8''. */
     private static function nombreArchivo(string $nombre): string
     {

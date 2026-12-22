@@ -5,6 +5,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 ## [Sin publicar]
 
 ### Módulos migrados
+* WCD-FEAT-050: Vencidos › botones de Proceso de remate (listar, rematar, retiro automático, cancelar) en Laravel, igual a la original en 32/32 (`docs/modulos/4-compras-vencidas.md`).
 * WCD-FEAT-049: Operaciones › Dar de baja en Laravel, igual a la original en 27/27 casos (`docs/modulos/4-baja.md`).
 * WCD-FEAT-048: Compras › Anular en Laravel (todas las operaciones, con validación previa y doble envío sin cambios), igual a la original en 64/64 casos (`docs/modulos/4-anular.md`).
 * WCD-FEAT-047: Compras › Venta de compra directa en Laravel (multipago, valor mínimo, factura compartida), igual a la original en 58/58 casos (`docs/modulos/4-ventas.md`).

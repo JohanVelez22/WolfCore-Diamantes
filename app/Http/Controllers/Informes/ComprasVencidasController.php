@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Vencidos › Proceso de remate: pantallas para listar vencidos y ponerlos en remate (permisos 60, 61 y 62;
  * los exigen los middleware de la ruta). Migrado de informes/C_InformesComprasVencidas (Proyectodiamantes 3.9.0).
- * Los botones siguen enviando a listar_vencidas, rematar y cancelar_remate de CodeIgniter.
+ * Los botones (listar_vencidas, rematar, retirar_vencidas, cancelar_remate) están en Compras\ComprasVencidasController.
  */
 class ComprasVencidasController extends Controller
 {
