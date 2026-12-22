@@ -3,6 +3,7 @@
 namespace App\Services\Sistema;
 
 use App\Support\CodeIgniter\ConsultaCi;
+use Illuminate\Support\Facades\DB;
 use stdClass;
 
 /**
@@ -47,6 +48,16 @@ class RespaldosService
 		          LEFT JOIN dipei.usuario d ON d.usuario_id = r.descargado_por
 		          LEFT JOIN dipei.usuario e ON e.usuario_id = r.eliminado_por
 		         WHERE r.respaldo_id = ?', [(int) $id]);
+    }
+
+    /**
+     * M_Respaldos::actualizar(): cambia columnas de un respaldo (conservar, descargas).
+     *
+     * @param  array<string, mixed>  $datos
+     */
+    public function actualizar(int $id, array $datos): void
+    {
+        DB::table('dipei.respaldo')->where('respaldo_id', $id)->update($datos);
     }
 
     /** ¿Hay un respaldo correcto con fotos y planos desde hace $dias días? */

@@ -4,16 +4,20 @@ namespace App\Http\Controllers\Sistema;
 
 use App\Http\Controllers\Controller;
 use App\Services\Sistema\RespaldosService;
+use App\Support\CodeIgniter\SesionCi;
 use App\Support\Permisos;
+use App\Support\Respuestas;
 use App\Support\Sistema\Respaldos;
 use App\Support\Vista;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Herramientas › Copias de Seguridad (sistema/C_Respaldos de Proyectodiamantes 3.9.0, permiso 100), en SOLO LECTURA:
- * la pantalla (respaldos) y la lista AJAX (respaldos_lista). Los botones de la pantalla (crear, verificar, descargar,
- * conservar, eliminar, retención, probar restauración y borrar base) siguen llamando a CodeIgniter.
+ * Herramientas › Copias de Seguridad (sistema/C_Respaldos de Proyectodiamantes 3.9.0, permiso 100): la pantalla
+ * (respaldos), la lista AJAX (respaldos_lista), marcar «Conservar» (respaldos_conservar) y la descarga del archivo
+ * (respaldos_descargar, permiso 102). Crear, verificar, eliminar, retención, probar restauración y borrar la base de
+ * verificación siguen en CodeIgniter (ejecutan pg_dump/pg_restore y borran archivos).
  */
 class RespaldosController extends Controller
 {
@@ -89,5 +93,72 @@ class RespaldosController extends Controller
             'espacio' => Respaldos::tamano($espacio['bytes']).' en '.$espacio['cantidad'].' respaldo(s)',
             'eliminaria' => count(array_filter($plan, fn ($m) => $m === null)),
         ]), 200, ['Content-Type' => 'application/json; charset=UTF-8']);
+    }
+
+    /** POST respaldos_conservar (AJAX): marca o desmarca «Conservar». Campos id, conservar (1/0). */
+    public function conservar(Request $request): Response
+    {
+        if (! Vista::esAjax($request)) {
+            abort(404);
+        }
+        $r = $this->consultas->obtener($request->input('id'));
+        if (! $r || $r->respaldo_estado !== 'OK') {
+            return $this->responder(false, 'El respaldo no existe o ya no tiene archivos.');
+        }
+        $si = $request->input('conservar') === '1';
+        $this->consultas->actualizar((int) $r->respaldo_id, ['respaldo_conservar' => $si]);
+
+        return $this->responder(true, $si ? 'Respaldo #'.$r->respaldo_id.' marcado para conservar: la retención no lo elimina.' : 'Respaldo #'.$r->respaldo_id.' vuelve a la política de retención.');
+    }
+
+    /**
+     * POST respaldos_descargar (formulario, permiso 102 en la ruta): envía el archivo. Campos id y parte (bd = la base
+     * .dump, archivos = el .zip de fotos y planos). Solo archivos registrados en dipei.respaldo y dentro de BACKUP_DIR;
+     * la descarga queda registrada (y en Eventos por el disparador de auditoría).
+     */
+    public function descargar(Request $request, SesionCi $sesion): Response
+    {
+        if ($request->getRealMethod() !== 'POST') {
+            abort(404);
+        }
+        $r = $this->consultas->obtener($request->input('id'));
+        $parte = $request->input('parte') === 'archivos' ? 'archivos' : 'bd';
+        $nombre = $r && $r->respaldo_estado === 'OK' ? ($parte === 'archivos' ? $r->respaldo_archivos : $r->respaldo_archivo) : null;
+        $ruta = $nombre ? $this->respaldos->ruta((string) $nombre) : null;
+        if (! $ruta || ! is_file($ruta)) {
+            return Respuestas::errorGeneral('El archivo del respaldo no existe.', 404, 'Copia de seguridad');
+        }
+        $this->consultas->actualizar((int) $r->respaldo_id, [
+            'descargas' => (int) $r->descargas + 1,
+            'descargado_fecha' => date('Y-m-d H:i:s'),
+            'descargado_por' => (int) $sesion->get('usuarioId'),
+        ]);
+        $sha = $parte === 'archivos' ? $r->respaldo_archivos_sha256 : $r->respaldo_sha256;
+
+        return new StreamedResponse(function () use ($ruta): void {
+            @set_time_limit(0);
+            $f = fopen($ruta, 'rb');
+            while ($f !== false && ! feof($f)) {
+                echo fread($f, 1048576);
+                flush();
+            }
+            if ($f !== false) {
+                fclose($f);
+            }
+        }, 200, [
+            'Content-Type' => 'application/octet-stream',
+            'Content-Disposition' => 'attachment; filename="'.$nombre.'"',
+            'Content-Length' => (string) filesize($ruta),
+            'Cache-Control' => 'no-store, private', // reemplaza el de la sesión; Expires y Pragma de la sesión se mantienen
+            'Pragma' => 'no-cache',
+            'X-Content-Type-Options' => 'nosniff',
+            'X-Respaldo-SHA256' => trim((string) $sha),
+        ]);
+    }
+
+    /** Respuesta JSON estándar de la pantalla ({ok, mensaje} + extra). */
+    private function responder(bool $ok, string $mensaje): Response
+    {
+        return response((string) json_encode(['ok' => $ok, 'mensaje' => $mensaje]), 200, ['Content-Type' => 'application/json; charset=UTF-8']);
     }
 }

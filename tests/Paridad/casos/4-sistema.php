@@ -36,7 +36,39 @@ $sinteticos = "INSERT INTO dipei.respaldo (respaldo_id, respaldo_fecha, respaldo
         date_trunc('minute', localtimestamp) - interval '10 days', 'RETENCION', NULL)";
 $conRespaldos = fn (array $caso) => $caso + ['antes' => [$borrar, $sinteticos], 'despues' => [$borrar]];
 
+// Acciones en Laravel (WCD-FEAT-063): conservar y descargar. Archivos sintéticos del respaldo 990001 en BACKUP_DIR del
+// laboratorio (/tmp/wc_respaldos, el mismo en las dos aplicaciones); el .dump de 990002 no existe a propósito.
+$dirRespaldos = '/tmp/wc_respaldos';
+if (is_dir($dirRespaldos)) {
+    file_put_contents("$dirRespaldos/wc_990001.dump", "PGDMP sintético de paridad\n".str_repeat('x', 3000));
+    file_put_contents("$dirRespaldos/wc_990001.zip", "PK sintético de paridad\n");
+    @unlink("$dirRespaldos/wc_990002.dump");
+}
+$efectoRespaldo = 'SELECT respaldo_id, respaldo_conservar, descargas, descargado_por, descargado_fecha IS NOT NULL AS descargado
+    FROM dipei.respaldo WHERE respaldo_id BETWEEN 990001 AND 990004 ORDER BY 1';
+$conservar = fn (array $datos, array $extra = []) => $conRespaldos($extra + ['ruta' => 'respaldos_conservar', 'metodo' => 'POST', 'ajax' => true,
+    'datos' => $datos, 'efecto' => $efectoRespaldo]);
+// Un respaldo con fotos siempre tiene su sha256 (sin él, CodeIgniter de desarrollo pinta un aviso antes del archivo)
+$shaZip = "UPDATE dipei.respaldo SET respaldo_archivos_sha256 = repeat('d', 64) WHERE respaldo_id = 990001";
+$descargar = fn (array $datos, array $extra = []) => $extra + ['ruta' => 'respaldos_descargar', 'metodo' => 'POST', 'datos' => $datos,
+    'efecto' => $efectoRespaldo, 'antes' => [$borrar, $sinteticos, $shaZip], 'despues' => [$borrar]];
+
 return [
+    'conservar_marca' => $conservar(['id' => '990001', 'conservar' => '1']),
+    'conservar_desmarca' => $conservar(['id' => '990002', 'conservar' => '0']),
+    'conservar_con_error' => $conservar(['id' => '990003', 'conservar' => '1']),
+    'conservar_eliminado' => $conservar(['id' => '990004', 'conservar' => '1']),
+    'conservar_inexistente' => $conservar(['id' => '999999', 'conservar' => '1']),
+    'conservar_id_texto' => $conservar(['id' => '1 OR 1=1', 'conservar' => '1']),
+    'conservar_sin_ajax' => $conservar(['id' => '990001', 'conservar' => '1'], ['ajax' => false]),
+    'descargar_bd' => $descargar(['id' => '990001', 'parte' => 'bd']),
+    'descargar_archivos' => $descargar(['id' => '990001', 'parte' => 'archivos']),
+    'descargar_parte_rara' => $descargar(['id' => '990001', 'parte' => '../etc']),
+    'descargar_archivo_ausente' => $descargar(['id' => '990002']),
+    'descargar_sin_zip' => $descargar(['id' => '990002', 'parte' => 'archivos']),
+    'descargar_con_error' => $descargar(['id' => '990003']),
+    'descargar_eliminado' => $descargar(['id' => '990004']),
+    'descargar_por_get' => $conRespaldos(['ruta' => 'respaldos_descargar', 'datos' => ['id' => '990001'], 'efecto' => $efectoRespaldo]),
     'respaldos' => ['ruta' => 'respaldos'],
     'respaldos_lista' => ['ruta' => 'respaldos_lista', 'ajax' => true],
     'respaldos_lista_sin_ajax' => ['ruta' => 'respaldos_lista'],
@@ -50,4 +82,7 @@ return [
     'respaldos_cajero' => ['ruta' => 'respaldos', 'usuario' => 'cajero_resp'],
     'respaldos_lista_cajero' => ['ruta' => 'respaldos_lista', 'ajax' => true, 'usuario' => 'cajero_resp2'],
     'estado_sistema_cajero' => ['ruta' => 'estado_sistema', 'usuario' => 'cajero_est'],
+    'conservar_cajero' => $conservar(['id' => '990001', 'conservar' => '1'], ['usuario' => 'cajero_resp3']),
+    'descargar_cajero' => $descargar(['id' => '990001'], ['usuario' => 'cajero_resp4']),
+    'descargar_jefe_sin_102' => $descargar(['id' => '990001'], ['usuario' => 'jefe_resp']),
 ];

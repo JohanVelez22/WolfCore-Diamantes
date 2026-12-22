@@ -9,7 +9,8 @@
 ## 1. Origen (CodeIgniter, solo referencia: Proyectodiamantes 3.9.0)
 
 * **Rutas migradas:** `respaldos` → `sistema/C_Respaldos::index`, `respaldos_lista` → `::lista` (solo AJAX), `estado_sistema` → `sistema/C_EstadoSistema::index`.
-* **Siguen en CodeIgniter (escriben):** `respaldos_crear`, `respaldos_verificar` (guarda el resultado), `respaldos_descargar` (registra la descarga), `respaldos_eliminar`, `respaldos_conservar`, `respaldos_retencion`, `respaldos_restaurar`, `respaldos_borrar_base` y las tareas de consola `tareas/*`. Los botones de la pantalla de Laravel siguen llamando a esas rutas (el proxy las manda a CodeIgniter).
+* **En Laravel desde WCD-FEAT-063:** `respaldos_conservar` y `respaldos_descargar` (§8).
+* **Siguen en CodeIgniter (ejecutan pg_dump/pg_restore o borran archivos):** `respaldos_crear`, `respaldos_verificar` (guarda el resultado), `respaldos_eliminar`, `respaldos_retencion`, `respaldos_restaurar`, `respaldos_borrar_base` y las tareas de consola `tareas/*`. Los botones de la pantalla de Laravel siguen llamando a esas rutas (el proxy las manda a CodeIgniter).
 * **Origen de la lógica:** `libraries/Respaldos.php` (parte de lectura), `models/sistema/M_Respaldos.php` (consultas), `models/sistema/M_EstadoSistema.php`, `config/respaldos.php`, `config/sistema.php`. **Vistas:** `sistema/V_Respaldos`, `V_Script_Respaldos`, `V_EstadoSistema`.
 
 ## 2. Especificación
@@ -48,3 +49,11 @@
 * `fotos_heredadas [negocio]`: cuántas compras recibirían fotos de su contrato de origen y cuántas fotos (sin copiar).
 * `remate_semanal [AAAA-MM-DD]`: por negocio que opera, cuántos contratos con restricción irían a proceso de remate (con `fn_compras_vencidas` sin modificar `fecha_retiro`; no pasa nada a estado 8 ni abre lotes). Diferencia conocida: el proceso real primero devuelve a vigentes las compras del negocio que estén en estado 8; el conteo en seco no las cuenta si la función solo lista vigentes.
 * PHPUnit `tests/Feature/Sistema/TareasProgramadasTest.php` (2).
+
+## 8. Conservar y descargar (WCD-FEAT-063)
+
+* `respaldos_conservar` (POST AJAX, permiso 100): marca o desmarca `respaldo_conservar` solo en respaldos con estado OK; responde `{ok, mensaje}` como CI.
+* `respaldos_descargar` (POST, permisos 100 y 102): envía el `.dump` (o el `.zip` con `parte=archivos`) solo si el respaldo está OK, el nombre es válido y el archivo está dentro de `BACKUP_DIR`; suma `descargas`, fija `descargado_fecha` y `descargado_por` (el disparador de auditoría lo deja en Eventos). Mismas cabeceras que CI (`Content-Disposition`, `Content-Length`, `Cache-Control: no-store, private`, `X-Respaldo-SHA256`), comprobadas a mano con curl en las dos aplicaciones: archivo con el mismo md5.
+* Pruebas: PHPUnit `tests/Feature/Sistema/RespaldosAccionesTest.php` (2); paridad en `4-sistema.php` (+18: conservar en cada estado, id inexistente y con texto, sin AJAX, cajero; descargar bd, archivos, parte rara, archivo ausente, sin zip, con error, eliminado, por GET, cajero y jefe), con el efecto en `dipei.respaldo`. Todos iguales el 2026-12-22.
+* Observación para el dueño: en el laboratorio el usuario jefe de prueba (perfil 2, sin administrador) tiene el permiso 102 y puede descargar la copia completa de la base. Conviene revisar quién tiene 102 en producción.
+

@@ -6,7 +6,7 @@
 $sinTiempo = ['normalizar' => ['#"ms":[0-9.eE+-]+#' => '"ms":0']];
 $datos = fn (array $q): array => ['ruta' => 'prevencimientos_datos', 'ajax' => true, 'datos' => $q] + $sinTiempo;
 
-$aviso = fn (mixed $compra, array $extra = []): array => ['ruta' => 'prevencimientos_aviso', 'metodo' => 'POST', 'ajax' => true, 'datos' => ['compra' => $compra]] + $extra;
+$aviso = fn (mixed $compra, array $extra = []): array => $extra + ['ruta' => 'prevencimientos_aviso', 'metodo' => 'POST', 'ajax' => true, 'datos' => ['compra' => $compra]];
 
 return [
     // prevencimientos_aviso (WCD-FEAT-062): solo arma el texto; no envía nada
