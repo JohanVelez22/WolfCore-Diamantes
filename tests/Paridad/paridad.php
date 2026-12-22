@@ -335,6 +335,9 @@ verificar('sesion_ci_abre_pantalla_laravel', $formLvConCi['codigo'] === 200 && s
 //     crea, borra o no toca la cookie de sesión, si el archivo de la sesión enviada sigue y las claves de la nueva.
 //   'subidas' => ['campo' => [ruta, ...]]: POST multipart con esos archivos como campo[0], campo[1]...; con
 //     'campo' => ruta va un solo archivo en el campo simple.
+//   'preparar' => callable: se llama antes de cada aplicación, después de 'antes' (p. ej. dejar en BACKUP_DIR los
+//     archivos sintéticos que la petición borra); 'terminar' => callable: se llama después de cada aplicación, tras
+//     'despues' (p. ej. borrar las bases de verificación que crea la petición).
 $soloModulos = [];
 foreach ($argv as $arg) {
     if (str_starts_with($arg, '--modulo=')) {
@@ -381,6 +384,9 @@ foreach (glob(__DIR__.'/casos/*.php') ?: [] as $archivoCasos) {
         $efectos = $respuestas = $avisos = $archivos = $cookiesSesion = [];
         foreach (['ci' => $urlCi, 'laravel' => $urlLv] as $app => $base) {
             sqlPrueba($caso['antes'] ?? []);
+            if (isset($caso['preparar'])) {
+                ($caso['preparar'])();
+            }
             foreach ((array) ($caso['archivo'] ?? []) as $rutaArchivo) {
                 @unlink($rutaArchivo);
             }
@@ -410,6 +416,9 @@ foreach (glob(__DIR__.'/casos/*.php') ?: [] as $archivoCasos) {
             $efectos[$app] = isset($caso['efecto']) ? sqlPrueba([$caso['efecto']]) : null;
             $avisos[$app] = ($caso['avisos'] ?? false) ? avisosNuevos($ckCaso[$cookieSesion] ?? '') : null;
             sqlPrueba($caso['despues'] ?? []);
+            if (isset($caso['terminar'])) {
+                ($caso['terminar'])();
+            }
             $respuestas[$app] = $r;
         }
         [$a, $b] = [$respuestas['ci'], $respuestas['laravel']];

@@ -8,6 +8,7 @@ use App\Support\CodeIgniter\SesionCi;
 use App\Support\Permisos;
 use App\Support\Respuestas;
 use App\Support\Sistema\Respaldos;
+use App\Support\Sistema\RespaldosOperaciones;
 use App\Support\Vista;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -15,9 +16,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Herramientas › Copias de Seguridad (sistema/C_Respaldos de Proyectodiamantes 3.9.0, permiso 100): la pantalla
- * (respaldos), la lista AJAX (respaldos_lista), marcar «Conservar» (respaldos_conservar) y la descarga del archivo
- * (respaldos_descargar, permiso 102). Crear, verificar, eliminar, retención, probar restauración y borrar la base de
- * verificación siguen en CodeIgniter (ejecutan pg_dump/pg_restore y borran archivos).
+ * (respaldos), la lista AJAX (respaldos_lista), marcar «Conservar» (respaldos_conservar), la descarga del archivo
+ * (respaldos_descargar, permiso 102) y las acciones que escriben (WCD-FEAT-064): crear, verificar, eliminar, aplicar la
+ * retención, probar la restauración en una base nueva y borrar esa base (RespaldosOperaciones). Como en CodeIgniter,
+ * las acciones AJAX primero exigen AJAX (si no, 404) y después el permiso 102 cuando aplica.
  */
 class RespaldosController extends Controller
 {
@@ -156,9 +158,95 @@ class RespaldosController extends Controller
         ]);
     }
 
-    /** Respuesta JSON estándar de la pantalla ({ok, mensaje} + extra). */
-    private function responder(bool $ok, string $mensaje): Response
+    /** POST respaldos_crear (AJAX): crea un respaldo manual. Campo archivos=1 incluye fotos y planos. */
+    public function crear(Request $request, SesionCi $sesion, RespaldosOperaciones $operaciones): Response
     {
-        return response((string) json_encode(['ok' => $ok, 'mensaje' => $mensaje]), 200, ['Content-Type' => 'application/json; charset=UTF-8']);
+        $this->soloAjax($request);
+        $r = $operaciones->crear('MANUAL', $request->input('archivos') === '1', (int) $sesion->get('usuarioId') ?: null, $request->ip());
+
+        return $this->responder($r['ok'], $r['mensaje'], ['id' => $r['id']]);
+    }
+
+    /** POST respaldos_verificar (AJAX): verificación de integridad. Campo id. */
+    public function verificar(Request $request, RespaldosOperaciones $operaciones): Response
+    {
+        $this->soloAjax($request);
+        $r = $operaciones->verificar($request->input('id'));
+
+        return $this->responder($r['ok'], $r['mensaje']);
+    }
+
+    /** POST respaldos_eliminar (AJAX, permiso 102): borra los archivos de un respaldo. Campos id y confirmar=ELIMINAR. */
+    public function eliminar(Request $request, SesionCi $sesion, RespaldosOperaciones $operaciones): Response
+    {
+        $this->soloAjax($request);
+        if (! $this->permisos->tiene(102)) {
+            return Respuestas::denegar($request, 'dashboard');
+        }
+        if ($request->input('confirmar') !== 'ELIMINAR') {
+            return $this->responder(false, 'Escriba ELIMINAR para confirmar.');
+        }
+        $r = $operaciones->eliminar($request->input('id'), 'MANUAL', (int) $sesion->get('usuarioId') ?: null);
+
+        return $this->responder($r['ok'], $r['mensaje']);
+    }
+
+    /** POST respaldos_retencion (AJAX, permiso 102): aplica la política de retención. Campo confirmar=1. */
+    public function retencion(Request $request, SesionCi $sesion, RespaldosOperaciones $operaciones): Response
+    {
+        $this->soloAjax($request);
+        if (! $this->permisos->tiene(102)) {
+            return Respuestas::denegar($request, 'dashboard');
+        }
+        if ($request->input('confirmar') !== '1') {
+            return $this->responder(false, 'Falta confirmar.');
+        }
+        $r = $operaciones->retencion((int) $sesion->get('usuarioId') ?: null);
+
+        return $this->responder(true, count($r['eliminados'])
+            ? count($r['eliminados']).' respaldo(s) eliminado(s), '.Respaldos::tamano($r['liberado']).' liberados.'
+            : 'No hay respaldos para eliminar según la política.');
+    }
+
+    /** POST respaldos_restaurar (AJAX, permiso 102): restaura en una base de verificación nueva. Campo id. */
+    public function restaurar(Request $request, SesionCi $sesion, RespaldosOperaciones $operaciones): Response
+    {
+        $this->soloAjax($request);
+        if (! $this->permisos->tiene(102)) {
+            return Respuestas::denegar($request, 'dashboard');
+        }
+        $r = $operaciones->restaurarPrueba($request->input('id'), (int) $sesion->get('usuarioId') ?: null);
+
+        return $this->responder($r['ok'], $r['mensaje'], ['base' => $r['base'] ?? null, 'detalle' => $r['detalle'] ?? null]);
+    }
+
+    /** POST respaldos_borrar_base (AJAX, permiso 102): borra la base de verificación de un respaldo. Campo id. */
+    public function borrarBase(Request $request, RespaldosOperaciones $operaciones): Response
+    {
+        $this->soloAjax($request);
+        if (! $this->permisos->tiene(102)) {
+            return Respuestas::denegar($request, 'dashboard');
+        }
+        $r = $operaciones->borrarBaseVerificacion($request->input('id'));
+
+        return $this->responder($r['ok'], $r['mensaje']);
+    }
+
+    /** Los endpoints de datos solo responden a AJAX (si no, 404). */
+    private function soloAjax(Request $request): void
+    {
+        if (! Vista::esAjax($request)) {
+            abort(404);
+        }
+    }
+
+    /**
+     * Respuesta JSON estándar de la pantalla ({ok, mensaje} + extra).
+     *
+     * @param  array<string, mixed>  $extra
+     */
+    private function responder(bool $ok, string $mensaje, array $extra = []): Response
+    {
+        return response((string) json_encode(array_merge(['ok' => $ok, 'mensaje' => $mensaje], $extra)), 200, ['Content-Type' => 'application/json; charset=UTF-8']);
     }
 }

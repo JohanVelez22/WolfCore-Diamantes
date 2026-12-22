@@ -1,16 +1,17 @@
-# Herramientas › Copias de Seguridad y Estado del Sistema (solo lectura)
+# Herramientas › Copias de Seguridad y Estado del Sistema
 
 | | |
 |---|---|
 | Estado | Verificado en Diamantes (laboratorio) · sin activar en Nginx |
-| Riesgo | Bajo (solo lectura: no escribe en la base ni en disco) |
-| Permisos | 100 (Copias de Seguridad), 101 (Estado del Sistema); 102 solo muestra el botón de descarga |
+| Riesgo | Medio desde WCD-FEAT-064: crea y borra archivos de respaldo y bases `_verif_` (Estado del Sistema sigue en solo lectura) |
+| Permisos | 100 (Copias de Seguridad), 101 (Estado del Sistema); 102 para descargar, eliminar, retención, restaurar y borrar la base de verificación |
 
 ## 1. Origen (CodeIgniter, solo referencia: Proyectodiamantes 3.9.0)
 
 * **Rutas migradas:** `respaldos` → `sistema/C_Respaldos::index`, `respaldos_lista` → `::lista` (solo AJAX), `estado_sistema` → `sistema/C_EstadoSistema::index`.
 * **En Laravel desde WCD-FEAT-063:** `respaldos_conservar` y `respaldos_descargar` (§8).
-* **Siguen en CodeIgniter (ejecutan pg_dump/pg_restore o borran archivos):** `respaldos_crear`, `respaldos_verificar` (guarda el resultado), `respaldos_eliminar`, `respaldos_retencion`, `respaldos_restaurar`, `respaldos_borrar_base` y las tareas de consola `tareas/*`. Los botones de la pantalla de Laravel siguen llamando a esas rutas (el proxy las manda a CodeIgniter).
+* **En Laravel desde WCD-FEAT-064:** `respaldos_crear`, `respaldos_verificar`, `respaldos_eliminar`, `respaldos_retencion`, `respaldos_restaurar` y `respaldos_borrar_base` (§9).
+* **Siguen en CodeIgniter:** las tareas de consola `tareas/*` (el respaldo automático programado es `php index.php tareas respaldo`).
 * **Origen de la lógica:** `libraries/Respaldos.php` (parte de lectura), `models/sistema/M_Respaldos.php` (consultas), `models/sistema/M_EstadoSistema.php`, `config/respaldos.php`, `config/sistema.php`. **Vistas:** `sistema/V_Respaldos`, `V_Script_Respaldos`, `V_EstadoSistema`.
 
 ## 2. Especificación
@@ -57,3 +58,16 @@
 * Pruebas: PHPUnit `tests/Feature/Sistema/RespaldosAccionesTest.php` (2); paridad en `4-sistema.php` (+18: conservar en cada estado, id inexistente y con texto, sin AJAX, cajero; descargar bd, archivos, parte rara, archivo ausente, sin zip, con error, eliminado, por GET, cajero y jefe), con el efecto en `dipei.respaldo`. Todos iguales el 2026-12-22.
 * Observación para el dueño: en el laboratorio el usuario jefe de prueba (perfil 2, sin administrador) tiene el permiso 102 y puede descargar la copia completa de la base. Conviene revisar quién tiene 102 en producción.
 
+
+## 9. Acciones que escriben (WCD-FEAT-064)
+
+* `App\Support\Sistema\RespaldosOperaciones` = parte que escribe de `libraries/Respaldos.php`, línea por línea: `crear` (pg_dump `--format=custom --compress=6` con la instantánea de una transacción `REPEATABLE READ READ ONLY` de la aplicación, conteo de filas por tabla en la misma instantánea, `.parcial` renombrado al terminar, comprimido de `public/imagen` y `public/planos` de CodeIgniter sin `public/imagen/temp`, verificación inmediata), `verificar` (tamaño y SHA-256, `pg_restore --list`, `.zip` con `CHECKCONS`), `eliminar` (no borra uno marcado «Conservar» ni el último correcto; deja la fila como ELIMINADO), `retencion`, `restaurarPrueba` (base nueva `<base>_verif_<AAAAMMDDhhmmss>`, `pg_restore --no-owner --no-privileges`, compara filas por tabla) y `borrarBaseVerificacion`.
+* Mismas protecciones que CI: contraseña solo en `PGPASSWORD`; programas sin shell (`proc_open` con arreglo, `bypass_shell`); archivos solo dentro de `BACKUP_DIR` (`Respaldos::ruta`); un respaldo a la vez con el **mismo** bloqueo de archivo `.respaldo.lock` y `pg_try_advisory_lock(20261107, 1)` que CodeIgniter (un respaldo de una aplicación bloquea el de la otra); solo se borra una base registrada en `dipei.respaldo`, con el patrón `^[a-z0-9_]{1,40}_verif_\d{14}$` y distinta de la base en uso.
+* Controlador: primero exige AJAX (si no, 404) y después el permiso 102 en eliminar, retención, restaurar y borrar base, en ese orden, como CI. `crear` y `verificar` solo piden 100. Respuesta `{ok, mensaje}` + `id` (crear) o `base` y `detalle` (restaurar).
+* `RespaldosService::crear()` (insert con `respaldo_id` devuelto) y `cerrarInterrumpidos()` (los EN_CURSO pasan a ERROR «Interrumpido...», como `M_Respaldos`).
+* Pruebas:
+  * PHPUnit `tests/Feature/Sistema/RespaldosOperacionesTest.php` (4) contra una base sintética propia (`wolfcore_respaldo_sintetica`, rol `wolfcore_prueba` con CREATEDB): ciclo completo crear con fotos y planos → verificar → restaurar → borrar base → eliminar; archivo alterado (verificar falla y restaurar no sigue); bloqueo y nombres de base que nunca se borran (incluido uno con comillas y `DROP`); retención.
+  * Paridad `4-sistema.php` (+35, módulo 63): `crear_real` hace el respaldo de verdad de la copia del laboratorio en cada aplicación (≈184 MB, 1362 objetos; CI 33 s, Laravel 27 s) y compara mensaje y fila; verificar válido (respaldo 990005 con un `.dump` real diminuto de una base sintética de 3 filas), con SHA y lista mal, sin archivo, con error, eliminado, inexistente; eliminar sin confirmar, en minúsculas, válido, conservado, último, ya eliminado, inexistente; retención sin confirmar y sin nada que borrar; restaurar válido (crea y compara la base `_verif_`), que no verifica, con error; borrar base ya borrada, sin restaurar, nombre inválido, que no existe y real (base creada antes y borrada por la app); cada acción sin AJAX y con cajero. Las bases `_verif_`, los archivos y las filas creadas se borran después de cada aplicación. Runner: claves nuevas `preparar` y `terminar` (funciones antes y después de cada aplicación).
+* Verificado el 2026-12-22 en Diamantes (laboratorio): módulo completo sin diferencias; PHPUnit del módulo 4/4.
+* La retención que de verdad borra se prueba en PHPUnit (en el laboratorio no hay respaldos viejos que el plan no conserve; inventarlos con archivos reales exigiría siete días distintos de respaldos).
+* Activación: agregar las seis rutas al bloque de Laravel en Nginx junto con las de §6 y §8. El usuario de la base de producción necesita CREATEDB solo para «Probar restauración» (igual que CI). Reversión: quitarlas; los respaldos creados por cualquiera de las dos aplicaciones se leen igual en la otra (misma tabla, mismos nombres y carpeta).

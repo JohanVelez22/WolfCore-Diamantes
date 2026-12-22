@@ -51,6 +51,24 @@ class RespaldosService
     }
 
     /**
+     * M_Respaldos::crear(): registra un respaldo y devuelve su id.
+     *
+     * @param  array<string, mixed>  $datos
+     */
+    public function crear(array $datos): int
+    {
+        return (int) DB::table('dipei.respaldo')->insertGetId($datos, 'respaldo_id');
+    }
+
+    /** M_Respaldos::cerrarInterrumpidos(): los que quedaron EN_CURSO pasan a ERROR (se llama con el bloqueo tomado). */
+    public function cerrarInterrumpidos(): int
+    {
+        return DB::update("UPDATE dipei.respaldo SET respaldo_estado = 'ERROR',
+		         respaldo_mensaje = 'Interrumpido: el proceso terminó antes de finalizar el respaldo.'
+		         WHERE respaldo_estado = 'EN_CURSO'");
+    }
+
+    /**
      * M_Respaldos::actualizar(): cambia columnas de un respaldo (conservar, descargas).
      *
      * @param  array<string, mixed>  $datos

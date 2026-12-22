@@ -53,6 +53,72 @@ $shaZip = "UPDATE dipei.respaldo SET respaldo_archivos_sha256 = repeat('d', 64) 
 $descargar = fn (array $datos, array $extra = []) => $extra + ['ruta' => 'respaldos_descargar', 'metodo' => 'POST', 'datos' => $datos,
     'efecto' => $efectoRespaldo, 'antes' => [$borrar, $sinteticos, $shaZip], 'despues' => [$borrar]];
 
+// Acciones que escriben (WCD-FEAT-064). Respaldo 990005: manual correcto de hace 5 días, sin «Conservar», con un
+// archivo .dump VÁLIDO pero diminuto (pg_dump de una base sintética de una tabla y 3 filas, creada y borrada aquí), así
+// verificar, restaurar y eliminar corren de verdad sin volcar la copia del laboratorio. Las bases
+// "diamond_app_prueba_verif_*" que crea restaurar se borran después de cada aplicación.
+$mini = '/tmp/wc_paridad_mini.dump';
+if (is_dir($dirRespaldos) && ! is_file($mini)) {
+    global $env;
+    $dsnMini = preg_replace('/dbname=[A-Za-z0-9_]+/', 'dbname=wc_paridad_mini_prueba', (string) ($env['PARIDAD_PG_DSN'] ?? ''));
+    sqlPrueba(['DROP DATABASE IF EXISTS wc_paridad_mini_prueba', 'CREATE DATABASE wc_paridad_mini_prueba']);
+    $pdoMini = new PDO($dsnMini, $env['PARIDAD_PG_USUARIO'] ?? '', $env['PARIDAD_PG_CLAVE'] ?? '');
+    $pdoMini->exec("CREATE TABLE public.mini (id integer PRIMARY KEY, nombre text); INSERT INTO public.mini VALUES (1, 'uno'), (2, 'dos'), (3, 'tres')");
+    $pdoMini = null;
+    preg_match('/host=([^;]+)/', $dsnMini, $h);
+    preg_match('/port=(\d+)/', $dsnMini, $pt);
+    $proc = proc_open(['pg_dump', '--host='.($h[1] ?? '127.0.0.1'), '--port='.($pt[1] ?? '5432'), '--username='.($env['PARIDAD_PG_USUARIO'] ?? ''),
+        '--no-password', '--format=custom', '--no-owner', '--file='.$mini, 'wc_paridad_mini_prueba'], [], $tub, null,
+        array_merge(getenv(), ['PGPASSWORD' => $env['PARIDAD_PG_CLAVE'] ?? '']));
+    proc_close($proc);
+    sqlPrueba(['DROP DATABASE IF EXISTS wc_paridad_mini_prueba']);
+}
+$shaMini = is_file($mini) ? hash_file('sha256', $mini) : str_repeat('0', 64);
+$tamMini = is_file($mini) ? filesize($mini) : 0;
+$con990005 = "INSERT INTO dipei.respaldo (respaldo_id, respaldo_fecha, respaldo_tipo, respaldo_estado, respaldo_base, respaldo_archivo, respaldo_tamano,
+        respaldo_sha256, respaldo_conteos, respaldo_duracion_ms, respaldo_conservar, fk_usuario)
+    VALUES (990005, date_trunc('minute', localtimestamp) - interval '5 days', 'MANUAL', 'OK', 'diamond_app_prueba', 'wc_990005.dump', $tamMini,
+        '$shaMini', '{\"public.mini\": 3}', 700, false, 990200)";
+$copiarMini = function () use ($mini, $dirRespaldos): void {
+    if (is_file($mini)) {
+        copy($mini, "$dirRespaldos/wc_990005.dump");
+    }
+};
+$borrarVerificacion = function (): void {
+    foreach (sqlPrueba(["SELECT datname FROM pg_database WHERE datname ~ '^diamond_app_prueba_verif_[0-9]{14}$'"]) as $f) {
+        sqlPrueba(['DROP DATABASE IF EXISTS "'.$f['datname'].'" WITH (FORCE)']);
+    }
+};
+$efectoEscritura = "SELECT respaldo_id, respaldo_estado, verificado_ok, verificado_objetos, verificado_mensaje, eliminado_motivo, eliminado_por,
+        eliminado_fecha IS NOT NULL AS eliminado, restaurado_ok, regexp_replace(restaurado_base, '[0-9]{14}$', 'F') AS restaurado_base,
+        restaurado_detalle - 'segundos' AS restaurado_detalle, restaurado_base_borrada IS NOT NULL AS base_borrada,
+        (SELECT count(*) FROM pg_database WHERE datname ~ '^diamond_app_prueba_verif_') AS bases_verif
+    FROM dipei.respaldo WHERE respaldo_id BETWEEN 990001 AND 990005 ORDER BY 1";
+$verifF = ['#_verif_\d{14}#' => '_verif_F', '#en [\d.]+ s:#' => 'en S s:', '#"segundos":[\d.]+#' => '"segundos":S'];
+$accion = fn (string $ruta, array $datos, array $extra = []) => $extra + ['ruta' => $ruta, 'metodo' => 'POST', 'ajax' => true, 'datos' => $datos,
+    'efecto' => $efectoEscritura, 'antes' => [$borrar, $sinteticos, $shaZip, $con990005], 'despues' => [$borrar],
+    'preparar' => $copiarMini, 'terminar' => $borrarVerificacion, 'normalizar' => $verifF];
+$conBaseVerificacion = fn (string $base, ?string $borrada = null) => "UPDATE dipei.respaldo SET restaurado_base = '$base', restaurado_fecha = localtimestamp,
+    restaurado_base_borrada = ".($borrada ?? 'NULL').' WHERE respaldo_id = 990005';
+
+// Crear de verdad (pg_dump de la copia del laboratorio, ~185 MB y ~30 s por aplicación): cada aplicación hace su
+// respaldo y lo verifica; se comparan el mensaje (sin número, tamaño ni segundos) y la fila. Después de cada aplicación
+// se borran la fila y el archivo creados (solo respaldos de diamond_app_prueba fuera del rango sintético).
+$borrarCreados = function () use ($dirRespaldos): void {
+    foreach (sqlPrueba(["DELETE FROM dipei.respaldo WHERE respaldo_id NOT BETWEEN 990001 AND 990010 AND respaldo_base = 'diamond_app_prueba'
+            AND respaldo_tipo = 'MANUAL' RETURNING respaldo_archivo, respaldo_archivos"]) as $f) {
+        foreach ([$f['respaldo_archivo'], $f['respaldo_archivos']] as $nombre) {
+            if ($nombre && preg_match('/^wolfcore_diamond_app_prueba_\\d{8}_\\d{6}_manual(_archivos\\.zip|\\.dump)$/', $nombre)) {
+                @unlink("$dirRespaldos/$nombre");
+            }
+        }
+    }
+};
+$efectoCreado = "SELECT respaldo_tipo, respaldo_estado, respaldo_base, respaldo_esquema, respaldo_archivos IS NULL AS sin_fotos, fk_usuario, respaldo_ip,
+        verificado_ok, verificado_objetos, verificado_mensaje, respaldo_archivo ~ '^wolfcore_diamond_app_prueba_[0-9]{8}_[0-9]{6}_manual[.]dump$' AS nombre_ok,
+        respaldo_conteos->>'dipei.compra_compra' AS compras, respaldo_mensaje
+    FROM dipei.respaldo WHERE respaldo_id NOT BETWEEN 990001 AND 990010";
+
 return [
     'conservar_marca' => $conservar(['id' => '990001', 'conservar' => '1']),
     'conservar_desmarca' => $conservar(['id' => '990002', 'conservar' => '0']),
@@ -69,6 +135,39 @@ return [
     'descargar_con_error' => $descargar(['id' => '990003']),
     'descargar_eliminado' => $descargar(['id' => '990004']),
     'descargar_por_get' => $conRespaldos(['ruta' => 'respaldos_descargar', 'datos' => ['id' => '990001'], 'efecto' => $efectoRespaldo]),
+    // Escrituras (WCD-FEAT-064)
+    'crear_real' => ['ruta' => 'respaldos_crear', 'metodo' => 'POST', 'ajax' => true, 'datos' => ['archivos' => '0'], 'efecto' => $efectoCreado,
+        'antes' => [$borrar], 'despues' => [$borrar], 'preparar' => $borrarCreados, 'terminar' => $borrarCreados,
+        'normalizar' => ['/#\d+ creada \([\d,.]+ [KMG]?B\) en [\d.]+ s\./' => '#N creada (T) en S s.', '/"id":\d+/' => '"id":N']],
+    'verificar_valido' => $accion('respaldos_verificar', ['id' => '990005']),
+    'verificar_sha_y_lista_mal' => $accion('respaldos_verificar', ['id' => '990001']),
+    'verificar_sin_archivo' => $accion('respaldos_verificar', ['id' => '990002']),
+    'verificar_con_error' => $accion('respaldos_verificar', ['id' => '990003']),
+    'verificar_eliminado' => $accion('respaldos_verificar', ['id' => '990004']),
+    'verificar_inexistente' => $accion('respaldos_verificar', ['id' => '999999']),
+    'verificar_sin_ajax' => $accion('respaldos_verificar', ['id' => '990005'], ['ajax' => false]),
+    'eliminar_sin_confirmar' => $accion('respaldos_eliminar', ['id' => '990005']),
+    'eliminar_confirmar_minusculas' => $accion('respaldos_eliminar', ['id' => '990005', 'confirmar' => 'eliminar']),
+    'eliminar_valido' => $accion('respaldos_eliminar', ['id' => '990005', 'confirmar' => 'ELIMINAR']),
+    'eliminar_conservado' => $accion('respaldos_eliminar', ['id' => '990002', 'confirmar' => 'ELIMINAR']),
+    'eliminar_ultimo' => $accion('respaldos_eliminar', ['id' => '990001', 'confirmar' => 'ELIMINAR']),
+    'eliminar_ya_eliminado' => $accion('respaldos_eliminar', ['id' => '990004', 'confirmar' => 'ELIMINAR']),
+    'eliminar_inexistente' => $accion('respaldos_eliminar', ['id' => '999999', 'confirmar' => 'ELIMINAR']),
+    'eliminar_sin_ajax' => $accion('respaldos_eliminar', ['id' => '990005', 'confirmar' => 'ELIMINAR'], ['ajax' => false]),
+    'retencion_sin_confirmar' => $accion('respaldos_retencion', []),
+    'retencion_nada_que_borrar' => $accion('respaldos_retencion', ['confirmar' => '1']),
+    'retencion_sin_ajax' => $accion('respaldos_retencion', ['confirmar' => '1'], ['ajax' => false]),
+    'restaurar_valido' => $accion('respaldos_restaurar', ['id' => '990005']),
+    'restaurar_no_verifica' => $accion('respaldos_restaurar', ['id' => '990001']),
+    'restaurar_con_error' => $accion('respaldos_restaurar', ['id' => '990003']),
+    'restaurar_sin_ajax' => $accion('respaldos_restaurar', ['id' => '990005'], ['ajax' => false]),
+    'borrar_base_ya_borrada' => $accion('respaldos_borrar_base', ['id' => '990002']),
+    'borrar_base_sin_restaurar' => $accion('respaldos_borrar_base', ['id' => '990001']),
+    'borrar_base_nombre_invalido' => $accion('respaldos_borrar_base', ['id' => '990005'], ['antes' => [$borrar, $sinteticos, $con990005, $conBaseVerificacion('diamond_app_prueba')]]),
+    'borrar_base_no_existe' => $accion('respaldos_borrar_base', ['id' => '990005'], ['antes' => [$borrar, $sinteticos, $con990005, $conBaseVerificacion('diamond_app_prueba_verif_20261222000000')]]),
+    'borrar_base_real' => $accion('respaldos_borrar_base', ['id' => '990005'], ['antes' => [$borrar, $sinteticos, $con990005,
+        $conBaseVerificacion('diamond_app_prueba_verif_20261222000001'), 'CREATE DATABASE diamond_app_prueba_verif_20261222000001 TEMPLATE template0']]),
+    'borrar_base_sin_ajax' => $accion('respaldos_borrar_base', ['id' => '990002'], ['ajax' => false]),
     'respaldos' => ['ruta' => 'respaldos'],
     'respaldos_lista' => ['ruta' => 'respaldos_lista', 'ajax' => true],
     'respaldos_lista_sin_ajax' => ['ruta' => 'respaldos_lista'],
@@ -84,5 +183,9 @@ return [
     'estado_sistema_cajero' => ['ruta' => 'estado_sistema', 'usuario' => 'cajero_est'],
     'conservar_cajero' => $conservar(['id' => '990001', 'conservar' => '1'], ['usuario' => 'cajero_resp3']),
     'descargar_cajero' => $descargar(['id' => '990001'], ['usuario' => 'cajero_resp4']),
+    'verificar_cajero' => $accion('respaldos_verificar', ['id' => '990005'], ['usuario' => 'cajero_resp5']),
+    'eliminar_cajero' => $accion('respaldos_eliminar', ['id' => '990005', 'confirmar' => 'ELIMINAR'], ['usuario' => 'cajero_resp6']),
+    'crear_cajero' => $accion('respaldos_crear', [], ['usuario' => 'cajero_resp7']),
+    'crear_sin_ajax' => $accion('respaldos_crear', [], ['ajax' => false]),
     'descargar_jefe_sin_102' => $descargar(['id' => '990001'], ['usuario' => 'jefe_resp']),
 ];

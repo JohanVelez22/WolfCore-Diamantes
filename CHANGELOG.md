@@ -18,6 +18,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 * WCD-FEAT-061: Pantalla de inicio de sesión en Laravel, igual a la original en 30/30; la cookie de sesión se reenvía solo en AJAX o al regenerar, como en CodeIgniter (`docs/modulos/1-inicio.md`).
 * WCD-FEAT-062: `sesion_actividad` y el texto del aviso de pre-vencimientos (`prevencimientos_aviso`, sin envío) en Laravel, iguales al original (`docs/modulos/1-inicio.md`, `docs/modulos/1-prevencimientos.md`).
 * WCD-FEAT-063: Copias de Seguridad: «Conservar» y descarga del respaldo en Laravel, iguales al original (`docs/modulos/4-sistema.md` §8).
+* WCD-FEAT-064: Copias de Seguridad: crear, verificar, eliminar, retención, probar restauración y borrar la base de verificación en Laravel, iguales al original (`docs/modulos/4-sistema.md` §9).
 * WCD-FIN-004: prueba por HTTP de doble envío simultáneo (Laravel y entre aplicaciones) y de permisos en operaciones de dinero (`tests/Financiero/http_doble_envio.php`, 10/10).
 * WCD-SEC-008: Laravel quita la cabecera `X-Powered-By` en todas las respuestas, como CodeIgniter.
 * WCD-SEC-007: Opción 2 de la política de sesión preparada en ramas locales aparte (`claude/sesion-opcion-2` en los dos repositorios), desactivada por defecto; espera la decisión del dueño.
