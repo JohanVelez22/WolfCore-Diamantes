@@ -3,14 +3,21 @@
 namespace App\Http\Controllers\Compras;
 
 use App\Http\Controllers\Controller;
+use App\Services\Compras\ConsultaComprasService;
+use App\Support\CodeIgniter\SesionCi;
+use App\Support\Permisos;
+use App\Support\Respuestas;
+use App\Support\Vista;
+use DateTime;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Consultas › Compras: las cinco pantallas de consulta (permisos 52–56; los exigen los middleware de la ruta).
- * Migrado de compras/C_ConsultaCompras (Proyectodiamantes 3.9.0). Las consultas AJAX de la pantalla
- * (consultarCompras, detalle, renovaciones, retiros, separados, abonos) siguen en CodeIgniter: también las usan
- * las pantallas de operaciones y calculan lo que debe el cliente.
+ * Migrado de compras/C_ConsultaCompras (Proyectodiamantes 3.9.0), con sus consultas AJAX (WCD-FEAT-053): la compra
+ * con lo que debe a la fecha de trabajo, meses a otra fecha, artículos, vehículo, renovaciones, retiros, historial de
+ * abonos a capital, separados y abonos. Las usan también las pantallas de operaciones. Todas piden sesión y un permiso
+ * operativo (middleware de la ruta). Responden el JSON como texto HTML, igual que CodeIgniter (echo / die).
  */
 class ConsultaComprasController extends Controller
 {
@@ -70,5 +77,219 @@ class ConsultaComprasController extends Controller
         }
 
         return response()->view('compras.consultas.'.$pantalla['vista'], $datos);
+    }
+
+    /** POST consultarCompras: la compra del negocio (o del negocio_id permitido) con lo que debe a la fecha de trabajo. */
+    public function consultarCompras(Request $request, ConsultaComprasService $consultas, SesionCi $sesion, Permisos $permisos): Response
+    {
+        $post = $request->request;
+        if (empty($post->get('compra')) || empty($post->get('tipo'))) {
+            return self::texto(['error' => csp_script(' contrato_no_enviado();')]);
+        }
+        $numero = $post->get('compra');
+        $tipoCompra = $post->get('tipo');
+        $negocio = $this->negocioSolicitado($request, $sesion, $permisos);
+        if ($negocio instanceof Response) {
+            return $negocio;
+        }
+        $row = $consultas->compra($numero, $negocio, $tipoCompra, $sesion->get('fechaUsuario'));
+        $abono = $consultas->abonoOrigen($numero, $negocio, $tipoCompra);
+        if (! $row) {
+            return self::texto(['error' => csp_script(' contrato_no_encontrado(); ')]);
+        }
+        $porcentaje = $row->compra_sobre * 100;
+        $tipoCompra = $row->tipo_compra_id;
+        $estado = $row->estado_compra_id;
+        $valpro = intval($row->compra_valpro); // total pagado en renovaciones
+        $valPorcentaje = $row->compra_valactual * $row->compra_sobre; // sobrecosto de un mes
+        $meses = null;
+        $debe = null;
+        $retiro = null;
+        $prorrogas = null;
+        $hoy = date('Y-m-d');
+        if (in_array((int) $tipoCompra, [1, 3, 4], true)) {
+            if ($estado == 1 || $estado == 8) {
+                $meses = $row->compra_fechaco > $hoy ? 0 : $row->meses_activa;
+                $debe = $meses * $valPorcentaje - $valpro;
+                $retiro = intval($debe) + $row->compra_valactual;
+                $prorrogas = ($row->compra_fechaco > $hoy || $valPorcentaje == 0) ? 0 : $valpro / $valPorcentaje;
+                if ($retiro < $row->compra_valactual) {
+                    $retiro = $row->compra_valactual;
+                }
+            } elseif ($estado == 2) {
+                $meses = $consultas->mesesHastaRetiro($row->compra_id);
+                $debe = 0;
+            }
+        }
+
+        return self::texto([
+            'avaluador_id' => $row->avaluador_id,
+            'avaluador' => $row->avaluador_nombre,
+            'cedula' => $row->persona_cedula,
+            'nombres' => $row->persona_nombre,
+            'apellidos' => $row->persona_apellido,
+            'telefono' => $row->persona_telefono,
+            'porcentaje' => $porcentaje,
+            'fecha' => $row->compra_fechaco,
+            'meses' => $row->compra_fechaco > $hoy ? 0 : $meses,
+            'mesesVencidos' => $meses - $prorrogas > 0 ? $meses - $prorrogas : 0,
+            'abonos' => number_format((float) $row->compra_valabon),
+            'sobrecosto' => number_format($row->compra_fechaco > $hoy ? 0 : (float) $debe),
+            'retroventa' => number_format((float) $retiro),
+            'vencimiento' => $row->compra_fecvenci,
+            'original' => number_format((float) $row->compra_valorico),
+            'valor' => number_format((float) $row->compra_valactual),
+            'venta' => number_format((float) $row->compra_valsal),
+            'valorMinVentaAdmin' => isset($row->valor_min_venta_admin) ? number_format((float) $row->valor_min_venta_admin) : '',
+            'renova_paga' => number_format($valpro),
+            'renova_debe' => number_format($row->compra_fechaco > $hoy ? 0 : (float) $debe),
+            'prorrogas' => number_format((float) $prorrogas),
+            'observaciones' => $row->compra_obser,
+            'tipo_compra_id' => $row->tipo_compra_id,
+            'estado_compra_id' => $row->estado_compra_id,
+            'estado_compra_nombre' => $row->estado_compra,
+            'compra_id' => $row->compra_id,
+            'compra_origen' => $row->compra_origen,
+            'abono' => $abono,
+        ]);
+    }
+
+    /**
+     * POST compras/C_ConsultaCompras/obtenerMesesVencidos: meses, sobrecosto y retroventa a la fecha elegida (o la de
+     * trabajo). El mes empezado cuenta completo: meses hasta el día anterior + 1.
+     */
+    public function obtenerMesesVencidos(Request $request, ConsultaComprasService $consultas, SesionCi $sesion, Permisos $permisos): Response
+    {
+        $post = $request->request;
+        if (empty($post->get('compra')) || empty($post->get('tipo'))) {
+            return self::texto(['error' => csp_script(' contrato_no_enviado();')]);
+        }
+        $fechaFinal = self::cadena($post->get('fecha'));
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $fechaFinal) || ! strtotime($fechaFinal)) {
+            $fechaFinal = $sesion->get('fechaUsuario');
+        }
+        $negocio = $sesion->get('negocioId');
+        $negocioPost = (int) $post->get('negocio_id');
+        if ($negocioPost > 0 && $permisos->negocioPermitido($negocioPost)) {
+            $negocio = $negocioPost;
+        }
+        $row = $consultas->compra($post->get('compra'), $negocio, $post->get('tipo'), $sesion->get('fechaUsuario'));
+        if (! $row) {
+            return self::texto(['error' => csp_script(' contrato_no_encontrado();')]);
+        }
+        $valpro = intval($row->compra_valpro);
+        $valPorcentaje = $row->compra_valactual * $row->compra_sobre;
+        $inicio = new DateTime($row->compra_fechaco);
+        $fin = new DateTime($fechaFinal);
+        $diferencia = $inicio->diff(date_add($fin, date_interval_create_from_date_string('-1 days')));
+        $meses = ($diferencia->y * 12) + $diferencia->m + 1;
+        $debe = $meses * $valPorcentaje - $valpro;
+        $retiro = intval($debe) + $row->compra_valactual;
+        $prorrogas = $valPorcentaje == 0 ? 0 : $valpro / $valPorcentaje;
+
+        return self::texto([
+            'meses' => $meses,
+            'mesesVencidos' => $meses - $prorrogas,
+            'sobrecosto' => number_format($debe),
+            'retroventa' => number_format($retiro),
+            'prorrogas' => number_format($prorrogas),
+            'renova_paga' => number_format($valpro),
+            'renova_debe' => number_format($debe),
+        ]);
+    }
+
+    /** POST compras/C_ConsultaCompras/consultarDetallesCompra (AJAX): artículos activos de la compra. */
+    public function detalles(Request $request, ConsultaComprasService $consultas, SesionCi $sesion, Permisos $permisos): Response
+    {
+        if (! Vista::esAjax($request)) {
+            return self::texto(null);
+        }
+        $compra = $request->request->get('compra');
+        if (empty($compra)) {
+            return self::texto([]);
+        }
+        $negocio = $this->negocioSolicitado($request, $sesion, $permisos);
+
+        return $negocio instanceof Response ? $negocio : self::texto($consultas->detalle($compra, $negocio));
+    }
+
+    /** POST compras/C_ConsultaCompras/consultarDetallesCompraVehiculo (AJAX): vehículo activo de la compra. */
+    public function detallesVehiculo(Request $request, ConsultaComprasService $consultas, SesionCi $sesion): Response
+    {
+        if (! Vista::esAjax($request)) {
+            return self::texto(null);
+        }
+        $compra = $request->request->get('compra');
+
+        return self::texto(empty($compra) ? [] : $consultas->vehiculo($compra, $sesion->get('negocioId')));
+    }
+
+    /** POST compras/C_ConsultaCompras/consultarRenovacionesCompra (AJAX). */
+    public function renovaciones(Request $request, ConsultaComprasService $consultas, SesionCi $sesion): Response
+    {
+        return $this->conCompraYTipo($request, fn (mixed $compra, mixed $tipo): array => $consultas->renovaciones($compra, $sesion->get('negocioId'), $tipo));
+    }
+
+    /** POST compras/C_ConsultaCompras/consultarRetirosCompra (AJAX). */
+    public function retiros(Request $request, ConsultaComprasService $consultas, SesionCi $sesion): Response
+    {
+        return $this->conCompraYTipo($request, fn (mixed $compra, mixed $tipo): array => $consultas->retiros($compra, $sesion->get('negocioId'), $tipo));
+    }
+
+    /** POST compras/C_ConsultaCompras/consultarHistorialAbono (AJAX): cadena de contratos por abono a capital. */
+    public function historialAbono(Request $request, ConsultaComprasService $consultas, SesionCi $sesion): Response
+    {
+        return $this->conCompraYTipo($request, fn (mixed $compra): array => $consultas->historialAbono($compra, $sesion->get('negocioId')));
+    }
+
+    /** POST compras/C_ConsultaCompras/consultarSeparadosCompra (AJAX). */
+    public function separados(Request $request, ConsultaComprasService $consultas, SesionCi $sesion): Response
+    {
+        return $this->conCompraYTipo($request, fn (mixed $compra): array => $consultas->separados($compra, $sesion->get('negocioId')));
+    }
+
+    /** POST compras/C_ConsultaCompras/consultarAbonosCompra (AJAX). */
+    public function abonos(Request $request, ConsultaComprasService $consultas, SesionCi $sesion): Response
+    {
+        return $this->conCompraYTipo($request, fn (mixed $compra): array => $consultas->abonos($compra, $sesion->get('negocioId')));
+    }
+
+    /** Solo AJAX (sin AJAX, vacío); sin compra o tipo, lista vacía. */
+    private function conCompraYTipo(Request $request, callable $consulta): Response
+    {
+        if (! Vista::esAjax($request)) {
+            return self::texto(null);
+        }
+        $post = $request->request;
+        if (empty($post->get('compra')) || empty($post->get('tipo'))) {
+            return self::texto([]);
+        }
+
+        return self::texto($consulta($post->get('compra'), $post->get('tipo')));
+    }
+
+    /** Verificar::negocioSolicitado(): el negocio_id recibido si está permitido, el de la sesión si no llega. */
+    private function negocioSolicitado(Request $request, SesionCi $sesion, Permisos $permisos): int|Response
+    {
+        $negocio = $request->request->get('negocio_id') ?: null;
+        if ($negocio === null || $negocio === '') {
+            return (int) $sesion->get('negocioId');
+        }
+        if (! $permisos->negocioPermitido($negocio)) {
+            return Respuestas::denegar($request, 'dashboard');
+        }
+
+        return (int) $negocio;
+    }
+
+    /** echo json_encode() de CodeIgniter (null = sin salida). */
+    private static function texto(mixed $datos): Response
+    {
+        return response($datos === null ? '' : json_encode($datos), 200, ['Content-Type' => 'text/html; charset=UTF-8']);
+    }
+
+    private static function cadena(mixed $valor): string
+    {
+        return is_scalar($valor) ? (string) $valor : '';
     }
 }

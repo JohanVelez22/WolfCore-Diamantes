@@ -22,7 +22,7 @@
 * **Rutas:** `routes/ci/1-consulta-compras.php`.
 * **Controlador:** `app/Http/Controllers/Compras/ConsultaComprasController.php` (tabla `PANTALLAS` con título, enlace activo, color y vista).
 * **Vistas:** `resources/views/compras/consultas/*` y `resources/views/compras/script.blade.php` (convertidas; JS sin cambios, con nonce; `$_GET` reemplazado por la consulta de la petición).
-* **Siguen en CodeIgniter:** los AJAX de la pantalla (`consultarCompras`, meses vencidos, detalle, prórrogas, retiros, separados, abonos). Los usan también otras pantallas de operación y calculan lo que debe el cliente, así que se migran con las operaciones (olas siguientes).
+* **AJAX de la pantalla** (`consultarCompras`, meses vencidos, detalle, prórrogas, retiros, separados, abonos): migrados en la ola 4 con WCD-FEAT-053, ficha [4-consultas-compra.md](4-consultas-compra.md).
 
 ## 4. Diferencias con el original
 

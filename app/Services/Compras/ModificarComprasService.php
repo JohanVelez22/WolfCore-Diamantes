@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 use stdClass;
 
 /**
- * Modificar compras de Proyectodiamantes 3.9.0: compras/M_ConsultaCompras::consultarCompra (a hoy), la parte de
+ * Modificar compras de Proyectodiamantes 3.9.0: la compra a hoy (ConsultaComprasService), la parte de
  * compras/M_GuardarCompras que guarda la modificación (dipei.fn_compra_modificar, ADR-002) y compras/M_CorregirCompras
  * (corrección de datos sin valores en el mismo registro, con evento del antes y el después).
  */
@@ -19,23 +19,10 @@ class ModificarComprasService
     public const CAMPOS_VEHICULO = ['vehiculo_placa', 'vehiculo_clase', 'vehiculo_marca', 'vehiculo_linea', 'vehiculo_modelo', 'vehiculo_color',
         'vehiculo_kilometraje', 'vehiculo_cilindraje', 'vehiculo_servicio', 'vehiculo_chasis', 'vehiculo_motor', 'vehiculo_observacion'];
 
-    private const MESES_ACTIVA = "(CASE WHEN (DATE_PART('year', AGE(now(), compra_fechaco)) * 12 ) + DATE_PART('month', AGE(now(), compra_fechaco)) + CASE WHEN DATE_PART('days', AGE(now(), compra_fechaco)) > 0 THEN 1 ELSE 0 END > 0 THEN (DATE_PART('year', AGE(now(), compra_fechaco)) * 12 ) + DATE_PART('month', AGE(now(), compra_fechaco)) + CASE WHEN DATE_PART('days', AGE(now(), compra_fechaco)) > 0 THEN 1 ELSE 0 END ELSE 1 END) AS meses_activa";
-
-    /** Compra por número del negocio y tipo, con cliente, avaluador y estado (la última si hay varias). */
+    /** Compra por número del negocio y tipo con cliente, avaluador y estado, a hoy (M_ConsultaCompras::consultarCompra). */
     public function compra(mixed $numero, mixed $negocio, mixed $tipoCompra): ?stdClass
     {
-        $uniones = 'FROM dipei.compra C JOIN dipei.persona P ON C.fk_persona = P.persona_id JOIN dipei.ciudad M ON M.ciudad_id = P.fk_ciudad
-            JOIN dipei.estado D ON D.estado_id = M.fk_estado JOIN dipei.avaluador A ON C.fk_avaluador = A.avaluador_id
-            JOIN dipei.estado_compra EC ON C.fk_estado_compra = EC.estado_compra_id JOIN dipei.tipo_compra TC ON C.fk_tipo_compra = TC.tipo_compra_id';
-        $filtro = 'WHERE C.compra_compra = ? AND C.fk_negocio = ? AND tipo_compra_id = ? ORDER BY C.compra_id DESC LIMIT 1';
-        if ($tipoCompra == 4) {
-            return ConsultaCi::fila('SELECT C.compra_id, C.compra_compra, avaluador_id, avaluador_nombre, persona_id, persona_cedula, persona_nombre, persona_apellido, persona_direccion, persona_telefono, persona_email, estado_id, ciudad_id, C.compra_sobre, C.compra_valabon, C.compra_fechaco, C.compra_plazo, C.compra_fecvenci, C.compra_feculpago, C.compra_valorico, C.compra_valactual, C.compra_valsal, C.compra_valpro, C.compra_obser, C.compra_fechaorig, tipo_compra_id, descripcion_compra, estado_compra_id, estado_compra, fk_compra_origen AS compra_origen, '.self::MESES_ACTIVA.", (SELECT null) AS valor_min_venta_admin
-                $uniones $filtro", [$numero, $negocio, $tipoCompra]);
-        }
-
-        return ConsultaCi::fila('SELECT C.compra_id, C.compra_compra, avaluador_id, avaluador_nombre, persona_id, persona_cedula, persona_nombre, persona_apellido, persona_direccion, persona_telefono, persona_email, estado_id, ciudad_id, C.compra_sobre, C.compra_valabon, C.compra_fechaco, C.compra_plazo, C.compra_fecvenci, C.compra_feculpago, C.compra_valorico, C.compra_valactual, C.compra_valsal, C.compra_valpro, C.compra_fechaorig, tipo_compra_id, descripcion_compra, estado_compra_id, estado_compra, fk_compra_origen AS compra_origen, DC.deco_valor_min_admin AS valor_min_venta_admin, '.self::MESES_ACTIVA.",
-            C.fk_persona, C.fk_negocio, C.fk_usuario, C.fk_avaluador, C.fk_tipo_compra, C.compra_fechaco, C.compra_obser, fk_estado_compra
-            $uniones JOIN dipei.deco DC ON DC.fk_compra = C.compra_id $filtro", [$numero, $negocio, $tipoCompra]);
+        return app(ConsultaComprasService::class)->compra($numero, $negocio, $tipoCompra);
     }
 
     /**
