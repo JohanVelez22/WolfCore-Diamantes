@@ -8,6 +8,7 @@
  * Resoluciones: VISTAS=1920x1080,1366x768,1280x720,1024x768,768x1024,390x844,360x800 (por defecto 1366x900,390x844).
  * Desde 768 px de ancho hacia abajo se emula un equipo táctil; 390 y 360 px, un celular.
  * SOLO_LARAVEL=1 revisa solo Laravel (desbordes, textos cortados, botones fuera, errores), sin comparar con CodeIgniter.
+ * INTERFAZ_NUEVA=1 (con SOLO_LARAVEL=1) revisa Laravel con la vista previa del diseño nuevo (cookie wc_interfaz=nueva, WCD-UI-002).
  *
  *   node tests/Interfaz/recorrido_visual.cjs http://127.0.0.1:8204/ http://127.0.0.1:8200/ [salida] [axe.min.js]
  *
@@ -63,6 +64,7 @@ function contexto(vista) {
 
 async function sesion(browser, vista, base) {
     const ctx = await browser.newContext(contexto(vista));
+    if (process.env.INTERFAZ_NUEVA === '1' && base === lv) { await ctx.addCookies([{ name: 'wc_interfaz', value: 'nueva', url: base }]); }
     const p = await ctx.newPage();
     await p.goto(base);
     await p.fill('#usuario', env.PARIDAD_DIAMANTES_ADMIN); await p.fill('#password', env.PARIDAD_CLAVE);

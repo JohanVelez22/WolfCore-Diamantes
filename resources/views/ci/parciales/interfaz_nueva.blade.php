@@ -130,5 +130,39 @@
 	.wc-acceso-texto strong { font-size: .9375rem; }
 	.wc-diseno { order: 2; }
 }
-@media (prefers-reduced-motion: reduce) { .wc-acceso, .wc-punto > summary::after { transition: none; } }
+
+/* ---------- Pantallas (bloque 2): formularios, opciones, pestañas, tablas y barra de acciones ---------- */
+/* Etiquetas alineadas con su campo (antes centradas) */
+.wc-nueva .col-form-label.text-center { text-align: left !important; }
+/* Opciones de radio como tarjetas: área de toque grande y la elegida resaltada */
+.wc-nueva fieldset label.c-radio, .wc-nueva fieldset .c-radio > label { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin: 0;
+	padding: 10px 14px; border: 1px solid var(--dl-borde); border-radius: 14px; background: var(--dl-superficie-solida); cursor: pointer;
+	transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease; }
+.wc-nueva fieldset div.c-radio { margin: 0; }
+.wc-nueva fieldset label.c-radio:hover, .wc-nueva fieldset .c-radio > label:hover { border-color: color-mix(in srgb, var(--dl-primary) 45%, transparent); }
+.wc-nueva fieldset label.c-radio:has(input:checked), .wc-nueva fieldset .c-radio > label:has(input:checked) { border-color: var(--dl-primary); font-weight: 600;
+	background: color-mix(in srgb, var(--dl-primary) 7%, var(--dl-superficie-solida)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--dl-primary) 16%, transparent); }
+.wc-nueva fieldset label.c-radio:has(input:focus-visible), .wc-nueva fieldset .c-radio > label:has(input:focus-visible) { outline: 3px solid var(--dl-foco, var(--dl-primary)); outline-offset: 2px; }
+.wc-nueva #cajaDiario { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 10px; }
+/* Pestañas: una sola fila de segmentos neutros (antes un botón de cada color); en el celular se desplazan */
+.wc-nueva .nav-tabs { display: flex; flex-wrap: nowrap; gap: 6px; padding: 6px; overflow-x: auto; border: 0; border-radius: 16px; background: var(--dl-superficie-2); scrollbar-width: thin; }
+.wc-nueva .nav-tabs .nav-item { margin: 0; flex: 0 0 auto; }
+.wc-nueva .nav-tabs .nav-link, .wc-nueva .nav-tabs .nav-link[class*="bg-"] { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; padding: 8px 14px; border: 0 !important;
+	border-radius: 12px; background: transparent !important; color: var(--dl-texto) !important; font-weight: 600; white-space: nowrap; box-shadow: none; }
+.wc-nueva .nav-tabs .nav-link:hover { background: color-mix(in srgb, var(--dl-superficie-solida) 70%, transparent) !important; }
+.wc-nueva .nav-tabs .nav-link.active, .wc-nueva .nav-tabs .nav-link[aria-selected="true"] { background: var(--dl-superficie-solida) !important; color: var(--dl-primary) !important; box-shadow: var(--dl-sombra-sm); }
+[data-tema="oscuro"] .wc-nueva .nav-tabs .nav-link.active, [data-tema="oscuro"] .wc-nueva .nav-tabs .nav-link[aria-selected="true"] { color: var(--dl-oro-300) !important; }
+/* Tablas con desplazamiento: el encabezado queda visible */
+@media (min-width: 768px) { .wc-nueva .nav-tabs { flex-wrap: wrap; overflow-x: visible; } }
+.wc-nueva .table-responsive thead th { position: sticky; top: 0; z-index: 2; background: var(--dl-superficie-2); }
+/* Barra de acciones (Guardar, Generar, Cancelar...) siempre a la vista al bajar en formularios largos */
+.wc-nueva .card:has(.card-footer.bg-primary) { overflow: visible; }
+.wc-nueva .card-footer.bg-primary { position: sticky; bottom: 12px; z-index: 20; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px;
+	border-radius: 18px !important; box-shadow: var(--dl-sombra-flotante); }
+.wc-nueva .card-footer.bg-primary > .btn, .wc-nueva .card-footer.bg-primary > * > .btn { margin: 0 !important; }
+@media (max-width: 767.98px) {
+	.wc-nueva .card-footer.bg-primary { bottom: 84px; justify-content: stretch; }
+	.wc-nueva .card-footer.bg-primary > .btn { flex: 1 1 auto; }
+}
+@media (prefers-reduced-motion: reduce) { .wc-acceso, .wc-punto > summary::after, .wc-nueva fieldset label.c-radio, .wc-nueva fieldset .c-radio > label { transition: none; } }
 </style>

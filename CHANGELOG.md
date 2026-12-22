@@ -7,6 +7,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 ### Interfaz
 
 * WCD-UI-002 · Diseño nuevo del tablero y del menú (vista previa que cada usuario activa en `/interfaz_nueva`): accesos frecuentes según su perfil, caja de hoy, lo que requiere atención y gráficos a la vista; en el celular, barra inferior. Sin activarla todo sigue igual.
+* WCD-UI-003 · La misma vista previa mejora las demás pantallas: opciones como tarjetas (Informe de caja), pestañas claras (Consulta de clientes), encabezados de tabla fijos y botones de guardar siempre visibles en formularios largos (Contrato nuevo).
 
 ### Cierre de caja
 
