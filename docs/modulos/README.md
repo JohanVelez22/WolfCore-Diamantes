@@ -63,7 +63,7 @@ Fecha, instancia, resultado y commit (copiado de PARIDAD.md). Línea de Nginx co
 | 4 | Compras › Contratos y compra directa | [4-contratos.md](4-contratos.md) | Verificado en laboratorio |
 | 4 | Compras › Renovaciones | [4-renovaciones.md](4-renovaciones.md) | Verificado en laboratorio (factura sin enviar a Mekano) |
 | 4 | Compras › Retroventas | [4-retroventas.md](4-retroventas.md) | Verificado en laboratorio (factura sin enviar a Mekano; retiro automático de vencidos sigue en CI) |
-| 4 | Compras › Separados y abonos | [4-separados.md](4-separados.md) | Verificado en laboratorio (factura sin enviar a Mekano; A-1 pendiente del dueño) |
+| 4 | Compras › Separados y abonos | [4-separados.md](4-separados.md) | Verificado en laboratorio (factura sin enviar a Mekano; A-1 decidida: opción 3, WCD-FIN-005) |
 | 4 | Compras › Venta de compra directa | [4-ventas.md](4-ventas.md) | Verificado en laboratorio (factura sin enviar a Mekano) |
 | 4 | Compras › Anular | [4-anular.md](4-anular.md) | Verificado en laboratorio (retiro de vehículo requiere la migración sin publicar; A-1 sin cambiar) |
 | 4 | Operaciones › Dar de baja | [4-baja.md](4-baja.md) | Verificado en laboratorio |

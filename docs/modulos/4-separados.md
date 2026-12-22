@@ -33,7 +33,7 @@
 * Se conserva el defecto de la vista de separar: el enlace de la factura usa el número de `retiro` (no el de `factura`). Se corrige junto con el rediseño, con prueba, cuando el dueño lo apruebe.
 * Error de base: CodeIgniter en el laboratorio corre con db_debug (500); Laravel responde lo que da producción. Se prueba en PHPUnit.
 
-## 5. Observación A-1 (pendiente del dueño, no se cambió nada)
+## 5. Observación A-1 (decidida el 2026-12-22: opción 3, WCD-FIN-005)
 
 Al **anular** un separado (módulo Anulaciones, `M_Anular`), las cajas de sus abonos siguen activas: en la copia hay 55 abonos por $ 20.385.000 en ese caso. Distinto es **cancelar** el separado (este módulo), que sí hace el egreso por lo abonado. Se mantiene la regla vigente hasta que el dueño decida. Opciones, todas solo hacia adelante. Ninguna toca saldos, abonos ni cajas ya registrados; si hubiera que ajustar algo histórico, sería con un movimiento nuevo autorizado.
 
@@ -41,7 +41,9 @@ Al **anular** un separado (módulo Anulaciones, `M_Anular`), las cajas de sus ab
 2. **Anular también inactiva las cajas de los abonos**, como ya hace la anulación de una venta. Úsese si anular significa "la operación nunca existió". No sirve si el dinero ya se entregó.
 3. **No permitir anular un separado con abonos activos**: primero se cancela (egreso de devolución, que ya existe) y después se anula. Deja todo trazable en caja sin borrar nada.
 
-Recomendación técnica: la 3, porque usa una función que ya existe y no cambia registros pasados. La regla la define el dueño.
+Recomendación técnica: la 3, porque usa una función que ya existe y no cambia registros pasados.
+
+**Decisión del dueño (2026-12-22): opción 3.** Implementada en Anular (ver `4-anular.md` §4). Como el primer pago de un separado también es un abono, en la práctica un separado con plata recibida no se anula: se cancela aquí (egreso de devolución) o se anulan primero sus abonos. Un separado cancelado ya queda cerrado.
 
 ## 6. Pruebas
 

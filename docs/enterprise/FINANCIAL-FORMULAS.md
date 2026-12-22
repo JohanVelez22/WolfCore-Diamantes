@@ -354,7 +354,7 @@ Ninguna anulación borra filas: marca la operación y su caja como inactivas y d
 
 **Observaciones para el dueño:**
 
-* **A-1.** Al anular un separado, la plata de sus abonos sigue en caja (55 abonos, $ 20.385.000 en la copia). Puede ser a propósito, si el cliente pierde lo abonado o se le devuelve con un egreso aparte. Hay que confirmar cuál es la regla.
+* **A-1.** Al anular un separado, la plata de sus abonos sigue en caja (55 abonos, $ 20.385.000 en la copia). Puede ser a propósito, si el cliente pierde lo abonado o se le devuelve con un egreso aparte. Hay que confirmar cuál es la regla. **Decidido el 2026-12-22 (opción 3, WCD-FIN-005):** un separado con abonos activos ya no se anula; se cancela (egreso de devolución) o se anulan antes sus abonos. Los 55 abonos históricos no se tocan.
 * **A-2.** Al anular un retiro suelto, el contrato vuelve al estado que tenía (1 u 8). Al anular la factura de retiros, vuelve siempre a 1.
 * **A-3.** `fn_compra_inactivar` guarda la copia en el histórico antes de validar. Si después rechaza la anulación y quien la llamó no deshace la transacción, queda una copia sin anulación (hay 6). Tampoco revisa que el contrato sea del negocio de la sesión: Laravel lo validará antes de llamarla.
 * **A-4.** Los 72 contratos anulados con caja activa son de 2007 a 2020, sin evento. Son historia de los sistemas anteriores: no se tocan (respuesta 10).

@@ -32,5 +32,5 @@ Guía para el día en que el dueño autorice activar módulos de Laravel en un s
 * Migraciones SQL de Proyectodiamantes desplegadas junto con su código (`DEPLOY_CHECKLIST.md` de ese repositorio) y el índice `dipei.retiro(fk_movimiento)` (PR 3 de Proyectodiamantes).
 * Respaldo completo y probado de la base antes del cambio (pantalla de Copias de Seguridad o `tareas respaldo`, y «Probar restauración»).
 * Paridad completa en verde contra una copia `_prueba` reciente de producción, y PHPUnit completo.
-* Decisiones abiertas que cambian el comportamiento: A-1 (anular separados con abonos), política de sesión (opción 2), quién tiene el permiso 102 (descargar la base completa).
+* Decisiones que cambian el comportamiento: A-1 (opción 3, WCD-FIN-005) y política de sesión (opción 2, WCD-SEC-009) ya decididas el 2026-12-22 y programadas en las dos aplicaciones: deben desplegarse juntas en CodeIgniter y Laravel. Sigue abierta: quién tiene el permiso 102 (descargar la base completa).
 * Activar primero los módulos de solo lectura, luego los de escritura, con el bloque de Nginx parcial (§1).

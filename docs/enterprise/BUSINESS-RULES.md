@@ -44,6 +44,13 @@ Respondidas por Johan Velez en el hilo del plan maestro. Las que cambian el comp
 | Q-06 | **A**: "Acumulado propio" muestra solo los usuarios de la sede donde se está | Confirma D-05 (H-01): Proyectodiamantes 3.9.0 y Laravel ya filtran `u.fk_negocio_id = negocio` |
 | Q-07 | **A**: todas las sedes trabajan con la hora de Colombia | Zona `America/Bogota` para todo el negocio |
 
+## Decisiones del dueño (2026-12-22)
+
+| Id | Decisión | Qué implica |
+|---|---|---|
+| A-1 | **Opción 3**: no se anula un separado que tenga abonos activos (el primer pago también es un abono). Para devolver lo abonado se **cancela** el separado en Separados (egreso de devolución); si los abonos fueron un error se anulan primero en Anular › Abono (eso reversa su caja) y después se anula el separado | WCD-FIN-005 en Laravel y en Proyectodiamantes (rama `claude/anular-separado-abonos`). Solo hacia adelante: no cambia separados, abonos ni cajas ya registrados, ni la base. Un separado cancelado ya queda cerrado: después de cancelarlo no hace falta anularlo |
+| Sesión | **Opción 2**: cerrar o iniciar sesión borra también los ids de sesión rotados | WCD-SEC-009, activa por defecto en las dos aplicaciones |
+
 ## Preguntas abiertas (necesitan al dueño o el código original)
 
 | Id | Pregunta | Por qué importa | Cómo se responde |

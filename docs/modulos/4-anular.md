@@ -29,14 +29,15 @@
 
 * Ninguna en lo comparado. Error de base: CodeIgniter en el laboratorio corre con db_debug (500); Laravel responde lo que da producción (PHPUnit).
 * **Retiro de vehículo:** la caja del retiro queda inactiva al anular solo con `sql/2026-12_anular_retiro_vehiculo.sql` de Proyectodiamantes (rama local, sin publicar; aplicada en la copia del laboratorio). Sin ella la base deja la caja activa (lo detectó el hilo de conciliación).
-* **A-1 (sin cambiar):** anular un separado deja activas las cajas de sus abonos; la paridad lo muestra igual en las dos aplicaciones. Opciones en `4-separados.md` §5.
+* **A-1 (decidida, WCD-FIN-005):** `fn_separado_inactivar` deja activas las cajas de los abonos. Por decisión del dueño (opción 3, 2026-12-22), Laravel y Proyectodiamantes (rama `claude/anular-separado-abonos`) ya no anulan un separado con abonos activos: la consulta responde `separado_con_abonos()` (aviso en `assets/js/diamond.js`) y la anulación lo revisa otra vez antes de llamar la base, por si entró un abono después de consultar (`AnularService::AVISO_SEPARADO_CON_ABONOS`). El primer pago también es un abono. Salidas: cancelar el separado en Separados o anular primero sus abonos. La base no cambia y no se toca nada histórico.
 
 ## 5. Pruebas
 
-* PHPUnit `tests/Feature/Compras/AnularTest.php` (5): consulta vencida, consulta de otro negocio, anulación con la función de la operación, doble envío (-998), motivo de la base.
-* Paridad `tests/Paridad/casos/4-anular.php`: pantalla (con cajero), 8 consultas que no validan y 1 anulación sin consultar, y con su consulta previa: compra (y sin motivo, otra clase), retroventa con factura, **retroventa de vehículo y su doble envío**, venta de almacén con factura y su doble envío, venta de mayores, separado, abono y egreso, con verificación de compras, retiros, facturas, cajas, separados, abonos, movimiento y eventos.
+* PHPUnit `tests/Feature/Compras/AnularTest.php` (7): consulta vencida, consulta de otro negocio, anulación con la función de la operación, doble envío (-998), motivo de la base, separado con abonos activos que no llama la base y separado sin abonos que sí se anula.
+* Paridad `tests/Paridad/casos/4-anular.php`: pantalla (con cajero), 8 consultas que no validan y 1 anulación sin consultar, y con su consulta previa: compra (y sin motivo, otra clase), retroventa con factura, **retroventa de vehículo y su doble envío**, venta de almacén con factura y su doble envío, venta de mayores, separado (bloqueado con abonos activos, bloqueado si el abono vuelve a estar activo al anular, y anulado tras anular su abono), abono y egreso, con verificación de compras, retiros, facturas, cajas, separados, abonos, movimiento y eventos.
 
 ## 6. Verificación y activación
 
 * **2026-12-22, Diamantes, laboratorio:** 64/64 iguales (32 casos); PHPUnit 5/5 del módulo.
+* **2026-12-22, con A-1 (WCD-FIN-005):** 72/72 iguales (36 casos) contra Proyectodiamantes con `claude/anular-separado-abonos`; PHPUnit 7/7 del módulo. Activar las dos aplicaciones a la vez (si solo una bloquea, la otra seguiría anulando).
 * Activación: agregar las rutas de §1 al bloque de Laravel en Nginx **junto con** la migración del vehículo en la base. Reversión: quitarlas.

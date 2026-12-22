@@ -108,6 +108,8 @@ $consulta = fn (string $usuario, array $datos) => ['ruta' => 'consultar_operacio
     'usuario' => $usuario, 'antes' => $preparar, 'despues' => $limpiar];
 $anulacion = fn (string $usuario, array $datos, array $extra = []) => ['ruta' => 'anular_operacion', 'metodo' => 'POST', 'datos' => $datos + ['observacion' => 'PARIDAD ANU '.$usuario],
     'usuario' => $usuario, 'antes' => array_merge($preparar, $extra), 'efecto' => $efecto, 'despues' => $limpiar, 'avisos' => true];
+// El abono del separado 990204 (abono_id 990200) anulado antes, como lo haría la cajera en Anular › Abono
+$anularAbono = "SELECT dipei.fn_abono_inactivar(990200, 101, 13, 'PARIDAD ANU abono previo')";
 // CodeIgniter en desarrollo pinta los avisos de PHP (variable indefinida con una clase desconocida); producción no
 $sinAvisoPhp = ['normalizar' => ['#<div style="border:1px solid \#990000;.*?</div>#s' => '']];
 
@@ -143,8 +145,14 @@ return [
         ["SELECT dipei.fn_venta_factura_inactivar({$num['id_fac_ven']}, 101, 13, 'PARIDAD ANU primera')"]),
     'consulta_venta_mayor' => $consulta('anu_5', ['codigo' => $num['ret_may'], 'tipo' => '5', 'clase' => 'venta', 'resolucion' => '0']),
     'anular_venta_mayor' => $anulacion('anu_5', ['operacionID' => $num['id_ret_may'], 'operacionTipo' => 'venta', 'operacionClase' => 'VENTA MAYOR']),
+    // Regla A-1 (opción 3, WCD-FIN-005): un separado con abonos activos (el primer pago también es un abono) no se anula
     'consulta_separado' => $consulta('anu_6', ['codigo' => '990200', 'tipo' => '2', 'clase' => 'separado']),
     'anular_separado' => $anulacion('anu_6', ['operacionID' => '990200', 'operacionTipo' => 'separado', 'operacionClase' => 'SEPARADO COMPRA DIRECTA']),
+    // Con el abono anulado antes, la consulta valida; si al anular el abono vuelve a estar activo, se bloquea de nuevo
+    'consulta_separado_sin_abonos' => ['antes' => array_merge($preparar, [$anularAbono])] + $consulta('anu_6b', ['codigo' => '990200', 'tipo' => '2', 'clase' => 'separado']),
+    'anular_separado_con_abono_nuevo' => $anulacion('anu_6b', ['operacionID' => '990200', 'operacionTipo' => 'separado', 'operacionClase' => 'SEPARADO COMPRA DIRECTA']),
+    'consulta_separado_sin_abonos_2' => ['antes' => array_merge($preparar, [$anularAbono])] + $consulta('anu_6c', ['codigo' => '990200', 'tipo' => '2', 'clase' => 'separado']),
+    'anular_separado_sin_abonos' => $anulacion('anu_6c', ['operacionID' => '990200', 'operacionTipo' => 'separado', 'operacionClase' => 'SEPARADO COMPRA DIRECTA'], [$anularAbono]),
     'consulta_abono' => $consulta('anu_7', ['codigo' => '990200', 'tipo' => '2', 'clase' => 'abono']),
     'anular_abono' => $anulacion('anu_7', ['operacionID' => '990200', 'operacionTipo' => 'abono', 'operacionClase' => 'ABONO COMPRA DIRECTA']),
     'consulta_movimiento' => $consulta('anu_8', ['codigo' => $num['mov'], 'tipo' => '2', 'clase' => 'movimiento']),

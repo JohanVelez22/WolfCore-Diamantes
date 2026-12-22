@@ -81,6 +81,10 @@ class AnularController extends Controller
                 $respuesta = $this->validarOperacion($this->datosProrroga($codigo, $tipo, $negocio, $post->get('resolucion')), self::clase(self::CLASES_PRORROGA, $tipo, $clase), $rango);
             } elseif ($clase == 'separado') {
                 $respuesta = $this->validarOperacion($this->consultas->separado($codigo, $negocio, $tipo), self::clase(self::CLASES_SEPARADO, $tipo, $clase), $rango);
+                // Regla A-1 (opción 3): con abonos activos primero se cancela el separado o se anulan sus abonos
+                if (isset($respuesta['operacionID']) && $this->anular->abonosActivosSeparado($respuesta['operacionID']) > 0) {
+                    $respuesta = ['error' => csp_script(' separado_con_abonos();')];
+                }
             } elseif ($clase == 'abono') {
                 $respuesta = $this->validarOperacion($this->consultas->abono($codigo, $negocio, $tipo), self::clase(self::CLASES_ABONO, $tipo, $clase), $rango);
             } elseif ($clase == 'movimiento') {
@@ -130,6 +134,10 @@ class AnularController extends Controller
             'abono' => 'abono',
             default => null,
         };
+        // Regla A-1 (opción 3): se revisa otra vez por si entró un abono después de consultar
+        if ($anulacion === 'separado' && $this->anular->abonosActivosSeparado($id) > 0) {
+            return $this->volver('error', AnularService::AVISO_SEPARADO_CON_ABONOS);
+        }
         try {
             $respuesta = $anulacion === null ? 0 : $this->anular->inactivar($anulacion, $id, $usuario, $negocio, $observacion);
         } catch (QueryException $e) {

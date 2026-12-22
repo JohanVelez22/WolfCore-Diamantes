@@ -78,21 +78,44 @@ class AnularTest extends TestCase
         $this->assertSame('La compra pertenece a otro negocio. No se registró ningún cambio.', $this->aviso('error'));
     }
 
-    /** @param array<string, array{clase: string, negocio: int, hasta: int}> $validadas */
-    private function anular(array $validadas): TestResponse
+    /** Regla A-1 (opción 3, WCD-FIN-005): si al anular el separado tiene abonos activos, no se llama la función de la base. */
+    public function test_separado_con_abonos_activos_no_se_anula(): void
     {
-        return $this->conSesion($validadas)->post('/anular_operacion', ['csrf_diamond' => 'ficha', 'operacionID' => '7', 'operacionTipo' => 'compra',
-            'operacionClase' => 'CONTRATO', 'observacion' => 'motivo']);
+        $anular = $this->falso('15', abonosActivos: 1);
+        $this->anular(['separado|7' => ['clase' => 'SEPARADO COMPRA DIRECTA', 'negocio' => 13, 'hasta' => time() + 60]], 'separado', 'SEPARADO COMPRA DIRECTA')
+            ->assertStatus(303)->assertHeader('Location', 'http://wolfcore.test/anular');
+        $this->assertSame(AnularService::AVISO_SEPARADO_CON_ABONOS, $this->aviso('error'));
+        $this->assertSame([], $anular->llamadas);
     }
 
-    private function falso(?string $respuesta, ?string $error = null): AnularService
+    public function test_separado_sin_abonos_activos_se_anula(): void
     {
-        $anular = new class($respuesta, $error) extends AnularService
+        $anular = $this->falso('15', abonosActivos: 0);
+        $this->anular(['separado|7' => ['clase' => 'SEPARADO COMPRA DIRECTA', 'negocio' => 13, 'hasta' => time() + 60]], 'separado', 'SEPARADO COMPRA DIRECTA')
+            ->assertStatus(303);
+        $this->assertSame([['separado', '7', 'motivo']], $anular->llamadas);
+    }
+
+    /** @param array<string, array{clase: string, negocio: int, hasta: int}> $validadas */
+    private function anular(array $validadas, string $tipo = 'compra', string $clase = 'CONTRATO'): TestResponse
+    {
+        return $this->conSesion($validadas)->post('/anular_operacion', ['csrf_diamond' => 'ficha', 'operacionID' => '7', 'operacionTipo' => $tipo,
+            'operacionClase' => $clase, 'observacion' => 'motivo']);
+    }
+
+    private function falso(?string $respuesta, ?string $error = null, int $abonosActivos = 0): AnularService
+    {
+        $anular = new class($respuesta, $error, $abonosActivos) extends AnularService
         {
             /** @var list<array{0: string, 1: string, 2: string}> */
             public array $llamadas = [];
 
-            public function __construct(private ?string $respuesta, private ?string $error) {}
+            public function __construct(private ?string $respuesta, private ?string $error, private int $abonosActivos) {}
+
+            public function abonosActivosSeparado(mixed $separado): int
+            {
+                return $this->abonosActivos;
+            }
 
             public function inactivar(string $anulacion, mixed $id, mixed $usuario, mixed $negocio, string $observacion): ?string
             {

@@ -30,6 +30,21 @@ class AnularService
         'abono' => ['fn_abono_inactivar', 'integer'],
     ];
 
+    /**
+     * Aviso cuando se intenta anular un separado con abonos activos (regla A-1, opción 3 elegida por el dueño el
+     * 2026-12-22). Mismo texto que C_AnularCompras::AVISO_SEPARADO_CON_ABONOS y separado_con_abonos() de diamond.js.
+     */
+    public const AVISO_SEPARADO_CON_ABONOS = 'Este separado tiene abonos activos y no se puede anular. Para devolver lo abonado, cancélelo en Separados (registra el egreso de devolución). Si los abonos fueron un error, anúlelos primero en Anular › Abono y después anule el separado.';
+
+    /**
+     * Abonos activos de un separado (incluido el primer pago, que también es un abono con su caja). fn_separado_inactivar
+     * no reversa la caja de los abonos, así que con alguno activo el separado no se anula (regla A-1, opción 3).
+     */
+    public function abonosActivosSeparado(mixed $separado): int
+    {
+        return (int) ConsultaCi::fila('SELECT COUNT(*) AS n FROM dipei.abono WHERE fk_separado = ? AND abono_estado', [(int) $separado])?->n;
+    }
+
     /** Llama la función de anulación; devuelve su resultado como texto (o null). */
     public function inactivar(string $anulacion, mixed $id, mixed $usuario, mixed $negocio, string $observacion): ?string
     {
