@@ -14,12 +14,12 @@ Guía para el día en que el dueño autorice activar módulos de Laravel en un s
 
 ## 2. Laravel en el servidor
 
-1. Dependencias sin las de desarrollo: `composer install --no-dev --optimize-autoloader`. En el laboratorio, el paquete de desarrollo `nunomaduro/collision` sumaba ≈55 ms por petición.
+1. Dependencias sin las de desarrollo: `composer install --no-dev --optimize-autoloader`. En el laboratorio, los paquetes de desarrollo (`laravel/boost`, `laravel/mcp`, `laravel/pail`, `nunomaduro/collision`) sumaban ≈52 ms por petición.
 2. `.env.<instancia>` con los mismos valores que el `.env` de CodeIgniter de esa instancia. Plantilla: `.env.instancia.example`. Deben coincidir: base y rol (`DB_*`), carpeta y cookie de sesión (`CI_SESION_*`), CSRF (`CI_CSRF_*`), `APP_ENCRYPTION_KEY` (QR), `CI_RUTA_PUBLICA` (fotos y planos), `CI_BASE_URL`, `BACKUP_*`, `PG_DUMP_PATH` y `PG_RESTORE_PATH`, límites de login. `APP_ENV=production`, `APP_DEBUG=false`, `INTEGRACIONES_EXTERNAS=0` mientras Mekano y la facturación electrónica estén reservadas.
 3. Cachés por instancia: `WOLFCORE_INSTANCIA=diamantes php artisan optimize` (y lo mismo con `dollar`). La caché de configuración es un archivo por instancia (`bootstrap/cache/config.<instancia>.php`): la de una no sirve a la otra.
 4. OPcache activo en el PHP 8.3 de FastCGI (`opcache.enable=1`, `opcache.memory_consumption=192`, `opcache.max_accelerated_files=20000`). Con `opcache.validate_timestamps=0` hay que recargar PHP en cada despliegue.
 5. `storage/` y `bootstrap/cache/` con escritura para el usuario de PHP. La carpeta de sesiones y `BACKUP_DIR` son las de CodeIgniter.
-6. Medido en el laboratorio (305 pantallas GET): sin paquetes de desarrollo y con OPcache, Laravel 14,3 s contra 11,4 s de CodeIgniter; ninguna pantalla 1,5 veces más lenta. Un respaldo real de la copia (≈184 MB) tardó 27 s en Laravel y 33 s en CodeIgniter.
+6. Medido en el laboratorio (305 pantallas GET, `docs/enterprise/RENDIMIENTO.md`): sin paquetes de desarrollo, con autoload optimizado y OPcache, Laravel 14,2 s contra 13,0 s de CodeIgniter (antes 31,8 s); ninguna pantalla 1,5 veces más lenta. Un respaldo real de la copia (≈184 MB) tardó 27 s en Laravel y 33 s en CodeIgniter.
 
 ## 3. Tareas programadas
 
