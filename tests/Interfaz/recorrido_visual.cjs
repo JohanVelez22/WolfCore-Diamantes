@@ -119,7 +119,7 @@ async function sesion(browser, vista, base) {
     const cort = resultado.filter(f => (f.lv.cortados || []).length || (f.lv.fuera || []).length);
     const err = resultado.filter(f => (f.lv.errores || []).length);
     const md = [`# Recorrido visual ${new Date().toISOString().slice(0, 16)}`, '',
-        `Resoluciones: ${VISTAS.join(', ')}. Pantallas: ${rutas.length} × ${VISTAS.length} vistas = ${resultado.length}. Iguales a CodeIgniter: ${resultado.length - dif.length}. Diferentes: ${dif.length}.`,
+        `Resoluciones: ${VISTAS.join(', ')}. Pantallas: ${rutas.length} × ${VISTAS.length} vistas = ${resultado.length}. ${soloLaravel ? 'Solo Laravel: sin comparación con CodeIgniter.' : `Iguales a CodeIgniter: ${resultado.length - dif.length}. Diferentes: ${dif.length}.`}`,
         `Con desbordamiento horizontal (Laravel): ${desb.length}. Con textos cortados o botones fuera de la pantalla (Laravel): ${cort.length}. Con errores de JavaScript o recursos (Laravel): ${err.length}.`, '',
         ...dif.map(f => `* ${f.vista} \`${f.ruta}\`: ${f.diferencias.join(', ')}`),
         ...desb.map(f => `* desborde ${f.lv.desborde}px ${f.vista} \`${f.ruta}\` (CI ${f.ci.desborde}px)`),

@@ -40,6 +40,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 * WCD-FIN-006: la auditoría de integridad revisa separados, abonos de separados anulados, anulaciones de vehículos y compras separadas.
 * WCD-SEC-010: matriz del permiso 102 (descargar la base) por perfil, comprobada en el laboratorio (`docs/enterprise/MATRIZ-PERMISO-102.md`).
 * WCD-DOC-012: manuales por perfil en `docs/manuales/`.
+* WCD-PERF-001: medición de rendimiento antes y después (`docs/enterprise/RENDIMIENTO.md`, `tests/Rendimiento/tiempos.php`): como producción, Laravel 14,2 s contra 13,0 s de CodeIgniter en 305 pantallas.
 * WCD-UI-001: recorrido visual en navegador de las 83 pantallas del menú (iguales a CodeIgniter en escritorio y celular) y accesibilidad estructural: fallas de axe de 3.693 a 650.
 * WCD-DOC-011: plan de despliegue por fases y de reversión; respaldo y restauración comprobados en el laboratorio.
 * WCD-FEAT-066: `php artisan wolfcore:tareas fotos_heredadas|remate_semanal --ejecutar` hacen de verdad lo mismo que CodeIgniter; ya están todas las tareas programadas en Laravel (`docs/modulos/4-sistema.md` §7).
