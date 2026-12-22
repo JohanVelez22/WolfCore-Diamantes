@@ -67,7 +67,7 @@
 							@elseif ($inventarioTipo==6)
 								@include('informes.inventario.formulario_almacen')
 							@elseif ($inventarioTipo==7)
-								{{-- 7: inventario con la app móvil (informe_inventarios_app), sigue en CodeIgniter --}}
+								@include('informes.inventario.app_movil_tabla')
 							@endif
 						</div>
 					</div>

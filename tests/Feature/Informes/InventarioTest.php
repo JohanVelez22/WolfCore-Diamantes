@@ -72,6 +72,20 @@ class InventarioTest extends TestCase
 
                 return [];
             }
+
+            public function inventariosCerrados(int|string $negocioId): array
+            {
+                $this->llamadas[] = ['inventariosCerrados', [$negocioId]];
+
+                return [(object) ['idInventario' => '2', 'fechaIncio' => '2026-12-01 08:00:00', 'fechaCierre' => '2026-12-02 18:00:00']];
+            }
+
+            public function contratosInventario(string $inventarioId, int|string $negocioId): array
+            {
+                $this->llamadas[] = ['contratosInventario', [$inventarioId, $negocioId]];
+
+                return $this->filas;
+            }
         });
     }
 
@@ -170,6 +184,32 @@ class InventarioTest extends TestCase
      * @param  list<int>  $permisos
      * @param  array<string, string>  $datos
      */
+    public function test_app_movil_lista_los_inventarios_cerrados_del_negocio(): void
+    {
+        $this->conSesion([87])->get('/inventarios_app_movil')->assertOk()
+            ->assertSee('<option value="2">Inventario 2: Fecha de inicio:2026-12-01 | Fecha de cierre: 2026-12-02</option>', false);
+        $this->assertSame([['inventariosCerrados', ['13']]], $this->llamadas);
+
+        $this->conSesion([60])->get('/inventarios_app_movil')->assertOk()->assertHeader('Refresh');
+        $this->assertCount(1, $this->llamadas);
+    }
+
+    public function test_app_movil_cuenta_inventariados_y_faltantes_y_sin_inventario_responde_vacio(): void
+    {
+        $this->filas = [
+            (object) ['compra_compra' => '101', 'tipoCompra' => 'CONTRATO', 'fecha' => '2026-12-02 10:15:30', 'estado' => 't'],
+            (object) ['compra_compra' => '102', 'tipoCompra' => 'CONTRATO', 'fecha' => null, 'estado' => 'f'],
+        ];
+        $this->conSesion([87])->post('/informe_inventarios_app', ['inventariosCerrados' => '2', 'csrf_diamond' => $this->token])->assertOk()
+            ->assertSee('<td>2026-12-02 10:15</td>', false)
+            ->assertSee('<td class="font-weight-bold text-success">1</td>', false)
+            ->assertSee('<td class="font-weight-bold text-danger">1</td>', false);
+        $this->assertSame([['contratosInventario', ['2', '13']]], $this->llamadas);
+
+        $this->assertSame('', $this->conSesion([87])->post('/informe_inventarios_app', ['csrf_diamond' => $this->token])->assertOk()->getContent());
+        $this->assertCount(1, $this->llamadas);
+    }
+
     private function enviar(array $permisos, array $datos): TestResponse
     {
         return $this->conSesion($permisos)->post('/inventario_detallado', $datos + ['csrf_diamond' => $this->token]);

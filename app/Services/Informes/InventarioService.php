@@ -319,4 +319,37 @@ WHERE '.implode("\nAND ", $where)."\nORDER BY ".$orden;
 
         return true;
     }
+
+    /**
+     * M_GlobalMisc::getInventariosCerrados: los 24 inventarios cerrados más recientes del negocio (app móvil).
+     *
+     * @return list<stdClass>
+     */
+    public function inventariosCerrados(int|string $negocioId): array
+    {
+        return ConsultaCi::filas('SELECT "inventario_id" AS "idInventario", "inv_fecha" AS "fechaIncio", "inv_fecha_cierre" AS "fechaCierre"
+FROM "dipei"."inventario"
+WHERE "fk_negocio" = ?
+AND "inv_estado" = \'true\'
+ORDER BY "inventario_id" DESC
+ LIMIT 24', [(string) $negocioId]);
+    }
+
+    /**
+     * M_Inventario::getContratosInventario: contratos de un inventario de la app móvil del negocio, con su
+     * fecha y estado de conteo ('t' inventariado, otro faltante).
+     *
+     * @return list<stdClass>
+     */
+    public function contratosInventario(string $inventarioId, int|string $negocioId): array
+    {
+        return ConsultaCi::filas('SELECT "C"."compra_compra", "TC"."descripcion_compra" AS "tipoCompra", "ID"."invdetalle_fecha" AS "fecha", "ID"."invdetalle_estado" AS "estado"
+FROM "dipei"."compra" "C"
+JOIN "dipei"."tipo_compra" "TC" ON "TC"."tipo_compra_id" = "C"."fk_tipo_compra"
+JOIN "dipei"."inventario_detalle" "ID" ON "ID"."fk_compra" = "C"."compra_id"
+JOIN "dipei"."inventario" "I" ON "I"."inventario_id" = "ID"."fk_inventario"
+WHERE "I"."inventario_id" = ?
+AND "I"."fk_negocio" = ?
+ORDER BY "fecha" ASC', [$inventarioId, (string) $negocioId]);
+    }
 }

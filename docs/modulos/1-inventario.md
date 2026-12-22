@@ -11,7 +11,7 @@
 * **Rutas:** `inventario_con_restriccion(_mayor|_vehiculos)`, `inventario_directa(_mayor)` → `C_Informes::informeInventario*`; `inventario_detallado`, `inventario_acumulado` → `C_InformeInventario`.
 * **Modelos:** `informes/M_Inventario` (detallado, vehículos, negocios del global) y `M_GlobalMisc::getGrupos`.
 * **Vistas:** `informes/inventario/*` (formularios, resultado y sus tablas, script).
-* **Sigue en CodeIgniter:** inventario con la app móvil (`inventarios_app_movil`, `informe_inventarios_app`, permiso 87) y el AJAX de subgrupos del formulario.
+* **Inventario con la app móvil** (permiso 87): migrado aparte, ver [4-inventario-app-movil.md](4-inventario-app-movil.md). Sigue en CodeIgniter el AJAX de subgrupos del formulario.
 
 ## 2. Especificación
 

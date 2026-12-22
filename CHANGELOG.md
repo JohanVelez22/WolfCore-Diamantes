@@ -10,6 +10,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 * WCD-FEAT-053: Consultas AJAX de una compra (lo que debe, meses, artículos, renovaciones, retiros, abonos) en Laravel, igual a la original en 37/37 (`docs/modulos/4-consultas-compra.md`).
 * WCD-FEAT-054: Consultas AJAX compartidas y cambio de negocio y de fecha en Laravel, igual a la original en 38/38 (`docs/modulos/4-global-misc.md`).
 * WCD-FEAT-055: Retiro automático de vencidos (facturas), retiros por remate del día y ruta de consulta de clientes en Laravel, iguales a la original (`docs/modulos/4-retroventa-automatica.md`).
+* WCD-FEAT-056: Inventario con la app móvil (permiso 87) en Laravel, igual al original (`docs/modulos/4-inventario-app-movil.md`).
 * WCD-FEAT-050: Vencidos › botones de Proceso de remate (listar, rematar, retiro automático, cancelar) en Laravel, igual a la original en 32/32 (`docs/modulos/4-compras-vencidas.md`).
 * WCD-FEAT-049: Operaciones › Dar de baja en Laravel, igual a la original en 27/27 casos (`docs/modulos/4-baja.md`).
 * WCD-FEAT-048: Compras › Anular en Laravel (todas las operaciones, con validación previa y doble envío sin cambios), igual a la original en 64/64 casos (`docs/modulos/4-anular.md`).

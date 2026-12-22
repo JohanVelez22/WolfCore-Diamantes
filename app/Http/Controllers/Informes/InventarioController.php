@@ -13,7 +13,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Informes › Inventario: formularios (C_Informes::informeInventario*, permisos 60–64) y resultados
  * detallado y acumulado (C_InformeInventario, cualquiera de 60–64 más el del tipo pedido), de
- * Proyectodiamantes 3.9.0. El inventario con la app móvil (permiso 87) sigue en CodeIgniter.
+ * Proyectodiamantes 3.9.0. Inventario con la app móvil (permiso 87):
+ * C_Informes::informeInventariosAppMovil y C_InformeInventario::getInventarioAppMovil.
  */
 class InventarioController extends Controller
 {
@@ -153,6 +154,41 @@ class InventarioController extends Controller
             'prMenor' => $filtros['prMenor'],
             'prMayor1' => $filtros['prMayor1'],
             'prMenor1' => $filtros['prMenor1'],
+        ]);
+    }
+
+    /** inventarios_app_movil (C_Informes::informeInventariosAppMovil): elegir un inventario cerrado. */
+    public function appMovil(): Response
+    {
+        return response()->view('informes.inventario.app_movil', [
+            'tittle' => 'Inventarios realizados desde la App Móvil',
+            'inventarios' => $this->inventario->inventariosCerrados($this->sesion->get('negocioId')),
+            'linkActivo' => 87,
+            'sinMasScripts' => false,
+        ]);
+    }
+
+    /**
+     * informe_inventarios_app (C_InformeInventario::getInventarioAppMovil): contratos inventariados y
+     * faltantes. Sin inventario elegido responde vacío, como CodeIgniter.
+     */
+    public function appMovilInforme(Request $request): Response
+    {
+        $inventarioId = $request->input('inventariosCerrados');
+        if (! is_scalar($inventarioId) || (string) $inventarioId === '') {
+            return response('', 200, ['Content-Type' => 'text/html; charset=UTF-8']);
+        }
+
+        return $this->resultado([
+            'tittle' => 'Inventario Con App Móvil',
+            'subtittle' => 'Contratos inventariados y faltantes',
+            'inventarioTipo' => 7,
+            'datosInventario' => $this->inventario->contratosInventario((string) $inventarioId, $this->sesion->get('negocioId')),
+            'datosReporte' => ['tamañoHoja' => 'letter', 'orientacionHoja' => 'portrait'],
+            'linkActivo' => 87,
+            'linkRuta' => 'inventarios_app_movil',
+            'global' => false,
+            'sinModalNegocio' => true,
         ]);
     }
 
