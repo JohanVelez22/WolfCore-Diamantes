@@ -6,7 +6,7 @@ Punto de retome para cualquier agente (Claude, Codex u otro). Se actualiza al te
 
 | | |
 |---|---|
-| Última tarea completada | WCD-FEAT-066: `remate_semanal` y `fotos_heredadas` con ejecución real en `wolfcore:tareas`, comparadas con CodeIgniter (todas las tareas programadas ya existen en Laravel) |
+| Última tarea completada | WCD-UI-001 (recorrido visual y accesibilidad), WCD-DOC-011 (plan de despliegue y reversión) e integración del parche de Codex `codex/integracion-pr4` (WCD-QA-002/003, WCD-UX-003/004) |
 | Trabajo en ejecución | Orden maestra del 2026-12-22 14:04: rediseño (E7), manuales y procedimientos (E10), medición de rendimiento |
 | Último commit en GitHub | `main` = `31d19c2` (WolfCore). Proyectodiamantes `main` con PRs 1 a 10 |
 | Publicación | **Autorizada por el dueño el 2026-12-22 14:07 para cada etapa validada**: rama `claude/project-thread-cjm2vh` → PR → fusión a `main`, y aviso en el reporte de la etapa. Producción, bases reales y envíos siguen requiriendo autorización aparte |
@@ -18,7 +18,7 @@ Punto de retome para cualquier agente (Claude, Codex u otro). Se actualiza al te
 
 | Prioridad | Problema | Siguiente paso |
 |---|---|---|
-| P2 | Rediseño de pantallas (E7) sin empezar | Tablero, menú y caja primero; sin cambiar ids, names ni respuestas |
+| P2 | E7: fallas menores de axe (`heading-order`, `eventos` con 200 nombres distintos del texto, encabezados de tabla vacíos en Modificar compras) | Corregir en las dos aplicaciones y repetir `tests/Interfaz/recorrido_visual.cjs` |
 | P2 | Manuales de uso (E10) | Uno por módulo, desde las fichas de `docs/modulos/` |
 | P3 | Observaciones del dueño abiertas (Corregir datos parcial, historial de abonos, tiquete en blanco de mayores, `codificar_password`, rematar fija fecha) | Documentadas; no cambiar reglas sin su confirmación |
 
@@ -36,4 +36,4 @@ Punto de retome para cualquier agente (Claude, Codex u otro). Se actualiza al te
 
 ## Próxima acción concreta
 
-E7: rediseño del tablero y del menú sobre el sistema de diseño existente, sin cambiar ids, names ni respuestas; paridad completa después de cada pantalla y prueba en navegador real.
+Rendimiento medido antes y después (tablero, búsqueda de clientes y contratos, exportes, PDF) con `lab/scripts/tiempos.php`; luego las fallas menores de axe.
