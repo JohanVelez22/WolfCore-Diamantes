@@ -28,20 +28,45 @@
 			return { total: total, dif: dif };
 		}
 		/* WCD-UX-001: con diferencia, avisa antes de guardar que la observación pide mínimo 10 caracteres y cuántos lleva. */
+		function longitudMotivo(valor) {
+			return Array.from(String(valor || '').replace(/\s+/gu, ' ').trim().toUpperCase()).length;
+		}
 		function avisoObservacion(dif) {
 			var obs = $('#ccObservacion'), estado = $('#ccObsEstado');
 			if (!obs.length) return;
-			var largo = $.trim(obs.val()).length;
+			// WCD-UX-004: contar el texto útil como lo recibe el controlador, sin contar dos veces un carácter Unicode.
+			var largo = longitudMotivo(obs.val());
 			if (Math.abs(dif) < 1) {
-				obs.removeClass('is-invalid is-valid').removeAttr('aria-required');
+				obs[0].setCustomValidity('');
+				obs.removeClass('is-invalid is-valid').removeAttr('aria-required aria-invalid');
 				estado.addClass('d-none').text('');
 				return;
 			}
 			var falta = largo < 10;
-			obs.attr('aria-required', 'true').toggleClass('is-invalid', falta).toggleClass('is-valid', !falta);
+			obs[0].setCustomValidity(falta ? 'Explique la diferencia con al menos 10 caracteres. Los espacios seguidos cuentan como uno.' : '');
+			obs.attr({'aria-required': 'true', 'aria-invalid': String(falta)}).toggleClass('is-invalid', falta).toggleClass('is-valid', !falta);
 			estado.removeClass('d-none text-danger text-success').addClass(falta ? 'text-danger' : 'text-success')
 				.text(falta ? 'Hay una diferencia de ' + (dif < 0 ? '−' : '') + pesos(Math.abs(dif)) + ': explique en la observación con al menos 10 caracteres (lleva ' + largo + ').'
 					: 'Observación suficiente (' + largo + ' caracteres).');
+		}
+		// Las tablas de cierre solo necesitan una parada de teclado cuando tienen desplazamiento.
+		var tablas = $('#formFechaCierre').closest('.container-fluid').find('.table-responsive');
+		function actualizarAccesoTablas() {
+			tablas.each(function() {
+				var nombre = $(this).closest('.card').find('.card-header').first().text().trim();
+				if (this.scrollWidth > this.clientWidth && nombre) {
+					$(this).attr({tabindex: '0', role: 'region', 'aria-label': nombre});
+				} else {
+					$(this).removeAttr('tabindex role aria-label');
+				}
+			});
+		}
+		actualizarAccesoTablas();
+		if (window.ResizeObserver) {
+			var observadorTablas = new ResizeObserver(actualizarAccesoTablas);
+			tablas.each(function() { observadorTablas.observe(this); });
+		} else {
+			$(window).on('resize', actualizarAccesoTablas);
 		}
 		$('#formArqueo').on('input', '#ccObservacion', function(){ recalcular(); });
 		$('#formArqueo').on('input', '.cc-cantidad, #ccOtros', function(){
@@ -53,7 +78,7 @@
 		$('#formArqueo').on('submit', function(e){
 			e.preventDefault();
 			var c = recalcular();
-			if (Math.abs(c.dif) >= 1 && $.trim($('#ccObservacion').val()).length < 10) {
+			if (Math.abs(c.dif) >= 1 && longitudMotivo($('#ccObservacion').val()) < 10) {
 				swal('Observación', 'Hay una diferencia de ' + pesos(c.dif) + ': explique en la observación (mínimo 10 caracteres).', 'warning');
 				$('#ccObservacion').focus();
 				return;
@@ -116,7 +141,7 @@
 			swal({ title: 'Reabrir el cierre', text: 'Escriba el motivo (mínimo 10 caracteres):', content: 'input', buttons: ['Cancelar', 'Reabrir'] })
 			.then(function(motivo){
 				if (motivo === null || motivo === undefined) return;
-				if ($.trim(motivo).length < 10) { swal('Motivo', 'Escriba el motivo (mínimo 10 caracteres).', 'warning'); return; }
+				if (longitudMotivo(motivo) < 10) { swal('Motivo', 'Escriba el motivo (mínimo 10 caracteres).', 'warning'); return; }
 				$.ajax({ type: 'post', url: urlBase + 'cierre_caja_reabrir', dataType: 'json', data: { id: id, motivo: motivo } })
 				.done(function(r){
 					swal({ title: r.ok ? 'Cierre reabierto' : 'No se reabrió', text: r.mensaje, icon: r.ok ? 'success' : 'warning' })

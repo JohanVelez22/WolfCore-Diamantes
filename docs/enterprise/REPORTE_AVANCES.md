@@ -129,14 +129,14 @@ Cada punto con su evidencia en el laboratorio (copia anonimizada `diamond_app_pr
 | E4 | Idempotencia y consecutivos | 100 % | envío único, fecha de operación, concurrencia |
 | E5 | Olas 2 y 3 | 97 % | falta `actualizar_resoluciones` (va con FE) |
 | E6 | Ola 4 (dinero) | 100 % | A-1 y vehículo resueltos en código |
-| E7 | Diseño y accesibilidad | 15 % | sistema de diseño y accesibilidad base; rediseño sin empezar |
+| E7 | Diseño y accesibilidad | 60 % | la skin Liquid Glass v10 de Proyectodiamantes cubre todas las pantallas de las dos aplicaciones; recorrido en navegador (WCD-UI-001): 166 de 166 vistas iguales, 0 desbordes en celular, fallas de axe de 3.693 a 650. Faltan las referencias visuales del dueño para ir más allá de la skin, las fallas menores de axe y las impresiones |
 | E8 | Seguridad y rendimiento | 60 % | auditorías y medición; falta revisión especializada |
 | E9 | IA, cola y mensajería | 0 % | depende de autorización de envíos |
-| E10 | Paridad, convivencia y producción | 55 % | faltan manuales y prueba con producción |
+| E10 | Paridad, convivencia y producción | 70 % | plan de despliegue por fases y de reversión (WCD-DOC-011); respaldo y restauración comprobados. Faltan la prueba con una copia reciente de producción y adaptar la guía de uso (`docs/GUIA_DE_USO.md` de Proyectodiamantes, válida porque las pantallas son iguales) |
 | E11 | Mekano y facturación electrónica | 0 % | reservada |
 | E12 | Auditoría final | 0 % | al final |
 
-Promedio simple de las 13 etapas: **≈ 61 %**. El porcentaje por rutas (94 %) mide solo la migración del código.
+Promedio simple de las 13 etapas: **≈ 66 %**. El porcentaje por rutas (94 %) mide solo la migración del código.
 
 ## Criterios de finalización (sección 18 de la orden maestra)
 

@@ -4,6 +4,18 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ## [Sin publicar]
 
+### Cierre de caja
+
+* WCD-UX-003 · Cierre y reapertura usan el mismo conteo de texto útil al confirmar. Se agregó una prueba en navegador con operaciones simuladas.
+
+* WCD-UX-004 · La ayuda de la observación cuenta caracteres Unicode y agrupa espacios antes de confirmar una diferencia. Las tablas con desplazamiento se pueden enfocar con el teclado.
+
+### Control de pruebas
+
+* WCD-QA-003 · Comprueba los módulos actuales, distingue la referencia histórica de la ejecución completa y permite ejecutar en Windows las pruebas de respaldos y de la configuración de Nginx.
+
+* WCD-QA-002 · El control de paridad de Diamantes detecta casos ausentes, lotes mezclados y resultados incompletos. El panel local muestra el avance de cada módulo sin publicar registros.
+
 ### Módulos migrados
 * WCD-FEAT-051: Vencidos › Retirar vencidos y decisión de remate en Laravel, igual a la original en 79/79 (`docs/modulos/4-remates.md`).
 * WCD-FEAT-052: Operaciones › Modificar compras y Corregir datos en Laravel, igual a la original en todos los casos comparados (`docs/modulos/4-modificar-compras.md`).
@@ -26,6 +38,8 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 * WCD-DOC-009: guía para probar en el equipo local después de la fusión (`docs/enterprise/GUIA-PRUEBA-LOCAL.md`).
 * WCD-DOC-010: tablero de avance (`REPORTE_AVANCES.md`) y archivo de continuidad (`CONTINUIDAD_AUTONOMA.md`).
 * WCD-FIN-006: la auditoría de integridad revisa separados, abonos de separados anulados, anulaciones de vehículos y compras separadas.
+* WCD-UI-001: recorrido visual en navegador de las 83 pantallas del menú (iguales a CodeIgniter en escritorio y celular) y accesibilidad estructural: fallas de axe de 3.693 a 650.
+* WCD-DOC-011: plan de despliegue por fases y de reversión; respaldo y restauración comprobados en el laboratorio.
 * WCD-FEAT-066: `php artisan wolfcore:tareas fotos_heredadas|remate_semanal --ejecutar` hacen de verdad lo mismo que CodeIgniter; ya están todas las tareas programadas en Laravel (`docs/modulos/4-sistema.md` §7).
 * WCD-FIN-004: prueba por HTTP de doble envío simultáneo (Laravel y entre aplicaciones) y de permisos en operaciones de dinero (`tests/Financiero/http_doble_envio.php`, 10/10).
 * WCD-SEC-008: Laravel quita la cabecera `X-Powered-By` en todas las respuestas, como CodeIgniter.
