@@ -74,6 +74,7 @@ Fecha, instancia, resultado y commit (copiado de PARIDAD.md). Línea de Nginx co
 | 4 | Consultas AJAX compartidas y cambio de negocio y de fecha | [4-global-misc.md](4-global-misc.md) | Verificado en laboratorio |
 | 4 | Retiro automático de vencidos y consultas sueltas | [4-retroventa-automatica.md](4-retroventa-automatica.md) | Verificado en laboratorio |
 | 4 | Informes › Inventario con la app móvil | [4-inventario-app-movil.md](4-inventario-app-movil.md) | Verificado en laboratorio |
+| 4 | Páginas de error y mantenimiento | [4-errores.md](4-errores.md) | Verificado en laboratorio |
 | 3 | Gerencia › Retirar oro en desuso | [3-oro-desuso-retirar.md](3-oro-desuso-retirar.md) | Verificado en laboratorio |
 | 3 | Gerencia › PDF del resumen ejecutivo y etiquetas | [3-gerencia-pdf.md](3-gerencia-pdf.md) | Verificado en laboratorio |
 | 3 | Gerencia › Exportaciones a Excel | [3-gerencia-excel.md](3-gerencia-excel.md) | Verificado en laboratorio |
