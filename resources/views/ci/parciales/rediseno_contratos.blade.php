@@ -50,11 +50,27 @@
 /* La tarjeta fijaba su alto al cargar y cortaba los campos con letra grande o con el aviso del historial del cliente */
 .wc-contrato .card-wrapper:not([style*="max-height: 0"]) { max-height: none !important; }
 /* El texto de las listas queda centrado como en los demás campos */
-.wc-contrato .input-group .select2-container .selection, .wc-contrato .input-group .select2-container .select2-selection { height: 100%; }
+.wc-contrato .input-group .select2-container .selection, .wc-contrato .input-group .select2-container .select2-selection { height: 100% !important; }
 .wc-contrato .input-group .select2-container .selection { display: block; }
+/* En el celular con letra grande el botón de borrar precontrato quedaba cortado */
+.wc-contrato #listaPreContratos + .select2-container { flex: 1 1 0; min-width: 0; width: auto !important; }
+
+/* ---------- Agregar a la lista (renovación, retiro y abono): cada dato con su nombre encima (WCD-UX-011) ----------
+   Antes el abono quedaba partido en dos renglones y, con letra grande, la fecha se salía de su campo */
+.wc-nueva .form-inline:has(> #btnAgregar) > label { flex: none; width: 100%; max-width: none; padding: 0; justify-content: flex-start; text-align: left; margin: .5rem 0 .25rem !important; }
+.wc-nueva .form-inline:has(> #btnAgregar) > div { flex: none; width: 100%; max-width: none; padding: 0; margin: 0 !important; }
+.wc-nueva .form-inline:has(> #btnAgregar) > div .form-control { min-width: 0; }
+.wc-nueva .form-inline:has(> #btnAgregar) .input-group, .wc-nueva #btnAgregar { margin-bottom: .5rem !important; }
+.wc-nueva #btnAgregar { min-height: 3.5rem; }
+@media (max-width: 991.98px) { .wc-nueva #btnAgregar { width: 100%; margin-top: .5rem; } }
+@media (min-width: 992px) {
+	.wc-nueva .form-inline:has(> #btnAgregar) { display: grid; grid-template-rows: auto auto; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 1rem; align-items: end; }
+	.wc-nueva #btnAgregar { grid-row: 2; }
+}
 
 /* El estado y el abono de la consulta y la renovación eran letra blanca sobre fondo claro */
-.wc-nueva #estado_compra, .wc-nueva input#abono { color: var(--dl-texto) !important; }
+.wc-nueva #estado_compra, .wc-nueva input#abono, .wc-nueva #observaciones { color: var(--dl-texto) !important; }
+.wc-nueva #estado_compra { padding-left: .75rem !important; }
 /* "Automatizaciones" cabe en una línea del menú */
 .wc-nueva .sidebar > .sidebar-nav > li > a[data-dl-tip="Automatizaciones"] { padding-right: 4px; }
 
@@ -89,8 +105,8 @@
 
 /* En el celular el pie no flota: con tres botones grandes taparía el formulario. Queda al final, debajo del resumen */
 @media (max-width: 767.98px) {
-	body.wc-nueva.wc-contrato .card-footer.bg-primary, body.wc-nueva.wc-renovacion .card-footer.bg-primary { position: static; margin-bottom: 5.5rem; }
-	body.wc-nueva.wc-contrato .card-footer .dl-acciones > button, body.wc-nueva.wc-renovacion .card-footer .dl-acciones > button { flex: 1 1 100%; min-width: 0; margin-right: 0 !important; }
+	body.wc-nueva.wc-contrato .card-footer.bg-primary, body.wc-nueva.wc-renovacion .card-footer.bg-primary, body.wc-nueva:has(#datosRetroventa) .card-footer[class*="bg-"] { position: static; margin-bottom: 5.5rem; }
+	body.wc-nueva.wc-contrato .card-footer .dl-acciones > button, body.wc-nueva.wc-renovacion .card-footer .dl-acciones > button, body.wc-nueva:has(#datosRetroventa) .card-footer .dl-acciones > button { flex: 1 1 100%; min-width: 0; margin-right: 0 !important; }
 }
 
 /* ---------- Diálogo de confirmación ---------- */
@@ -286,7 +302,7 @@
 					['Meses que renueva', x.meses ? String(x.meses) : ''], ['Nuevo vencimiento', x.vence || '']);
 			}
 			pares.push(['Total a pagar', d.total ? formato(d.total) : '', 'wc-resumen-total'], ['Cómo paga', d.medio]);
-			if (d.banco) { pares.push(['Por banco', formato(pesos(d.banco))]); }
+			if (d.banco) { pares.push(['Por banco', formato(pesos(d.banco))], ['En efectivo', formato(d.total - pesos(d.banco))]); }
 			return filas(pares);
 		}
 		var caja = document.createElement('section'); caja.className = 'wc-resumen'; caja.setAttribute('aria-live', 'polite'); caja.setAttribute('aria-labelledby', 'wcResumenRenovacion');
@@ -295,6 +311,7 @@
 		var pie = boton.closest('.card-footer'); pie.parentNode.insertBefore(caja, pie);
 		function pintar() {
 			caja.querySelector('dl').innerHTML = resumen(); var d = datos();
+			caja.hidden = !d.cliente && !d.renglones.length; // sin contrato solo mostraría rayas
 			marcas[0].classList.toggle('wc-paso-listo', !!(d.contrato && d.cliente)); marcas[1].classList.toggle('wc-paso-listo', d.meses > 0);
 		}
 		document.addEventListener('input', pintar); document.addEventListener('change', pintar);
@@ -317,6 +334,10 @@
 			var tico = (document.getElementById('tipo_compra') || {}).value || '';
 			enlaces.push(['Imprimir el comprobante', 'comprobantePOS?idTipo=' + encodeURIComponent(q.get('idTipo')) + '&tipo=PRORROGA&tico=' + encodeURIComponent(tico) + (q.get('negocioId') ? '&n=' + encodeURIComponent(q.get('negocioId')) : '')]);
 			if (q.get('clase') === 'factura' && q.get('idFactura')) { enlaces.push(['Imprimir la factura', 'facturaPOS?idFactura=' + encodeURIComponent(q.get('idFactura')) + '&tipo=PRORROGA']); }
+		}
+		else if (/^\d+$/.test(q.get('abonoCapital') || '')) {
+			titulo = 'Abono a capital registrado';
+			enlaces.push(['Imprimir el comprobante', 'abono_capital_tiquete?id=' + q.get('abonoCapital')]);
 		}
 		if (!titulo) { return; }
 		var destino = document.querySelector('.content-heading'); if (!destino) { return; }

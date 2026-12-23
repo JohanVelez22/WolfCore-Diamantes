@@ -136,8 +136,11 @@ class ConsultaContratoService
         }
         // usort conserva el orden de llegada en fechas iguales: retiro, renovaciones y abonos; la creación siempre al final
         usort($eventos, fn (array $a, array $b): int => strcmp((string) $b['fecha'], (string) $a['fecha']));
+        // Cada abono a capital también baja compra_valorico (fn_abono_capital_crear): se suman para mostrar por cuánto se hizo el contrato
+        $abonos = array_filter($eventos, fn (array $e): bool => $e['clase'] === 'ABONO' && $e['activo']);
+        $valorInicial = (float) $contrato->original + array_sum(array_column($abonos, 'valor'));
         $eventos[] = [
-            'clase' => 'CONTRATO', 'titulo' => 'Contrato', 'numero' => (int) $contrato->numero, 'fecha' => $contrato->fecha, 'valor' => (float) $contrato->original, 'activo' => (int) $contrato->estado_id !== 7,
+            'clase' => 'CONTRATO', 'titulo' => 'Contrato', 'numero' => (int) $contrato->numero, 'fecha' => $contrato->fecha, 'valor' => $valorInicial, 'activo' => (int) $contrato->estado_id !== 7,
             'usuario' => $contrato->usuario, 'sede' => null, 'meses' => null, 'vence' => null, 'capital' => null,
             'caja' => $contrato->caja_id === null ? null : ['id' => (int) $contrato->caja_id, 'egreso' => (float) $contrato->caja_egreso, 'activa' => $contrato->caja_activa === 't'],
         ];

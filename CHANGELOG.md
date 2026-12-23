@@ -15,6 +15,8 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 * WCD-UX-010 · Contratos mayores y de vehículos con el mismo diseño: el resumen del vehículo ya muestra su valor y se pueden adjuntar fotos.
 * WCD-FIX-008 · El motor y el chasis ya no salen cruzados en la consulta, la renovación y la retroventa de vehículos.
 * WCD-FIX-009 · El precontrato de un vehículo conserva todos sus datos, y ningún precontrato se pierde si el contrato no se alcanzó a guardar.
+* WCD-UX-011 · La pantalla del abono a capital se lee mejor y avisa cuando el abono quedó guardado, con el botón para imprimirlo. Contratos y Renovaciones se ven completos con letra extragrande, alto contraste y en el celular.
+* WCD-FIX-010 · La historia de un contrato con abonos muestra el valor por el que se hizo, no el capital que queda.
 * WCD-SEC-011 · Para guardar un contrato de mayores o de vehículo se exige el permiso de esa pantalla, y el historial de abonos solo muestra contratos de la sucursal.
 * WCD-UI-005 · El inicio de sesión nuevo vuelve a ir centrado sobre el degradado, ahora con diamantes animados detrás.
 

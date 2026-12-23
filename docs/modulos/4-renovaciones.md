@@ -81,6 +81,16 @@ Es igual después de un abono a capital. El festivo corre el vencimiento, no el 
 
 ### Verificación (2026-12-23, laboratorio, datos sintéticos)
 
-* `php tests/Financiero/renovaciones.php`: 32/32. Diez contratos de los días 28 a 31 renovados 14 meses seguidos, varios meses juntos, abono intermedio, mayores, vehículos, otra sucursal, anulación y rechazos.
+* `php tests/Financiero/renovaciones.php`: 33/33. Diez contratos de los días 28 a 31 renovados 14 meses seguidos, varios meses juntos, abono intermedio, mayores, vehículos, otra sucursal, anulación y rechazos.
 * Cortes de todas las fechas de contrato de 2023 a 2028 durante 24 meses (52.608 combinaciones): ningún día ni mes equivocado.
 * PHPUnit 361/361. Paridad de los módulos que toca, sin diferencias.
+
+### Recorrido completo con un mismo contrato (2026-12-23, navegador, cliente de prueba)
+
+1. Contrato de $3.500.000 en la sucursal 13, con fotos, egreso de caja e impresión.
+2. Renovación mixta de $350.000 ($100.000 por banco) desde la consulta: nuevo vencimiento un mes después.
+3. Abono de $500.000: mismo número y fecha, capital de $3.000.000 y mes de $300.000.
+4. Un mes por pagar cobrado en la sucursal 16. Neto de las cajas: 0 en la 13 y 300.000 en la 16; al entregar al mensajero, 0 y 0; al confirmar la recepción, 300.000 en la 13 y 0 en la 16.
+5. La historia muestra las dos renovaciones, el abono, la sucursal donde se pagó cada una y el valor inicial.
+
+Para tener un mes por pagar después del abono, el contrato sintético se atrasó dos meses en la copia `_prueba`.
