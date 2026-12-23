@@ -5,6 +5,7 @@ namespace Tests\Feature\Imprimibles;
 use App\Services\Imprimibles\DocumentosService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
+use PHPUnit\Framework\Attributes\DataProvider;
 use stdClass;
 use Tests\TestCase;
 
@@ -67,6 +68,61 @@ class DocumentosTest extends TestCase
         $this->assertStringStartsWith('%PDF-1.3', (string) $respuesta->getContent());
     }
 
+    /** WCD-UX-013: los artículos van seguidos para que ORIGINAL y COPIA salgan en la misma hoja. */
+    #[DataProvider('cantidadesDeArticulos')]
+    public function test_original_y_copia_del_contrato_salen_en_una_hoja_con_todos_los_articulos(int $cantidad, int $hojas): void
+    {
+        $falso = $this->falso();
+        $falso->contrato = $this->contratoConArticulos($cantidad);
+
+        $pdf = (string) $this->conSesion([3])->get('/contrato?idCompra=9')->assertOk()->getContent();
+
+        $this->assertSame($hojas, preg_match_all('/\/Type \/Page\b(?!s)/', $pdf));
+        $texto = $this->textoPdf($pdf);
+        for ($i = 1; $i <= $cantidad; $i++) {
+            $this->assertSame(2, substr_count($texto, "$i.\xA0CADENA$i,"), "El artículo $i va en el original y en la copia");
+        }
+        $this->assertSame(2 * $cantidad, substr_count($texto, "12.50\xA0g"));
+        $this->assertSame(2 * $cantidad, substr_count($texto, "11.80\xA0g"));
+    }
+
+    /** @return array<string, array{int, int}> */
+    public static function cantidadesDeArticulos(): array
+    {
+        return [
+            'un artículo' => [1, 1],
+            'cuatro artículos' => [4, 1],
+            'diez artículos' => [10, 1],
+            'tantos que la copia pasa entera a otra hoja' => [40, 2],
+        ];
+    }
+
+    private function contratoConArticulos(int $cantidad): stdClass
+    {
+        $articulos = array_map(
+            fn (int $i): string => "CADENA$i, ORO 18K NACIONAL TEJIDO CARTIER 60 CM- PESO REAL: 12.50 GMS- PESO ESTIMADO: 11.80 GMS",
+            range(1, $cantidad),
+        );
+
+        return (object) [
+            'persona' => 'CLIENTE DE PRUEBA', 'documento' => '1000000001', 'telefono' => '3000000000', 'direccion' => 'CALLE 1 # 2-3',
+            'compra' => '10000001', 'sufijo' => '1', 'fecha' => '2026-12-21', 'compra_fechaorig' => '2026-12-21', 'vence' => '2027-04-21',
+            'valor' => '4850000', 'sobrecosto' => '0.1', 'plazo' => '4', 'descripcion' => '', 'descripcion_deco' => implode('.- ', $articulos),
+            'ciudad' => 'PEREIRA', 'dpto' => 'RISARALDA', 'avaluador' => 'AVALUADOR DE PRUEBA', 'negocio_globus' => 'D01',
+            'negocio_nombre' => 'NEGOCIO PRUEBA', 'negocio_nit' => '900', 'negocio_direccion' => 'CALLE 1', 'negocio_telefono' => '1',
+        ];
+    }
+
+    /** Texto del PDF sin cortes de línea: une las cadenas (…) Tj de las páginas descomprimidas. */
+    private function textoPdf(string $pdf): string
+    {
+        preg_match_all('/stream\n(.*?)\nendstream/s', $pdf, $flujos);
+        $contenido = implode('', array_map(fn (string $flujo): string => (string) @gzuncompress($flujo), $flujos[1]));
+        preg_match_all('/\((.*?)(?<!\\\\)\) Tj/s', $contenido, $cadenas);
+
+        return implode('', $cadenas[1]);
+    }
+
     private function falso(): DocumentosService
     {
         $falso = new class extends DocumentosService
@@ -74,10 +130,17 @@ class DocumentosTest extends TestCase
             /** @var list<list<int>> */
             public array $negocios = [];
 
+            public ?stdClass $contrato = null;
+
             public function contrato(mixed $idCompra, ?array $negocios = null): ?stdClass
             {
                 $this->negocios[] = $negocios;
 
+                return $this->contrato;
+            }
+
+            public function retiroCompraOrigen(mixed $compraId, int $negocio): ?string
+            {
                 return null;
             }
 
