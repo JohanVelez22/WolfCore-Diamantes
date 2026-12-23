@@ -28,13 +28,14 @@ Lo nuevo **no escribe a clientes**: solo a administradores y gerencia, y sin dat
 
 ## 3. Bandeja de peticiones (WCD-REQ-001)
 
-Pantalla `GET /peticiones` (menú lateral del diseño nuevo, opción **Peticiones**). Apagada con `WOLFCORE_PETICIONES=0` (por omisión).
+Pantalla `GET /peticiones`: **Peticiones** para administradores y **Mis solicitudes** para los demás (menú lateral del diseño nuevo). Las peticiones ya no se
+llenan en un formulario aparte: nacen del proceso normal (§3.1). Apagada con `WOLFCORE_PETICIONES=0` (por omisión).
 Necesita la tabla nueva `dipei.peticion` de `database/sql/2026-12_peticiones.sql` (idempotente; aplicada solo en el laboratorio).
 No cambia ninguna tabla ni función existente (ADR-002).
 
 | Paso | Quién | Qué pasa |
 |---|---|---|
-| Pedir | Cualquier usuario con sesión | Elige el tipo, llena los datos y el motivo (mínimo 10 caracteres). Se revisa contra la base antes de guardar. Queda **pendiente** con fecha y hora. Si los avisos están prendidos, gerencia recibe "Nueva petición N.º X". |
+| Pedir | Usuario sin el permiso de la pantalla | Hace el proceso normal y el botón final dice **Enviar a revisión** (§3.1); el motivo es la observación de la pantalla (mínimo 10 caracteres). Se revisa contra la base antes de guardar. Queda **pendiente** con fecha y hora. Si los avisos están prendidos, gerencia recibe "Nueva petición N.º X". |
 | Aprobar | Administrador (`admin = 't'`) de la sede activa | Confirma y el cambio **se aplica solo** (decisión de Johan, 22-dic 7:43 p. m.), en nombre del administrador, con la función de la pantalla de origen. Queda **aprobada** con fecha, hora y quién. |
 | Rechazar | Administrador | Escribe el motivo; no se cambia nada. Queda **rechazada** con fecha, hora y quién. |
 | No se pudo aplicar | Sistema | Si el dato cambió desde que se pidió (otro valor, movimiento ya anulado, fecha fuera del rango del administrador), no se toca nada y queda **No se aplicó** con el motivo. |
@@ -46,7 +47,8 @@ Tipos de la versión 1:
 | Cambiar el valor mínimo de venta | Número y tipo de la compra, valor nuevo | `ModificarComprasService::cambiarValorMinimoAdmin` + evento `deco` "Actualiza deco_valor_min_admin" |
 | Cambiar el porcentaje de un contrato (10 %, 5 %, 4 %, 7 %…) | Número y tipo del contrato, porcentaje nuevo | `dipei.fn_compra_modificar` (Modificar compras) con los demás datos iguales y valor 0 para conservar el valor; la función guarda el histórico y el evento "MODIFICA COMPRA". Solo contratos vigentes o para venta, sin renovaciones ni abonos (las mismas reglas de la función) |
 | Anular un ingreso o egreso | Número y clase del movimiento | `AnularService::inactivar('movimiento')` = `dipei.fn_movimiento_inactivar`, con la regla de rango de fechas de Anular |
-| Actualizar datos de un cliente | Documento y los datos que cambian (teléfono, correo, dirección, nombres, apellidos) | `ClientesService::actualizarPorCedula` + evento `persona` "Modificacion de Cliente" |
+| Anular una operación (desde Anular) | Lo que la pantalla consultó: tipo, número, clase, código, fecha y valor | `AnularService::inactivar(<tipo>)` con la misma `fn_*_inactivar` de la pantalla, el rango de fechas del administrador y la regla A-1 (separado con abonos activos: cancelar primero) |
+| Actualizar datos de un cliente | Documento y los datos que cambian (teléfono, correo, dirección, nombres, apellidos, municipio) | `ClientesService::actualizarPorCedula` + evento `persona` "Modificacion de Cliente" |
 
 Reglas:
 * La observación del evento dice "Petición N.º X de *usuario*, aprobada por *administrador*: *motivo*", y el evento queda a nombre del administrador.
@@ -54,11 +56,34 @@ Reglas:
 * La fila se bloquea al resolver (`SELECT … FOR UPDATE`): dos administradores no aprueban la misma petición.
 * El resumen de una petición de cliente no repite datos personales (muestra los 3 últimos dígitos del documento y los campos que cambian).
 
+### 3.1 Modo revisión: la petición nace del proceso normal (WCD-REQ-003)
+
+Pedido de Johan (22-dic 8:11 p. m.): que para el usuario sea hacer el proceso de siempre, que el botón final lo deje "en revisión" y que le llegue el aviso
+cuando lo aprueben o lo rechacen; el apartado para aprobar solo lo ve el administrador.
+
+| Pantalla | Permiso que se revisa | Qué queda en revisión |
+|---|---|---|
+| Anular (`/anular`) | 49 | La anulación de la operación consultada (contrato, factura, movimiento, abono…) |
+| Modificar compras, contratos (`/modificar_compras`) | 43 | El porcentaje del contrato (otros cambios de la misma pantalla siguen necesitando el permiso) |
+| Modificar compras de almacén (`/modificar_compras_almacen`) | 46 | El valor mínimo de venta |
+| Actualizar clientes (`/actualizar_clientes`) | 86 | Los datos del cliente que cambian |
+
+* Middleware `ci.permiso_revision` (`App\Http\Middleware\RequierePermisoORevision`): si el usuario tiene el permiso, todo sigue igual que en CodeIgniter.
+  Si no lo tiene y el modo revisión está disponible (bandeja prendida **y** diseño nuevo), deja entrar en modo revisión; si no, niega igual que CodeIgniter.
+* En modo revisión la pantalla muestra un aviso "En revisión" y el botón final dice **Enviar a revisión**. Al enviarlo no se toca ningún dato: queda una petición
+  pendiente con `peticion_origen` = la pantalla, y sale el mensaje "Enviado a revisión (petición N.º X)…".
+* Menú: el administrador ve **Peticiones**. Los demás ven el grupo **Con aprobación** (las pantallas de la tabla que no tienen por permiso) y **Mis solicitudes**.
+* Campana: al administrador le sale "Peticiones por aprobar" de su sede; a quien pidió le sale "Respuesta a sus solicitudes" (aprobada ✅, rechazada ❌ con el motivo,
+  no se pudo aplicar ⚠️) de primero, hasta que abre Mis solicitudes (`peticion_visto`).
+* Sin el diseño nuevo (sin cookie) el HTML y los permisos son idénticos a CodeIgniter: la paridad no cambia.
+* Columnas nuevas en `dipei.peticion`: `peticion_origen`, `peticion_visto` (mismo archivo SQL, idempotente).
+
 ## 4. Decisiones del dueño
 
 * 22-dic 7:43 p. m.: al aprobar, el cambio se aplica solo.
 * 22-dic 8:09 p. m.: "el porcentaje de un contrato" es el % del contrato (10, 5, 4, 7…), columna `compra_sobre`. Se agregó como tipo de petición y
   Diamantes AI por canal reporta los contratos de hoy por porcentaje.
+* 22-dic 8:11 p. m.: las peticiones nacen del proceso normal con el botón "Enviar a revisión", y el usuario recibe el aviso de la respuesta (§3.1).
 * 22-dic 8:09 p. m.: la activación real de WhatsApp y Telegram queda para las pruebas finales. Falta entonces el proveedor y los números.
 
 ## 5. Diamantes AI por WhatsApp y Telegram (WCD-AI-002)
@@ -73,14 +98,17 @@ Reglas:
 
 ## 6. Pruebas
 
-* `tests/Feature/Avisos/AvisosGerenciaTest.php` (7), `tests/Feature/Peticiones/PeticionesTest.php` (9), `tests/Feature/Asistente/AsistenteCanalTest.php` (4).
+* `tests/Feature/Avisos/AvisosGerenciaTest.php` (7), `tests/Feature/Peticiones/PeticionesTest.php` (12), `tests/Feature/Asistente/AsistenteCanalTest.php` (4).
 * Recorrido real en el laboratorio (`diamond_app_prueba`): la cajera pidió subir el valor mínimo de un contrato, el administrador aprobó, el valor y el evento
   quedaron a su nombre con la observación de la petición; luego se devolvió el valor original. También se cambió el porcentaje de ese contrato de 10 % a 5 % y de vuelta a 10 % por dos peticiones: valor,
   vencimiento y caja quedaron iguales y cada cambio dejó su evento "MODIFICA COMPRA" a nombre del administrador.
+* Modo revisión en el laboratorio (22-dic): la cajera sin permiso 86 cambió el teléfono de un cliente sintético en Actualizar clientes, el botón dijo "Enviar a revisión",
+  el administrador aprobó y la campana de la cajera mostró "N.º 37 aprobada ✅". Capturas en project-files `capturas/2026-12-22/modo-revision/`.
 
 ## 7. Cómo probarlo en local
 
 1. Aplicar `database/sql/2026-12_peticiones.sql` en la base `_prueba` (como postgres).
 2. En el `.env` de la instancia: `WOLFCORE_PETICIONES=1`, y si se quieren ver los avisos simulados `WOLFCORE_AVISOS=1`, `WOLFCORE_AVISOS_DESTINATARIOS=...`,
    `WOLFCORE_AI_CANAL=1`, `WOLFCORE_AI_CANAL_CONTACTOS=...` (números inventados).
-3. Entrar, activar el diseño nuevo (`/interfaz_nueva`) y abrir **Peticiones**. Para los avisos: `php artisan wolfcore:avisos --en-seco`.
+3. Entrar con un usuario sin el permiso 86 (o 49, 43, 46), activar el diseño nuevo (`/interfaz_nueva`), hacer el proceso en la pantalla y pulsar **Enviar a revisión**.
+   Luego entrar como administrador y abrir **Peticiones**. Para los avisos: `php artisan wolfcore:avisos --en-seco`.

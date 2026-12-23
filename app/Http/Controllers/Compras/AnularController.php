@@ -5,8 +5,12 @@ namespace App\Http\Controllers\Compras;
 use App\Http\Controllers\Controller;
 use App\Services\Anular\AnularService;
 use App\Services\Imprimibles\DuplicadosService;
+use App\Services\Peticiones\PeticionesService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\ErrorOperacion;
+use App\Support\Peticiones\PeticionInvalida;
+use App\Support\Peticiones\Revision;
+use App\Support\Peticiones\TipoPeticion;
 use App\Support\Respuestas;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -94,6 +98,13 @@ class AnularController extends Controller
             }
             if (isset($respuesta['operacionID'])) {
                 $this->recordar((string) $clase, $respuesta['operacionID'], $respuesta['operacionClase'], $negocio);
+                if (Revision::activa($request)) {
+                    // Modo revisión (WCD-REQ-003): número, fecha y valor para el resumen de la petición (clave aparte)
+                    $detalle = (array) $this->sesion->get('wc_revision_anular');
+                    $detalle[$clase.'|'.$respuesta['operacionID']] = ['codigo' => is_scalar($codigo) ? (string) $codigo : '',
+                        'fecha' => (string) $respuesta['operacionFecha'], 'valor' => (float) $respuesta['operacionValor']];
+                    $this->sesion->put('wc_revision_anular', array_slice($detalle, -20, null, true));
+                }
             }
         }
 
@@ -137,6 +148,9 @@ class AnularController extends Controller
         // Regla A-1 (opción 3): se revisa otra vez por si entró un abono después de consultar
         if ($anulacion === 'separado' && $this->anular->abonosActivosSeparado($id) > 0) {
             return $this->volver('error', AnularService::AVISO_SEPARADO_CON_ABONOS);
+        }
+        if (Revision::activa($request) && $anulacion !== null) {
+            return $this->enviarARevision($anulacion, (string) $operacion, $id, (string) $claseOperacion, $observacion);
         }
         try {
             $respuesta = $anulacion === null ? 0 : $this->anular->inactivar($anulacion, $id, $usuario, $negocio, $observacion);
@@ -287,6 +301,21 @@ class AnularController extends Controller
         $ahora = time();
 
         return array_filter(is_array($lista) ? $lista : [], fn ($v): bool => is_array($v) && isset($v['hasta']) && $v['hasta'] >= $ahora);
+    }
+
+    /** Modo revisión: la anulación validada queda como petición para un administrador; no se anula nada todavía. */
+    private function enviarARevision(string $anulacion, string $operacion, mixed $id, string $clase, string $observacion): Response
+    {
+        $detalle = ((array) $this->sesion->get('wc_revision_anular'))[$operacion.'|'.$id] ?? [];
+        try {
+            $numero = app(PeticionesService::class)->crear(TipoPeticion::AnularOperacion,
+                ['anulacion' => $anulacion, 'id' => $id, 'operacion' => $operacion, 'clase' => $clase] + $detalle, $observacion,
+                (int) $this->sesion->get('usuarioId'), (string) $this->sesion->get('usuario'), (int) $this->sesion->get('negocioId'), 'anular');
+        } catch (PeticionInvalida $error) {
+            return $this->volver('error', $error->getMessage());
+        }
+
+        return $this->volver('ok', "Enviado a revisión (petición N.º {$numero}). Un administrador la aprobará o la rechazará y le llegará el aviso en la campana.");
     }
 
     private function volver(string $tipo, string $mensaje): Response

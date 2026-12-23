@@ -247,12 +247,26 @@
 						</a>
 					</li>
 					@if ($interfazNueva && config('wolfcore.peticiones.activo'))
+						{{-- WCD-REQ-001/003: el administrador ve la bandeja; los demás, las pantallas que pueden usar en modo revisión --}}
+						@php
+							$peticionesAdmin = $sesion->get('admin') === 't';
+							$permisosMenu = app(\App\Support\Permisos::class);
+							$conRevision = $peticionesAdmin ? array() : array_filter(\App\Support\Peticiones\Revision::PANTALLAS, fn ($p) => ! $permisosMenu->tiene($p), ARRAY_FILTER_USE_KEY);
+						@endphp
+						@if ($peticionesAdmin)
 					<li class ="{{ \App\Http\Controllers\Peticiones\PeticionesController::LINK_ACTIVO == $linkActivo ? 'active' : '' }}">
-						<a href="{!! base_url('peticiones') !!}" title="Peticiones" data-dl-tip="Peticiones">
+						<a href="{!! base_url('peticiones') !!}" title="Peticiones por aprobar" data-dl-tip="Peticiones">
 							<em class="fa fa-inbox" aria-hidden="true"></em>
 							<span>Peticiones</span>
 						</a>
 					</li>
+						@elseif ($conRevision)
+					<li class="nav-heading wc-frecuentes-titulo"><span>Con aprobación</span></li>
+							@foreach ($conRevision as $pantalla)
+					<li class="wc-frecuente"><a href="{!! base_url($pantalla[1]) !!}" title="{{ $pantalla[0] }}: un administrador lo aprueba" data-dl-tip="{{ $pantalla[0] }}"><em class="{{ $pantalla[2] }}" aria-hidden="true"></em><span>{{ $pantalla[0] }}</span></a></li>
+							@endforeach
+					<li class="wc-frecuente {{ \App\Http\Controllers\Peticiones\PeticionesController::LINK_ACTIVO == $linkActivo ? 'active' : '' }}"><a href="{!! base_url('peticiones') !!}" title="Mis solicitudes" data-dl-tip="Mis solicitudes"><em class="fa fa-inbox" aria-hidden="true"></em><span>Mis solicitudes</span></a></li>
+						@endif
 					@endif
 					<!--Menú dinámico a partir de aquí, Dashboard se deja por fuera ya que tiene un componente adicional-->
 					@foreach (array('Trabajo diario', 'Gerencia', 'Administración') as $seccion)
@@ -335,6 +349,9 @@
 			</div>
 		</div>
 	</aside>
+	@if ($interfazNueva && \App\Support\Peticiones\Revision::activa())
+	@include('ci.parciales.modo_revision')
+	@endif
 	@if ($interfazNueva)
 	<!-- WCD-UI-002: barra inferior en el celular (inicio, acción principal, búsqueda, caja y menú) -->
 	@php

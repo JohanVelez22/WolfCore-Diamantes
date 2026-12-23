@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Sistema;
 
 use App\Http\Controllers\Controller;
 use App\Services\Movimientos\CierreCajaService;
+use App\Services\Peticiones\PeticionesService;
 use App\Services\Sistema\NotificacionesService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
+use App\Support\Interfaz;
 use App\Support\Permisos;
 use App\Support\Vista;
 use Closure;
@@ -101,11 +103,47 @@ class NotificacionesController extends Controller
             }
         }
 
+        if (config('wolfcore.peticiones.activo') && Interfaz::nueva($request)) {
+            $propias = [];
+            $this->gruposPeticiones($propias, $negocio);
+            $grupos = [...$propias, ...$grupos];
+        }
+
         $total = array_sum(array_column($grupos, 'cantidad'));
         $json = json_encode(['ok' => true, 'total' => $total, 'grupos' => $grupos],
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
         return response((string) $json, 200, ['Content-Type' => 'application/json; charset=utf-8', 'Cache-Control' => 'no-store']);
+    }
+
+    /**
+     * WCD-REQ-003 (solo en el diseño nuevo, con la bandeja prendida): al administrador, las peticiones por aprobar de la
+     * sede; a quien pidió, la respuesta de las suyas hasta que abra Mis solicitudes. Van de primeras en la campana.
+     *
+     * @param  list<array<string, mixed>>  $grupos
+     */
+    private function gruposPeticiones(array &$grupos, int $negocio): void
+    {
+        $url = Vista::url('peticiones');
+        $peticiones = app(PeticionesService::class);
+        if ($this->sesion->get('admin') === 't') {
+            $pendientes = $peticiones->pendientesDelNegocio($negocio, self::MAX_ITEMS);
+            if ($pendientes) {
+                $grupos[] = ['clave' => 'peticiones_pendientes', 'titulo' => 'Peticiones por aprobar', 'icono' => 'fa-solid fa-inbox', 'tono' => 'warning',
+                    'cantidad' => $peticiones->pendientes($negocio), 'url' => $url,
+                    'items' => array_map(fn (stdClass $p): array => ['texto' => 'N.º '.$p->peticion_id.' · '.$this->recortar((string) $p->peticion_resumen, 70),
+                        'detalle' => 'Pidió '.$p->solicita_usuario.' el '.PeticionesService::fechaLegible($p->peticion_fecha), 'url' => $url], $pendientes)];
+            }
+        }
+        $resueltas = $peticiones->resueltasSinVer((int) $this->sesion->get('usuarioId'), self::MAX_ITEMS);
+        if ($resueltas) {
+            $estados = ['aprobada' => 'aprobada ✅', 'rechazada' => 'rechazada ❌', 'fallida' => 'no se pudo aplicar ⚠️'];
+            $grupos[] = ['clave' => 'peticiones_resueltas', 'titulo' => 'Respuesta a sus solicitudes', 'icono' => 'fa-solid fa-user-check',
+                'tono' => in_array('rechazada', array_column($resueltas, 'peticion_estado'), true) ? 'danger' : 'success',
+                'cantidad' => count($resueltas), 'url' => $url,
+                'items' => array_map(fn (stdClass $p): array => ['texto' => 'N.º '.$p->peticion_id.' '.($estados[$p->peticion_estado] ?? $p->peticion_estado),
+                    'detalle' => $this->recortar((string) ($p->peticion_respuesta ?: $p->peticion_resultado ?: $p->peticion_resumen), 70), 'url' => $url], $resueltas)];
+        }
     }
 
     /**

@@ -12,6 +12,7 @@ enum TipoPeticion: string
     case ValorMinimo = 'valor_minimo';
     case PorcentajeContrato = 'porcentaje_contrato';
     case AnularMovimiento = 'anular_movimiento';
+    case AnularOperacion = 'anular_operacion';
     case ActualizarCliente = 'actualizar_cliente';
 
     public function titulo(): string
@@ -20,8 +21,15 @@ enum TipoPeticion: string
             self::ValorMinimo => 'Cambiar el valor mínimo de venta',
             self::PorcentajeContrato => 'Cambiar el porcentaje de un contrato',
             self::AnularMovimiento => 'Anular un ingreso o egreso de caja',
+            self::AnularOperacion => 'Anular una operación',
             self::ActualizarCliente => 'Actualizar los datos de un cliente',
         };
+    }
+
+    /** Tipos que se piden desde el formulario de la bandeja (los demás nacen en su pantalla, en modo revisión). */
+    public static function delFormulario(): array
+    {
+        return [self::ValorMinimo, self::PorcentajeContrato, self::AnularMovimiento, self::ActualizarCliente];
     }
 
     public function icono(): string
@@ -30,6 +38,7 @@ enum TipoPeticion: string
             self::ValorMinimo => 'fa fa-tag',
             self::PorcentajeContrato => 'fa fa-percent',
             self::AnularMovimiento => 'fa fa-ban',
+            self::AnularOperacion => 'fa fa-ban',
             self::ActualizarCliente => 'fa fa-user-pen',
         };
     }

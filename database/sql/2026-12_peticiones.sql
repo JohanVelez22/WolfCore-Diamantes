@@ -25,3 +25,8 @@ CREATE INDEX IF NOT EXISTS ix_peticion_solicita ON dipei.peticion (fk_usuario_so
 
 GRANT SELECT, INSERT, UPDATE ON dipei.peticion TO wolfcore;
 GRANT USAGE, SELECT ON SEQUENCE dipei.peticion_peticion_id_seq TO wolfcore;
+
+-- WCD-REQ-003: peticiones que nacen en la pantalla normal (modo revisión) y aviso al usuario cuando se resuelven.
+ALTER TABLE dipei.peticion ADD COLUMN IF NOT EXISTS peticion_origen varchar(60);           -- pantalla donde se pidió
+ALTER TABLE dipei.peticion ADD COLUMN IF NOT EXISTS peticion_visto boolean NOT NULL DEFAULT false; -- el usuario ya vio la respuesta
+CREATE INDEX IF NOT EXISTS ix_peticion_sin_ver ON dipei.peticion (fk_usuario_solicita) WHERE NOT peticion_visto AND peticion_estado <> 'pendiente';
