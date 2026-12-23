@@ -18,6 +18,13 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 * WCD-FIN-007 · Un abono a capital ya no cierra el contrato: sigue con el mismo número, la misma fecha y el mismo día de corte, y solo baja el capital. Con vista previa, tiquete, lista y anulación.
 * WCD-FIN-008 · Prórrogas pagadas en otra sede: las dos sedes ven el aviso y la dueña confirma con un botón cuando recibe la plata.
 
+### Avisos, peticiones y Diamantes AI por WhatsApp y Telegram (simulados, apagados)
+
+* WCD-NOT-001 · Avisos a administradores y gerencia de anulaciones, bajas y modificaciones, sin datos de clientes (`php artisan wolfcore:avisos`).
+* WCD-REQ-001 · Bandeja de peticiones: un usuario pide cambiar el valor mínimo de venta, anular un ingreso o egreso o actualizar un cliente, y un administrador aprueba (se aplica solo, a su nombre) o rechaza. Muestra fecha y hora de cada paso y quién lo hizo.
+* WCD-AI-002 · Diamantes AI responde por WhatsApp y Telegram a números autorizados (caja, contratos nuevos, cartera, peticiones) y manda un resumen en la mañana. Solo consulta.
+* WCD-REQ-002 · Las peticiones también permiten cambiar el porcentaje de un contrato (10 %, 5 %, 4 %…), y Diamantes AI por WhatsApp/Telegram dice a qué porcentaje se hicieron los contratos del día.
+
 ### Cierre de caja
 
 * WCD-UX-003 · Cierre y reapertura usan el mismo conteo de texto útil al confirmar. Se agregó una prueba en navegador con operaciones simuladas.

@@ -94,11 +94,11 @@ footer { margin-top:28px; color:var(--suave); font-size:.8rem; }
 </main>
 <script>
 const DATOS = {
-	corte: 'Corte: 22 de diciembre de 2026, hora de Colombia · versión main con WCD-UI-004 y WCD-AI-001',
+	corte: 'Corte: 22 de diciembre de 2026, 8 p. m. hora de Colombia · versión main con WCD-UI-005, WCD-NOT-001, WCD-REQ-001 y WCD-AI-002',
 	cifras: [
 		{ nombre: 'Migración de código', valor: 94, detalle: '244 de 260 rutas reales en Laravel' },
 		{ nombre: 'Funcional (paridad)', valor: 94, detalle: '244 rutas con paridad exacta contra CodeIgniter' },
-		{ nombre: 'Visual (rediseño)', valor: 30, detalle: '6 de 20 áreas (🟢 = 1, 🟡 = ½)' },
+		{ nombre: 'Visual (rediseño)', valor: 33, detalle: '6,5 de 20 áreas (🟢 = 1, 🟡 = ½)' },
 		{ nombre: 'Salida a producción', valor: 0, detalle: 'Nada desplegado: requiere tu autorización' },
 	],
 	areas: [
@@ -120,8 +120,8 @@ const DATOS = {
 		['Copias de seguridad', '🟢', '🟢', '⚪', 'Lista, descarga, crear y verificar; tareas con wolfcore:tareas'],
 		['Facturación electrónica', '🟠', '🟠', '⚪', '6 rutas siguen en CodeIgniter (FE 3, Mekano 3): etapa final con DIAN, por tu decisión'],
 		['Centro de ayuda', '🟡', '—', '⚪', 'Manuales por perfil en main (WCD-DOC-012) y Diamantes AI los consulta. El Centro de Ayuda de Codex no está en los archivos ni en GitHub: se evalúa cuando llegue'],
-		['Mensajería y automatizaciones', '🟠', '🟠', '⚪', 'Mensajería: 10 rutas en CodeIgniter porque envían SMS/WhatsApp reales. Tareas programadas: 🟢 en Laravel'],
-		['Diamantes AI', '🟡', '🟡', '🟡', 'WCD-AI-001: solo consulta con simulador local, permisos y registro. Proveedor real: 🟠 autorización'],
+		['Mensajería y automatizaciones', '🟠', '🟡', '🟡', 'Mensajería a clientes: 10 rutas en CodeIgniter (envíos reales). Nuevo WCD-NOT-001/REQ-001: avisos a gerencia por WhatsApp/Telegram y bandeja de peticiones con aprobación, simulados y apagados. Proveedor real: 🟠 autorización'],
+		['Diamantes AI', '🟡', '🟡', '🟡', 'WCD-AI-001: solo consulta con simulador local, permisos y registro. WCD-AI-002: también por WhatsApp/Telegram para números autorizados y resumen de la mañana (simulado). Proveedor real: 🟠 autorización'],
 	],
 	automatizaciones: [
 		['Operativas', 'Retiro automático de vencidos y remate semanal (usuario tarea_auto)', '🟢 en Laravel (wolfcore:tareas), apagadas hasta producción'],
@@ -130,6 +130,8 @@ const DATOS = {
 		['Integraciones', 'Mekano (3 rutas), facturación electrónica y DIAN (3 rutas)', '🟠 en CodeIgniter; en Laravel quedan sin enviar'],
 		['Colas', 'No hay colas en uso: todo corre en la petición o por tarea programada', '— no aplica'],
 		['IA', 'Diamantes AI de solo consulta', '🟡 simulador local, sin envío de datos a terceros'],
+		['Avisos a gerencia', 'Anulaciones, bajas y modificaciones por WhatsApp/Telegram cada minuto', '🟡 canal simulado, apagado (WCD-NOT-001)'],
+		['Resumen de la mañana', 'Caja, contratos nuevos, cartera y peticiones a gerencia 7:30 a. m.', '🟡 canal simulado, apagado (WCD-AI-002)'],
 	],
 	pruebas: [
 		['PHPUnit completo', '307 de 307 (1.466 comprobaciones)'],
