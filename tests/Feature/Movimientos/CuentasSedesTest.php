@@ -71,21 +71,25 @@ class CuentasSedesTest extends TestCase
         $this->assertSame('Confirmó que recibió $100.000. Las dos sucursales quedaron a paz y salvo.', $this->aviso('ok'));
     }
 
-    public function test_recepcion_con_diferencia_acepta_puntos_de_miles(): void
+    #[TestWith(['$ 80.000'])]
+    #[TestWith(['80,000'])]
+    public function test_recepcion_con_diferencia_acepta_miles_con_punto_o_coma(string $contado): void
     {
         $this->mock(CuentasSedesService::class, fn (MockInterface $m) => $m->shouldReceive('recibir')->once()->with(9, 13, 25, '2026-12-21', 80000, 'FALTARON BILLETES')->andReturn('DIFERENCIA'));
-        $this->operar('traslado_recibir', ['traslado' => '9', 'contado' => '$ 80.000', 'nota' => 'FALTARON BILLETES'], 'historial');
+        $this->operar('traslado_recibir', ['traslado' => '9', 'contado' => $contado, 'nota' => 'FALTARON BILLETES'], 'historial');
         $this->assertSame('Registró que recibió $80.000. Lo que falta queda como diferencia por revisar.', $this->aviso('ok'));
     }
 
     #[TestWith(['80,5'])]
+    #[TestWith(['80.50'])]
+    #[TestWith(['1,2345'])]
     #[TestWith(['-100'])]
     #[TestWith([''])]
     public function test_valor_contado_invalido_no_llega_a_la_base(string $contado): void
     {
         $this->mock(CuentasSedesService::class, fn (MockInterface $m) => $m->shouldNotReceive('recibir'));
         $this->operar('traslado_recibir', ['traslado' => '9', 'contado' => $contado], 'recibir');
-        $this->assertSame('Escriba cuánto dinero contó, en pesos y sin decimales.', $this->aviso('error'));
+        $this->assertSame('Escriba cuánto dinero contó, en pesos y sin decimales. Por ejemplo: 150.000.', $this->aviso('error'));
     }
 
     #[TestWith(['traslado_entregar'])]

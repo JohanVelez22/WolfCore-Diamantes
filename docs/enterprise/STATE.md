@@ -171,6 +171,12 @@
 | WCD-FIX-005 | 2026-12-22 | Fase 5 | Los archivos de `database/sql` fijan UTF-8 para que `psql` en Windows no dañe las tildes; guía local completada | `database/sql/*.sql`, `GUIA-PRUEBA-LOCAL.md` | Aplicados con `PGCLIENTENCODING=WIN1252`: textos correctos; `abono_y_sedes.php` 48/48 | (este commit) | `git revert` |
 | WCD-UX-011 | 2026-12-23 | Fase 6 | Vista previa, revisión con letra extragrande, alto contraste, celular, zoom y tema oscuro. Pantalla del abono: observaciones legibles, descuento, abono y fecha en una fila, botón «Revisar y guardar el abono» y aviso de guardado con su comprobante. En pago mixto el resumen dice cuánto va en efectivo. Los valores ya no se parten en dos renglones en el celular ni la fecha se sale de su campo | `ci/parciales/rediseno_contratos`, `retroventas/abono_capital`, `consultas/ficha` | Navegador: 5 pantallas en 6 presentaciones sin desbordes; recorrido de 15 pasos con un mismo contrato | (este commit) | `git revert` |
 | WCD-FIX-010 | 2026-12-23 | Fase 5 | La historia del contrato muestra por cuánto se hizo; después de un abono mostraba el capital ya rebajado | `ConsultaContratoService` | `tests/Financiero/renovaciones.php` (33) | (este commit) | `git revert` |
+| WCD-FIX-011 | 2026-12-23 | Fase 5 | Un artículo en $0, un porcentaje o un plazo fuera de rango se avisan antes de enviar el contrato; antes se perdía todo lo escrito (vista previa) | `rediseno_contratos.blade.php` | Recorrido en navegador (`DEMOSTRACION.md` §5) | (este commit) | `git revert` |
+| WCD-FIX-012 | 2026-12-23 | Fase 5 | Quitar un artículo del medio ya no deja por fuera el último (D-13). En las dos aplicaciones | `assets/js/diamond.js` de Proyectodiamantes | Navegador: 3 artículos, quitar el segundo, con y sin agregar otro, en los dos diseños | (este commit) | `git revert` |
+| WCD-FIX-013 | 2026-12-23 | Fase 5 | Un abono mayor o igual al capital se avisa y no se cambia solo por el capital menos $50; con la casilla marcada y sin valor no se agrega un retiro (vista previa) | `abono_capital.blade.php` | Recorrido en navegador | (este commit) | `git revert` |
+| WCD-FIX-014 | 2026-12-23 | Fase 5 | El dinero contado entre sucursales acepta miles con coma y rechaza decimales («80.50» se leía como 8.050) | `CuentasSedesController` | `CuentasSedesTest` | (este commit) | `git revert` |
+| WCD-UX-012 | 2026-12-23 | Fase 5 | Con letra extragrande en el celular se ven completos el botón de confirmar y la lista de sucursales; los avisos salen grandes debajo del campo y la sesión vencida dice qué hacer (vista previa) | `rediseno_contratos.blade.php`, `asistente.blade.php`, `ficha.blade.php` | Recorrido en celular | (este commit) | `git revert` |
+| WCD-DEMO-001 | 2026-12-23 | Fase 5 | Contratos ficticios para la demostración, solo en bases `_prueba`, y su guion | `PrepararDemostracion`, `docs/enterprise/DEMOSTRACION.md` | `PrepararDemostracionTest` | (este commit) | `git revert` |
 
 ## Bloqueos
 
@@ -187,7 +193,7 @@
 * Facturas repetidas (7) y probables dobles cobros (94): análisis de solo lectura entregado el 2026-12-21. **El dueño decidió revisarlos al final, junto con facturación electrónica, Mekano y DIAN.** No se toca nada hasta entonces.
 
 * C-01: confirmar que el rediseño Liquid Glass se hace después de la paridad de cada pantalla (ADR-003), con un ADR-005 para el sistema de diseño.
-* D-06 (H-03), ya propuesta.
+* ~~D-06 (H-03)~~: **decidido 2026-12-23**, todos los usuarios siguen consultando los contratos de todas las sucursales.
 * RK-06: rol sin dueño del esquema en Diamantes.
 * **Respondidas el 2026-12-21:** Q-01 a Q-07 (ver [`BUSINESS-RULES.md`](BUSINESS-RULES.md) §Respuestas; Q-01, Q-02 y Q-03 cambian reglas de dinero y se hacen en sus fases), H-07 autorizado y corregido, Dollar = sede 18 de la misma base (ADR-006, ya no hace falta su respaldo). Despliegue: el dueño quiere ir incorporando los cambios para probarlos; antes de tocar producción se le confirma día y hora.
 

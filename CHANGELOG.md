@@ -18,6 +18,10 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 * WCD-UX-011 · La pantalla del abono a capital se lee mejor y avisa cuando el abono quedó guardado, con el botón para imprimirlo. Contratos y Renovaciones se ven completos con letra extragrande, alto contraste y en el celular.
 * WCD-FIX-010 · La historia de un contrato con abonos muestra el valor por el que se hizo, no el capital que queda.
 * WCD-SEC-011 · Para guardar un contrato de mayores o de vehículo se exige el permiso de esa pantalla, y el historial de abonos solo muestra contratos de la sucursal.
+* WCD-FIX-011 · Un artículo en $0 se avisa antes de enviar el contrato, sin perder lo escrito.
+* WCD-FIX-012 · Quitar un artículo del medio de un contrato ya no deja por fuera el último artículo ni su valor (requiere actualizar también Proyectodiamantes).
+* WCD-UX-012 · Con letra extragrande en el celular se ven completos los botones de confirmar y la lista de sucursales, y los avisos de error salen grandes debajo del campo.
+* WCD-DEMO-001 · `php artisan wolfcore:demostracion` crea contratos ficticios para mostrar Contratos y Renovaciones; el guion está en docs/enterprise/DEMOSTRACION.md.
 * WCD-UI-005 · El inicio de sesión nuevo vuelve a ir centrado sobre el degradado, ahora con diamantes animados detrás.
 
 ### Dinero
@@ -25,6 +29,8 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 * WCD-FIN-007 · Un abono a capital ya no cierra el contrato: sigue con el mismo número, la misma fecha y el mismo día de corte, y solo baja el capital. Con vista previa, tiquete, lista y anulación.
 * WCD-FIN-008 · Prórrogas pagadas en otra sede: las dos sedes ven el aviso y la dueña confirma con un botón cuando recibe la plata.
 * WCD-FIN-009 · Dinero entre sucursales: la sede que cobró registra la entrega al mensajero, la del contrato cuenta y confirma; si llega menos queda la diferencia a la vista. Con comprobante, historial, reporte por sucursal y empleado, y desglose en el cierre de caja.
+* WCD-FIX-013 · Un abono a capital mayor o igual al capital se avisa; la pantalla ya no cambia el valor por su cuenta (vista previa).
+* WCD-FIX-014 · Al contar el dinero de otra sucursal se puede escribir 80.000 o 80,000; los decimales se rechazan.
 * WCD-REN-001 · Renovaciones en la vista previa: buscar por número, cédula o nombre, meses con su valor y su vencimiento nuevo, varios contratos del cliente en una sola renovación, abono a capital e historial con la sucursal donde se pagó.
 * WCD-REN-002 · El comprobante de una renovación dice cuánto se pagó en efectivo y por banco y hasta cuándo queda el contrato (vista previa).
 * WCD-REN-003 · El abono a capital muestra un resumen y pide confirmar antes de guardar (vista previa), y su fila dice lo que de verdad se cobra, no el retiro completo.

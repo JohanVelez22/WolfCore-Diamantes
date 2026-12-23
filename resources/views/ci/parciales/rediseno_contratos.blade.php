@@ -114,7 +114,11 @@
 .wc-confirmar::backdrop { background: rgba(9, 32, 56, .55); }
 .wc-confirmar header { padding: 1.1rem 1.4rem; border-bottom: 1px solid var(--dl-borde, #d5dde6); }
 .wc-confirmar header h2 { margin: 0; font-size: 1.3rem; font-weight: 800; color: var(--dl-titulo); }
-.wc-confirmar .wc-confirmar-cuerpo { padding: 1rem 1.4rem; max-height: 60vh; overflow: auto; }
+.wc-confirmar .wc-confirmar-cuerpo { padding: 1rem 1.4rem; flex: 1 1 auto; min-height: 0; overflow: auto; }
+.wc-confirmar { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow: hidden; }
+.wc-confirmar[open] { display: flex; flex-direction: column; }
+.wc-confirmar header, .wc-confirmar footer { flex: none; }
+.wc-falla { width: 100%; margin: .5rem 0 0; padding: .6rem .9rem; border-left: 6px solid #b42318; border-radius: 8px; background: #fdecea; color: #7a1710; font-size: 1.125rem; font-weight: 700; text-align: left; }
 .wc-confirmar .wc-resumen { margin: 0; border-width: 1px; }
 .wc-confirmar footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; padding: 1rem 1.4rem 1.3rem; border-top: 1px solid var(--dl-borde, #d5dde6); }
 .wc-confirmar footer .btn { min-height: 3.25rem; font-size: 1.05rem; font-weight: 700; }
@@ -130,8 +134,20 @@
 	function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
 	function filas(pares) { return pares.map(function (p) { return '<div' + (p[2] ? ' class="' + p[2] + '"' : '') + '><dt>' + esc(p[0]) + '</dt><dd>' + esc(p[1] || '—') + '</dd></div>'; }).join(''); }
 
+	/** Mensaje grande debajo del campo por corregir; se quita al escribir. También lo usa el abono a capital. */
+	function avisarCampo(campo, mensaje) {
+		var grupo = campo.closest('.input-group') || campo, falla = document.getElementById('wcFalla') || document.createElement('p');
+		falla.id = 'wcFalla'; falla.className = 'wc-falla'; falla.setAttribute('role', 'alert'); falla.textContent = mensaje;
+		var rejilla = campo.closest('.form-inline:has(> #btnAgregar)');
+		(rejilla || grupo).insertAdjacentElement('afterend', falla);
+		campo.setAttribute('aria-invalid', 'true'); campo.setAttribute('aria-describedby', 'wcFalla');
+		campo.focus({ preventScroll: true }); campo.scrollIntoView({ block: 'center' });
+		campo.addEventListener('input', function () { falla.remove(); campo.removeAttribute('aria-invalid'); campo.removeAttribute('aria-describedby'); }, { once: true });
+	}
+	window.wcAvisarCampo = avisarCampo;
+
 	/** Diálogo "revisar y confirmar" antes de enviar. Usa el mismo botón del formulario para no saltar validaciones. */
-	function confirmarAntes(boton, titulo, textoConfirmar, resumen) {
+	function confirmarAntes(boton, titulo, textoConfirmar, resumen, porCorregir) {
 		var form = boton.form; if (!form) { return; }
 		var dialogo = document.createElement('dialog');
 		dialogo.className = 'wc-confirmar'; dialogo.setAttribute('aria-labelledby', 'wcConfirmarTitulo');
@@ -145,6 +161,8 @@
 		boton.addEventListener('click', function (e) {
 			if (confirmado) { return; }
 			if (typeof form.checkValidity === 'function' && !form.checkValidity()) { return; } // que la pantalla muestre sus avisos de siempre
+			var falla = porCorregir ? porCorregir() : null;
+			if (falla) { e.preventDefault(); e.stopImmediatePropagation(); avisarCampo(falla[0], falla[1]); return; }
 			e.preventDefault(); e.stopImmediatePropagation();
 			dialogo.querySelector('.wc-confirmar-cuerpo').innerHTML = '<div class="wc-resumen"><dl>' + resumen() + '</dl></div>';
 			dialogo.showModal(); dialogo.querySelector('[data-wc-volver]').focus();
@@ -239,6 +257,17 @@
 				['Interés por mes', d.total && d.porcentaje ? formato(d.interes) : ''], ['Plazo', d.plazo ? d.plazo + (d.plazo === 1 ? ' mes' : ' meses') : ''],
 				['Fecha', d.fecha], ['Avaluador', /^seleccione/i.test(d.avaluador) ? '' : d.avaluador]]);
 		}
+		/** Lo mismo que rechaza ComprasController::validar(), pero antes de enviar: así no se pierde lo escrito (WCD-FIX-011). */
+		function porCorregir() {
+			var campos = document.querySelectorAll('input[name^="Valor_Articulo"]'), porcentaje = document.getElementById('porcentaje'), plazo = document.getElementById('plazo');
+			for (var i = 0; i < campos.length; i++) {
+				if (pesos(campos[i].value) <= 0) { return [campos[i], esVehiculo ? 'Escriba el valor del contrato: debe ser mayor que cero.' : 'Escriba el valor del artículo ' + (i + 1) + ': debe ser mayor que cero. Si no va en el contrato, quite la fila.']; }
+			}
+			var p = porcentaje.value.trim().replace(',', '.');
+			if (p === '' || !(Number(p) >= 0 && Number(p) <= 100)) { return [porcentaje, 'El porcentaje debe estar entre 0 y 100.']; }
+			if (!/^\d+$/.test(plazo.value.trim()) || Number(plazo.value) > 120) { return [plazo, 'El plazo debe ser un número de meses entre 0 y 120.']; }
+			return null;
+		}
 		var caja = document.createElement('section'); caja.className = 'wc-resumen'; caja.setAttribute('aria-live', 'polite'); caja.setAttribute('aria-labelledby', 'wcResumenContrato');
 		caja.innerHTML = '<h2 id="wcResumenContrato"><i class="fa fa-file-signature" aria-hidden="true"></i> Resumen del contrato</h2><dl></dl>'
 			+ '<p class="wc-resumen-nota">El vencimiento exacto lo calcula el sistema al guardar: si cae en domingo o festivo pasa al siguiente día hábil.</p>';
@@ -254,7 +283,7 @@
 		boton.innerHTML = '<em class="fa fa-file-signature" aria-hidden="true"></em> Revisar y crear contrato';
 		var pre = document.getElementById('btnPrecontrato'); if (pre) { pre.innerHTML = '<em class="fas fa-clock" aria-hidden="true"></em> Guardar como precontrato'; }
 		var limpiar = boton.form.querySelector('button[type="reset"]'); if (limpiar) { limpiar.innerHTML = '<em class="fa fa-eraser" aria-hidden="true"></em> Borrar lo escrito'; }
-		confirmarAntes(boton, '¿Crear este contrato?', 'Confirmar y crear contrato', resumen);
+		confirmarAntes(boton, '¿Crear este contrato?', 'Confirmar y crear contrato', resumen, porCorregir);
 	}
 
 	/* ---------------- Renovación (renovacion_compras, _mayores, _vehiculos) ---------------- */

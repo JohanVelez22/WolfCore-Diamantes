@@ -44,7 +44,7 @@
 ## 4. Diferencias con el original
 
 * D-01, D-02, D-03 y D-04: implementadas.
-* D-06: propuesta.
+* D-06: cerrada el 2026-12-23. El dueño decidió dejarlo como el original: todos consultan todas las sucursales.
 
 ## 5. Pruebas
 

@@ -150,6 +150,26 @@
 			setTimeout(function () { confirmado = false; }, 4000);
 		});
 @endif
+@if (\App\Support\Interfaz::nueva())
+		//WCD-FIX-013: la pantalla cambiaba en silencio un abono muy alto por el capital menos $50, y con la casilla marcada
+		//y sin valor agregaba un retiro. Aquí se respeta lo escrito, se avisa y no se agrega.
+		function porCorregir() {
+			var numero = function (id) { return Number(document.getElementById(id).value.replace(/[^0-9]/g, '')) || 0; };
+			var abono = numero('abono'), capital = numero('original');
+			if (!document.getElementById('toggleAbono').checked) { return ''; }
+			if (!abono) { return 'Escriba cuánto abona el cliente. Si va a retirar la prenda, quite la marca de abono a capital.'; }
+			return capital && abono >= capital ? 'El abono debe ser menor que el capital del contrato (' + pesos(capital) + '). Si el cliente paga todo, haga la retroventa.' : '';
+		}
+		document.addEventListener('input', function (e) {
+			if (e.target.id !== 'abono') { return; }
+			if (porCorregir()) { e.stopPropagation(); }
+		}, true);
+		document.getElementById('btnAgregar').addEventListener('click', function (e) {
+			var falla = porCorregir(), campoAbono = document.getElementById('abono');
+			if (falla) { e.stopImmediatePropagation(); e.preventDefault(); wcAvisarCampo(campoAbono, falla); }
+		}, true);
+		document.getElementById('toggleAbono').addEventListener('change', function () { var a = document.getElementById('wcFalla'); if (a) { a.remove(); } });
+@endif
 		//WCD-REN-001: viene de «Abonar a capital» en Renovaciones: marca la casilla cuando el contrato termina de cargar
 		var pedido = sessionStorage.getItem('rnAbonar');
 		sessionStorage.removeItem('rnAbonar');
