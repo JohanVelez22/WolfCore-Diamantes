@@ -48,7 +48,7 @@ class PeticionesController extends Controller
         if ($tipo === null) {
             return $this->volver('error', 'Elija qué quiere pedir.');
         }
-        $entrada = array_filter($request->only(['numero', 'tipo_compra', 'valor', 'clase', 'cedula', 'telefono', 'direccion', 'email', 'nombre', 'apellido']), 'is_scalar');
+        $entrada = array_filter($request->only(['numero', 'tipo_compra', 'valor', 'porcentaje', 'clase', 'cedula', 'telefono', 'direccion', 'email', 'nombre', 'apellido']), 'is_scalar');
         try {
             $id = $this->peticiones->crear($tipo, $entrada, (string) $request->post('motivo'), (int) $this->sesion->get('usuarioId'),
                 (string) $this->sesion->get('usuario'), (int) $this->sesion->get('negocioId'));

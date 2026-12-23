@@ -98,6 +98,27 @@
 										<input class="form-control" id="pet-vm-valor" name="valor" inputmode="numeric" placeholder="$ 0" disabled>
 									</div>
 								</fieldset>
+								<fieldset data-wc-tipo="porcentaje_contrato" hidden>
+									<div class="form-row">
+										<div class="form-group col-sm-6">
+											<label for="pet-pc-numero">Número del contrato</label>
+											<input class="form-control" id="pet-pc-numero" name="numero" inputmode="numeric" pattern="\d+" disabled>
+										</div>
+										<div class="form-group col-sm-6">
+											<label for="pet-pc-tipo">Tipo</label>
+											<select class="form-control" id="pet-pc-tipo" name="tipo_compra" disabled>
+												@foreach (P::TIPOS_CONTRATO as $codigo => $nombre)
+													<option value="{{ $codigo }}">{{ $nombre }}</option>
+												@endforeach
+											</select>
+										</div>
+									</div>
+									<div class="form-group">
+										<label for="pet-pc-porcentaje">Porcentaje nuevo (%)</label>
+										<input class="form-control" id="pet-pc-porcentaje" name="porcentaje" inputmode="decimal" placeholder="Por ejemplo 10, 5 o 4" disabled>
+										<small class="form-text text-muted">Solo contratos vigentes sin renovaciones ni abonos, como en Modificar compras.</small>
+									</div>
+								</fieldset>
 								<fieldset data-wc-tipo="anular_movimiento" hidden>
 									<div class="form-row">
 										<div class="form-group col-sm-6">
