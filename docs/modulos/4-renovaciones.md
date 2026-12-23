@@ -63,6 +63,8 @@ Con la vista previa activa (`/interfaz_nueva`), las tres pantallas de Renovacion
 
 Permiso 9, 10 u 11 según el tipo y sucursal de la lista del usuario; si no, 403. La fecha fuera del rango de trabajo se cambia por la de la sesión.
 
+La ficha de siempre queda plegada en «Ver la ficha completa del contrato». El resumen y la confirmación son de WCD-UX-008 (`rediseno_contratos.blade.php`).
+
 La pantalla no calcula dinero ni fechas: salen de `fn_compra_liquidacion` y `fn_vencimiento_mover`, las mismas con las que `fn_prorroga_nueva` cobra. Al guardar, la base vuelve a validar meses y valor.
 
 **Archivos:** `LiquidacionRenovacionService`, `RenovacionesController::buscar` y `liquidar`, `resources/views/compras/renovaciones/asistente.blade.php`.

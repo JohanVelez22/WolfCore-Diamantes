@@ -62,6 +62,12 @@
 .wc-aviso-guardado { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-size: 1.05rem; border-width: 2px; }
 .wc-aviso-guardado .btn { min-height: 3rem; display: inline-flex; align-items: center; gap: .4rem; font-weight: 700; }
 
+/* En el celular el pie no flota: con tres botones grandes taparía el formulario. Queda al final, debajo del resumen */
+@media (max-width: 767.98px) {
+	body.wc-nueva.wc-contrato .card-footer.bg-primary, body.wc-nueva.wc-renovacion .card-footer.bg-primary { position: static; margin-bottom: 5.5rem; }
+	body.wc-nueva.wc-contrato .card-footer .dl-acciones > button, body.wc-nueva.wc-renovacion .card-footer .dl-acciones > button { flex: 1 1 100%; min-width: 0; margin-right: 0 !important; }
+}
+
 /* ---------- Diálogo de confirmación ---------- */
 .wc-confirmar { width: min(620px, calc(100vw - 24px)); border: 0; border-radius: 18px; padding: 0; background: var(--dl-superficie-solida, #fff); color: var(--dl-texto); box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .55); }
 .wc-confirmar::backdrop { background: rgba(9, 32, 56, .55); }
@@ -170,9 +176,11 @@
 		var form = boton ? boton.form : null; if (!form) { return; }
 		document.body.classList.add('wc-renovacion');
 		var marcas = pasos(document.getElementById('asistenteRenovacion') || document.getElementById('comprasVigentesProrrogasRetiros').closest('.card'), ['Buscar el contrato', 'Elegir los meses', 'Revisar y confirmar la renovación']);
-		/** El vencimiento de la lista puede venir como "01/01/2027" o como texto de fecha de JavaScript (versiones viejas de renovacionInfo.js). */
+		/** Fechas siempre como dd/mm/aaaa: la lista puede traer "01/01/2027" o texto de fecha de JavaScript (versiones viejas de renovacionInfo.js) y el campo Vencimiento trae aaaa-mm-dd. */
 		function fecha(t) {
-			t = String(t || '').trim(); if (!t || /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(t) || /^\d{4}-\d{2}-\d{2}$/.test(t)) { return t; }
+			t = String(t || '').trim(); var iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t);
+			if (iso) { return iso[3] + '/' + iso[2] + '/' + iso[1]; }
+			if (!t || /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(t)) { return t; }
 			var f = new Date(t); if (isNaN(f.getTime())) { return t; }
 			return ('0' + f.getDate()).slice(-2) + '/' + ('0' + (f.getMonth() + 1)).slice(-2) + '/' + f.getFullYear();
 		}
@@ -187,7 +195,7 @@
 			var r = renglones(), meses = 0; r.forEach(function (x) { meses += x.meses; });
 			var medio = document.querySelector('input[name="medio_pago"]:checked');
 			return { contrato: valor('compra_compra'), cliente: (valor('nombres') + ' ' + valor('apellidos')).trim(), cedula: valor('cedula'),
-				capital: valor('valor'), porcentaje: valor('porcentaje'), vencia: valor('vencimiento'), renglones: r, meses: meses,
+				capital: valor('valor'), porcentaje: valor('porcentaje'), vencia: fecha(valor('vencimiento')), renglones: r, meses: meses,
 				total: pesos(valor('Total')), medio: medio ? medio.parentNode.textContent.trim() : '', banco: valor('dlValorBanco') };
 		}
 		function resumen() {
@@ -199,7 +207,7 @@
 				var x = d.renglones[0] || {}, enPantalla = !x.contrato || x.contrato === d.contrato; // el agregado puede ser otro contrato del cliente
 				pares.push(['Contrato N.º', x.contrato || d.contrato]);
 				if (enPantalla) {
-					pares.push(['Capital', d.capital ? formato(pesos(d.capital)) : ''], ['Porcentaje mensual', d.porcentaje ? d.porcentaje.replace(/\s*%?$/, ' %') : ''], ['Vencía', fecha(d.vencia).split('-').reverse().join('/')]);
+					pares.push(['Capital', d.capital ? formato(pesos(d.capital)) : ''], ['Porcentaje mensual', d.porcentaje ? d.porcentaje.replace(/\s*%?$/, ' %') : ''], ['Vencía', d.vencia]);
 				}
 				pares.push(
 					['Meses que renueva', x.meses ? String(x.meses) : ''], ['Nuevo vencimiento', x.vence || '']);
