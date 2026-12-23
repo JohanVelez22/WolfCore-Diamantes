@@ -20,6 +20,9 @@ class SimuladorLocal implements Proveedor
         return match ($consulta['intencion']) {
             Intencion::Operacion->value => $this->operacion($datos),
             Intencion::Caja->value => $this->caja($datos['caja'] ?? null, (string) ($datos['fecha'] ?? '')),
+            Intencion::Operaciones->value => $this->operaciones($datos['caja'] ?? null, (string) ($datos['fecha'] ?? '')),
+            Intencion::Comparar->value => $this->comparar($datos['comparacion'] ?? null),
+            Intencion::Informe->value => $this->informe($datos),
             Intencion::Cartera->value => $this->cartera($datos['cartera'] ?? null),
             Intencion::Almacen->value => $this->almacen($datos['almacen'] ?? null),
             Intencion::Ayuda->value => $this->ayuda($datos['manuales'] ?? []),
@@ -53,6 +56,89 @@ class SimuladorLocal implements Proveedor
             ['texto' => 'Ingresos del día: '.$this->pesos($caja['ingresos_hoy']).' · egresos del día: '.$this->pesos($caja['egresos_hoy'])],
             ['texto' => 'Ingresos del mes: '.$this->pesos($caja['ingresos_mes']).' · egresos del mes: '.$this->pesos($caja['egresos_mes'])],
         ]];
+    }
+
+    /**
+     * WCD-AI-003: contratos nuevos, renovaciones, retroventas y ventas del mes (las mismas cifras de "Operaciones del mes").
+     *
+     * @param  array<string, mixed>|null  $caja
+     * @return array{texto: string, puntos: list<array{texto: string, url?: string}>}
+     */
+    private function operaciones(?array $caja, string $fecha): array
+    {
+        if ($caja === null) {
+            return ['texto' => 'Su perfil no tiene permiso para ver la caja, así que no puedo mostrar las operaciones del mes.', 'puntos' => []];
+        }
+        $puntos = [];
+        foreach (['recibidos' => 'Contratos nuevos', 'renovaciones' => 'Renovaciones', 'retroventas' => 'Retroventas', 'ventas' => 'Ventas', 'abonos' => 'Abonos a separado'] as $clave => $nombre) {
+            $puntos[] = ['texto' => $nombre.': '.$this->numero($caja[$clave]['n']).' por '.$this->pesos($caja[$clave]['valor'])];
+        }
+
+        return ['texto' => 'Operaciones del mes hasta el '.$fecha.' (las mismas cifras del tablero):', 'puntos' => $puntos];
+    }
+
+    /**
+     * WCD-AI-003: este mes frente al mismo corte del mes anterior. Solo resta y porcentaje: no estima ni proyecta.
+     *
+     * @param  array{actual: array<string, mixed>, anterior: array<string, mixed>}|null  $c
+     * @return array{texto: string, puntos: list<array{texto: string, url?: string}>}
+     */
+    private function comparar(?array $c): array
+    {
+        if ($c === null) {
+            return ['texto' => 'Su perfil no tiene permiso para ver la caja, así que no puedo comparar los meses.', 'puntos' => []];
+        }
+        $a = $c['actual'];
+        $b = $c['anterior'];
+        $linea = fn (string $nombre, float $hoy, float $antes, ?int $nHoy = null, ?int $nAntes = null): array => ['texto' => $nombre.': '
+            .$this->pesos($hoy).($nHoy !== null ? ' ('.$this->numero($nHoy).')' : '').' frente a '.$this->pesos($antes).($nAntes !== null ? ' ('.$this->numero($nAntes).')' : '')
+            .' · '.$this->variacion($hoy, $antes)];
+
+        return ['texto' => 'Del '.$a['desde'].' al '.$a['hasta'].' frente al mismo corte del mes anterior ('.$b['desde'].' al '.$b['hasta'].'):', 'puntos' => [
+            $linea('Ingresos', $a['ingresos'], $b['ingresos']),
+            $linea('Egresos', $a['egresos'], $b['egresos']),
+            $linea('Contratos nuevos', $a['recibidos']['valor'], $b['recibidos']['valor'], $a['recibidos']['n'], $b['recibidos']['n']),
+            $linea('Renovaciones', $a['renovaciones']['valor'], $b['renovaciones']['valor'], $a['renovaciones']['n'], $b['renovaciones']['n']),
+            $linea('Retroventas', $a['retroventas']['valor'], $b['retroventas']['valor'], $a['retroventas']['n'], $b['retroventas']['n']),
+            $linea('Ventas', $a['ventas']['valor'], $b['ventas']['valor'], $a['ventas']['n'], $b['ventas']['n']),
+        ]];
+    }
+
+    /**
+     * WCD-AI-003: informe del mes = caja, operaciones, cartera y almacén juntos, solo lo que el perfil puede ver.
+     *
+     * @param  array<string, mixed>  $datos
+     * @return array{texto: string, puntos: list<array{texto: string, url?: string}>}
+     */
+    private function informe(array $datos): array
+    {
+        $puntos = [];
+        foreach ([
+            ($datos['caja'] ?? null) ? $this->caja($datos['caja'], (string) ($datos['fecha'] ?? '')) : null,
+            ($datos['caja'] ?? null) ? $this->operaciones($datos['caja'], (string) ($datos['fecha'] ?? '')) : null,
+            ($datos['cartera'] ?? null) ? $this->cartera($datos['cartera']) : null,
+            ($datos['almacen'] ?? null) ? $this->almacen($datos['almacen']) : null,
+        ] as $parte) {
+            if ($parte) {
+                $puntos[] = ['texto' => '— '.rtrim($parte['texto'], ':')];
+                array_push($puntos, ...$parte['puntos']);
+            }
+        }
+        if (! $puntos) {
+            return ['texto' => 'Su perfil no tiene permiso para ver cifras del negocio.', 'puntos' => []];
+        }
+
+        return ['texto' => 'Informe del mes de la sede, armado con las cifras del tablero (revíselo antes de compartirlo):', 'puntos' => $puntos];
+    }
+
+    private function variacion(float $hoy, float $antes): string
+    {
+        if ($antes == 0.0) {
+            return $hoy == 0.0 ? 'sin cambio' : 'el mes anterior no tuvo';
+        }
+        $p = ($hoy - $antes) / $antes * 100;
+
+        return ($p >= 0 ? 'sube ' : 'baja ').number_format(abs($p), 1, ',', '.').' %';
     }
 
     /**

@@ -72,7 +72,8 @@ class DiamantesAiController extends Controller
     private function datos(Intencion $intencion, string $pregunta): array
     {
         return match ($intencion) {
-            Intencion::Caja, Intencion::Cartera, Intencion::Almacen => app(DashboardController::class)->datosTablero(),
+            Intencion::Caja, Intencion::Cartera, Intencion::Almacen, Intencion::Operaciones, Intencion::Informe => app(DashboardController::class)->datosTablero(),
+            Intencion::Comparar => ['comparacion' => app(DashboardController::class)->comparacionMes()],
             Intencion::Ayuda => ['manuales' => $this->manuales->buscar($pregunta)],
             Intencion::Operacion => [],
             Intencion::Buscar => ['grupos' => app(BusquedaGlobalController::class)->resultados($this->termino($pregunta)),

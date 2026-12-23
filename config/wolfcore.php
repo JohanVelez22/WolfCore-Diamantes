@@ -41,6 +41,11 @@ return [
 
     // WCD-REQ-001: bandeja de peticiones (un usuario pide, un administrador aprueba y el cambio se aplica solo).
     // Necesita la tabla de database/sql/2026-12_peticiones.sql: apagada hasta que esa tabla exista en la base.
+    // WCD-AUT-001: Centro de Automatizaciones (historial JSON por líneas; nunca ejecuta de verdad desde la pantalla).
+    'automatizaciones' => [
+        'historial' => env('WOLFCORE_AUTOMATIZACIONES_HISTORIAL', storage_path('logs/automatizaciones.jsonl')),
+    ],
+
     'peticiones' => [
         'activo' => (bool) env('WOLFCORE_PETICIONES', false),
         'tabla' => env('WOLFCORE_PETICIONES_TABLA', 'dipei.peticion'),

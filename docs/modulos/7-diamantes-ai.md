@@ -10,6 +10,9 @@ Un botón "Diamantes AI" abajo a la derecha abre un panel de conversación. Resp
 |---|---|---|
 | "¿Cuál es el saldo en caja?", "ingresos del día" | Las mismas cifras del tablero (`DashboardController::datosTablero`) | 58 (caja) |
 | "¿Cuántos contratos vencen esta semana?", "vencidos", "remate" | Cifras de cartera del tablero | Los de cartera del tablero por tipo de compra |
+| "¿Cuántos contratos nuevos llevamos este mes?", "renovaciones", "ventas" (WCD-AI-003) | "Operaciones del mes" del tablero | 58 (caja) |
+| "Compara las ventas de este mes con el anterior", "mes pasado" (WCD-AI-003) | `DashboardController::comparacionMes`: las mismas consultas de caja del tablero, del 1 a la fecha de trabajo frente al mismo corte del mes anterior. Solo resta y porcentaje: no proyecta | 58 (caja) |
+| "Genera un informe gerencial del mes", "resumen" (WCD-AI-003) | Caja, operaciones, cartera y almacén juntos; solo las partes que el perfil puede ver | Los de cada parte |
 | "¿Cómo está el almacén?", "separados" | Cifras de almacén del tablero | Los de almacén del tablero |
 | "buscar el contrato 1234", "cliente Pérez", "cierre de caja" | La búsqueda global Ctrl+K (`BusquedaGlobalController::resultados`) | Los mismos de la búsqueda global |
 | "¿Cómo renuevo un contrato?", "pasos para el cierre" | Renglones de los manuales por perfil (`docs/manuales/*.md`) | Ninguno (texto de los manuales) |

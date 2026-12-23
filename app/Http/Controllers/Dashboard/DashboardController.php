@@ -12,6 +12,7 @@ use App\Support\Interfaz;
 use App\Support\Permisos;
 use App\Support\Vista;
 use Illuminate\Http\Request;
+use stdClass;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -126,6 +127,53 @@ class DashboardController extends Controller
         }
 
         return $res;
+    }
+
+    /**
+     * WCD-AI-003: caja del mes actual (del 1 a la fecha de trabajo) frente al mismo corte del mes anterior (del 1 al
+     * mismo día, o al último si el mes es más corto), con las mismas consultas y reglas del tablero. Null sin permiso 58.
+     *
+     * @return array{actual: array<string, mixed>, anterior: array<string, mixed>}|null
+     */
+    public function comparacionMes(): ?array
+    {
+        if (! $this->permisos->tiene(self::PERMISO_CAJA)) {
+            return null;
+        }
+        $negocio = (int) $this->sesion->get('negocioId');
+        $fecha = $this->fechaTrabajo();
+        $soloNormales = ! $this->permisos->tiene(5);
+        $inicioAnterior = date('Y-m-01', (int) strtotime(substr($fecha, 0, 8).'01 -1 month'));
+        $dia = min((int) substr($fecha, 8, 2), (int) date('t', (int) strtotime($inicioAnterior)));
+        $finAnterior = substr($inicioAnterior, 0, 8).sprintf('%02d', $dia);
+
+        return [
+            'actual' => ['desde' => substr($fecha, 0, 8).'01', 'hasta' => $fecha] + $this->totalesCaja($this->cifras->cajaMes($negocio, substr($fecha, 0, 8).'01', $fecha, $soloNormales)),
+            'anterior' => ['desde' => $inicioAnterior, 'hasta' => $finAnterior] + $this->totalesCaja($this->cifras->cajaMes($negocio, $inicioAnterior, $finAnterior, $soloNormales)),
+        ];
+    }
+
+    /**
+     * @param  list<stdClass>  $filas
+     * @return array<string, mixed>
+     */
+    private function totalesCaja(array $filas): array
+    {
+        $t = ['ingresos' => 0.0, 'egresos' => 0.0, 'recibidos' => ['n' => 0, 'valor' => 0.0], 'renovaciones' => ['n' => 0, 'valor' => 0.0],
+            'retroventas' => ['n' => 0, 'valor' => 0.0], 'ventas' => ['n' => 0, 'valor' => 0.0]];
+        $grupos = [3 => ['renovaciones', 'ingresos'], 0 => ['retroventas', 'ingresos'], 1 => ['retroventas', 'ingresos'],
+            4 => ['ventas', 'ingresos'], 33 => ['ventas', 'ingresos'], 21 => ['recibidos', 'egresos']];
+        foreach ($filas as $fila) {
+            $t['ingresos'] += (float) $fila->ingresos;
+            $t['egresos'] += (float) $fila->egresos;
+            if (isset($grupos[(int) $fila->operacion])) {
+                [$g, $col] = $grupos[(int) $fila->operacion];
+                $t[$g]['n'] += (int) $fila->cantidad;
+                $t[$g]['valor'] += (float) $fila->$col;
+            }
+        }
+
+        return $t;
     }
 
     /**

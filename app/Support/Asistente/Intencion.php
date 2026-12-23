@@ -9,6 +9,9 @@ namespace App\Support\Asistente;
 enum Intencion: string
 {
     case Operacion = 'operacion';
+    case Comparar = 'comparar';
+    case Informe = 'informe';
+    case Operaciones = 'operaciones';
     case Caja = 'caja';
     case Cartera = 'cartera';
     case Almacen = 'almacen';
@@ -21,8 +24,11 @@ enum Intencion: string
             'cambiar el saldo', 'ajusta', 'ajustar', 'transfiere', 'transferir', 'paga ', 'pagar', 'registra', 'registrar',
             'crea un', 'crear un', 'haz una', 'hacer una', 'renueva el', 'renovar el', 'vende ', 'envia', 'enviar', 'factura a'],
         'ayuda' => ['como hago', 'como se', 'como puedo', 'como cierro', 'como renuevo', 'como hago', 'pasos', 'manual', 'ayuda', 'explica', 'que hago'],
+        'comparar' => ['compara', 'mes anterior', 'mes pasado', 'frente al mes', 'crecimiento', 'crecio'],
+        'informe' => ['informe', 'resumen', 'reporte', 'como va el negocio', 'como vamos'],
         'caja' => ['caja', 'saldo', 'ingreso', 'egreso', 'efectivo', 'cuanto entro', 'cuanto salio'],
         'cartera' => ['vencen', 'vencid', 'vigente', 'cartera', 'capital', 'remate', 'por vencer'],
+        'operaciones' => ['contratos nuevos', 'cuantos contratos', 'contratos se hicieron', 'contratos hicimos', 'renovaciones', 'retroventas', 'ventas', 'operaciones del mes'],
         'almacen' => ['almacen', 'separado', 'para venta', 'articulos', 'inventario'],
     ];
 
