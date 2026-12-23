@@ -1,129 +1,226 @@
 @extends('layouts.ci')
 
-{{-- WCD-FIN-008 · Cuentas entre sedes. Datos de CuentasSedesController::pantalla. --}}
+{{-- WCD-FIN-009 · Dinero entre sucursales. Datos de CuentasSedesController::pantalla. Letra desde 18 px y botones de 52 px. --}}
 @php
-	$dia = fn (?string $fecha): string => $fecha ? date('d/m/Y', (int) strtotime($fecha)) : '';
-	$totalCobrar = array_sum(array_map(fn ($f) => (float) $f->valor, $cobrar));
-	$totalEntregar = array_sum(array_map(fn ($f) => (float) $f->valor, $entregar));
+	$dia = fn (?string $f): string => $f ? date('d/m/Y', (int) strtotime($f)) : '';
+	$suma = fn (array $filas): float => array_sum(array_map(fn ($f) => (float) ($f->total ?? $f->valor), $filas));
+	$porSede = fn (array $filas, string $clave): array => array_reduce($filas, function (array $g, $f) use ($clave): array { $g[$f->{$clave}][] = $f; return $g; }, []);
+	$estados = [
+		'TRANSITO' => ['transito', 'fa-truck', 'En tránsito'],
+		'CONCILIADO' => ['conciliado', 'fa-circle-check', 'Conciliado'],
+		'DIFERENCIA' => ['diferencia', 'fa-triangle-exclamation', 'Diferencia reportada'],
+		'DEVUELTO' => ['devuelto', 'fa-rotate-left', 'Entrega anulada'],
+	];
+	$secciones = [
+		'entregar' => ['fa-people-arrows', 'Dinero que debo entregar', $suma($resumen['entregar'])],
+		'recibir' => ['fa-hand-holding-dollar', 'Dinero que debo recibir', $suma($resumen['cobrar']) + $suma($resumen['llega'])],
+		'transito' => ['fa-truck', 'Dinero en tránsito', $suma($resumen['sale']) + $suma($resumen['llega'])],
+		'diferencias' => ['fa-triangle-exclamation', 'Diferencias pendientes', $suma($resumen['faltante'])],
+		'conciliadas' => ['fa-circle-check', 'Transferencias conciliadas', null],
+		'historial' => ['fa-clock-rotate-left', 'Historial y comprobantes', null],
+	] + ($verReporte ? ['reporte' => ['fa-table', 'Reporte por sucursal', null]] : []);
 @endphp
 
 @section('contenido')
+<style nonce="{!! csp_nonce() !!}">
+	.ds { font-size: 1.125rem; line-height: 1.5; padding-bottom: 1.5rem; }
+	.ds h2 { font-size: 1.375rem; font-weight: 700; margin: 0 0 12px; }
+	.ds h3 { font-size: 1.1875rem; font-weight: 700; margin: 0; }
+	.ds-menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin: 0 0 24px; padding: 0; list-style: none; }
+	.ds-menu a { display: flex; align-items: center; gap: 12px; min-height: 72px; height: 100%; padding: 12px 16px; border: 2px solid var(--dl-borde, #c5d0dc); border-radius: 14px;
+		background: var(--dl-superficie-solida, #fff); color: var(--dl-texto, #172b3a); text-decoration: none; }
+	.ds-menu a:hover, .ds-menu a:focus-visible { border-color: #175cd3; }
+	.ds-menu a[aria-current] { border-color: #175cd3; box-shadow: inset 5px 0 0 #175cd3; }
+	.ds-menu i { font-size: 1.375rem; width: 28px; text-align: center; }
+	.ds-menu strong { display: block; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+	.ds-tarjeta { --ds: #5b6b7b; margin-bottom: 20px; padding: 18px 20px; border: 1px solid var(--dl-borde, #c5d0dc); border-left: 8px solid var(--ds); border-radius: 14px; background: var(--dl-superficie-solida, #fff); }
+	.ds-entregar { --ds: #b54708; } .ds-recibir { --ds: #175cd3; } .ds-transito { --ds: #6d3fc4; } .ds-conciliado { --ds: #157347; } .ds-diferencia { --ds: #b42318; }
+	.ds-cabeza { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+	.ds-estado { display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px; border-radius: 999px; background: var(--ds); color: #fff; font-weight: 700; }
+	.ds-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px 24px; margin: 0 0 14px; }
+	.ds-datos dt { font-weight: 600; } .ds-datos dd { margin: 0; overflow-wrap: anywhere; }
+	.ds-ancho { grid-column: 1 / -1; }
+	.ds-valor { font-size: 1.375rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+	.ds-falta { text-decoration: underline; }
+	.ds table, .ds .btn-secondary { font-size: 1.125rem; } .ds td, .ds th { vertical-align: middle; } .ds .ds-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+	.ds input[type=checkbox] { width: 24px; height: 24px; }
+	.ds .form-control { min-height: 52px; font-size: 1.125rem; }
+	.ds label { font-weight: 600; margin-bottom: 4px; }
+	.ds-form { display: grid; gap: 10px; max-width: 520px; margin-top: 14px; }
+	.ds-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px 20px; margin: 14px 0; }
+	.ds .ds-boton { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 10px 22px; font-size: 1.125rem; font-weight: 700; white-space: normal; }
+	.ds summary.ds-boton { border: 2px solid currentColor; border-radius: 10px; cursor: pointer; font-weight: 600; }
+	.ds-acciones { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 28px; }
+	.ds-vacio { padding: 20px; border: 1px dashed var(--dl-borde, #c5d0dc); border-radius: 14px; }
+	.ds :focus-visible { outline: 3px solid #175cd3; outline-offset: 2px; }
+</style>
 <section class="section-container">
 	<div class="content-wrapper dl-tablero">
 		<div class="content-heading">
 			<div>
-				Cuentas entre sedes <i class="fa fa-people-arrows" aria-hidden="true"></i>
-				<small>Prórrogas que se pagaron en una sede distinta a la del contrato</small>
+				Dinero entre sucursales <i class="fa fa-people-arrows" aria-hidden="true"></i>
+				<small>Prórrogas que se pagaron en una sucursal distinta a la del contrato</small>
 			</div>
 		</div>
-		<div class="container-fluid">
-			<section class="card border-info mb-4" aria-labelledby="csCobrar">
-				<div class="card-header bg-info text-white d-flex justify-content-between flex-wrap">
-					<h2 class="h5 mb-0" id="csCobrar"><i class="fa fa-hand-holding-dollar" aria-hidden="true"></i> Me deben: otra sede tiene plata de aquí</h2>
-					<strong>${{ pesos($totalCobrar) }}</strong>
-				</div>
-				<div class="card-body">
-					@if ($cobrar === [])
-						<p class="mb-0"><i class="fa fa-circle-check" aria-hidden="true"></i> Ninguna sede le debe prórrogas.</p>
-					@else
-						<p>El cliente ya pagó y su contrato ya está al día. Cuando el mensajero le entregue la plata, marque las prórrogas y confirme.</p>
-						<form action="{{ base_url('cuentas_sedes_confirmar') }}" method="post" id="formConfirmarSedes">
-							<div class="table-responsive">
-								<table class="table table-sm table-hover">
-									<thead><tr>
-										@if ($puedeConfirmar)<th><input type="checkbox" id="csTodas" aria-label="Marcar todas"></th>@endif
-										<th>La tiene</th><th>Contrato</th><th>Cliente</th><th>Meses</th><th>Pagó</th><th>Recibió</th><th class="text-right">Valor</th>
-									</tr></thead>
-									<tbody>
-										@foreach ($cobrar as $f)
-										<tr>
-											@if ($puedeConfirmar)<td><input type="checkbox" class="cs-marca" name="prorrogas[]" value="{{ (int) $f->id }}" data-valor="{{ (int) $f->valor }}" id="cs{{ (int) $f->id }}" aria-label="Prórroga del contrato {{ $f->contrato }}"></td>@endif
-											<td><strong>{{ $f->recibe }}</strong></td><td>{{ $f->contrato }}</td><td>{{ $f->cliente }}</td><td>{{ $f->meses }}</td>
-											<td>{{ $dia($f->fecha_pago) }} {{ $f->hora_pago }}</td><td>{{ $f->usuario_pago }}</td><td class="text-right">${{ pesos((float) $f->valor) }}</td>
-										</tr>
-										@endforeach
-									</tbody>
-								</table>
-							</div>
-							@if ($puedeConfirmar)
-							<div class="form-inline mt-3">
-								<label class="mr-2" for="fechaEntrega">Fecha en que llegó</label>
-								<input type="date" class="form-control mr-3 mb-2" id="fechaEntrega" name="fechaEntrega" value="{{ $fecha }}" min="{{ $fechaMin }}" max="{{ $fechaMax }}" required>
-								<button type="submit" class="btn btn-success btn-lg mb-2" id="csConfirmar" disabled>
-									<i class="fa fa-check" aria-hidden="true"></i> Confirmar que recibí <span id="csTotal">$0</span>
-								</button>
-							</div>
-							@endif
-						</form>
-					@endif
-				</div>
-			</section>
+		<div class="container-fluid ds">
+			<nav aria-label="Dinero entre sucursales">
+				<ul class="ds-menu">
+					@foreach ($secciones as $clave => [$icono, $nombre, $valor])
+					<li><a href="{{ base_url('cuentas_sedes?ver='.$clave) }}" @if ($ver === $clave) aria-current="page" @endif>
+						<i class="fa {{ $icono }}" aria-hidden="true"></i><span>{{ $nombre }}@if ($valor !== null)<strong>${{ pesos($valor) }}</strong>@endif</span>
+					</a></li>
+					@endforeach
+				</ul>
+			</nav>
+			<h2>{{ $secciones[$ver][1] }}</h2>
 
-			<section class="card border-warning mb-4" aria-labelledby="csEntregar">
-				<div class="card-header bg-warning d-flex justify-content-between flex-wrap">
-					<h2 class="h5 mb-0" id="csEntregar"><i class="fa fa-people-arrows" aria-hidden="true"></i> Debo entregar: plata que está aquí y NO es de esta sede</h2>
-					<strong>${{ pesos($totalEntregar) }}</strong>
-				</div>
-				<div class="card-body">
-					@if ($entregar === [])
-						<p class="mb-0"><i class="fa fa-circle-check" aria-hidden="true"></i> No tiene plata de otras sedes.</p>
-					@else
-						<p>Entregue esta plata al mensajero. Deja de aparecer aquí, y sale de esta caja, cuando la sede dueña confirma que la recibió.</p>
+			@if ($ver === 'entregar')
+				@forelse ($porSede($prorrogas, 'dueno_id') as $sedeId => $filas)
+				@php $total = $suma($filas); @endphp
+				<article class="ds-tarjeta ds-entregar" aria-label="Dinero de {{ $filas[0]->dueno }}">
+					<div class="ds-cabeza">
+						<h3>Este dinero es de {{ $filas[0]->dueno }}</h3>
+						<span class="ds-estado"><i class="fa fa-people-arrows" aria-hidden="true"></i> Pendiente de entregar</span>
+					</div>
+					<dl class="ds-datos">
+						<div><dt>Dinero recibido aquí</dt><dd class="ds-valor">${{ pesos($total) }}</dd></div>
+						<div><dt>Es de {{ $filas[0]->dueno }}</dt><dd class="ds-valor">${{ pesos($total) }}</dd></div>
+						<div><dt>Ingreso propio</dt><dd class="ds-valor">$0</dd></div>
+						<div><dt>Pendiente de entregar</dt><dd class="ds-valor">${{ pesos($total) }}</dd></div>
+					</dl>
+					<form action="{{ base_url('traslado_entregar') }}" method="post" class="ds-entrega">
 						<div class="table-responsive">
-							<table class="table table-sm table-hover mb-0">
-								<thead><tr><th>Es de</th><th>Contrato</th><th>Cliente</th><th>Meses</th><th>Pagó</th><th>Recibió</th><th class="text-right">Valor</th></tr></thead>
+							<table class="table table-hover">
+								<caption class="sr-only">Prórrogas por entregar a {{ $filas[0]->dueno }}</caption>
+								<thead><tr>@if ($puedeOperar)<th scope="col">Entregar</th>@endif<th scope="col">Contrato</th><th scope="col">Cliente</th><th scope="col">Meses</th><th scope="col">Pagó</th><th scope="col">Lo recibió</th><th scope="col" class="ds-num">Valor</th></tr></thead>
 								<tbody>
-									@foreach ($entregar as $f)
+									@foreach ($filas as $f)
 									<tr>
-										<td><strong>{{ $f->dueno }}</strong></td><td>{{ $f->contrato }}</td><td>{{ $f->cliente }}</td><td>{{ $f->meses }}</td>
-										<td>{{ $dia($f->fecha_pago) }} {{ $f->hora_pago }}</td><td>{{ $f->usuario_pago }}</td><td class="text-right">${{ pesos((float) $f->valor) }}</td>
+										@if ($puedeOperar)<td><input type="checkbox" name="prorrogas[]" value="{{ (int) $f->id }}" data-valor="{{ (int) $f->valor }}" checked aria-label="Entregar la prórroga del contrato {{ $f->contrato }}"></td>@endif
+										<td>{{ $f->contrato }}</td><td>{{ $f->cliente }}</td><td>{{ $f->meses }}</td><td>{{ $dia($f->fecha_pago) }} {{ $f->hora_pago }}</td><td>{{ $f->usuario_pago }}</td><td class="ds-num">${{ pesos((float) $f->valor) }}</td>
 									</tr>
 									@endforeach
 								</tbody>
 							</table>
 						</div>
-					@endif
-				</div>
-			</section>
-
-			<section class="card mb-4" aria-labelledby="csHistorial">
-				<div class="card-header"><h2 class="h5 mb-0" id="csHistorial"><i class="fa fa-clock-rotate-left" aria-hidden="true"></i> Últimas cuadradas</h2></div>
-				<div class="card-body">
-					@if ($historial === [])
-						<p class="mb-0">Todavía no hay entregas confirmadas.</p>
-					@else
-					<div class="table-responsive">
-						<table class="table table-sm table-hover mb-0">
-							<thead><tr><th>Contrato de</th><th>Se pagó en</th><th>Contrato</th><th>Pagó</th><th>Entrega</th><th>Estado</th><th class="text-right">Valor</th>@if ($puedeConfirmar)<th></th>@endif</tr></thead>
-							<tbody>
-								@foreach ($historial as $f)
-								<tr>
-									<td>{{ $f->dueno }}</td><td>{{ $f->recibe }}</td><td>{{ $f->contrato }}</td><td>{{ $dia($f->fecha_pago) }}</td>
-									<td>{{ $dia($f->fecha_entrega) }} {{ $f->hora_entrega }} {{ $f->usuario_entrega }}</td>
-									<td><span class="badge badge-{{ $f->estado === 'ENTREGADA' ? 'success' : 'secondary' }}">{{ $f->estado === 'ENTREGADA' ? 'Entregada' : 'Prórroga anulada' }}</span></td>
-									<td class="text-right">${{ pesos((float) $f->valor) }}</td>
-									@if ($puedeConfirmar)
-									<td class="text-right">
-										@if ($f->estado === 'ENTREGADA' && (int) $f->dueno_id === $negocioId)
-										<details>
-											<summary class="text-nowrap">Deshacer</summary>
-											<form action="{{ base_url('cuentas_sedes_deshacer') }}" method="post" class="mt-2">
-												<input type="hidden" name="prorroga" value="{{ (int) $f->id }}">
-												<input type="text" class="form-control form-control-sm mb-1" name="motivo" minlength="10" maxlength="200" required placeholder="Motivo" aria-label="Motivo para deshacer la entrega del contrato {{ $f->contrato }}">
-												<button type="submit" class="btn btn-danger btn-sm">Deshacer la confirmación</button>
-											</form>
-										</details>
-										@endif
-									</td>
-									@endif
-								</tr>
-								@endforeach
-							</tbody>
-						</table>
+						@if ($puedeOperar)
+						<div class="ds-campos">
+							<div><label for="em{{ $sedeId }}">¿Quién lleva el dinero?</label><input type="text" class="form-control" id="em{{ $sedeId }}" name="mensajero" minlength="3" maxlength="80" required autocomplete="off"></div>
+							<div><label for="ef{{ $sedeId }}">Fecha de entrega</label><input type="date" class="form-control" id="ef{{ $sedeId }}" name="fechaTraslado" value="{{ $fecha }}" min="{{ $fechaMin }}" max="{{ $fechaMax }}" required></div>
+							<div><label for="eo{{ $sedeId }}">Observación (opcional)</label><input type="text" class="form-control" id="eo{{ $sedeId }}" name="observacion" maxlength="200" autocomplete="off"></div>
+						</div>
+						<button type="submit" class="btn btn-primary ds-boton"><i class="fa fa-truck" aria-hidden="true"></i> <span>Registrar entrega de <span data-total>${{ pesos($total) }}</span></span></button>
+						@endif
+					</form>
+				</article>
+				@empty
+				<p class="ds-vacio"><i class="fa fa-circle-check" aria-hidden="true"></i> No tiene dinero de otras sucursales.</p>
+				@endforelse
+			@elseif ($ver === 'recibir')
+				@foreach ($traslados as $t)
+				<article class="ds-tarjeta ds-transito" aria-label="Traslado {{ $t->id }}">
+					<div class="ds-cabeza">
+						<h3>Traslado N.º {{ $t->id }} de {{ $t->recibe }}</h3>
+						<span class="ds-estado"><i class="fa fa-truck" aria-hidden="true"></i> En tránsito</span>
 					</div>
+					<dl class="ds-datos">
+						<div><dt>Debe recibir</dt><dd class="ds-valor">${{ pesos((float) $t->valor) }}</dd></div>
+						<div><dt>Lo lleva</dt><dd>{{ $t->mensajero }}</dd></div>
+						<div><dt>Entregó</dt><dd>{{ $t->usuario_entrega }}, {{ $dia($t->fecha_entrega) }} {{ $t->hora_entrega }}</dd></div>
+						<div class="ds-ancho"><dt>Contratos</dt><dd>{{ $t->contratos }}</dd></div>
+						@if ($t->observacion)<div class="ds-ancho"><dt>Observación</dt><dd>{{ $t->observacion }}</dd></div>@endif
+					</dl>
+					@if ($puedeOperar)
+					<p>Cuente el dinero antes de confirmar.</p>
+					<form action="{{ base_url('traslado_recibir') }}" method="post" class="ds-form">
+						<input type="hidden" name="traslado" value="{{ (int) $t->id }}">
+						<input type="hidden" name="contado" value="{{ (int) $t->valor }}">
+						<label for="rf{{ $t->id }}">Fecha en que llegó</label>
+						<input type="date" class="form-control" id="rf{{ $t->id }}" name="fechaTraslado" value="{{ $fecha }}" min="{{ $fechaMin }}" max="{{ $fechaMax }}" required>
+						<button type="submit" class="btn btn-success ds-boton"><i class="fa fa-check" aria-hidden="true"></i> Confirmar recepción de ${{ pesos((float) $t->valor) }}</button>
+					</form>
+					<details class="mt-4">
+						<summary class="ds-boton">Llegó menos dinero</summary>
+						<form action="{{ base_url('traslado_recibir') }}" method="post" class="ds-form">
+							<input type="hidden" name="traslado" value="{{ (int) $t->id }}">
+							<label for="dc{{ $t->id }}">¿Cuánto dinero contó?</label>
+							<input type="text" inputmode="numeric" class="form-control" id="dc{{ $t->id }}" name="contado" maxlength="15" required autocomplete="off">
+							<label for="dn{{ $t->id }}">¿Qué pasó? (mínimo 10 letras)</label>
+							<input type="text" class="form-control" id="dn{{ $t->id }}" name="nota" minlength="10" maxlength="200" required autocomplete="off">
+							<label for="df{{ $t->id }}">Fecha en que llegó</label>
+							<input type="date" class="form-control" id="df{{ $t->id }}" name="fechaTraslado" value="{{ $fecha }}" min="{{ $fechaMin }}" max="{{ $fechaMax }}" required>
+							<button type="submit" class="btn btn-danger ds-boton"><i class="fa fa-triangle-exclamation" aria-hidden="true"></i> Reportar diferencia</button>
+						</form>
+					</details>
 					@endif
+				</article>
+				@endforeach
+				@foreach ($porSede($prorrogas, 'recibe_id') as $filas)
+				@php $total = $suma($filas); @endphp
+				<article class="ds-tarjeta ds-recibir" aria-label="Dinero que tiene {{ $filas[0]->recibe }}">
+					<div class="ds-cabeza">
+						<h3>{{ $filas[0]->recibe }} tiene dinero de esta sucursal</h3>
+						<span class="ds-estado"><i class="fa fa-hand-holding-dollar" aria-hidden="true"></i> Pendiente de recibir</span>
+					</div>
+					<p>El cliente ya pagó y su contrato está al día. Podrá confirmar la recepción cuando {{ $filas[0]->recibe }} registre que entregó el dinero al mensajero.</p>
+					<dl class="ds-datos">
+						<div><dt>Pagado por los clientes</dt><dd class="ds-valor">${{ pesos($total) }}</dd></div>
+						<div><dt>Pendiente de recibir</dt><dd class="ds-valor">${{ pesos($total) }}</dd></div>
+						<div><dt>Recibido aquí</dt><dd class="ds-valor">$0</dd></div>
+					</dl>
+					@include('movimientos.cuentas_sedes.prorrogas', ['filas' => $filas])
+				</article>
+				@endforeach
+				@if ($traslados === [] && $prorrogas === [])<p class="ds-vacio"><i class="fa fa-circle-check" aria-hidden="true"></i> Ninguna sucursal tiene dinero de esta.</p>@endif
+			@elseif ($ver === 'reporte')
+				<div class="table-responsive">
+					<table class="table table-hover">
+						<caption class="sr-only">Dinero sin conciliar por sucursal</caption>
+						<thead><tr><th scope="col">Sucursal</th><th scope="col" class="ds-num">Debe entregar</th><th scope="col" class="ds-num">Debe recibir</th><th scope="col" class="ds-num">Envió y está en tránsito</th><th scope="col" class="ds-num">Le faltó recibir</th></tr></thead>
+						<tbody>
+							@forelse ($consolidado as $f)
+							<tr>
+								<th scope="row"><a href="{{ base_url('cuentas_sedes?ver=reporte&sucursal='.(int) $f->id.'&desde='.$desde.'&hasta='.$hasta) }}">{{ $f->sede }}</a></th>
+								@foreach (['entregar', 'recibir', 'transito', 'faltante'] as $c)<td class="ds-num">${{ pesos((float) $f->{$c}) }}</td>@endforeach
+							</tr>
+							@empty
+							<tr><td colspan="5">Todas las sucursales están a paz y salvo.</td></tr>
+							@endforelse
+						</tbody>
+						@if ($consolidado !== [])
+						<tfoot><tr class="table-active"><th scope="row">Total</th>@foreach (['entregar', 'recibir', 'transito', 'faltante'] as $c)<td class="ds-num"><strong>${{ pesos(array_sum(array_map(fn ($f) => (float) $f->{$c}, $consolidado))) }}</strong></td>@endforeach</tr></tfoot>
+						@endif
+					</table>
 				</div>
-			</section>
+				<p>«Debe entregar» y «Debe recibir» son el mismo dinero visto desde cada sucursal. No se descuenta una deuda con otra.</p>
+				@if ($elegida)
+				<h2 class="mt-4">Detalle de {{ $elegida->sede }}</h2>
+				@if ($prorrogas !== [])@include('movimientos.cuentas_sedes.prorrogas', ['filas' => $prorrogas])@endif
+				@if ($traslados !== [])@include('movimientos.cuentas_sedes.lista_traslados', ['vacio' => '', 'puedeOperar' => false])@endif
+				@endif
+				<h2 class="mt-4">Por empleado</h2>
+				<form method="get" action="{{ base_url('cuentas_sedes') }}" class="ds-campos">
+					<input type="hidden" name="ver" value="reporte">
+					<div><label for="rDesde">Desde</label><input type="date" class="form-control" id="rDesde" name="desde" value="{{ $desde }}" required></div>
+					<div><label for="rHasta">Hasta</label><input type="date" class="form-control" id="rHasta" name="hasta" value="{{ $hasta }}" required></div>
+					<div class="d-flex align-items-end"><button type="submit" class="btn btn-primary ds-boton">Consultar</button></div>
+				</form>
+				<div class="table-responsive">
+					<table class="table table-hover">
+						<caption class="sr-only">Dinero de otras sucursales por empleado</caption>
+						<thead><tr><th scope="col">Sucursal</th><th scope="col">Empleado</th><th scope="col" class="ds-num">Cobró</th><th scope="col" class="ds-num">Entregó</th><th scope="col" class="ds-num">Recibió</th></tr></thead>
+						<tbody>
+							@forelse ($empleados as $f)
+							<tr><td>{{ $f->sede }}</td><td>{{ $f->usuario }}</td>@foreach (['cobro', 'entrego', 'recibio'] as $c)<td class="ds-num">${{ pesos((float) $f->{$c}) }}</td>@endforeach</tr>
+							@empty
+							<tr><td colspan="5">No hubo movimientos en esas fechas.</td></tr>
+							@endforelse
+						</tbody>
+					</table>
+				</div>
+			@else
+				@include('movimientos.cuentas_sedes.lista_traslados', ['vacio' => ['transito' => 'No hay dinero en camino.', 'diferencias' => 'No hay diferencias por revisar.'][$ver] ?? 'Todavía no hay traslados.'])
+			@endif
 		</div>
 	</div>
 </section>
@@ -131,27 +228,16 @@
 
 @section('scripts')
 <script nonce="{!! csp_nonce() !!}">
-	(function () {
-		var form = document.getElementById('formConfirmarSedes');
-		var boton = document.getElementById('csConfirmar');
-		if (!form || !boton) {
+	document.querySelectorAll('.ds-entrega').forEach(function (form) {
+		var total = form.querySelector('[data-total]');
+		if (!total) {
 			return;
 		}
-		var marcas = Array.prototype.slice.call(form.querySelectorAll('.cs-marca'));
-		var todas = document.getElementById('csTodas');
-		function sumar() {
-			var elegidas = marcas.filter(function (m) { return m.checked; });
-			var total = elegidas.reduce(function (t, m) { return t + Number(m.dataset.valor); }, 0);
-			document.getElementById('csTotal').textContent = '$' + total.toLocaleString('es-CO');
-			boton.disabled = elegidas.length === 0;
-			todas.checked = elegidas.length === marcas.length;
-		}
-		todas.addEventListener('change', function () {
-			marcas.forEach(function (m) { m.checked = todas.checked; });
-			sumar();
+		form.addEventListener('change', function () {
+			var marcadas = Array.prototype.slice.call(form.querySelectorAll('input[type=checkbox]:checked'));
+			total.textContent = '$' + marcadas.reduce(function (t, m) { return t + Number(m.dataset.valor); }, 0).toLocaleString('es-CO');
+			form.querySelector('button[type=submit]').disabled = marcadas.length === 0;
 		});
-		form.addEventListener('change', sumar);
-		sumar();
-	})();
+	});
 </script>
 @endsection

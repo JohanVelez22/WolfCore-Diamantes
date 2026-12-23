@@ -75,7 +75,7 @@ DECLARE
 	l       record;
 	minimos integer;
 	desde   date;
-	edad    interval;
+	cortes    integer;
 	debe    numeric;
 BEGIN
 	SELECT * INTO cx FROM dipei.compra WHERE compra_id = comprax AND fk_negocio = negocio;
@@ -103,8 +103,9 @@ BEGIN
 	END IF;
 	IF desde IS NOT NULL THEN
 		minimos = COALESCE((SELECT c.valor::integer FROM dipei.configuracion c WHERE c.clave = 'abono_capital_meses_min' AND c.valor ~ '^\d+$'), 1);
-		edad = age(fecha, desde);
-		IF minimos > 0 AND (fecha < desde OR date_part('year', edad) * 12 + date_part('month', edad) < minimos) THEN
+		--El mes se cumple en el corte del contrato: del 29 al 31, el corte de enero al de febrero tiene menos de "un mes" de días (WCD-FIX-006)
+		cortes = (date_part('year', desde) - date_part('year', cx.compra_fechaco)) * 12 + date_part('month', desde) - date_part('month', cx.compra_fechaco);
+		IF minimos > 0 AND (fecha < desde OR fecha < LEAST((desde + make_interval(months => minimos))::date, (cx.compra_fechaco + make_interval(months => cortes + minimos))::date)) THEN
 			RAISE EXCEPTION 'DL: Debe haber pasado al menos % desde el % (último abono) para realizar otro abono.',
 				CASE WHEN minimos = 1 THEN '1 mes' ELSE minimos || ' meses' END, to_char(desde, 'DD/MM/YYYY') USING ERRCODE = 'P0001';
 		END IF;

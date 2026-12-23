@@ -41,6 +41,7 @@ class CierreCajaController extends Controller
             $fecha = $this->fechaTrabajo();
         }
         $hasta = $this->fechaTrabajo();
+        $resumen = $this->servicio->resumen($negocio, $fecha);
 
         return response()->view('movimientos.cierre', [
             'tittle' => 'Cierre de Caja',
@@ -48,7 +49,7 @@ class CierreCajaController extends Controller
             'fecha' => $fecha,
             'fechaMin' => $this->fechaMinima(),
             'fechaMax' => $this->fechaMaxima(),
-            'resumen' => $this->servicio->resumen($negocio, $fecha),
+            'resumen' => $resumen,
             'cierre' => $this->servicio->cierreActivo($negocio, $fecha),
             'pendientes' => $this->servicio->diasSinCierre($negocio, date('Y-m-d', (int) strtotime($hasta.' -15 day')), $hasta, 15),
             'historial' => $this->servicio->lista($negocio, date('Y-m-d', (int) strtotime($hasta.' -30 day')), $hasta),
@@ -56,6 +57,7 @@ class CierreCajaController extends Controller
             'puedeReabrir' => $this->permisos->tiene(self::PERMISO_REABRIR),
             'sinFotos' => $this->comprasSinFotos($negocio, $fecha),
             'cuentasSedes' => $this->cuentas->resumen($negocio),
+            'entreSedes' => $this->cuentas->enCierre($negocio, $fecha, (float) $resumen['efectivo_esperado']),
             'sinMasScripts' => false,
             'sinModalNegocio' => true,
         ]);

@@ -10,6 +10,7 @@ use App\Support\Facturacion\EnvioMekano;
 use App\Support\Pagos\MedioPago;
 use Illuminate\Support\Facades\File;
 use Mockery\MockInterface;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 /**
@@ -46,7 +47,7 @@ class CuentasSedesTest extends TestCase
         $this->renovacion(fn (MockInterface $m) => $m->shouldReceive('activo')->andReturn(true)->shouldReceive('esperar')->once()->with(22, 13)
             ->shouldReceive('registrar')->once()->with(7, 13, 25)->andReturn(100000.0));
         $this->renovar('22');
-        $this->assertStringStartsWith('Recibió $100.000 que NO son de esta sede: son de D04- OTRA SEDE.', (string) $this->aviso('alerta'));
+        $this->assertStringStartsWith('Recibió $100.000 que NO son de esta sucursal: son de D04- OTRA SEDE.', (string) $this->aviso('alerta'));
     }
 
     public function test_contrato_de_la_misma_sede_no_genera_cuenta(): void
@@ -56,18 +57,61 @@ class CuentasSedesTest extends TestCase
         $this->assertNull($this->aviso('alerta'));
     }
 
-    public function test_confirma_a_nombre_de_la_sede_de_la_sesion(): void
+    public function test_entrega_a_nombre_de_la_sede_de_la_sesion(): void
     {
-        $this->mock(CuentasSedesService::class, fn (MockInterface $m) => $m->shouldReceive('confirmar')->once()->with([4, 5], 13, 25, '2026-12-21')->andReturn(200000.0));
-        $this->conSesion([151])->post('/cuentas_sedes_confirmar', ['csrf_diamond' => 'ficha', 'prorrogas' => ['4', '5', '4', 'x'], 'fechaEntrega' => '2026-12-21', 'negocio_id' => '22'])
-            ->assertHeader('Location', 'http://wolfcore.test/cuentas_sedes');
-        $this->assertSame('Confirmó que recibió $200.000 de 2 prórroga(s). Ya no se deben.', $this->aviso('ok'));
+        $this->mock(CuentasSedesService::class, fn (MockInterface $m) => $m->shouldReceive('entregar')->once()->with([4, 5], 13, 25, '2026-12-21', 'PEDRO', '')->andReturn(9));
+        $this->operar('traslado_entregar', ['prorrogas' => ['4', '5', '4', 'x'], 'mensajero' => ' PEDRO ', 'negocio_id' => '22'], 'transito');
+        $this->assertSame('Entrega registrada. Traslado N.º 9 en tránsito: falta que la otra sucursal confirme.', $this->aviso('ok'));
     }
 
-    public function test_sin_el_permiso_de_confirmar_no_confirma(): void
+    public function test_confirma_la_recepcion_completa(): void
     {
-        $this->mock(CuentasSedesService::class, fn (MockInterface $m) => $m->shouldNotReceive('confirmar'));
-        $this->conSesion([150])->post('/cuentas_sedes_confirmar', ['csrf_diamond' => 'ficha', 'prorrogas' => ['4'], 'fechaEntrega' => '2026-12-21'])->assertHeader('Refresh');
+        $this->mock(CuentasSedesService::class, fn (MockInterface $m) => $m->shouldReceive('recibir')->once()->with(9, 13, 25, '2026-12-21', 100000, '')->andReturn('CONCILIADO'));
+        $this->operar('traslado_recibir', ['traslado' => '9', 'contado' => '100000', 'negocio_id' => '22'], 'historial');
+        $this->assertSame('Confirmó que recibió $100.000. Las dos sucursales quedaron a paz y salvo.', $this->aviso('ok'));
+    }
+
+    public function test_recepcion_con_diferencia_acepta_puntos_de_miles(): void
+    {
+        $this->mock(CuentasSedesService::class, fn (MockInterface $m) => $m->shouldReceive('recibir')->once()->with(9, 13, 25, '2026-12-21', 80000, 'FALTARON BILLETES')->andReturn('DIFERENCIA'));
+        $this->operar('traslado_recibir', ['traslado' => '9', 'contado' => '$ 80.000', 'nota' => 'FALTARON BILLETES'], 'historial');
+        $this->assertSame('Registró que recibió $80.000. Lo que falta queda como diferencia por revisar.', $this->aviso('ok'));
+    }
+
+    #[TestWith(['80,5'])]
+    #[TestWith(['-100'])]
+    #[TestWith([''])]
+    public function test_valor_contado_invalido_no_llega_a_la_base(string $contado): void
+    {
+        $this->mock(CuentasSedesService::class, fn (MockInterface $m) => $m->shouldNotReceive('recibir'));
+        $this->operar('traslado_recibir', ['traslado' => '9', 'contado' => $contado], 'recibir');
+        $this->assertSame('Escriba cuánto dinero contó, en pesos y sin decimales.', $this->aviso('error'));
+    }
+
+    #[TestWith(['traslado_entregar'])]
+    #[TestWith(['traslado_recibir'])]
+    #[TestWith(['traslado_completar'])]
+    #[TestWith(['traslado_deshacer'])]
+    public function test_sin_el_permiso_151_no_opera(string $ruta): void
+    {
+        $this->mock(CuentasSedesService::class, fn (MockInterface $m) => $m->shouldNotReceive('entregar', 'recibir', 'completar', 'deshacer'));
+        $this->conSesion([150])->post('/'.$ruta, ['csrf_diamond' => 'ficha', 'prorrogas' => ['4'], 'traslado' => '9', 'contado' => '1', 'motivo' => 'MOTIVO LARGO', 'fechaTraslado' => '2026-12-21'])->assertHeader('Refresh');
+    }
+
+    public function test_reporte_de_todas_las_sucursales_solo_con_el_permiso_152(): void
+    {
+        config(['funciones.funciones.negocio_solo_consulta' => false]);
+        $vacio = ['cobrar' => [], 'entregar' => [], 'sale' => [], 'llega' => [], 'faltante' => []];
+        $this->mock(CuentasSedesService::class, fn (MockInterface $m) => $m->shouldReceive('activo', 'conTraslados')->andReturn(true)->shouldReceive('resumen')->andReturn($vacio)
+            ->shouldReceive('pendientes')->with(13, 'recibe')->once()->andReturn([])->shouldNotReceive('consolidado'));
+        $this->conSesion([150])->get('/cuentas_sedes?ver=reporte')->assertOk()->assertSee('No tiene dinero de otras sucursales.')->assertDontSee('Reporte por sucursal');
+    }
+
+    /** @param array<string, mixed> $datos */
+    private function operar(string $ruta, array $datos, string $ver): void
+    {
+        $this->conSesion([151])->post('/'.$ruta, ['csrf_diamond' => 'ficha', 'fechaTraslado' => '2026-12-21'] + $datos)
+            ->assertHeader('Location', 'http://wolfcore.test/cuentas_sedes?ver='.$ver);
     }
 
     /** @param \Closure(MockInterface): mixed $cuentas */

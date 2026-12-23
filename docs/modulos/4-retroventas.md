@@ -58,4 +58,10 @@ Regla Q-02 B del dueño. Con `abono_capital_mismo_contrato` encendido (lo crea `
 * **Informes históricos** que suman `compra_valorico` por mes de ingreso muestran el capital ya rebajado. El valor original está en `dipei.abono_capital` y en `dipei.historico`.
 * **Error corregido del flujo anterior:** la fecha del contrato nuevo se pasaba al mes siguiente cuando el mes no tenía ese día (contrato del 31 abonado el 19 de junio quedaba el 1 de julio en vez del 30 de junio). Diferencia D-08.
 
+* **Mes mínimo entre abonos (WCD-FIX-006):** se mide por cortes del contrato, no por días de calendario. Antes, un contrato del 29, 30 o 31 abonado el 28 de febrero no podía volver a abonar en su corte de marzo.
+* **Corte y festivos:** el corte contractual no se mueve. Si el día cae en domingo o festivo, `fn_vencimiento` corre solo la fecha de vencimiento al siguiente día hábil; el mes siguiente vuelve al día original.
+* **Contratos históricos:** los que ya nacieron de un abono con el flujo anterior no se tocan. Con el interruptor apagado el flujo anterior crea un contrato nuevo y su día puede quedar recortado.
+
+Verificación del día (16 contratos de días 28, 29, 30 y 31, bisiesto, no bisiesto y cambio de año, con 14 abonos mensuales seguidos cada uno): todos conservan número, fecha y día.
+
 Pruebas: `tests/Financiero/abono_y_sedes.php` y `tests/Feature/Compras/AbonoCapitalTest.php`.
