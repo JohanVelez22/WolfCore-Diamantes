@@ -1,0 +1,252 @@
+{{-- WCD-UX-008: rediseño de Contrato nuevo y Renovaciones (solo con la cookie wc_interfaz=nueva).
+     Pedido del dueño (23-dic): pantallas claras para personas mayores, valores de dinero visibles, cliente fácil de
+     identificar, resumen antes de confirmar y los mismos procedimientos de siempre. Aquí solo hay estilos y un guion
+     que lee los campos existentes: no cambia nombres de campos, rutas, validaciones ni lo que se envía al servidor.
+     El interés por mes usa la fórmula documentada (capital × porcentaje mensual, FINANCIAL-FORMULAS.md §1). La fecha
+     exacta de vencimiento la calcula siempre el servidor (meses de calendario y día hábil). --}}
+<style nonce="{{ csp_nonce() }}">
+/* ---------- Pasos de la pantalla ---------- */
+.wc-pasos { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; padding: 0; list-style: none; counter-reset: paso; }
+.wc-pasos li { display: flex; align-items: center; gap: .55rem; padding: .55rem 1rem; border-radius: 999px; font-weight: 700;
+	background: var(--dl-superficie-solida, #fff); border: 2px solid var(--dl-borde, #d5dde6); color: var(--dl-texto); }
+.wc-pasos li::before { counter-increment: paso; content: counter(paso); display: inline-grid; place-items: center; width: 1.7rem; height: 1.7rem;
+	border-radius: 50%; background: #102c46; color: #fff; font-size: .9rem; }
+.wc-pasos li.wc-paso-listo { border-color: #157347; }
+.wc-pasos li.wc-paso-listo::before { content: "✓"; background: #157347; }
+
+/* ---------- Artículos: cada fila es una tarjeta con sus campos en rejilla (cabe en cualquier ancho) ---------- */
+.wc-contrato #tablaArticulos, .wc-contrato #tablaArticulos tbody { display: block; width: 100%; }
+.wc-contrato #tablaArticulos thead, .wc-contrato #tablaArticulos thead tr { display: flex; justify-content: flex-end; border: 0; background: none; }
+.wc-contrato #tablaArticulos thead th { display: none; }
+.wc-contrato #tablaArticulos thead th:last-child { display: block; border: 0; padding: 0 0 .75rem; background: none; }
+.wc-contrato #tablaArticulos tbody tr { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: .75rem 1rem; align-items: end;
+	margin-bottom: 1rem; padding: 1rem; border: 2px solid var(--dl-borde, #d5dde6); border-radius: 14px; background: var(--dl-superficie-solida, #fff); }
+.wc-contrato #tablaArticulos tbody td { display: block; width: auto !important; border: 0; padding: 0 !important; text-align: left !important; }
+.wc-contrato #tablaArticulos tbody td:first-child { grid-column: 1 / -1; font-size: 1.15rem; }
+.wc-contrato #tablaArticulos tbody td:first-child::before { content: "Artículo "; }
+.wc-contrato #tablaArticulos tbody td[data-wc-etiqueta]::before { content: attr(data-wc-etiqueta); display: block; font-weight: 700; margin-bottom: .3rem; }
+.wc-contrato #tablaArticulos tbody td:has(input[name^="Detalle_Articulo"]) { grid-column: span 2; }
+.wc-contrato #tablaArticulos input[name^="Precioso_Oro"], .wc-contrato #tablaArticulos input[name^="Peso_Articulo"] { text-align: right; }
+.wc-contrato #tablaArticulos input[name^="Valor_Articulo"] { text-align: right; font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; border-width: 2px; }
+.wc-contrato #tablaArticulos #Agregar { min-height: 3rem; padding: 0 1.1rem; }
+.wc-contrato #tablaArticulos #Agregar::after { content: " Agregar otro artículo"; font-weight: 700; }
+.wc-contrato #plazo, .wc-contrato #porcentaje, .wc-contrato #valor { font-weight: 700; font-variant-numeric: tabular-nums; }
+@media (max-width: 575.98px) { .wc-contrato #tablaArticulos tbody td:has(input[name^="Detalle_Articulo"]) { grid-column: 1 / -1; } }
+
+/* ---------- Resumen vivo (contrato y renovación) ---------- */
+.wc-resumen { margin: 1rem 0; padding: 1.1rem 1.25rem; border-radius: 16px; border: 2px solid #102c46; background: var(--dl-superficie-solida, #fff); color: var(--dl-texto); }
+.wc-resumen h2 { margin: 0 0 .75rem; font-size: 1.2rem; font-weight: 800; color: var(--dl-titulo); }
+.wc-resumen dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem 1.25rem; margin: 0; }
+.wc-resumen dt { font-size: .9rem; font-weight: 600; color: var(--dl-texto-suave); }
+.wc-resumen dd { margin: 0; font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.wc-resumen .wc-resumen-total dd { font-size: 1.6rem; color: #102c46; }
+[data-tema="oscuro"] .wc-resumen { border-color: #8fb3e8; }
+[data-tema="oscuro"] .wc-resumen .wc-resumen-total dd { color: #ffdd50; }
+.wc-resumen-nota { margin: .75rem 0 0; font-size: .92rem; color: var(--dl-texto-suave); }
+
+/* ---------- Ficha del cliente en la renovación ---------- */
+.wc-renovacion #nombres, .wc-renovacion #apellidos, .wc-renovacion #cedula { font-weight: 700; }
+.wc-renovacion #valor, .wc-renovacion #Total, .wc-renovacion #renova_debe, .wc-renovacion #retroventa { font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; }
+.wc-renovacion #Total { font-size: 1.3rem; }
+.wc-renovacion #vencimiento, .wc-renovacion #fechaProrroga { font-weight: 700; }
+
+/* ---------- Botones del pie: confirmar a la derecha, limpiar lejos y distinto ---------- */
+.wc-contrato .dl-acciones, .wc-renovacion .dl-acciones { display: flex !important; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .75rem; width: 100%; }
+.wc-nueva.wc-contrato .card-footer .dl-acciones > button[type="reset"], .wc-nueva.wc-renovacion .card-footer .dl-acciones > button[type="reset"] { order: -1; margin-right: auto !important; margin-left: 0 !important;
+	background: transparent; color: #fff; border: 2px solid rgba(255, 255, 255, .7); }
+.wc-nueva.wc-contrato .card-footer .dl-acciones > button[type="submit"], .wc-nueva.wc-renovacion .card-footer .dl-acciones > button[type="submit"] { order: 9; min-width: 16rem; font-size: 1.15rem; }
+
+/* Diamantes AI no tapa el botón de confirmar */
+@media (min-width: 768px) { .wc-contrato .wc-ai-boton, .wc-renovacion .wc-ai-boton { bottom: 108px; } }
+
+.wc-aviso-guardado { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-size: 1.05rem; border-width: 2px; }
+.wc-aviso-guardado .btn { min-height: 3rem; display: inline-flex; align-items: center; gap: .4rem; font-weight: 700; }
+
+/* ---------- Diálogo de confirmación ---------- */
+.wc-confirmar { width: min(620px, calc(100vw - 24px)); border: 0; border-radius: 18px; padding: 0; background: var(--dl-superficie-solida, #fff); color: var(--dl-texto); box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .55); }
+.wc-confirmar::backdrop { background: rgba(9, 32, 56, .55); }
+.wc-confirmar header { padding: 1.1rem 1.4rem; border-bottom: 1px solid var(--dl-borde, #d5dde6); }
+.wc-confirmar header h2 { margin: 0; font-size: 1.3rem; font-weight: 800; color: var(--dl-titulo); }
+.wc-confirmar .wc-confirmar-cuerpo { padding: 1rem 1.4rem; max-height: 60vh; overflow: auto; }
+.wc-confirmar .wc-resumen { margin: 0; border-width: 1px; }
+.wc-confirmar footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; padding: 1rem 1.4rem 1.3rem; border-top: 1px solid var(--dl-borde, #d5dde6); }
+.wc-confirmar footer .btn { min-height: 3.25rem; font-size: 1.05rem; font-weight: 700; }
+</style>
+<script nonce="{{ csp_nonce() }}">
+(function () {
+	'use strict';
+	/** Lee un valor en pesos escrito con puntos de miles ("1.250.000") y devuelve el entero. */
+	function pesos(texto) { var d = String(texto || '').replace(/[^0-9-]/g, ''); return d ? parseInt(d, 10) : 0; }
+	function formato(n) { return '$ ' + Math.round(n).toLocaleString('es-CO'); }
+	function valor(id) { var c = document.getElementById(id); return c ? String(c.value || '').trim() : ''; }
+	function texto(id) { var c = document.getElementById(id); if (!c) { return ''; } if (c.tagName === 'SELECT') { var o = c.options[c.selectedIndex]; return o ? o.text.trim() : ''; } return String(c.value || '').trim(); }
+	function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+	function filas(pares) { return pares.map(function (p) { return '<div' + (p[2] ? ' class="' + p[2] + '"' : '') + '><dt>' + esc(p[0]) + '</dt><dd>' + esc(p[1] || '—') + '</dd></div>'; }).join(''); }
+
+	/** Diálogo "revisar y confirmar" antes de enviar. Usa el mismo botón del formulario para no saltar validaciones. */
+	function confirmarAntes(boton, titulo, textoConfirmar, resumen) {
+		var form = boton.form; if (!form) { return; }
+		var dialogo = document.createElement('dialog');
+		dialogo.className = 'wc-confirmar'; dialogo.setAttribute('aria-labelledby', 'wcConfirmarTitulo');
+		dialogo.innerHTML = '<header><h2 id="wcConfirmarTitulo"></h2></header><div class="wc-confirmar-cuerpo"></div>'
+			+ '<footer><button type="button" class="btn btn-outline-secondary" data-wc-volver><i class="fa fa-arrow-left" aria-hidden="true"></i> Volver y corregir</button>'
+			+ '<button type="button" class="btn btn-success" data-wc-confirmar><i class="fa fa-check" aria-hidden="true"></i> <span></span></button></footer>';
+		dialogo.querySelector('h2').textContent = titulo;
+		dialogo.querySelector('[data-wc-confirmar] span').textContent = textoConfirmar;
+		document.body.appendChild(dialogo);
+		var confirmado = false;
+		boton.addEventListener('click', function (e) {
+			if (confirmado) { return; }
+			if (typeof form.checkValidity === 'function' && !form.checkValidity()) { return; } // que la pantalla muestre sus avisos de siempre
+			e.preventDefault(); e.stopImmediatePropagation();
+			dialogo.querySelector('.wc-confirmar-cuerpo').innerHTML = '<div class="wc-resumen"><dl>' + resumen() + '</dl></div>';
+			dialogo.showModal(); dialogo.querySelector('[data-wc-volver]').focus();
+		}, true);
+		dialogo.querySelector('[data-wc-volver]').addEventListener('click', function () { dialogo.close(); boton.focus(); });
+		dialogo.querySelector('[data-wc-confirmar]').addEventListener('click', function () {
+			this.disabled = true; confirmado = true; dialogo.close(); boton.click();
+			setTimeout(function () { confirmado = false; dialogo.querySelector('[data-wc-confirmar]').disabled = false; }, 4000);
+		});
+	}
+
+	function pasos(contenedor, nombres) {
+		var ol = document.createElement('ol'); ol.className = 'wc-pasos'; ol.setAttribute('aria-label', 'Pasos');
+		nombres.forEach(function (n) { var li = document.createElement('li'); li.textContent = n; ol.appendChild(li); });
+		contenedor.parentNode.insertBefore(ol, contenedor); return ol.children;
+	}
+
+	/* ---------------- Pantalla de contratos (compras, compras_mayores, compras_vehiculos) ---------------- */
+	function contrato() {
+		var boton = document.getElementById('guardarContrato');
+		if (!boton || !document.getElementById('cedula') || !document.getElementById('plazo')) { return; }
+		document.body.classList.add('wc-contrato');
+		var tarjeta = document.getElementById('informacionCliente');
+		var marcas = pasos(tarjeta ? tarjeta.closest('.card') : boton.form, ['Cliente', 'Artículos y valores', 'Revisar y crear el contrato']);
+		var tabla = document.getElementById('tablaArticulos');
+		function etiquetar() {
+			if (!tabla) { return; }
+			var titulos = Array.prototype.map.call(tabla.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); });
+			tabla.querySelectorAll('tbody tr').forEach(function (tr) { Array.prototype.forEach.call(tr.children, function (td, i) { if (i > 0 && titulos[i]) { td.setAttribute('data-wc-etiqueta', titulos[i]); } }); });
+		}
+		function datos() {
+			var total = 0, articulos = 0;
+			document.querySelectorAll('input[name^="Valor_Articulo"]').forEach(function (c) { var v = pesos(c.value); if (v > 0) { total += v; articulos++; } });
+			if (!tabla && document.getElementById('valor')) { total = pesos(valor('valor')); articulos = total > 0 ? 1 : 0; }
+			var porcentaje = parseFloat(valor('porcentaje').replace(',', '.')) || 0;
+			return { cliente: (valor('nombres') + ' ' + valor('apellidos')).trim(), cedula: valor('cedula'), articulos: articulos, total: total,
+				plazo: parseInt(valor('plazo'), 10) || 0, porcentaje: porcentaje, interes: total * porcentaje / 100, fecha: valor('fecha'),
+				avaluador: texto('avaluador'), placa: valor('placa') };
+		}
+		function resumen() {
+			var d = datos();
+			return filas([['Cliente', d.cliente], ['Documento', d.cedula], [tabla ? 'Artículos' : 'Vehículo', tabla ? String(d.articulos) : d.placa],
+				['Valor del contrato', formato(d.total), 'wc-resumen-total'], ['Porcentaje mensual', d.porcentaje ? d.porcentaje + ' %' : ''],
+				['Interés por mes', d.total && d.porcentaje ? formato(d.interes) : ''], ['Plazo', d.plazo ? d.plazo + (d.plazo === 1 ? ' mes' : ' meses') : ''],
+				['Fecha', d.fecha], ['Avaluador', /^seleccione/i.test(d.avaluador) ? '' : d.avaluador]]);
+		}
+		var caja = document.createElement('section'); caja.className = 'wc-resumen'; caja.setAttribute('aria-live', 'polite'); caja.setAttribute('aria-labelledby', 'wcResumenContrato');
+		caja.innerHTML = '<h2 id="wcResumenContrato"><i class="fa fa-file-signature" aria-hidden="true"></i> Resumen del contrato</h2><dl></dl>'
+			+ '<p class="wc-resumen-nota">El vencimiento exacto lo calcula el sistema al guardar: si cae en domingo o festivo pasa al siguiente día hábil.</p>';
+		var pie = boton.closest('.card-footer'); (pie || boton.form).parentNode.insertBefore(caja, pie || null);
+		function pintar() {
+			etiquetar(); caja.querySelector('dl').innerHTML = resumen();
+			var d = datos(); marcas[0].classList.toggle('wc-paso-listo', !!(d.cedula && d.cliente)); marcas[1].classList.toggle('wc-paso-listo', d.total > 0);
+		}
+		boton.form.addEventListener('input', pintar); boton.form.addEventListener('change', pintar);
+		if (tabla && window.MutationObserver) { new MutationObserver(pintar).observe(tabla.tBodies[0], { childList: true }); }
+		setInterval(pintar, 2500); // los datos del cliente llegan por AJAX al buscar la cédula
+		pintar();
+		boton.innerHTML = '<em class="fa fa-file-signature" aria-hidden="true"></em> Revisar y crear contrato';
+		var pre = document.getElementById('btnPrecontrato'); if (pre) { pre.innerHTML = '<em class="fas fa-clock" aria-hidden="true"></em> Guardar como precontrato'; }
+		var limpiar = boton.form.querySelector('button[type="reset"]'); if (limpiar) { limpiar.innerHTML = '<em class="fa fa-eraser" aria-hidden="true"></em> Borrar lo escrito'; }
+		confirmarAntes(boton, '¿Crear este contrato?', 'Confirmar y crear contrato', resumen);
+	}
+
+	/* ---------------- Renovación (renovacion_compras, _mayores, _vehiculos) ---------------- */
+	function renovacion() {
+		var lista = document.getElementById('datosRenovacion'); if (!lista) { return; }
+		// El HTML heredado anida formularios: el botón Terminar queda fuera del <form> en el DOM, pero sigue asociado a él (button.form)
+		var boton = Array.prototype.filter.call(document.querySelectorAll('.card-footer button[type="submit"]'), function (b) { return b.form && /guardar_renovacion/.test(b.form.action); })[0];
+		var form = boton ? boton.form : null; if (!form) { return; }
+		document.body.classList.add('wc-renovacion');
+		var marcas = pasos(document.getElementById('asistenteRenovacion') || document.getElementById('comprasVigentesProrrogasRetiros').closest('.card'), ['Buscar el contrato', 'Elegir los meses', 'Revisar y confirmar la renovación']);
+		/** El vencimiento de la lista puede venir como "01/01/2027" o como texto de fecha de JavaScript (versiones viejas de renovacionInfo.js). */
+		function fecha(t) {
+			t = String(t || '').trim(); if (!t || /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(t) || /^\d{4}-\d{2}-\d{2}$/.test(t)) { return t; }
+			var f = new Date(t); if (isNaN(f.getTime())) { return t; }
+			return ('0' + f.getDate()).slice(-2) + '/' + ('0' + (f.getMonth() + 1)).slice(-2) + '/' + f.getFullYear();
+		}
+		/** Filas de #datosRenovacion: Item, Contrato, Meses, Vencimiento, Valor, Quitar (renovacionInfo.js). Puede traer varios contratos del cliente. */
+		function renglones() {
+			var r = [];
+			lista.querySelectorAll('tr').forEach(function (tr) { var c = tr.children; if (c.length >= 5) {
+				r.push({ contrato: c[1].textContent.trim(), meses: parseInt(c[2].textContent, 10) || 0, vence: fecha(c[3].textContent), valor: c[4].textContent.trim() }); } });
+			return r;
+		}
+		function datos() {
+			var r = renglones(), meses = 0; r.forEach(function (x) { meses += x.meses; });
+			var medio = document.querySelector('input[name="medio_pago"]:checked');
+			return { contrato: valor('compra_compra'), cliente: (valor('nombres') + ' ' + valor('apellidos')).trim(), cedula: valor('cedula'),
+				capital: valor('valor'), porcentaje: valor('porcentaje'), vencia: valor('vencimiento'), renglones: r, meses: meses,
+				total: pesos(valor('Total')), medio: medio ? medio.parentNode.textContent.trim() : '', banco: valor('dlValorBanco') };
+		}
+		function resumen() {
+			var d = datos();
+			var pares = [['Cliente', d.cliente], ['Documento', d.cedula]];
+			if (d.renglones.length > 1) {
+				d.renglones.forEach(function (x) { pares.push(['Contrato ' + x.contrato, x.meses + (x.meses === 1 ? ' mes' : ' meses') + ' · nuevo vencimiento ' + x.vence + ' · ' + formato(pesos(x.valor))]); });
+			} else {
+				var x = d.renglones[0] || {}, enPantalla = !x.contrato || x.contrato === d.contrato; // el agregado puede ser otro contrato del cliente
+				pares.push(['Contrato N.º', x.contrato || d.contrato]);
+				if (enPantalla) {
+					pares.push(['Capital', d.capital ? formato(pesos(d.capital)) : ''], ['Porcentaje mensual', d.porcentaje ? d.porcentaje.replace(/\s*%?$/, ' %') : ''], ['Vencía', fecha(d.vencia).split('-').reverse().join('/')]);
+				}
+				pares.push(
+					['Meses que renueva', x.meses ? String(x.meses) : ''], ['Nuevo vencimiento', x.vence || '']);
+			}
+			pares.push(['Total a pagar', d.total ? formato(d.total) : '', 'wc-resumen-total'], ['Cómo paga', d.medio]);
+			if (d.banco) { pares.push(['Por banco', formato(pesos(d.banco))]); }
+			return filas(pares);
+		}
+		var caja = document.createElement('section'); caja.className = 'wc-resumen'; caja.setAttribute('aria-live', 'polite'); caja.setAttribute('aria-labelledby', 'wcResumenRenovacion');
+		caja.innerHTML = '<h2 id="wcResumenRenovacion"><i class="fa fa-rotate" aria-hidden="true"></i> Resumen de la renovación</h2><dl></dl>'
+			+ '<p class="wc-resumen-nota">El nuevo vencimiento definitivo lo calcula el sistema al guardar y sale en el comprobante.</p>';
+		var pie = boton.closest('.card-footer'); pie.parentNode.insertBefore(caja, pie);
+		function pintar() {
+			caja.querySelector('dl').innerHTML = resumen(); var d = datos();
+			marcas[0].classList.toggle('wc-paso-listo', !!(d.contrato && d.cliente)); marcas[1].classList.toggle('wc-paso-listo', d.meses > 0);
+		}
+		document.addEventListener('input', pintar); document.addEventListener('change', pintar);
+		if (window.MutationObserver) { new MutationObserver(pintar).observe(lista, { childList: true, subtree: true }); }
+		setInterval(pintar, 2500);
+		pintar();
+		boton.innerHTML = '<em class="fa fa-rotate" aria-hidden="true"></em> Revisar y renovar';
+		confirmarAntes(boton, '¿Confirmar esta renovación?', 'Confirmar renovación', resumen);
+	}
+
+	/* ---------------- Aviso claro después de guardar (la impresión se abre en otra ventana y el navegador puede bloquearla) ---------------- */
+	function avisoGuardado() {
+		var q = new URLSearchParams(location.search), base = typeof window.base_url === 'function' ? window.base_url() : (location.origin + '/');
+		var titulo = '', enlaces = [];
+		if ((q.get('print') === 'contrato' || q.get('print') === 'contrato_vehiculo') && q.get('idCompra')) {
+			titulo = 'Contrato guardado';
+			enlaces.push(['Imprimir el contrato', q.get('print') + '?idCompra=' + encodeURIComponent(q.get('idCompra'))]);
+		} else if ((q.get('tipo') === 'PRORROGA' || q.get('tipo') === 'Renovación') && q.get('idTipo')) {
+			titulo = 'Renovación registrada';
+			var tico = (document.getElementById('tipo_compra') || {}).value || '';
+			enlaces.push(['Imprimir el comprobante', 'comprobantePOS?idTipo=' + encodeURIComponent(q.get('idTipo')) + '&tipo=PRORROGA&tico=' + encodeURIComponent(tico) + (q.get('negocioId') ? '&n=' + encodeURIComponent(q.get('negocioId')) : '')]);
+			if (q.get('clase') === 'factura' && q.get('idFactura')) { enlaces.push(['Imprimir la factura', 'facturaPOS?idFactura=' + encodeURIComponent(q.get('idFactura')) + '&tipo=PRORROGA']); }
+		}
+		if (!titulo) { return; }
+		var destino = document.querySelector('.content-heading'); if (!destino) { return; }
+		var aviso = document.createElement('div'); aviso.className = 'alert alert-success wc-aviso-guardado'; aviso.setAttribute('role', 'status');
+		aviso.innerHTML = '<strong><i class="fa fa-circle-check" aria-hidden="true"></i> </strong> <span>Si la impresión no se abrió sola, use: </span>';
+		aviso.querySelector('strong').appendChild(document.createTextNode(titulo + '.'));
+		enlaces.forEach(function (e) { var a = document.createElement('a'); a.className = 'btn btn-outline-success ml-2'; a.href = base + e[1]; a.target = '_blank'; a.rel = 'noopener';
+			a.innerHTML = '<i class="fa fa-print" aria-hidden="true"></i> '; a.appendChild(document.createTextNode(e[0])); aviso.appendChild(a); });
+		destino.parentNode.insertBefore(aviso, destino.nextSibling);
+	}
+
+	document.addEventListener('DOMContentLoaded', function () { contrato(); renovacion(); avisoGuardado(); });
+})();
+</script>

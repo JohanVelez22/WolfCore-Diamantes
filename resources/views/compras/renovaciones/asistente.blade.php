@@ -7,7 +7,7 @@
 	.rn-caja { padding: 18px 20px; margin-bottom: 16px; border: 1px solid var(--dl-borde, #c5d0dc); border-radius: 14px; background: var(--dl-superficie-solida, #fff); color: var(--dl-texto, #172b3a); }
 	.rn-buscar { display: flex; flex-wrap: wrap; gap: 12px; }
 	.rn-buscar select.form-control { flex: 1 1 260px; min-height: 56px; }
-	#rnContrato, #rnAviso { scroll-margin-top: 110px; }
+	#rnContrato, #rnAviso { scroll-margin-top: 150px; }
 	.rn-buscar input { flex: 2 1 340px; min-height: 56px; font-size: 1.25rem; }
 	.rn .rn-boton { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 10px 20px; font-size: 1.125rem; font-weight: 700; white-space: normal; }
 	.rn-lista { display: grid; gap: 10px; margin: 14px 0 0; padding: 0; list-style: none; }
@@ -34,14 +34,20 @@
 	.rn summary { min-height: 52px; padding: 12px 0; font-size: 1.1875rem; font-weight: 700; cursor: pointer; }
 	#rnContrato:focus { outline: none; box-shadow: none; }
 	.rn :focus-visible { outline: 3px solid #175cd3; outline-offset: 2px; }
-	@media (max-width: 575px) { .rn-fila { grid-template-columns: minmax(0, 1fr); } .rn-derecha { text-align: left; } .rn-otro { justify-content: flex-start; } }
+	#fechaProrroga { min-width: 11rem; }
+	#datosRenovacion { font-size: 1.125rem; }
+	.wc-renovacion #comprasVigentesProrrogasRetiros .card { scroll-margin-top: 150px; }
+	.rn-plegada { display: none !important; }
+	.rn-ver { min-height: 52px; font-size: 1.125rem; font-weight: 700; white-space: normal; }
+	@media (max-width: 991px) { .rn-fila { grid-template-columns: minmax(0, 1fr); } .rn-derecha { text-align: left; } .rn-otro { justify-content: flex-start; } }
 </style>
 <section class="rn" id="asistenteRenovacion" aria-label="Renovar un contrato">
 	<div class="rn-caja">
 		<h2><label for="rnTexto" class="mb-0">¿Qué contrato va a renovar?</label></h2>
+		<p class="mb-2" id="rnAyuda">Escriba el número del contrato, la cédula o el nombre del cliente.</p>
 		<form class="rn-buscar" id="rnBuscar" role="search">
 			<select class="form-control" id="rnSede" data-dl-nativo aria-label="Sucursal del contrato" hidden></select>
-			<input type="search" class="form-control" id="rnTexto" autocomplete="off" maxlength="60" placeholder="Número de contrato, cédula o nombre">
+			<input type="search" class="form-control" id="rnTexto" autocomplete="off" maxlength="60" aria-describedby="rnAyuda">
 			<button type="submit" class="btn btn-primary rn-boton"><i class="fa fa-magnifying-glass" aria-hidden="true"></i> Buscar contrato</button>
 		</form>
 		<div id="rnAviso" role="status" class="mt-2"></div>
@@ -59,6 +65,8 @@
 	document.addEventListener('DOMContentLoaded', function () {
 		var porId = function (id) { return document.getElementById(id); };
 		var tipo = @json((int) $tipo_compra), actual = null, vuelta = 0;
+		var guia = document.querySelector('.content-heading small');
+		if (guia) { guia.textContent = 'Busque el contrato, elija los meses y revise antes de confirmar'; }
 		var aviso = porId('rnAviso'), resultados = porId('rnResultados'), panel = porId('rnContrato'), lista = porId('datosRenovacion'), sede = porId('negocio_id');
 		var pesos = function (v) { return '$' + Math.round(v).toLocaleString('es-CO'); };
 		var fecha = function (f) { return f ? f.split('-').reverse().join('/') : ''; };
@@ -144,6 +152,13 @@
 					crear('h3', {}, enLista(c.id) ? 'Este contrato ya está en la lista' : '¿Cuántos meses paga el cliente?'),
 					crear('div', { class: 'rn-meses' }, actual.opciones.map(function (o) { return opcion(c, o); })));
 			}
+			if (lista.querySelector('input[name^="numContrato_"]')) {
+				hijos.push(crear('button', { type: 'button', class: 'btn btn-success rn-boton mt-3', click: function () {
+					lista.closest('.card').scrollIntoView({ block: 'start' });
+					var medio = document.querySelector('input[name="medio_pago"]:checked');
+					if (medio) { medio.focus({ preventScroll: true }); }
+				} }, [icono('fa-arrow-down'), ' Continuar con el pago']));
+			}
 			if (actual.otros.length) {
 				hijos.push(crear('h3', {}, 'Otros contratos de este cliente con meses por pagar'), crear('ul', { class: 'rn-lista' }, actual.otros.map(otro)));
 			}
@@ -216,6 +231,26 @@
 				elegida = copia.value = sede.value;
 				actual = null; resultados.hidden = true; aviso.textContent = '';
 				pintar();
+			}, true);
+		}
+		//Lo que ya muestra la liquidación queda plegado; se abre con el botón o si falta un dato de ahí
+		var cuerpo = porId('comprasVigentesProrrogasRetiros').querySelector('form') || porId('comprasVigentesProrrogasRetiros');
+		var ficha = Array.from(cuerpo.children).filter(function (e) { return e.matches('div') && !e.contains(lista); });
+		var ver = crear('button', { type: 'button', class: 'btn btn-outline-primary rn-ver mb-3', click: function () { plegar(!ficha[0].hidden); } });
+		function plegar(si) {
+			ficha.forEach(function (e) { e.hidden = si; e.classList.toggle('rn-plegada', si); });
+			ver.setAttribute('aria-expanded', String(!si));
+			ver.replaceChildren(icono(si ? 'fa-chevron-down' : 'fa-chevron-up'), si ? ' Ver la ficha completa del contrato' : ' Ocultar la ficha del contrato');
+		}
+		if (ficha.length) {
+			cuerpo.insertBefore(ver, ficha[0]);
+			plegar(true);
+			cuerpo.addEventListener('invalid', function (e) {
+				if (!e.target.closest('.rn-plegada')) { return; }
+				if (lista.querySelector('input[name^="numContrato_"]')) { plegar(false); return; }
+				e.preventDefault();
+				aviso.textContent = 'Primero busque el contrato y elija los meses que paga el cliente.';
+				porId('rnTexto').focus();
 			}, true);
 		}
 		new MutationObserver(pintar).observe(lista, { childList: true });
