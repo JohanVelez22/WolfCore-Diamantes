@@ -3,6 +3,8 @@
 -- Aplicada solo en la base de laboratorio. Producción: requiere autorización del dueño.
 -- Idempotente: se puede correr varias veces.
 
+-- El archivo está en UTF-8; en Windows psql asume otra codificación y dañaría las tildes.
+SET client_encoding TO 'UTF8';
 CREATE TABLE IF NOT EXISTS dipei.peticion (
 	peticion_id              serial PRIMARY KEY,
 	fk_negocio               integer NOT NULL REFERENCES dipei.negocio(negocio_id),

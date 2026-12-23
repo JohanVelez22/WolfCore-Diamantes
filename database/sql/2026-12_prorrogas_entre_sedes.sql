@@ -9,6 +9,8 @@
 --
 -- Solo agrega objetos. Se puede ejecutar varias veces. Se apaga con dipei.configuracion prorroga_entre_sedes = 0.
 -- Uso: psql -v ON_ERROR_STOP=1 -d <base> -f database/sql/2026-12_prorrogas_entre_sedes.sql
+-- El archivo está en UTF-8; en Windows psql asume otra codificación y dañaría las tildes.
+SET client_encoding TO 'UTF8';
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS dipei.prorroga_sede (

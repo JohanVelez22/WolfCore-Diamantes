@@ -14,6 +14,8 @@
 -- Solo agrega objetos; no cambia ni una fila de contratos existentes. Se puede ejecutar varias veces.
 -- Se apaga con dipei.configuracion abono_capital_mismo_contrato = 0 (vuelve el flujo de contrato nuevo).
 -- Uso: psql -v ON_ERROR_STOP=1 -d <base> -f database/sql/2026-12_abono_capital_mismo_contrato.sql
+-- El archivo está en UTF-8; en Windows psql asume otra codificación y dañaría las tildes.
+SET client_encoding TO 'UTF8';
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS dipei.abono_capital (
