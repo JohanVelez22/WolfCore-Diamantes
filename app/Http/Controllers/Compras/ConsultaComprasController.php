@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Compras;
 
 use App\Http\Controllers\Controller;
 use App\Services\Compras\ConsultaComprasService;
+use App\Services\Compras\ConsultaContratoService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Permisos;
 use App\Support\Respuestas;
 use App\Support\Vista;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -32,6 +34,8 @@ class ConsultaComprasController extends Controller
         2 => ['tittle' => 'Consulta de Compras Almacén', 'linkActivo' => 55, 'cardColor' => 'primary', 'vista' => 'almacen', 'numero' => false],
         5 => ['tittle' => 'Consulta de Compras Almacén Mayores', 'linkActivo' => 56, 'cardColor' => 'info', 'vista' => 'almacen', 'numero' => false],
     ];
+
+    private const SIN_ACCESO = 'No puede consultar contratos de esa sucursal o de ese tipo.';
 
     public function vigentes(Request $request): Response
     {
@@ -250,6 +254,53 @@ class ConsultaComprasController extends Controller
     public function abonos(Request $request, ConsultaComprasService $consultas, SesionCi $sesion): Response
     {
         return $this->conCompraYTipo($request, fn (mixed $compra): array => $consultas->abonos($compra, $sesion->get('negocioId')));
+    }
+
+    /** GET contrato_buscar?q=&tipo=&negocio_id=&abiertos=: contratos por número, documento o nombre (WCD-CON-001). */
+    public function buscarContrato(Request $request, ConsultaContratoService $contratos, SesionCi $sesion, Permisos $permisos): JsonResponse
+    {
+        $permitido = $this->tipoYSede($request, $sesion, $permisos);
+        if ($permitido === null) {
+            return self::json(['error' => self::SIN_ACCESO], 403);
+        }
+        $texto = mb_substr(trim((string) preg_replace('/\s+/u', ' ', (string) $request->string('q'))), 0, 60);
+        $corto = mb_strlen($texto) < (ctype_digit($texto) ? 1 : 3);
+
+        return self::json(['contratos' => $corto ? [] : $contratos->buscar($texto, $permitido['negocio'], $permitido['tipo'], $request->boolean('abiertos'))]);
+    }
+
+    /** GET contrato_ficha?numero=&tipo=&negocio_id=: el contrato con su deuda a la fecha de trabajo y su historia (WCD-CON-001). */
+    public function fichaContrato(Request $request, ConsultaContratoService $contratos, SesionCi $sesion, Permisos $permisos): JsonResponse
+    {
+        $permitido = $this->tipoYSede($request, $sesion, $permisos);
+        if ($permitido === null) {
+            return self::json(['error' => self::SIN_ACCESO], 403);
+        }
+        $numero = (string) $request->string('numero');
+        $fecha = (string) $sesion->get('fechaUsuario', date('Y-m-d'));
+        $ficha = ctype_digit($numero) && strlen($numero) < 10 ? $contratos->ficha((int) $numero, $permitido['negocio'], $permitido['tipo'], $fecha) : null;
+
+        return $ficha === null ? self::json(['error' => 'No hay un contrato con ese número en la sucursal elegida.'], 404) : self::json($ficha);
+    }
+
+    /**
+     * Tipo de contrato y sede que pide la consulta, o null si el usuario no tiene la consulta de ese tipo o esa sede.
+     *
+     * @return array{tipo: int, negocio: int}|null
+     */
+    private function tipoYSede(Request $request, SesionCi $sesion, Permisos $permisos): ?array
+    {
+        $tipo = $request->integer('tipo');
+        $negocio = $request->integer('negocio_id') ?: (int) $sesion->get('negocioId');
+        $consulta = in_array($tipo, [1, 3, 4], true) ? self::PANTALLAS[$tipo]['linkActivo'] : null;
+
+        return $consulta !== null && $permisos->tiene($consulta) && $permisos->negocioPermitido($negocio) ? ['tipo' => $tipo, 'negocio' => $negocio] : null;
+    }
+
+    /** @param array<string, mixed> $datos */
+    private static function json(array $datos, int $estado = 200): JsonResponse
+    {
+        return response()->json($datos, $estado, ['Cache-Control' => 'no-store'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
     /** Solo AJAX (sin AJAX, vacío); sin compra o tipo, lista vacía. */

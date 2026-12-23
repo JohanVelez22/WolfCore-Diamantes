@@ -55,7 +55,7 @@
 											</div>
 										</div>
 										<select name="negocio_id" id="negocio_id" class="custom-select border border-primary">
-											@php $negocioId = $sesion->get('negocioId');
+											@php $negocioId = $negocioElegido ?? $sesion->get('negocioId');
 												foreach ($sesion->get('negocios') as $key => $value) {
 													// $key y $value ya vienen escapados por M_Login::getNegocios (htmlspecialchars): no escapar dos veces
 													echo '<option value="'. $key .'" '.($negocioId == $key ? 'selected' : '') .'>'. $value .'</option>';

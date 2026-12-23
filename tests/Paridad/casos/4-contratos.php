@@ -130,8 +130,8 @@ return [
     'guardar_almacen_mayores' => $escritura('con_g9', ['tipo_compra' => '5', 'rutaCompras' => 'compras_almacen_mayores', 'Numero_Compra' => '1'] + $almacen),
     'guardar_vencida_almacen_con_origen' => $escritura('con_g10', ['rutaCompras' => 'vencidas_compras_almacen', 'compraVencida' => '1', 'Compra_Origen' => '20',
         'Fecha_Compra' => '2025-03-15'] + $almacen, ['archivo' => $fotos]),
-    'guardar_fecha_fuera_de_rango' => $escritura('con_e1', ['Fecha_Compra' => '2020-01-01', 'PreContratoId' => '990601'] + $contrato,
-        ['antes' => array_merge($preparar, [$precontrato])]),
+    // Sin precontrato: CodeIgniter lo borra aunque el contrato no se guarde y Laravel lo conserva (D-11, ComprasTest)
+    'guardar_fecha_fuera_de_rango' => $escritura('con_e1', ['Fecha_Compra' => '2020-01-01'] + $contrato),
     'guardar_valor_negativo' => $escritura('con_e2', ['Valor_Articulo2' => '-5000'] + $contrato),
     'guardar_valor_con_decimales' => $escritura('con_e3', ['ValorMinimo_Articulo1' => '1000.50'] + $contrato),
     'guardar_sin_valor' => $escritura('con_e4', ['Valor_Articulo1' => '0', 'Valor_Articulo2' => ''] + $contrato),
