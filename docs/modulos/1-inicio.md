@@ -43,6 +43,6 @@
 
 ## Diseño nuevo (vista previa, WCD-UI-004)
 
-Con la cookie `wc_interfaz=nueva` (se pone en `/interfaz_nueva` con la sesión abierta y sigue al cerrar sesión) la pantalla muestra un panel de marca a la izquierda y el mismo formulario a la derecha; en el celular la marca queda arriba y compacta. Los campos, ids, el bloqueo por intentos y los scripts no cambian. Sin la cookie, o con `WOLFCORE_INTERFAZ_NUEVA=0`, el HTML es idéntico a CodeIgniter. Plantilla: `resources/views/inicio/interfaz_nueva.blade.php`.
+Con la cookie `wc_interfaz=nueva` (se pone en `/interfaz_nueva` con la sesión abierta y sigue al cerrar sesión) el formulario sigue centrado sobre el degradado de siempre y detrás suben despacio diamantes dorados; un brillo recorre la tarjeta cada pocos segundos. Con «reducir movimiento» activado en el sistema, los diamantes quedan quietos (a pedido del dueño el 22-dic se quitó el panel de marca lateral de la primera versión). Los campos, ids, el bloqueo por intentos y los scripts no cambian. Sin la cookie, o con `WOLFCORE_INTERFAZ_NUEVA=0`, el HTML es idéntico a CodeIgniter. Plantilla: `resources/views/inicio/interfaz_nueva.blade.php`.
 
 axe marca 2 avisos de contraste en el pie (`.dl-login-producto`, `.dl-login-derechos`) en modo claro, iguales en el diseño actual y en CodeIgniter: axe compara contra el color de fondo del `body` y no ve el degradado oscuro que pinta `body.dl-login::before`. Se dejan documentados.

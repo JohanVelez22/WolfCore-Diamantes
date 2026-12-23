@@ -11,6 +11,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 * WCD-UI-004 · La vista previa también cambia el inicio de sesión (panel de marca y formulario más grande) y la barra superior (buscador ancho de clientes, contratos y pantallas; precios del oro en su propia franja). Revisado en modo claro y oscuro.
 * WCD-AI-001 · Diamantes AI (solo consulta) en la vista previa: preguntas sobre la caja, los contratos que vencen, el almacén, búsqueda de clientes y contratos y pasos de los manuales, con los permisos de cada usuario. No hace operaciones ni se conecta a servicios externos; cada consulta queda registrada.
 * WCD-DOC-013 · Tablero de avance en HTML (docs/enterprise/tablero-avance.html) con los frentes separados, las 20 áreas y las automatizaciones; se imprime a PDF.
+* WCD-UI-005 · El inicio de sesión nuevo vuelve a ir centrado sobre el degradado, ahora con diamantes animados detrás.
 
 ### Cierre de caja
 

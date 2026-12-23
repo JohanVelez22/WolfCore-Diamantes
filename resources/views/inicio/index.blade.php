@@ -35,20 +35,12 @@
 	{{-- Bloqueo temporal por intentos fallidos: $bloqueoSegundos y $bloqueoMensaje los lee InicioController del flashdata --}}
 	<div class="wrapper">
 		@if ($interfazNueva)
-		{{-- WCD-UI-004: panel de marca del diseño nuevo (vista previa) --}}
-		<aside class="wc-login-marca" aria-label="WolfCore Diamantes">
-			<div class="wc-login-marca-cuerpo">
-				<p class="wc-login-producto"><i class="fas fa-gem" aria-hidden="true"></i> WolfCore Diamantes</p>
-				<h2 class="wc-login-lema">Compraventa y joyería, al día y en orden.</h2>
-				<ul class="wc-login-puntos">
-					<li><i class="fas fa-file-signature" aria-hidden="true"></i> Contratos, renovaciones y retroventas en pocos pasos</li>
-					<li><i class="fas fa-cash-register" aria-hidden="true"></i> Caja del día y cierre con el mismo cálculo de siempre</li>
-					<li><i class="fas fa-mobile-screen" aria-hidden="true"></i> Funciona en computador, tableta y celular</li>
-					<li><i class="fas fa-shield-halved" aria-hidden="true"></i> Cada usuario ve solo lo que su perfil permite</li>
-				</ul>
-			</div>
-			<p class="wc-login-marca-pie">El Diamante · Joyería y Compraventa</p>
-		</aside>
+		{{-- WCD-UI-004: diamantes decorativos que suben despacio detrás del formulario (vista previa) --}}
+		<div class="wc-login-diamantes" aria-hidden="true">
+			@for ($i = 1; $i <= 14; $i++)
+				<span class="wc-diamante wc-d{{ $i }}"><i class="fas fa-gem"></i></span>
+			@endfor
+		</div>
 		@endif
 		<main class="block-center mt-4 wd-xl dl-login-escena">
 			<!-- Marca -->

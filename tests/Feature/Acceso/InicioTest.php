@@ -61,7 +61,7 @@ class InicioTest extends TestCase
     {
         $this->withUnencryptedCookie('wc_interfaz', 'nueva')->get('/')->assertOk()
             ->assertSee('<body class="dl-login wc-nueva wc-login">', false)
-            ->assertSee('class="wc-login-marca"', false)
+            ->assertSee('class="wc-login-diamantes" aria-hidden="true"', false)
             ->assertSee('action="http://wolfcore.test/iniciar_sesion"', false)
             ->assertSee('id="usuario"', false)
             ->assertSee('id="password"', false)
