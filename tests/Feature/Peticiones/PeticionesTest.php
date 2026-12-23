@@ -39,6 +39,11 @@ class PeticionesTest extends TestCase
 
     private string $fechaMovimiento = '2026-12-22';
 
+    /** @var list<list<mixed>> */
+    private array $modificaciones = [];
+
+    private int $valpro = 0;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -177,6 +182,24 @@ class PeticionesTest extends TestCase
         $this->assertSame(7, $this->clientesActualizados[1]['evento']['fk_usuario']);
     }
 
+    public function test_porcentaje_del_contrato_se_cambia_con_la_funcion_de_modificar_compras(): void
+    {
+        $this->assertInvalida(fn () => $this->servicio()->crear(TipoPeticion::PorcentajeContrato, ['numero' => '58114', 'tipo_compra' => '1', 'porcentaje' => '10'],
+            'Cliente frecuente de la sede', 25, 'cajera', 13), 'ya tiene ese porcentaje');
+        $id = $this->servicio()->crear(TipoPeticion::PorcentajeContrato, ['numero' => '58114', 'tipo_compra' => '1', 'porcentaje' => '5'],
+            'Cliente frecuente de la sede', 25, 'cajera', 13);
+        $this->assertSame('Contrato N.º 58114: porcentaje de 10 % a 5 %', $this->fila($id)->peticion_resumen);
+
+        $this->assertSame('aprobada', $this->servicio()->aprobar($id, $this->admin())['estado']);
+
+        $this->assertSame([901, 13, 7, 44, '2026-12-01', 4, 0, 5.0, "Petición N.º {$id} de cajera, aprobada por gerente: Cliente frecuente de la sede", null, 55, ''],
+            $this->modificaciones[0]);
+
+        $this->valpro = 120000;
+        $this->assertInvalida(fn () => $this->servicio()->crear(TipoPeticion::PorcentajeContrato, ['numero' => '58114', 'tipo_compra' => '1', 'porcentaje' => '4'],
+            'Cliente frecuente de la sede', 25, 'cajera', 13), 'renovaciones');
+    }
+
     public function test_rechazar_pide_motivo_y_no_cambia_nada(): void
     {
         $id = $this->servicio()->crear(TipoPeticion::ValorMinimo, ['numero' => '58114', 'tipo_compra' => '1', 'valor' => '650000'], 'El cliente ofreció más', 25, 'cajera', 13);
@@ -235,7 +258,14 @@ class PeticionesTest extends TestCase
     private function dobles(): void
     {
         $this->mock(ModificarComprasService::class, function (MockInterface $m): void {
-            $m->shouldReceive('compra')->andReturnUsing(fn ($numero) => $numero == '58114' ? (object) ['compra_id' => 901] : null);
+            $m->shouldReceive('compra')->andReturnUsing(fn ($numero) => $numero == '58114' ? (object) ['compra_id' => 901, 'compra_sobre' => '0.10',
+                'estado_compra_id' => 1, 'compra_valpro' => $this->valpro, 'compra_valabon' => 0, 'avaluador_id' => 44, 'persona_id' => 55,
+                'compra_fechaco' => '2026-12-01', 'compra_plazo' => 4] : null);
+            $m->shouldReceive('modificar')->andReturnUsing(function ($parametros): int {
+                $this->modificaciones[] = $parametros;
+
+                return 901;
+            });
             $m->shouldReceive('valorMinimoAdmin')->andReturnUsing(fn () => (object) ['valor_admin' => (string) $this->valorMinimo, 'deco_id' => 3001]);
             $m->shouldReceive('cambiarValorMinimoAdmin')->andReturnUsing(function ($compra, $valor, $evento): void {
                 $this->eventos[] = ['compra' => $compra, 'valor' => $valor, 'fk_usuario' => $evento['fk_usuario'], 'evento' => $evento];

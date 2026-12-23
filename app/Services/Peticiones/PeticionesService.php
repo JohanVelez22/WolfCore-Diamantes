@@ -7,6 +7,7 @@ use App\Services\Avisos\AvisosService;
 use App\Services\Clientes\ClientesService;
 use App\Services\Compras\ModificarComprasService;
 use App\Services\Imprimibles\DuplicadosService;
+use App\Support\ErrorOperacion;
 use App\Support\Peticiones\PeticionInvalida;
 use App\Support\Peticiones\TipoPeticion;
 use Carbon\CarbonImmutable;
@@ -42,6 +43,9 @@ class PeticionesService
     /** Tipos de compra de Modificar compras (los que tienen artículos con valor mínimo). */
     public const TIPOS_COMPRA = [1 => 'Contrato', 2 => 'Compra directa', 3 => 'Contrato mayor', 5 => 'Compra directa mayor'];
 
+    /** Tipos de contrato (con porcentaje) de Modificar compras. */
+    public const TIPOS_CONTRATO = [1 => 'Contrato', 3 => 'Contrato mayor', 4 => 'Contrato de vehículo'];
+
     /** Campos del cliente que se pueden pedir cambiar => columna de dipei.persona. */
     public const CAMPOS_CLIENTE = [
         'telefono' => 'persona_telefono', 'direccion' => 'persona_direccion', 'email' => 'persona_email',
@@ -75,6 +79,7 @@ class PeticionesService
     {
         return match ($tipo) {
             TipoPeticion::ValorMinimo => $this->prepararValorMinimo($entrada, $negocio),
+            TipoPeticion::PorcentajeContrato => $this->prepararPorcentaje($entrada, $negocio),
             TipoPeticion::AnularMovimiento => $this->prepararMovimiento($entrada, $negocio),
             TipoPeticion::ActualizarCliente => $this->prepararCliente($entrada),
         };
@@ -163,7 +168,7 @@ class PeticionesService
             });
         } catch (QueryException $error) {
             report($error);
-            $resultado = ['ok' => false, 'mensaje' => 'La base no aceptó el cambio. No se registró nada.'];
+            $resultado = ['ok' => false, 'mensaje' => ErrorOperacion::mensaje($error, 'La base no aceptó el cambio. No se registró nada.')];
         }
         if (! $resultado['ok']) {
             $this->resolver($id, self::FALLIDA, $admin['id'], $nota, $resultado['mensaje']);
@@ -242,6 +247,53 @@ class PeticionesService
     }
 
     /** @param  array<string, mixed>  $entrada */
+    private function prepararPorcentaje(array $entrada, int $negocio): array
+    {
+        $numero = trim((string) ($entrada['numero'] ?? ''));
+        $tipoCompra = (int) ($entrada['tipo_compra'] ?? 0);
+        $porcentaje = str_replace(',', '.', trim((string) ($entrada['porcentaje'] ?? '')));
+        if (! ctype_digit($numero) || ! isset(self::TIPOS_CONTRATO[$tipoCompra])) {
+            throw new PeticionInvalida('Escriba el número y el tipo del contrato.');
+        }
+        if (! preg_match('/^\d{1,3}(\.\d{1,2})?$/', $porcentaje) || (float) $porcentaje <= 0 || (float) $porcentaje > 100) {
+            throw new PeticionInvalida('Escriba el porcentaje nuevo (por ejemplo 10, 5 o 4).');
+        }
+        $compra = $this->compras->compra($numero, $negocio, $tipoCompra);
+        if (! $compra) {
+            throw new PeticionInvalida('No hay un contrato con ese número y tipo en esta sede.');
+        }
+        $this->revisarContratoModificable($compra);
+        $actual = round((float) $compra->compra_sobre * 100, 2);
+        if (abs($actual - (float) $porcentaje) < 0.001) {
+            throw new PeticionInvalida('El contrato ya tiene ese porcentaje.');
+        }
+
+        return [
+            'datos' => ['compra_id' => (int) $compra->compra_id, 'numero' => (int) $numero, 'tipo_compra' => $tipoCompra,
+                'porcentaje_antiguo' => $actual, 'porcentaje_nuevo' => (float) $porcentaje],
+            'resumen' => self::TIPOS_CONTRATO[$tipoCompra]." N.º {$numero}: porcentaje de ".self::porcentaje($actual).' a '.self::porcentaje((float) $porcentaje),
+        ];
+    }
+
+    /**
+     * Las mismas reglas de dipei.fn_compra_modificar, para avisar al pedir: vigente o para venta, sin renovaciones ni abonos.
+     *
+     * @throws PeticionInvalida
+     */
+    private function revisarContratoModificable(stdClass $compra): void
+    {
+        if (! in_array((int) $compra->estado_compra_id, [1, 3], true)) {
+            throw new PeticionInvalida('El contrato no está vigente: su porcentaje ya no se modifica.');
+        }
+        if ((float) $compra->compra_valpro != 0.0) {
+            throw new PeticionInvalida('El contrato tiene renovaciones: su porcentaje ya no se modifica.');
+        }
+        if ((float) $compra->compra_valabon != 0.0) {
+            throw new PeticionInvalida('El contrato tiene abonos: su porcentaje ya no se modifica.');
+        }
+    }
+
+    /** @param  array<string, mixed>  $entrada */
     private function prepararMovimiento(array $entrada, int $negocio): array
     {
         $numero = trim((string) ($entrada['numero'] ?? ''));
@@ -312,6 +364,7 @@ class PeticionesService
     {
         return match ($tipo) {
             TipoPeticion::ValorMinimo => $this->aplicarValorMinimo($datos, $admin, $observacion),
+            TipoPeticion::PorcentajeContrato => $this->aplicarPorcentaje($datos, $admin, $observacion),
             TipoPeticion::AnularMovimiento => $this->aplicarMovimiento($datos, $admin, $observacion),
             TipoPeticion::ActualizarCliente => $this->aplicarCliente($datos, $admin, $observacion),
         };
@@ -344,6 +397,39 @@ class PeticionesService
         ]);
 
         return ['ok' => true, 'mensaje' => 'Valor mínimo de venta actualizado a $ '.self::pesos((int) $datos['valor_nuevo']).'.'];
+    }
+
+    /**
+     * Cambia solo el porcentaje con dipei.fn_compra_modificar (la función de Modificar compras), enviando los demás datos
+     * como están: misma fecha, plazo, avaluador y cliente, y valor 0 para que la función conserve el valor del contrato.
+     * La función guarda el histórico y su evento "MODIFICA COMPRA" a nombre del administrador.
+     *
+     * @param  array<string, mixed>  $datos
+     */
+    private function aplicarPorcentaje(array $datos, array $admin, string $observacion): array
+    {
+        $compra = $this->compras->compra($datos['numero'], $admin['negocio'], $datos['tipo_compra']);
+        if (! $compra || (int) $compra->compra_id !== (int) $datos['compra_id']) {
+            return ['ok' => false, 'mensaje' => 'El contrato ya no está en esta sede. No se cambió nada.'];
+        }
+        try {
+            $this->revisarContratoModificable($compra);
+        } catch (PeticionInvalida $error) {
+            return ['ok' => false, 'mensaje' => $error->getMessage().' No se cambió nada.'];
+        }
+        $actual = round((float) $compra->compra_sobre * 100, 2);
+        if (abs($actual - (float) $datos['porcentaje_antiguo']) > 0.001) {
+            return ['ok' => false, 'mensaje' => 'El porcentaje cambió desde que se pidió ('.self::porcentaje($actual).'). No se cambió nada.'];
+        }
+        $resultado = $this->compras->modificar([
+            (int) $compra->compra_id, $admin['negocio'], $admin['id'], (int) $compra->avaluador_id, substr((string) $compra->compra_fechaco, 0, 10),
+            (int) $compra->compra_plazo, 0, (float) $datos['porcentaje_nuevo'], mb_substr($observacion, 0, 200), null, (int) $compra->persona_id, '',
+        ], null, $datos['tipo_compra'], (int) $compra->compra_id);
+        if ($resultado === 'Error' || (int) $resultado <= 0) {
+            return ['ok' => false, 'mensaje' => 'La base no modificó el contrato. No se registró ningún cambio.'];
+        }
+
+        return ['ok' => true, 'mensaje' => 'Porcentaje del contrato actualizado a '.self::porcentaje((float) $datos['porcentaje_nuevo']).'.'];
     }
 
     /** @param  array<string, mixed>  $datos */
@@ -469,6 +555,11 @@ class PeticionesService
         if (config('wolfcore.avisos.activo')) {
             $this->avisos->avisarTexto($texto);
         }
+    }
+
+    private static function porcentaje(float $valor): string
+    {
+        return rtrim(rtrim(number_format($valor, 2, ',', ''), '0'), ',').' %';
     }
 
     private static function pesos(float|int $valor): string

@@ -44,6 +44,7 @@ Tipos de la versión 1:
 | Tipo | Datos | Cómo se aplica (misma lógica que la pantalla de origen) |
 |---|---|---|
 | Cambiar el valor mínimo de venta | Número y tipo de la compra, valor nuevo | `ModificarComprasService::cambiarValorMinimoAdmin` + evento `deco` "Actualiza deco_valor_min_admin" |
+| Cambiar el porcentaje de un contrato (10 %, 5 %, 4 %, 7 %…) | Número y tipo del contrato, porcentaje nuevo | `dipei.fn_compra_modificar` (Modificar compras) con los demás datos iguales y valor 0 para conservar el valor; la función guarda el histórico y el evento "MODIFICA COMPRA". Solo contratos vigentes o para venta, sin renovaciones ni abonos (las mismas reglas de la función) |
 | Anular un ingreso o egreso | Número y clase del movimiento | `AnularService::inactivar('movimiento')` = `dipei.fn_movimiento_inactivar`, con la regla de rango de fechas de Anular |
 | Actualizar datos de un cliente | Documento y los datos que cambian (teléfono, correo, dirección, nombres, apellidos) | `ClientesService::actualizarPorCedula` + evento `persona` "Modificacion de Cliente" |
 
@@ -53,29 +54,29 @@ Reglas:
 * La fila se bloquea al resolver (`SELECT … FOR UPDATE`): dos administradores no aprueban la misma petición.
 * El resumen de una petición de cliente no repite datos personales (muestra los 3 últimos dígitos del documento y los campos que cambian).
 
-## 4. Pendiente de confirmar con el dueño
+## 4. Decisiones del dueño
 
-* **"Cambiar el porcentaje de un contrato"**: no se implementó porque falta confirmar qué campo es (no hay una columna de porcentaje en
-  `dipei.compra`; puede ser el interés del negocio o un dato de Modificar compras). No se inventa la regla.
-* **"Contratos hechos y a qué porcentaje"** por WhatsApp/Telegram: hoy responde cuántos contratos nuevos y por cuánto (fila "Contratos nuevos" del tablero);
-  el porcentaje espera la misma confirmación.
-* Proveedor real de WhatsApp/Telegram y los números de administradores y gerente.
+* 22-dic 7:43 p. m.: al aprobar, el cambio se aplica solo.
+* 22-dic 8:09 p. m.: "el porcentaje de un contrato" es el % del contrato (10, 5, 4, 7…), columna `compra_sobre`. Se agregó como tipo de petición y
+  Diamantes AI por canal reporta los contratos de hoy por porcentaje.
+* 22-dic 8:09 p. m.: la activación real de WhatsApp y Telegram queda para las pruebas finales. Falta entonces el proveedor y los números.
 
 ## 5. Diamantes AI por WhatsApp y Telegram (WCD-AI-002)
 
 * `php artisan wolfcore:ai-canal telegram 100200300 "¿cómo va la caja?"` simula un mensaje entrante y muestra la respuesta.
 * `php artisan wolfcore:ai-canal --resumen-diario` manda el resumen de la mañana; programado a las `WOLFCORE_AI_CANAL_HORA_RESUMEN` (7:30 a. m. por omisión, hora de Colombia).
 * Apagado con `WOLFCORE_AI_CANAL=0`. Contactos autorizados con sus sedes: `WOLFCORE_AI_CANAL_CONTACTOS="Gerente|telegram|100200300|13,22"`.
-* Responde caja (saldo, entradas y salidas de hoy), contratos nuevos (hoy y mes), cartera, almacén, peticiones pendientes y "resumen". Las cifras salen
+* Responde caja (saldo, entradas y salidas de hoy), contratos nuevos (hoy y mes, y los de hoy por porcentaje: "4 al 10 %, 2 al 5 %"), cartera, almacén, peticiones pendientes y "resumen". Las cifras salen
   de las mismas consultas del tablero (`CifrasTableroService`), con todos los tipos de compra (vista de gerencia). No hay fórmulas nuevas.
 * Rechaza operaciones ("anula…", "modifica…") y remite a WolfCore o a Peticiones. No busca clientes ni manda datos personales.
 * A un número no autorizado no le responde (no le confirma que el servicio existe); queda en `storage/logs/asistente-*.log`.
 
 ## 6. Pruebas
 
-* `tests/Feature/Avisos/AvisosGerenciaTest.php` (7), `tests/Feature/Peticiones/PeticionesTest.php` (8), `tests/Feature/Asistente/AsistenteCanalTest.php` (4).
+* `tests/Feature/Avisos/AvisosGerenciaTest.php` (7), `tests/Feature/Peticiones/PeticionesTest.php` (9), `tests/Feature/Asistente/AsistenteCanalTest.php` (4).
 * Recorrido real en el laboratorio (`diamond_app_prueba`): la cajera pidió subir el valor mínimo de un contrato, el administrador aprobó, el valor y el evento
-  quedaron a su nombre con la observación de la petición; luego se devolvió el valor original.
+  quedaron a su nombre con la observación de la petición; luego se devolvió el valor original. También se cambió el porcentaje de ese contrato de 10 % a 5 % y de vuelta a 10 % por dos peticiones: valor,
+  vencimiento y caja quedaron iguales y cada cambio dejó su evento "MODIFICA COMPRA" a nombre del administrador.
 
 ## 7. Cómo probarlo en local
 

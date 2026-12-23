@@ -47,6 +47,14 @@ class AsistenteCanalTest extends TestCase
             $m->shouldReceive('saldoCaja')->andReturn(12345678.0);
             $m->shouldReceive('cartera')->andReturn([(object) ['vigentes' => 5, 'capital' => 2000000, 'por_vencer' => 1, 'vencidos' => 2, 'en_remate' => 0]]);
         });
+        // La consulta de porcentajes usa sintaxis de PostgreSQL: aquí se reemplaza por su resultado
+        $this->app->bind(AsistenteCanalService::class, fn ($app) => new class($app->make(Canal::class), $app->make(CifrasTableroService::class)) extends AsistenteCanalService
+        {
+            protected function porcentajesDelDia(int $negocio, string $fecha): string
+            {
+                return '2 al 10 %, 1 al 5 %';
+            }
+        });
     }
 
     public function registrar(array $destinatario, string $texto): void
@@ -72,6 +80,7 @@ class AsistenteCanalTest extends TestCase
         $this->assertStringContainsString('Sede Centro', $caja);
         $this->assertStringContainsString('saldo $ 12.345.678 · hoy entró $ 240.000 y salió $ 1.500.000', $caja);
         $this->assertStringContainsString('Contratos nuevos: hoy 3 por $ 1.500.000 · en el mes 13 por $ 9.500.000', $contratos);
+        $this->assertStringContainsString('Por porcentaje hoy: 2 al 10 %, 1 al 5 %', $contratos);
         $this->assertCount(2, $this->enviados);
         $this->assertSame('100200300', $this->enviados[0][0]['destino']);
     }

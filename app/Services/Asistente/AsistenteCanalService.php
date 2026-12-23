@@ -176,7 +176,23 @@ class AsistenteCanalService
             }
         }
 
-        return "📝 Contratos nuevos: hoy {$hoy['n']} por $ ".self::pesos($hoy['v'])." · en el mes {$mes['n']} por $ ".self::pesos($mes['v']);
+        $texto = "📝 Contratos nuevos: hoy {$hoy['n']} por $ ".self::pesos($hoy['v'])." · en el mes {$mes['n']} por $ ".self::pesos($mes['v']);
+        $porcentajes = $this->porcentajesDelDia($negocio, $fecha);
+
+        return $porcentajes === '' ? $texto : $texto."\n   Por porcentaje hoy: ".$porcentajes;
+    }
+
+    /**
+     * Contratos (tipos 1, 3 y 4) con fecha de hoy, activos, agrupados por su porcentaje (compra_sobre): "4 al 10 %, 2 al 5 %".
+     * Solo cuenta filas: no calcula intereses.
+     */
+    protected function porcentajesDelDia(int $negocio, string $fecha): string
+    {
+        $filas = ConsultaCi::filas('SELECT round(compra_sobre * 100, 2) AS porcentaje, count(*) AS cantidad FROM dipei.compra
+            WHERE fk_negocio = ? AND compra_fechaco = ?::date AND fk_tipo_compra IN (1, 3, 4) AND compra_estado
+            GROUP BY 1 ORDER BY 2 DESC, 1 DESC', [$negocio, $fecha]);
+
+        return implode(', ', array_map(fn (object $f): string => (int) $f->cantidad.' al '.rtrim(rtrim(number_format((float) $f->porcentaje, 2, ',', ''), '0'), ',').' %', $filas));
     }
 
     private function cartera(int $negocio, string $fecha): string
