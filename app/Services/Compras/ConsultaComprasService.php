@@ -175,7 +175,7 @@ class ConsultaComprasService
     private function compraConAbono(mixed $compraId, mixed $negocio): ?array
     {
         $fila = ConsultaCi::fila('SELECT c.compra_id, c.compra_compra, c.compra_valactual, c.compra_fechaco, cra.total_abono, cra.compra_fk_origen
-            FROM dipei.compra c LEFT JOIN dipei.compra_rel_abono cra ON cra.compra_fk_abono = c.compra_id WHERE c.compra_id = ?', [$compraId]);
+            FROM dipei.compra c LEFT JOIN dipei.compra_rel_abono cra ON cra.compra_fk_abono = c.compra_id WHERE c.compra_id = ? AND c.fk_negocio = ?', [$compraId, $negocio]);
         if (! $fila) {
             return null;
         }
@@ -195,7 +195,7 @@ class ConsultaComprasService
     {
         $adelante = [];
         $filas = ConsultaCi::filas('SELECT c.compra_id, c.compra_compra, c.compra_valactual, c.compra_fechaco, cra.total_abono
-            FROM dipei.compra c JOIN dipei.compra_rel_abono cra ON cra.compra_fk_abono = c.compra_compra WHERE cra.compra_fk_origen = ? ORDER BY c.compra_compra ASC', [$origenId]);
+            FROM dipei.compra c JOIN dipei.compra_rel_abono cra ON cra.compra_fk_abono = c.compra_compra WHERE cra.compra_fk_origen = ? AND c.fk_negocio = ? ORDER BY c.compra_compra ASC', [$origenId, $negocio]);
         foreach ($filas as $fila) {
             $compra = (array) $fila;
             $compra['data'] = $this->retirosConFactura($compra['compra_id'], $negocio);

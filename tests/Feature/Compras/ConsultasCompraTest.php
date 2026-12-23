@@ -3,6 +3,7 @@
 namespace Tests\Feature\Compras;
 
 use App\Services\Compras\ConsultaComprasService;
+use App\Services\Compras\ConsultaContratoService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
 use Illuminate\Support\Facades\File;
@@ -66,6 +67,60 @@ class ConsultasCompraTest extends TestCase
     {
         $this->falso([]);
         $this->consultar([], true, '')->assertStatus(403)->assertExactJson(['error' => 'Sin permiso']);
+    }
+
+    public function test_consulta_de_contrato_usa_la_sede_permitida_y_el_tipo_pedido(): void
+    {
+        $contratos = $this->contratosFalsos();
+        $this->conSesion('53')->get('/contrato_buscar?q=ana%20ruiz&tipo=3&abiertos=1')->assertOk()->assertExactJson(['contratos' => []]);
+        $this->conSesion('53')->get('/contrato_ficha?numero=1234&tipo=3&negocio_id=13')->assertNotFound();
+        $this->assertSame([['ana ruiz', 13, 3, true], [1234, 13, 3, '2026-12-21']], $contratos->pedidos);
+    }
+
+    public function test_consulta_de_contrato_rechaza_otra_sede_y_otro_tipo(): void
+    {
+        $contratos = $this->contratosFalsos();
+        foreach (['contrato_buscar?q=1234', 'contrato_ficha?numero=1234'] as $ruta) {
+            $this->conSesion('52')->get("/$ruta&tipo=1&negocio_id=99")->assertForbidden();
+            $this->conSesion('52')->get("/$ruta&tipo=4")->assertForbidden();
+            $this->conSesion('52')->get("/$ruta&tipo=2")->assertForbidden();
+        }
+        $this->assertSame([], $contratos->pedidos);
+    }
+
+    public function test_busqueda_corta_no_consulta_la_base(): void
+    {
+        $contratos = $this->contratosFalsos();
+        $this->conSesion('52')->get('/contrato_buscar?q=an&tipo=1')->assertOk()->assertExactJson(['contratos' => []]);
+        $this->assertSame([], $contratos->pedidos);
+    }
+
+    private function contratosFalsos(): ConsultaContratoService
+    {
+        $falso = new class extends ConsultaContratoService
+        {
+            /** @var list<list<mixed>> */
+            public array $pedidos = [];
+
+            public function __construct() {}
+
+            public function buscar(string $texto, int $negocio, int $tipo, bool $soloAbiertos): array
+            {
+                $this->pedidos[] = [$texto, $negocio, $tipo, $soloAbiertos];
+
+                return [];
+            }
+
+            public function ficha(int $numero, int $negocio, int $tipo, string $fecha): ?array
+            {
+                $this->pedidos[] = [$numero, $negocio, $tipo, $fecha];
+
+                return null;
+            }
+        };
+        $this->app->instance(ConsultaContratoService::class, $falso);
+
+        return $falso;
     }
 
     /** @param  array<string, string>  $extra */

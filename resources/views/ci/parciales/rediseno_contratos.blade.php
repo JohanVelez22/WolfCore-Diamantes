@@ -30,8 +30,33 @@
 .wc-contrato #tablaArticulos input[name^="Valor_Articulo"] { text-align: right; font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; border-width: 2px; }
 .wc-contrato #tablaArticulos #Agregar { min-height: 3rem; padding: 0 1.1rem; }
 .wc-contrato #tablaArticulos #Agregar::after { content: " Agregar otro artículo"; font-weight: 700; }
-.wc-contrato #plazo, .wc-contrato #porcentaje, .wc-contrato #valor { font-weight: 700; font-variant-numeric: tabular-nums; }
+.wc-contrato #plazo, .wc-contrato #porcentaje, .wc-contrato #valor1 { font-weight: 700; font-variant-numeric: tabular-nums; }
 @media (max-width: 575.98px) { .wc-contrato #tablaArticulos tbody td:has(input[name^="Detalle_Articulo"]) { grid-column: 1 / -1; } }
+
+/* ---------- Vehículo: cada dato con su nombre encima, en rejilla (WCD-UX-010) ---------- */
+.wc-contrato .wc-vehiculo { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .9rem 1rem; background: none; }
+.wc-contrato .wc-vehiculo thead { display: none; }
+.wc-contrato .wc-vehiculo tbody, .wc-contrato .wc-vehiculo tr { display: contents; }
+.wc-contrato .wc-vehiculo td { display: block; border: 0; padding: 0 !important; text-align: left; }
+.wc-contrato .wc-vehiculo td::before { content: attr(data-wc-etiqueta); display: block; margin-bottom: .3rem; font-weight: 700; }
+.wc-contrato .wc-vehiculo input { min-height: 3.25rem; text-transform: uppercase; }
+.wc-contrato #valor1 { font-size: 1.3rem; font-weight: 800; }
+
+/* ---------- Fotos del contrato ---------- */
+.wc-contrato #btnAbrirCamara, .wc-contrato #btnCerrarCamara, .wc-contrato #btnCapturar, .wc-contrato .wc-adjuntar { min-height: 3.25rem; font-weight: 700; }
+.wc-contrato .btn.dl-oculto-inicial:not([style*="block"]) { display: none !important; }
+.wc-contrato #video { max-width: 100%; border-radius: 12px; }
+
+/* La tarjeta fijaba su alto al cargar y cortaba los campos con letra grande o con el aviso del historial del cliente */
+.wc-contrato .card-wrapper:not([style*="max-height: 0"]) { max-height: none !important; }
+/* El texto de las listas queda centrado como en los demás campos */
+.wc-contrato .input-group .select2-container .selection, .wc-contrato .input-group .select2-container .select2-selection { height: 100%; }
+.wc-contrato .input-group .select2-container .selection { display: block; }
+
+/* El estado y el abono de la consulta y la renovación eran letra blanca sobre fondo claro */
+.wc-nueva #estado_compra, .wc-nueva input#abono { color: var(--dl-texto) !important; }
+/* "Automatizaciones" cabe en una línea del menú */
+.wc-nueva .sidebar > .sidebar-nav > li > a[data-dl-tip="Automatizaciones"] { padding-right: 4px; }
 
 /* ---------- Resumen vivo (contrato y renovación) ---------- */
 .wc-resumen { margin: 1rem 0; padding: 1.1rem 1.25rem; border-radius: 16px; border: 2px solid #102c46; background: var(--dl-superficie-solida, #fff); color: var(--dl-texto); }
@@ -121,6 +146,52 @@
 		contenedor.parentNode.insertBefore(ol, contenedor); return ol.children;
 	}
 
+	/** La tabla del vehículo trae dos encabezados con sus dos filas: cada campo toma el nombre de su columna. */
+	function vehiculo() {
+		var placa = document.getElementById('placa'), tabla = placa ? placa.closest('table') : null; if (!tabla) { return; }
+		tabla.classList.add('wc-vehiculo'); tabla.setAttribute('role', 'presentation');
+		tabla.closest('[class*="col-lg-10"]').className = 'col-12';
+		Array.prototype.forEach.call(tabla.tBodies, function (cuerpo) {
+			var titulos = cuerpo.previousElementSibling.querySelectorAll('th');
+			cuerpo.querySelectorAll('td').forEach(function (td, i) { td.setAttribute('data-wc-etiqueta', titulos[i].textContent.trim()); });
+		});
+	}
+
+	/** Fotos: además de la cámara se pueden adjuntar archivos. Se achican aquí para que suban rápido y las valida el servidor. */
+	function fotosDelContrato(form) {
+		var abrir = document.getElementById('btnAbrirCamara'), video = document.getElementById('video'), lienzo = document.getElementById('canvas');
+		if (!abrir || !video || !lienzo || typeof fotos === 'undefined') { return; }
+		var archivos = document.createElement('input'); archivos.type = 'file'; archivos.accept = 'image/jpeg,image/png'; archivos.multiple = true; archivos.hidden = true;
+		var adjuntar = document.createElement('button'); adjuntar.type = 'button'; adjuntar.className = 'btn btn-outline-primary wc-adjuntar';
+		adjuntar.innerHTML = '<i class="fa fa-paperclip" aria-hidden="true"></i> Adjuntar fotos';
+		var aviso = document.createElement('p'); aviso.className = 'wc-resumen-nota'; aviso.setAttribute('role', 'status'); aviso.textContent = 'Hasta 3 fotos.';
+		abrir.parentNode.append(adjuntar, archivos, aviso);
+		document.getElementById('btnCapturar').innerHTML = '<i class="fa fa-camera" aria-hidden="true"></i> Tomar la foto';
+		adjuntar.addEventListener('click', function () { archivos.click(); });
+		// La cámara guardaba a 320 × 240: se usa el tamaño que entregue
+		video.addEventListener('loadedmetadata', function () { if (video.videoWidth) { lienzo.width = video.videoWidth; lienzo.height = video.videoHeight; } });
+		if (!navigator.mediaDevices) { abrir.hidden = true; aviso.textContent = 'Este navegador no permite abrir la cámara aquí. Adjunte hasta 3 fotos.'; }
+		else { abrir.addEventListener('click', function () { navigator.mediaDevices.enumerateDevices().then(function (d) {
+			if (!d.some(function (x) { return x.kind === 'videoinput'; })) { aviso.textContent = 'No se encontró una cámara en este equipo. Puede adjuntar las fotos.'; } }); }); }
+		function achicar(archivo) {
+			return createImageBitmap(archivo).then(function (imagen) {
+				var escala = Math.min(1, 1600 / Math.max(imagen.width, imagen.height)), c = document.createElement('canvas');
+				c.width = Math.round(imagen.width * escala); c.height = Math.round(imagen.height * escala);
+				c.getContext('2d').drawImage(imagen, 0, 0, c.width, c.height);
+				return new Promise(function (listo) { c.toBlob(listo, 'image/jpeg', .85); });
+			}).then(function (b) { return new File([b], 'foto.jpg', { type: 'image/jpeg' }); });
+		}
+		archivos.addEventListener('change', function () {
+			var elegidos = Array.prototype.slice.call(archivos.files), caben = elegidos.slice(0, 3 - fotos.length); archivos.value = '';
+			Promise.all(caben.map(function (a) { return achicar(a).catch(function () { return null; }); })).then(function (listas) {
+				var buenas = listas.filter(Boolean); buenas.slice(0, 3 - fotos.length).forEach(function (f) { fotos.push(f); });
+				actualizarVistaFotos(); actualizarInputs();
+				aviso.textContent = buenas.length < caben.length ? 'Un archivo no es una imagen y no se adjuntó.' : (elegidos.length > caben.length ? 'Solo caben 3 fotos: las demás no se adjuntaron.' : 'Fotos listas: ' + fotos.length + ' de 3.');
+			});
+		});
+		form.addEventListener('reset', function () { fotos.length = 0; actualizarVistaFotos(); setTimeout(actualizarInputs); });
+	}
+
 	/* ---------------- Pantalla de contratos (compras, compras_mayores, compras_vehiculos) ---------------- */
 	function contrato() {
 		var boton = document.getElementById('guardarContrato');
@@ -128,7 +199,10 @@
 		document.body.classList.add('wc-contrato');
 		var tarjeta = document.getElementById('informacionCliente');
 		var marcas = pasos(tarjeta ? tarjeta.closest('.card') : boton.form, ['Cliente', 'Artículos y valores', 'Revisar y crear el contrato']);
-		var tabla = document.getElementById('tablaArticulos');
+		var tabla = document.getElementById('tablaArticulos'), esVehiculo = !tabla;
+		if (esVehiculo) { marcas[1].textContent = 'Vehículo y valor'; vehiculo(); }
+		fotosDelContrato(boton.form);
+		var guia = document.querySelector('.content-heading small'); if (guia) { guia.textContent = 'Complete los tres pasos y revise el resumen antes de crear el contrato'; }
 		function etiquetar() {
 			if (!tabla) { return; }
 			var titulos = Array.prototype.map.call(tabla.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); });
@@ -137,15 +211,14 @@
 		function datos() {
 			var total = 0, articulos = 0;
 			document.querySelectorAll('input[name^="Valor_Articulo"]').forEach(function (c) { var v = pesos(c.value); if (v > 0) { total += v; articulos++; } });
-			if (!tabla && document.getElementById('valor')) { total = pesos(valor('valor')); articulos = total > 0 ? 1 : 0; }
 			var porcentaje = parseFloat(valor('porcentaje').replace(',', '.')) || 0;
 			return { cliente: (valor('nombres') + ' ' + valor('apellidos')).trim(), cedula: valor('cedula'), articulos: articulos, total: total,
-				plazo: parseInt(valor('plazo'), 10) || 0, porcentaje: porcentaje, interes: total * porcentaje / 100, fecha: valor('fecha'),
-				avaluador: texto('avaluador'), placa: valor('placa') };
+				plazo: parseInt(valor('plazo'), 10) || 0, porcentaje: porcentaje, interes: total * porcentaje / 100, fecha: valor('fecha').split('-').reverse().join('/'),
+				avaluador: texto('avaluador'), vehiculo: [valor('placa'), valor('marca'), valor('linea'), valor('modelo')].filter(Boolean).join(' ').toUpperCase() };
 		}
 		function resumen() {
 			var d = datos();
-			return filas([['Cliente', d.cliente], ['Documento', d.cedula], [tabla ? 'Artículos' : 'Vehículo', tabla ? String(d.articulos) : d.placa],
+			return filas([['Cliente', d.cliente], ['Documento', d.cedula], [esVehiculo ? 'Vehículo' : 'Artículos', esVehiculo ? d.vehiculo : String(d.articulos)],
 				['Valor del contrato', formato(d.total), 'wc-resumen-total'], ['Porcentaje mensual', d.porcentaje ? d.porcentaje + ' %' : ''],
 				['Interés por mes', d.total && d.porcentaje ? formato(d.interes) : ''], ['Plazo', d.plazo ? d.plazo + (d.plazo === 1 ? ' mes' : ' meses') : ''],
 				['Fecha', d.fecha], ['Avaluador', /^seleccione/i.test(d.avaluador) ? '' : d.avaluador]]);

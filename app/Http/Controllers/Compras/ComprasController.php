@@ -9,6 +9,7 @@ use App\Services\Compras\ComprasService;
 use App\Services\Imagenes\ImagenesService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\ErrorOperacion;
+use App\Support\Permisos;
 use App\Support\Respuestas;
 use App\Support\Vista;
 use Illuminate\Database\QueryException;
@@ -41,6 +42,9 @@ class ComprasController extends Controller
         'vencidas_compras_almacen_mayores' => ['Compras Vencidas Almacén Mayores', 5, 'info', 36, 'compras.vencidos.vencidas_almacen', false],
     ];
 
+    /** Permisos que dejan crear cada tipo de compra: el de su pantalla y, en compra directa, el de vencidas (WCD-SEC-011). */
+    private const PERMISOS_CREAR = [1 => [3], 2 => [6, 35], 3 => [4], 4 => [5], 5 => [7, 36]];
+
     public function __construct(private ComprasService $compras, private ClientesService $clientes, private SesionCi $sesion) {}
 
     /** GET de las siete pantallas de compra (el permiso lo revisa la ruta). */
@@ -71,8 +75,8 @@ class ComprasController extends Controller
     }
 
     /**
-     * AJAX compraTemporal: guarda el precontrato. Como en CodeIgniter, la condición "tipo distinto de 4" siempre
-     * se cumple, así que el valor es la suma de valorArticulos y deco_tmp guarda los artículos.
+     * AJAX compraTemporal: guarda el precontrato con la suma de valorArticulos y sus artículos o, si es un vehículo, con
+     * su valor y sus datos (WCD-FIX-009: CodeIgniter los perdía porque su condición "tipo distinto de 4" siempre se cumple).
      */
     public function compraTemporal(Request $request): Response
     {
@@ -86,6 +90,12 @@ class ComprasController extends Controller
         for ($i = 0; $i < $filas; $i++) {
             $valor += intval(str_replace(',', '', (string) ($valores[$i] ?? '')));
         }
+        $detalle = ['Articulos' => $request->post('articulos')];
+        $vehiculo = $request->post('artVehiculo');
+        if ((int) $post->get('tipoCompra') === 4 && is_array($vehiculo)) {
+            $valor = max(0, ComprasService::valorPesos($post->get('valor')));
+            $detalle = ['Vehiculo' => $vehiculo];
+        }
         $this->compras->guardarPrecontrato([
             'fk_negocio' => $this->sesion->get('negocioId'),
             'fk_usuario' => $this->sesion->get('usuarioId'),
@@ -96,7 +106,7 @@ class ComprasController extends Controller
             'compra_valactual' => $valor,
             'compra_obser' => $post->get('observacion'),
             'fk_tipo_compra' => $post->get('tipoCompra'),
-            'deco_tmp' => json_encode(['Articulos' => $request->post('articulos')]),
+            'deco_tmp' => json_encode($detalle),
             'compra_sobre_tmp' => $post->get('porcentaje'),
         ]);
 
@@ -203,21 +213,20 @@ class ComprasController extends Controller
      * transacción; las fotos se guardan después de confirmarla. Vuelve a la pantalla de origen (rutaCompras) con
      * ?print=contrato | contrato_vehiculo | qr&idCompra=.
      */
-    public function guardar(Request $request, ImagenesService $imagenes): Response
+    public function guardar(Request $request, ImagenesService $imagenes, Permisos $permisos): Response
     {
         $post = $request->request;
         if ($post->count() === 0) {
             return response('');
         }
         $tipoCompra = $post->get('tipo_compra');
+        $necesarios = self::PERMISOS_CREAR[(int) $tipoCompra] ?? null;
+        if ($necesarios !== null && array_filter($necesarios, fn (int $permiso): bool => $permisos->tiene($permiso)) === []) {
+            return Respuestas::denegar($request, 'dashboard');
+        }
         $url = Vista::url().$post->get('rutaCompras');
         DB::beginTransaction();
         try {
-            // Como en CodeIgniter, el precontrato usado se borra aunque luego la validación devuelva un aviso
-            $precontrato = $post->get('PreContratoId');
-            if (isset($precontrato) && ! empty($precontrato) && $precontrato != '0') {
-                $this->compras->eliminarPrecontrato(intval($precontrato), $tipoCompra);
-            }
             $error = $this->validar($post->all(), $tipoCompra);
             $articulos = $error === '' ? $this->compras->detalle($post->all(), $tipoCompra) : null;
             $valorTotal = $tipoCompra == 4 ? ComprasService::valorPesos($post->get('Valor_Articulo1')) : 0;
@@ -236,6 +245,11 @@ class ComprasController extends Controller
                 return Respuestas::redirigir($url);
             }
             $resultado = $this->compras->guardarCompra($this->cabecera($post->all(), $tipoCompra, $valorTotal), $articulos, $tipoCompra);
+            // El precontrato usado se borra solo si el contrato quedó guardado (WCD-FIX-009)
+            $precontrato = $post->get('PreContratoId');
+            if ($resultado !== 'Error' && ! empty($precontrato)) {
+                $this->compras->eliminarPrecontrato(intval($precontrato), $tipoCompra);
+            }
             DB::commit();
         } catch (QueryException $e) {
             DB::rollBack();

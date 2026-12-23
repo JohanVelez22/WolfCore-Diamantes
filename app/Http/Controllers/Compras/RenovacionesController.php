@@ -69,10 +69,14 @@ class RenovacionesController extends Controller
             return Respuestas::denegar($request, 'dashboard');
         }
         $negocio = $this->negocio($request);
+        if (! $permisos->negocioPermitido((int) $negocio)) {
+            return Respuestas::denegar($request, 'dashboard');
+        }
 
         return $this->vista($tipo, [
             'numero_renovacion' => $this->renovaciones->numeroRenovacion($negocio, $tipo),
             'numero_factura' => $tipo === 1 ? $this->renovaciones->numeroFactura($negocio, $tipo) : 0,
+            'negocioElegido' => $negocio,
             'numeroCompra' => $request->post('numeroCompra'),
         ]);
     }

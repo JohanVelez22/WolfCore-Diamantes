@@ -12,6 +12,7 @@
 				{!! html_escape($tittle) !!} <i class="fa fa-search-plus"></i> <small>Todo el contrato: cliente, artículos, renovaciones y retiros (F7)</small>
 			</div>
 		</div>
+		@includeWhen(\App\Support\Interfaz::nueva(), 'compras.consultas.ficha')
 		<!-- START card-->
 		@if ($tipo_compra == 4)
 			<div class="card bg-{!! html_escape($cardColor) !!}">

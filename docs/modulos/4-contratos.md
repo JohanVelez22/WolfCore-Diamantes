@@ -4,7 +4,7 @@
 |---|---|
 | Estado | Verificado en Diamantes (laboratorio, copia anonimizada `diamond_app_prueba`) · sin activar en Nginx |
 | Riesgo | Crítico (crea el contrato, su consecutivo y el egreso de caja) |
-| Permisos | 3 contrato, 4 mayores, 5 vehículos, 6 compra directa, 7 directa mayores, 35 y 36 compras vencidas de almacén; guardar con cualquiera de ellos; precontratos y cliente por AJAX con 3–7 |
+| Permisos | 3 contrato, 4 mayores, 5 vehículos, 6 compra directa, 7 directa mayores, 35 y 36 compras vencidas de almacén; guardar con el del tipo que se crea (WCD-SEC-011); precontratos y cliente por AJAX con 3–7 |
 
 ## 1. Origen (CodeIgniter, solo referencia: Proyectodiamantes 3.9.0)
 
@@ -16,7 +16,7 @@
 ## 2. Especificación
 
 * Pantallas: número siguiente si la numeración no es manual (`manual = 'f'`), departamentos, ciudades, grupos, avaluadores activos del negocio y, en contratos (1, 3, 4), los precontratos del tipo.
-* Guardar, en una transacción: borra el precontrato usado (aunque después la validación devuelva un aviso, como hoy); valida tipo 1–5, fecha dentro del rango de trabajo (salvo compras vencidas), valores en pesos enteros no negativos, porcentaje 0–100 y plazo 0–120 (no en compra directa) y al menos un artículo con valor; crea o actualiza el cliente (contratos) o usa la persona del negocio (compra directa, estado 3); llama `fn_compra_nueva` con los mismos 16 parámetros y luego inserta artículos (valor mínimo = valor si no se da) o el vehículo. Después de confirmar guarda `foto_1..3` (`<id>_.jpg`, `<id>_1.jpg`, `<id>_2.jpg`; solo imágenes reales) y, si hay contrato de origen, copia sus fotos si la compra nueva no tiene. Vuelve a la pantalla con `?print=contrato | contrato_vehiculo | qr&idCompra=`.
+* Guardar, en una transacción: valida tipo 1–5, fecha dentro del rango de trabajo (salvo compras vencidas), valores en pesos enteros no negativos, porcentaje 0–100 y plazo 0–120 (no en compra directa) y al menos un artículo con valor; crea o actualiza el cliente (contratos) o usa la persona del negocio (compra directa, estado 3); llama `fn_compra_nueva` con los mismos 16 parámetros y luego inserta artículos (valor mínimo = valor si no se da) o el vehículo. Después de confirmar guarda `foto_1..3` (`<id>_.jpg`, `<id>_1.jpg`, `<id>_2.jpg`; solo imágenes reales) y, si hay contrato de origen, copia sus fotos si la compra nueva no tiene. Vuelve a la pantalla con `?print=contrato | contrato_vehiculo | qr&idCompra=`.
 * Error de la base: vuelve con el motivo `DL: ...` o "No se pudo guardar la compra. No se registró ningún cambio; intente de nuevo."
 * Precontratos: guardar (valor = suma de los artículos), listar, datos de uno (o valores por defecto: plazo 4, porcentaje 10) y borrar (solo del negocio; con el id "0" responde `false`).
 
@@ -29,14 +29,13 @@
 
 ## 4. Diferencias con el original
 
-* Ninguna en pantallas, respuestas, lo escrito (compra, caja, artículos, vehículo, cliente, precontratos) ni las fotos.
+* Precontratos (D-11) y permiso por tipo al guardar (D-12). Ninguna otra en pantallas, respuestas, lo escrito (compra, caja, artículos, vehículo, cliente, precontratos) ni las fotos.
 * Error de base: CodeIgniter en el laboratorio corre con db_debug (500); Laravel responde lo que da producción. Se prueba en PHPUnit.
 
 ## 5. Observaciones para el dueño (se conservan iguales; no se corrigen sin su visto bueno)
 
 * O-42a: un porcentaje con coma ("7,5") pasa la validación pero `sql_numero` lo rechaza: error 500 y no se guarda nada (igual en Laravel).
-* O-42b: en `compraTemporal` la condición "tipo distinto de 4" siempre se cumple; el precontrato de vehículos guarda artículos en vez del vehículo.
-* O-42c: el precontrato usado se borra aunque el contrato no se guarde por un aviso de validación.
+* O-42b y O-42c (precontrato de vehículo sin datos y precontrato borrado sin guardar): corregidas el 2026-12-23 (WCD-FIX-009).
 
 ## 6. Pruebas
 
@@ -47,3 +46,8 @@
 
 * **2026-12-22, Diamantes, laboratorio:** 96/96 iguales; regresión completa 1252/1252, PHPUnit 202/202.
 * Activación: agregar las rutas de §1 al bloque de Laravel en Nginx. Reversión: quitarlas.
+
+## 8. Vista previa (WCD-UX-008 y WCD-UX-010)
+
+* `resources/views/ci/parciales/rediseno_contratos.blade.php`: pasos, resumen vivo y confirmación en contrato, mayores y vehículos. El vehículo va en rejilla y las fotos se toman o se adjuntan (hasta 3; se reducen a 1600 px antes de subir y el servidor las valida igual).
+* Recorrido en navegador del 2026-12-23 con clientes de prueba, uno por tipo (1, 3 y 4): precontrato guardado y retomado, fotos, resumen, doble clic en confirmar (un solo contrato), egreso en caja, PDF, consulta, renovación mixta y su historia.

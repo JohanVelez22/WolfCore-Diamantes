@@ -59,7 +59,7 @@ class ComprasTest extends TestCase
         $falso = $this->falso(error: 'SQLSTATE[P0001]: Raise exception: 7 ERROR:  DL: El avaluador no es del negocio.'."\nCONTEXT: PL/pgSQL function");
         $this->guardar()->assertStatus(303)->assertHeader('Location', 'http://wolfcore.test/compras');
         $this->assertSame('El avaluador no es del negocio. No se registró ningún cambio.', $this->aviso());
-        $this->assertSame(['precontrato', 'cliente', 'compra'], $falso->llamadas);
+        $this->assertSame(['cliente', 'compra'], $falso->llamadas, 'El precontrato se conserva si el contrato no se guardó');
         $this->assertDirectoryDoesNotExist($this->fotos);
     }
 
@@ -72,8 +72,9 @@ class ComprasTest extends TestCase
 
     public function test_contrato_guardado_abre_la_impresion_y_crea_la_carpeta_de_fotos(): void
     {
-        $this->falso(resultado: 990500);
+        $falso = $this->falso(resultado: 990500);
         $this->guardar()->assertStatus(303)->assertHeader('Location', 'http://wolfcore.test/compras?print=contrato&idCompra=990500');
+        $this->assertSame(['cliente', 'compra', 'precontrato'], $falso->llamadas);
         $this->assertDirectoryExists($this->fotos.'/public/imagen/13/compras/990500');
     }
 
@@ -82,8 +83,33 @@ class ComprasTest extends TestCase
         // validarCompra acepta "7,5" pero sql_numero lo rechaza: CodeIgniter responde 500 y no confirma nada.
         $falso = $this->falso(resultado: 990500);
         $this->guardar(['Porcentaje_Compra' => '7,5'])->assertStatus(500);
-        $this->assertSame(['precontrato', 'cliente'], $falso->llamadas);
+        $this->assertSame(['cliente'], $falso->llamadas);
         $this->assertDirectoryDoesNotExist($this->fotos);
+    }
+
+    public function test_no_crea_un_tipo_de_contrato_sin_el_permiso_de_su_pantalla(): void
+    {
+        $falso = $this->falso(resultado: 990500);
+        foreach (['2', '3', '4', '5'] as $tipo) {
+            $this->guardar(['tipo_compra' => $tipo])->assertHeader('Refresh', '0;url=http://wolfcore.test/dashboard');
+        }
+        $this->assertSame([], $falso->llamadas);
+    }
+
+    public function test_aviso_de_validacion_conserva_el_precontrato(): void
+    {
+        $falso = $this->falso(resultado: 990500);
+        $this->guardar(['Valor_Articulo1' => '0'])->assertStatus(303);
+        $this->assertSame([], $falso->llamadas);
+    }
+
+    public function test_precontrato_de_vehiculo_guarda_su_valor_y_sus_datos(): void
+    {
+        $falso = $this->falso();
+        $this->conSesion()->post('/compras/C_Compras/compraTemporal', ['csrf_diamond' => 'ficha', 'idCliente' => '5', 'tipoCompra' => '4', 'valor' => '3,500,000',
+            'artVehiculo' => [['placa' => 'ABC123', 'motor' => 'M1', 'chasis' => 'C1']]], ['X-Requested-With' => 'XMLHttpRequest'])->assertOk();
+        $this->assertSame(3500000, $falso->precontrato['compra_valactual']);
+        $this->assertSame('{"Vehiculo":[{"placa":"ABC123","motor":"M1","chasis":"C1"}]}', $falso->precontrato['deco_tmp']);
     }
 
     /** @param array<string, string> $cambios */
@@ -104,7 +130,15 @@ class ComprasTest extends TestCase
             /** @var list<string> */
             public array $llamadas = [];
 
+            /** @var array<string, mixed> */
+            public array $precontrato = [];
+
             public function __construct(private ?string $error, private int|string $resultado) {}
+
+            public function guardarPrecontrato(array $datos): void
+            {
+                $this->precontrato = $datos;
+            }
 
             public function eliminarPrecontrato(mixed $idTemporal, mixed $tipoCompra): void
             {

@@ -39,3 +39,11 @@
 * **2026-12-22, Diamantes, laboratorio:** 37/37 iguales; PHPUnit 4/4 del módulo; `4-modificar-compras` repetida tras el cambio de `compra()`.
 * Activación: agregar las rutas de §1 al bloque de Laravel en Nginx junto con las pantallas que las usan. Reversión: quitarlas.
 * **2026-12-23 (WCD-FIX-007):** `obtenerMesesVencidos` cuenta los meses con `dipei.fn_compra_liquidacion`. CodeIgniter restaba fechas en PHP y, después de un mes corto, mostraba un mes menos en contratos del 29, 30 o 31: del 31 de enero al 1 de marzo decía 1 y la base cobra 2 (92 de 146.000 combinaciones de 2025 y 2026). La base valida lo que guarda: una retroventa con ese valor se rechazaba y una renovación cobraba bien el mes elegido, pero no se veía que faltaba otro. Ver D-10.
+
+## 7. Consulta de contratos en la vista previa (WCD-CON-001)
+
+* `GET contrato_buscar?q=&tipo=&negocio_id=&abiertos=` y `GET contrato_ficha?numero=&tipo=&negocio_id=`: JSON de solo lectura (`ConsultaContratoService`). Exigen el permiso de consulta de ese tipo (52, 53 o 54) y una sucursal de la lista del usuario; si no, 403.
+* La deuda sale de `dipei.fn_compra_liquidacion`. Retirar cuesta el capital más lo que debe. Comparado con `consultarCompras` de CodeIgniter en 239 contratos abiertos de los tres tipos: iguales.
+* La historia une la creación con su egreso de caja, renovaciones (y dónde se pagaron), abonos a capital y retiros, incluidos los anulados.
+* Un contrato de otra sucursal se puede renovar desde aquí; retirar, fotos e historial impreso siguen siendo de la suya.
+* El historial de abonos anterior ahora filtra por sucursal (WCD-SEC-011).

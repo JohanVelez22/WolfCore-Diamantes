@@ -97,7 +97,7 @@ class LiquidacionRenovacionService
      *
      * @return list<array<string, mixed>>
      */
-    private function historial(int $compra): array
+    public function historial(int $compra): array
     {
         $hay = ConsultaCi::fila("SELECT to_regclass('dipei.prorroga_sede') IS NOT NULL AS sedes, to_regclass('dipei.abono_capital') IS NOT NULL AS abonos");
         $sede = $hay?->sedes === 't'

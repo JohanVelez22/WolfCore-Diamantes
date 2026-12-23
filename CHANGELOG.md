@@ -11,6 +11,11 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 * WCD-UI-004 · La vista previa también cambia el inicio de sesión (panel de marca y formulario más grande) y la barra superior (buscador ancho de clientes, contratos y pantallas; precios del oro en su propia franja). Revisado en modo claro y oscuro.
 * WCD-AI-001 · Diamantes AI (solo consulta) en la vista previa: preguntas sobre la caja, los contratos que vencen, el almacén, búsqueda de clientes y contratos y pasos de los manuales, con los permisos de cada usuario. No hace operaciones ni se conecta a servicios externos; cada consulta queda registrada.
 * WCD-DOC-013 · Tablero de avance en HTML (docs/enterprise/tablero-avance.html) con los frentes separados, las 20 áreas y las automatizaciones; se imprime a PDF.
+* WCD-CON-001 · Consulta de contratos en la vista previa: se busca por número, cédula o nombre y se ve cuánto debe el cliente, cuánto paga por retirar, sus artículos o su vehículo y toda la historia, con botones para renovar, retirar, imprimir y ver las fotos.
+* WCD-UX-010 · Contratos mayores y de vehículos con el mismo diseño: el resumen del vehículo ya muestra su valor y se pueden adjuntar fotos.
+* WCD-FIX-008 · El motor y el chasis ya no salen cruzados en la consulta, la renovación y la retroventa de vehículos.
+* WCD-FIX-009 · El precontrato de un vehículo conserva todos sus datos, y ningún precontrato se pierde si el contrato no se alcanzó a guardar.
+* WCD-SEC-011 · Para guardar un contrato de mayores o de vehículo se exige el permiso de esa pantalla, y el historial de abonos solo muestra contratos de la sucursal.
 * WCD-UI-005 · El inicio de sesión nuevo vuelve a ir centrado sobre el degradado, ahora con diamantes animados detrás.
 
 ### Dinero
