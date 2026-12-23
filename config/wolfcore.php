@@ -23,6 +23,14 @@ return [
 
     // WCD-AI-001: Diamantes AI en modo de solo consulta. Proveedor 'simulador' = plantillas locales, sin red.
     // Un proveedor externo necesita autorización del dueño (docs/modulos/7-diamantes-ai.md).
+    // WCD-NOT-001: avisos a administradores y gerencia por WhatsApp y Telegram. Apagados; solo canal simulado.
+    // Destinatarios: "Nombre|whatsapp|573001112233;Nombre|telegram|123456789" (no se versionan: van en el .env).
+    'avisos' => [
+        'activo' => (bool) env('WOLFCORE_AVISOS', false),
+        'canal' => env('WOLFCORE_AVISOS_CANAL', 'simulador'),
+        'destinatarios' => env('WOLFCORE_AVISOS_DESTINATARIOS', ''),
+    ],
+
     'asistente' => [
         'activo' => (bool) env('WOLFCORE_ASISTENTE', true),
         'proveedor' => env('WOLFCORE_ASISTENTE_PROVEEDOR', 'simulador'),

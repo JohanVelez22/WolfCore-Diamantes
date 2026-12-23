@@ -65,6 +65,15 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // WCD-NOT-001: avisos simulados a gerencia (número enmascarado)
+        'avisos' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/avisos.log'),
+            'level' => 'info',
+            'days' => 365,
+            'replace_placeholders' => true,
+        ],
+
         // WCD-AI-001: registro de cada consulta a Diamantes AI (usuario, sede, intención y pregunta)
         'asistente' => [
             'driver' => 'daily',
