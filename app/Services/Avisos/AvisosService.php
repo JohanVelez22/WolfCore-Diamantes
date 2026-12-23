@@ -73,6 +73,19 @@ class AvisosService
     }
 
     /**
+     * Manda un texto ya armado a todos los destinatarios (avisos de la bandeja de peticiones). Devuelve cuántos salieron.
+     */
+    public function avisarTexto(string $texto): int
+    {
+        $enviados = 0;
+        foreach ($this->destinatarios() as $destinatario) {
+            $enviados += $this->canal->enviar($destinatario, $texto."\nWolfCore Diamantes · aviso automático")['ok'] ? 1 : 0;
+        }
+
+        return $enviados;
+    }
+
+    /**
      * Un mensaje por operación: los eventos de una misma petición (evento_peticion) se avisan una sola vez.
      *
      * @param  list<object>  $eventos

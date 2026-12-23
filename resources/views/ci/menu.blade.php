@@ -246,6 +246,14 @@
 							<span>Panel</span>
 						</a>
 					</li>
+					@if ($interfazNueva && config('wolfcore.peticiones.activo'))
+					<li class ="{{ \App\Http\Controllers\Peticiones\PeticionesController::LINK_ACTIVO == $linkActivo ? 'active' : '' }}">
+						<a href="{!! base_url('peticiones') !!}" title="Peticiones" data-dl-tip="Peticiones">
+							<em class="fa fa-inbox" aria-hidden="true"></em>
+							<span>Peticiones</span>
+						</a>
+					</li>
+					@endif
 					<!--Menú dinámico a partir de aquí, Dashboard se deja por fuera ya que tiene un componente adicional-->
 					@foreach (array('Trabajo diario', 'Gerencia', 'Administración') as $seccion)
 						@php $conTitulo = $seccion === 'Trabajo diario'; @endphp
