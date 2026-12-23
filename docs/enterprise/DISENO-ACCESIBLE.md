@@ -43,15 +43,15 @@ Orden del dueño del 23-dic-2026: la aplicación la usan empleados mayores. Este
 
 ## 4. Inicio de sesión (WCD-UX-006)
 
-Se conserva el formulario original centrado, con el logo, los mismos campos y la misma autenticación. Solo cambia el fondo, y por omisión se ve el **original** hasta que el dueño elija:
+Se conserva el formulario original centrado, con el logo, los mismos campos y la misma autenticación. Solo cambia el fondo. **Decisión del dueño (23-dic, 8:40 a. m.): «me gusta con los diamantes atrás» → B queda por omisión (WCD-UX-007).** Las otras dos se siguen pudiendo ver para comparar:
 
 | Opción | Dirección | Qué es |
 |---|---|---|
-| Original | `/` | El fondo de siempre, con campos y botón más grandes. |
+| Original | `/?fondo=original` | El fondo de siempre, con campos y botón más grandes. |
 | A · Degradado petróleo | `/?fondo=a` | Azul profundo #092038 → #102C46 → petróleo → turquesa #087F78 con una luz suave arriba. Sin figuras. |
-| B · Diamantes facetados | `/?fondo=b` | El mismo degradado con diamantes facetados dibujados (SVG propio) solo en los bordes. Quietos; el botón "Activar movimiento suave" los mueve muy despacio (28 a 44 s) y "Detener movimiento" los para. El botón no aparece si la persona o el sistema piden reducir el movimiento. |
+| B · Diamantes facetados (elegida) | `/` o `/?fondo=b` | El mismo degradado con diamantes facetados dibujados (SVG propio) solo en los bordes. Quietos; el botón "Activar movimiento suave" los mueve muy despacio (28 a 44 s) y "Detener movimiento" los para. El botón no aparece si la persona o el sistema piden reducir el movimiento. |
 
-Cuando el dueño elija, se fija con `WOLFCORE_FONDO_LOGIN=a` o `b` en el `.env` (sin cambiar código).
+Para cambiarla sin tocar código: `WOLFCORE_FONDO_LOGIN=original`, `a` o `b` en el `.env`.
 
 ## 5. Cómo probarlo
 

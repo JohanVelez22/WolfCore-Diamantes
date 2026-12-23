@@ -27,10 +27,13 @@
 	<script src="{!! asset_v('assets/js/skin-diamante.js') !!}"></script>
 	@php
 		$interfazNueva = \App\Support\Interfaz::nueva();
-		// WCD-UX-006: fondo del inicio de sesión en revisión. Por omisión el ORIGINAL; ?fondo=a (degradado petróleo)
-		// o ?fondo=b (diamantes facetados en los bordes) solo para compararlos. El formulario no cambia.
-		$fondoLogin = strtolower((string) request()->query('fondo', config('wolfcore.fondo_login', 'original')));
-		$fondoLogin = in_array($fondoLogin, ['original', 'a', 'b'], true) ? $fondoLogin : 'original';
+		// WCD-UX-006/007: fondo del inicio de sesión. Por omisión el elegido por el dueño (B, diamantes facetados en los
+		// bordes; config wolfcore.fondo_login); ?fondo=original|a|b permite compararlos. El formulario no cambia.
+		$fondosLogin = ['original', 'a', 'b'];
+		$fondoDefecto = strtolower((string) config('wolfcore.fondo_login', 'b'));
+		$fondoDefecto = in_array($fondoDefecto, $fondosLogin, true) ? $fondoDefecto : 'b';
+		$fondoLogin = strtolower((string) request()->query('fondo', $fondoDefecto));
+		$fondoLogin = in_array($fondoLogin, $fondosLogin, true) ? $fondoLogin : $fondoDefecto;
 	@endphp
 	@if ($interfazNueva)
 		@include('inicio.interfaz_nueva')

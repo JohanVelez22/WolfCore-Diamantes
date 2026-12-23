@@ -20,8 +20,9 @@ return [
     // la fecha de modificación del archivo, igual que CodeIgniter. Vacía: los enlaces salen sin ?v=.
     // WCD-UI-002: permite activar la vista previa del diseño nuevo (cookie wc_interfaz=nueva por navegador)
     'interfaz_nueva' => (bool) env('WOLFCORE_INTERFAZ_NUEVA', true),
-    // WCD-UX-006: fondo del inicio de sesión con el diseño nuevo: 'original' (hasta que el dueño elija), 'a' o 'b'
-    'fondo_login' => env('WOLFCORE_FONDO_LOGIN', 'original'),
+    // WCD-UX-006/007: fondo del inicio de sesión con el diseño nuevo: 'b' diamantes facetados (elegido por el dueño
+    // el 23-dic), 'a' degradado petróleo u 'original'
+    'fondo_login' => env('WOLFCORE_FONDO_LOGIN', 'b'),
 
     // WCD-AI-001: Diamantes AI en modo de solo consulta. Proveedor 'simulador' = plantillas locales, sin red.
     // Un proveedor externo necesita autorización del dueño (docs/modulos/7-diamantes-ai.md).

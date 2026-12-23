@@ -31,6 +31,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 * WCD-AI-003 · Diamantes AI dice los contratos nuevos, renovaciones, retroventas y ventas del mes, compara con el mes anterior y arma el informe del mes.
 * WCD-UX-005 · Diseño para personas mayores en la vista previa: letra de 18 px que se puede agrandar, botón «Aa Ver» con letra, contraste, colores, espacio y movimiento; botones y campos de 48 px o más; importes alineados en las tablas de caja.
 * WCD-UX-006 · Inicio de sesión: el original sigue por omisión; para comparar, `?fondo=a` (degradado petróleo) y `?fondo=b` (diamantes facetados en los bordes con movimiento opcional). El botón del ojo dice «Mostrar» u «Ocultar».
+* WCD-UX-007 · El inicio de sesión nuevo queda con los diamantes facetados detrás (elección del dueño). El original sigue en `?fondo=original`.
 * WCD-REQ-003 · Modo revisión: quien no tiene el permiso hace el proceso de siempre (anular, cambiar porcentaje o valor mínimo, actualizar cliente) y el botón dice "Enviar a revisión". Solo el administrador ve Peticiones, y a quien pidió le llega la respuesta en la campana.
 
 ### Cierre de caja
