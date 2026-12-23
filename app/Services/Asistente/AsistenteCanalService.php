@@ -110,6 +110,8 @@ class AsistenteCanalService
             Intencion::Caja => 'caja',
             Intencion::Cartera => 'cartera',
             Intencion::Almacen => 'almacen',
+            Intencion::Operaciones => 'contratos',
+            Intencion::Informe, Intencion::Comparar => 'resumen',
             default => 'ayuda',
         };
     }

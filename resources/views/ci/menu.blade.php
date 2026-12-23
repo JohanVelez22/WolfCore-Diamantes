@@ -268,6 +268,15 @@
 					<li class="wc-frecuente {{ \App\Http\Controllers\Peticiones\PeticionesController::LINK_ACTIVO == $linkActivo ? 'active' : '' }}"><a href="{!! base_url('peticiones') !!}" title="Mis solicitudes" data-dl-tip="Mis solicitudes"><em class="fa fa-inbox" aria-hidden="true"></em><span>Mis solicitudes</span></a></li>
 						@endif
 					@endif
+					@if ($interfazNueva && $sesion->get('admin') === 't')
+					{{-- WCD-AUT-001: Centro de Automatizaciones, solo administradores --}}
+					<li class ="{{ \App\Http\Controllers\Automatizaciones\AutomatizacionesController::LINK_ACTIVO == $linkActivo ? 'active' : '' }}">
+						<a href="{!! base_url('automatizaciones') !!}" title="Centro de Automatizaciones" data-dl-tip="Automatizaciones">
+							<em class="fa fa-robot" aria-hidden="true"></em>
+							<span>Automatizaciones</span>
+						</a>
+					</li>
+					@endif
 					<!--Menú dinámico a partir de aquí, Dashboard se deja por fuera ya que tiene un componente adicional-->
 					@foreach (array('Trabajo diario', 'Gerencia', 'Administración') as $seccion)
 						@php $conTitulo = $seccion === 'Trabajo diario'; @endphp

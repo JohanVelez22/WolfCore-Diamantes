@@ -50,6 +50,11 @@ class DiamantesAiTest extends TestCase
             {
                 return $this->prueba->tableroFalso();
             }
+
+            public function comparacionMes(): ?array
+            {
+                return $this->prueba->comparacionFalsa();
+            }
         });
         $this->app->instance(BusquedaGlobalController::class, new class($prueba) extends BusquedaGlobalController
         {
@@ -75,6 +80,18 @@ class DiamantesAiTest extends TestCase
         $this->consultasTablero++;
 
         return $this->tablero;
+    }
+
+    /** @return array<string, mixed>|null */
+    public function comparacionFalsa(): ?array
+    {
+        $mes = fn (float $ingresos, int $nuevos): array => ['ingresos' => $ingresos, 'egresos' => 100000.0, 'recibidos' => ['n' => $nuevos, 'valor' => $nuevos * 100000.0],
+            'renovaciones' => ['n' => 0, 'valor' => 0.0], 'retroventas' => ['n' => 0, 'valor' => 0.0], 'ventas' => ['n' => 0, 'valor' => 0.0]];
+
+        return $this->tablero['caja'] === null ? null : [
+            'actual' => ['desde' => '2026-12-01', 'hasta' => '2026-12-22'] + $mes(1200000, 12),
+            'anterior' => ['desde' => '2026-11-01', 'hasta' => '2026-11-22'] + $mes(1000000, 10),
+        ];
     }
 
     /** @return list<array<string, mixed>> */
@@ -113,6 +130,37 @@ class DiamantesAiTest extends TestCase
         $this->assertSame('caja', $json['intencion']);
         $this->assertSame('Simulador local (sin conexión externa)', $json['proveedor']);
         $this->assertSame('Saldo en caja: $1.234.567', $json['puntos'][0]['texto']);
+    }
+
+    public function test_contratos_del_mes_y_comparacion_con_el_mismo_corte_del_mes_anterior(): void
+    {
+        $this->tablero['caja'] += ['recibidos' => ['n' => 85, 'valor' => 62977000], 'renovaciones' => ['n' => 129, 'valor' => 7829500],
+            'retroventas' => ['n' => 82, 'valor' => 55746000], 'ventas' => ['n' => 13, 'valor' => 2650000], 'abonos' => ['n' => 0, 'valor' => 0]];
+
+        $json = $this->preguntar('¿Cuántos contratos nuevos llevamos este mes?')->assertOk()->json();
+        $this->assertSame('operaciones', $json['intencion']);
+        $this->assertSame('Contratos nuevos: 85 por $62.977.000', $json['puntos'][0]['texto']);
+
+        $json = $this->preguntar('Compara las ventas de este mes con el anterior')->assertOk()->json();
+        $this->assertSame('comparar', $json['intencion']);
+        $this->assertStringContainsString('2026-11-01 al 2026-11-22', $json['texto']);
+        $this->assertSame('Ingresos: $1.200.000 frente a $1.000.000 · sube 20,0 %', $json['puntos'][0]['texto']);
+        $this->assertSame('Contratos nuevos: $1.200.000 (12) frente a $1.000.000 (10) · sube 20,0 %', $json['puntos'][2]['texto']);
+
+        $this->assertSame('cartera', $this->preguntar('¿Cuántos contratos vencen esta semana?')->json('intencion'));
+    }
+
+    public function test_informe_del_mes_junta_solo_lo_que_el_perfil_puede_ver(): void
+    {
+        $this->tablero['caja'] = null;
+        $this->tablero['almacen'] = ['para_venta' => 3, 'para_venta_valor' => 900000, 'separados' => 1, 'separados_saldo' => 50000];
+
+        $json = $this->preguntar('Genera un informe gerencial del mes')->assertOk()->json();
+
+        $this->assertSame('informe', $json['intencion']);
+        $this->assertSame('— Almacén de la sede (las mismas cifras del tablero)', $json['puntos'][0]['texto']);
+        $this->assertCount(3, $json['puntos'], 'Sin permiso de caja no salen caja ni operaciones');
+        $this->assertStringContainsString('no tiene permiso', $this->preguntar('compara con el mes pasado')->json('texto'));
     }
 
     public function test_sin_permiso_de_caja_no_muestra_cifras(): void
