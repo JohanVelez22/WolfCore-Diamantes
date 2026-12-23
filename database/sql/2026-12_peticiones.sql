@@ -25,8 +25,17 @@ CREATE TABLE IF NOT EXISTS dipei.peticion (
 CREATE INDEX IF NOT EXISTS ix_peticion_estado_fecha ON dipei.peticion (peticion_estado, peticion_fecha DESC);
 CREATE INDEX IF NOT EXISTS ix_peticion_solicita ON dipei.peticion (fk_usuario_solicita, peticion_fecha DESC);
 
-GRANT SELECT, INSERT, UPDATE ON dipei.peticion TO wolfcore;
-GRANT USAGE, SELECT ON SEQUENCE dipei.peticion_peticion_id_seq TO wolfcore;
+-- Permisos para el usuario de la aplicación, sin suponer su nombre: los roles que ya escriben en dipei.prorroga
+-- (mismo criterio que 2026-12_prorrogas_entre_sedes.sql). Así no falla en una base sin el rol wolfcore.
+DO $$
+DECLARE r record;
+BEGIN
+	FOR r IN SELECT DISTINCT grantee FROM information_schema.role_table_grants
+	          WHERE table_schema = 'dipei' AND table_name = 'prorroga' AND privilege_type = 'INSERT' AND grantee NOT IN ('PUBLIC', current_user) LOOP
+		EXECUTE format('GRANT SELECT, INSERT, UPDATE ON dipei.peticion TO %I', r.grantee);
+		EXECUTE format('GRANT USAGE, SELECT ON SEQUENCE dipei.peticion_peticion_id_seq TO %I', r.grantee);
+	END LOOP;
+END $$;
 
 -- WCD-REQ-003: peticiones que nacen en la pantalla normal (modo revisión) y aviso al usuario cuando se resuelven.
 ALTER TABLE dipei.peticion ADD COLUMN IF NOT EXISTS peticion_origen varchar(60);           -- pantalla donde se pidió
