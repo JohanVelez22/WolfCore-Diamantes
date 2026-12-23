@@ -67,6 +67,31 @@ class TiquetesTest extends TestCase
         $this->conSesion([3])->get('/comprobantePOS?idTipo=5x&tipo=PRORROGA')->assertOk()->assertContent('No se encuentran registros.');
     }
 
+    public function test_el_comprobante_de_una_renovacion_dice_como_se_pago_solo_en_el_diseno_nuevo(): void
+    {
+        $this->app->instance(TiquetesService::class, new class extends TiquetesService
+        {
+            public function prorroga(mixed $llave, mixed $tipoCompra, int $negocio): ?stdClass
+            {
+                return (object) ['negocio' => 'NEGOCIO', 'comprobante' => $llave, 'fecha' => '2026-12-23', 'valor' => '500000'];
+            }
+
+            public function detallesProrroga(mixed $llave, mixed $tipoCompra, int $negocio): array
+            {
+                return [(object) ['compra' => '1', 'numero' => '2', 'meses' => '5', 'valor' => '500000', 'hasta' => '2026-12-30', 'vence' => '2027-04-30']];
+            }
+
+            public function pagoRenovacion(mixed $idFactura, mixed $llave = null, mixed $tipoCompra = null, ?int $negocio = null): ?array
+            {
+                return ['efectivo' => 300000.0, 'banco' => 200000.0, 'contratos' => []];
+            }
+        });
+        $ruta = '/comprobantePOS?idTipo=5&tipo=PRORROGA&tico=3';
+        $this->conSesion([3])->get($ruta)->assertOk()->assertDontSee('Efectivo:');
+        $this->conSesion([3])->withUnencryptedCookie('wc_interfaz', 'nueva')->get($ruta)->assertOk()
+            ->assertSee('Efectivo: $300.000')->assertSee('Banco: $200.000');
+    }
+
     public function test_diario_con_venta_sin_lineas_antepone_el_aviso_y_deja_comprobante_impreso(): void
     {
         $this->falso();

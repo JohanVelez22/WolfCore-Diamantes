@@ -8,7 +8,6 @@ use App\Support\CodeIgniter\SesionCi;
 use App\Support\Permisos;
 use App\Support\Respuestas;
 use App\Support\Vista;
-use DateTime;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -156,7 +155,7 @@ class ConsultaComprasController extends Controller
 
     /**
      * POST compras/C_ConsultaCompras/obtenerMesesVencidos: meses, sobrecosto y retroventa a la fecha elegida (o la de
-     * trabajo). El mes empezado cuenta completo: meses hasta el día anterior + 1.
+     * trabajo). El mes empezado cuenta completo.
      */
     public function obtenerMesesVencidos(Request $request, ConsultaComprasService $consultas, SesionCi $sesion, Permisos $permisos): Response
     {
@@ -179,10 +178,9 @@ class ConsultaComprasController extends Controller
         }
         $valpro = intval($row->compra_valpro);
         $valPorcentaje = $row->compra_valactual * $row->compra_sobre;
-        $inicio = new DateTime($row->compra_fechaco);
-        $fin = new DateTime($fechaFinal);
-        $diferencia = $inicio->diff(date_add($fin, date_interval_create_from_date_string('-1 days')));
-        $meses = ($diferencia->y * 12) + $diferencia->m + 1;
+        // WCD-FIX-007: los meses los cuenta la base, como al cobrar. CI restaba fechas en PHP y, después de un mes corto, mostraba
+        // uno menos en contratos del 29, 30 o 31 (del 31 de enero al 1 de marzo: 1 en vez de 2).
+        $meses = $consultas->mesesALaFecha($row->compra_id, date('Y-m-d', (int) strtotime($fechaFinal)));
         $debe = $meses * $valPorcentaje - $valpro;
         $retiro = intval($debe) + $row->compra_valactual;
         $prorrogas = $valPorcentaje == 0 ? 0 : $valpro / $valPorcentaje;

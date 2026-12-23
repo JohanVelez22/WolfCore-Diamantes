@@ -51,6 +51,30 @@ class TiquetesService
             globus_numero, globus_negocio, cod_compra, globus_clase, detalle_factura_importado, cod_numero, fk_numero, fk_tipo_compra", [$idFactura]);
     }
 
+    /**
+     * WCD-REN-002 · Cómo se pagó una renovación y hasta cuándo queda cada contrato, por factura o, si no hubo, por la llave del
+     * comprobante. Si se pagó en otra sede, el medio de pago está en el ingreso de esa sede.
+     *
+     * @return array{efectivo: float, banco: float, contratos: list<stdClass>}|null
+     */
+    public function pagoRenovacion(mixed $idFactura, mixed $llave = null, mixed $tipoCompra = null, ?int $negocio = null): ?array
+    {
+        $porFactura = ctype_digit((string) $idFactura);
+        $enOtraSede = ConsultaCi::fila("SELECT to_regclass('dipei.prorroga_sede') IS NOT NULL AS hay")?->hay === 't'
+            ? 'COALESCE((SELECT m.fk_caja FROM dipei.prorroga_sede s JOIN dipei.movimiento m ON m.movimiento_id = s.fk_movimiento_recibe WHERE s.fk_prorroga = p.prorroga_id), p.fk_caja)'
+            : 'p.fk_caja';
+        $filas = ConsultaCi::filas("SELECT c.compra_compra AS numero, to_char(p.prorroga_fecha_vence, 'DD/MM/YYYY') AS vence, k.caja_ingreso AS valor, k.caja_valor_banco AS banco
+            FROM dipei.prorroga p JOIN dipei.compra c ON c.compra_id = p.fk_compra JOIN dipei.caja k ON k.caja_id = $enOtraSede
+            WHERE p.prorroga_activa AND ".($porFactura ? 'p.fk_factura = ?' : 'p.prorroga_key = ? AND p.fk_tipo_compra = ? AND p.fk_nego = ?').' ORDER BY p.prorroga_id',
+            $porFactura ? [$idFactura] : [$llave, $tipoCompra, $negocio]);
+        if ($filas === []) {
+            return null;
+        }
+        $banco = (float) array_sum(array_column($filas, 'banco'));
+
+        return ['efectivo' => (float) array_sum(array_column($filas, 'valor')) - $banco, 'banco' => $banco, 'contratos' => $filas];
+    }
+
     /** getProrroga: comprobante de una renovación por su llave, tipo y negocio. */
     public function prorroga(mixed $llave, mixed $tipoCompra, int $negocio): ?stdClass
     {

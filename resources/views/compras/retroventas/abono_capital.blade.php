@@ -86,6 +86,24 @@
 		new MutationObserver(revisar).observe(filas, { childList: true });
 		fecha.addEventListener('change', revisar);
 		revisar();
+		//WCD-REN-001: viene de «Abonar a capital» en Renovaciones: marca la casilla cuando el contrato termina de cargar
+		var pedido = sessionStorage.getItem('rnAbonar');
+		sessionStorage.removeItem('rnAbonar');
+		if (pedido && pedido === document.getElementById('compra_compra').value) {
+			var valor = document.getElementById('abono'), casilla = document.getElementById('toggleAbono'), vueltas = 0;
+			var espera = setInterval(function () {
+				if (document.getElementById('sobrecosto').value !== '') {
+					clearInterval(espera);
+					casilla.checked = true;
+					toggleInput();
+					valor.scrollIntoView({ block: 'center' });
+					valor.focus();
+					valor.select();
+				} else if (++vueltas > 50) {
+					clearInterval(espera);
+				}
+			}, 200);
+		}
 	});
 	@if (is_string($abonoGuardado) && ctype_digit($abonoGuardado))
 	window.open('{!! base_url('abono_capital_tiquete?id='.$abonoGuardado) !!}', 'AbonoCapital', 'directories=no, location=no, menubar=no, status=no, toolbar=no, width=320, height=600');

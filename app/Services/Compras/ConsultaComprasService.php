@@ -36,6 +36,12 @@ class ConsultaComprasService
             $uniones JOIN dipei.deco DC ON DC.fk_compra = C.compra_id $filtro", [$numero, $negocio, $tipoCompra]);
     }
 
+    /** Meses empezados del contrato a una fecha, los mismos con los que cobran las funciones de la base. */
+    public function mesesALaFecha(mixed $compraId, string $fecha): int
+    {
+        return (int) ConsultaCi::fila('SELECT meses FROM dipei.fn_compra_liquidacion(?::integer, ?::date)', [$compraId, ComprasService::fecha($fecha)])?->meses;
+    }
+
     /**
      * Artículos activos de la compra.
      *

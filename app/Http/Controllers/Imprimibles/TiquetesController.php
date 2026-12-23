@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Imprimibles;
 use App\Http\Controllers\Controller;
 use App\Services\Imprimibles\TiquetesService;
 use App\Support\CodeIgniter\SesionCi;
+use App\Support\Interfaz;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -36,6 +37,7 @@ class TiquetesController extends Controller
             'factura' => $factura,
             'result' => $this->tiquetes->detallesFactura($idFactura),
             'tipo' => $request->query('tipo'),
+            'pago' => $request->query('tipo') === 'PRORROGA' && Interfaz::nueva($request) ? $this->tiquetes->pagoRenovacion($idFactura) : null,
         ]]);
     }
 
@@ -73,6 +75,7 @@ class TiquetesController extends Controller
 
         return response()->view('imprimibles.tiquetes.comprobante', ['data' => [
             'comprobante' => $comprobante, 'tipo' => $tipo, 'result' => $detalles,
+            'pago' => in_array($tipo, ['Renovación', 'PRORROGA'], true) && Interfaz::nueva($request) ? $this->tiquetes->pagoRenovacion(null, $idTipo, $request->query('tico'), $negocio) : null,
         ]]);
     }
 
