@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Compras;
 
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\FechaOperacion;
+use App\Services\Compras\AbonoCapitalService;
 use App\Services\Compras\ComprasService;
 use App\Services\Compras\RenovacionesService;
 use App\Services\Compras\RetroventasService;
@@ -17,6 +18,7 @@ use App\Support\Pagos\MedioPago;
 use App\Support\Permisos;
 use App\Support\Respuestas;
 use DateTime;
+use DateTimeImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -45,7 +47,7 @@ class RetroventasController extends Controller
         'vencidos_compras_vehiculos' => [4, 'Retroventa de Compras Vencidas Vehículos', 33, 'primary-dark', 'compras.vencidos.retroventa_vencidas'],
     ];
 
-    public function __construct(private RetroventasService $retroventas, private RenovacionesService $renovaciones, private SesionCi $sesion) {}
+    public function __construct(private RetroventasService $retroventas, private RenovacionesService $renovaciones, private SesionCi $sesion, private AbonoCapitalService $abonos) {}
 
     /** GET de las seis pantallas (13, 14, 15 y vencidos 31, 32, 33). El permiso lo revisa la ruta. */
     public function pantalla(string $ruta): Response
@@ -68,6 +70,7 @@ class RetroventasController extends Controller
         }
         if (in_array($ruta, ['retroventa_compras', 'retroventa_compras_mayores'], true)) {
             $datos['tiposPago'] = [];
+            $datos['abonoMismoContrato'] = $this->abonos->mismoContrato();
         }
 
         return response()->view($vista, $datos);
@@ -105,13 +108,15 @@ class RetroventasController extends Controller
             'ruta' => $ruta,
             'cardColor' => $color,
             'sinMasScripts' => false,
+            'abonoMismoContrato' => $tipo !== 4 && $this->abonos->mismoContrato(),
         ]);
     }
 
     /**
      * POST guardar_retroventa: retira los contratos del formulario (numContrato_i, valorContrato_i, sobreContrato_i,
      * numMeses_i, descuentoContrato_i) en una transacción; la primera factura la usan las demás. Con abono a capital
-     * (abonoCapital_i, de a un contrato por operación) además crea el contrato nuevo por el saldo.
+     * (abonoCapital_i, de a un contrato por operación) no lo retira: baja el capital del mismo contrato (WCD-FIN-007). Con
+     * el ajuste abono_capital_mismo_contrato apagado se retira y se crea el contrato nuevo por el saldo, como CodeIgniter.
      */
     public function guardar(Request $request, MedioPago $medioPago, EnvioMekano $mekano, ComprasService $compras, ImagenesService $imagenes, Configuracion $configuracion): Response
     {
@@ -152,6 +157,9 @@ class RetroventasController extends Controller
                 DB::commit();
 
                 return $this->volver($ruta, 'El abono a capital se registra de a un contrato por operación. Retire los demás contratos en otra operación.');
+            }
+            if ($conAbono && $this->abonos->mismoContrato()) {
+                return $this->abonoMismoContrato($request, $conAbono[0], (int) $negocio, (int) $usuario, $fecha, $ruta, $medioPago, $mekano);
             }
             if ($conAbono) {
                 return $this->abonoCapital($request, $conAbono[0], $negocio, $usuario, $fecha, $ruta, $retiros, $medioPago, $mekano, $compras, $imagenes, $configuracion);
@@ -302,6 +310,34 @@ class RetroventasController extends Controller
     }
 
     /**
+     * WCD-FIN-007 · Abono a capital sin cerrar el contrato: la base cobra el interés del mes empezado, baja el capital y
+     * conserva número, fecha y día de corte. Cierra la transacción que abrió guardar(); los rechazos de la base suben a
+     * guardar(), que deshace todo.
+     */
+    private function abonoMismoContrato(Request $request, int $fila, int $negocio, int $usuario, string $fecha, string $ruta, MedioPago $medioPago, EnvioMekano $mekano): Response
+    {
+        $post = $request->request;
+        if (AbonoCapitalService::pesosEnteros($post->get('descuentoContrato_'.$fila)) > 0) {
+            DB::commit();
+
+            return $this->volver($ruta, 'Un abono a capital no lleva descuento. Quite el descuento e intente de nuevo; no se guardó nada.');
+        }
+        $abono = $this->abonos->nuevo((int) $post->get('numContrato_'.$fila), $negocio, $usuario, $fecha, AbonoCapitalService::pesosEnteros($post->get('abonoCapital_'.$fila)));
+        if (($errorPago = $medioPago->cerrar($request)) !== '') {
+            DB::rollBack();
+
+            return $this->volver($ruta, $errorPago);
+        }
+        DB::commit();
+        $cuerpo = $this->informarMekano($mekano, $abono->factura ?? 'null');
+        $respuesta = Respuestas::redirigir($ruta.'?limpiarSessionStorage=ok&abonoCapital='.$abono->id
+            .($abono->factura > 0 ? "&clase=factura&idFactura={$abono->factura}&tipo=SOBRECOSTO" : ''));
+        $respuesta->setContent($cuerpo);
+
+        return $respuesta;
+    }
+
+    /**
      * Abono a capital de un contrato (C_RetroventaCompras::guardarAbonoCapital): valida los meses mínimos entre
      * abonos, retira el contrato, crea el contrato nuevo por capital − abono (siguiente consecutivo, mismos
      * artículos con el valor repartido en centavos) y lo relaciona en compra_rel_abono. Si algo falla se deshace
@@ -370,21 +406,21 @@ class RetroventasController extends Controller
 
     /**
      * Parámetros de dipei.fn_compra_nueva para el contrato del abono (cabeceraContratoAbono): mismo cliente,
-     * negocio, usuario y avaluador del contrato original, plazo 4, sufijo siguiente y fecha real de la operación.
+     * negocio, usuario y avaluador del contrato original, plazo 4, sufijo siguiente y fecha real de la operación. La
+     * fecha es el siguiente día de corte; si el mes no tiene ese día, el último (CodeIgniter se pasaba al mes siguiente).
      *
      * @return list<?string>
      */
     private function cabeceraAbono(stdClass $c, int $numero, float $valor, string $fecha, string $descripcionCaja): array
     {
         $original = new DateTime((string) $c->compra_fechaco);
-        $abono = new DateTime($fecha);
+        $abono = new DateTimeImmutable($fecha);
         $dia = (int) $original->format('d');
-        if ((int) $abono->format('d') < $dia) {
-            $nueva = (clone $abono)->setDate((int) $abono->format('Y'), (int) $abono->format('m'), $dia);
-        } else {
-            $nueva = (clone $abono)->modify('+1 month');
-            $nueva->setDate((int) $nueva->format('Y'), (int) $nueva->format('m'), min($dia, (int) $nueva->format('t')));
+        $nueva = $abono->modify('first day of this month');
+        if ((int) $abono->format('d') >= min($dia, (int) $abono->format('t'))) {
+            $nueva = $nueva->modify('+1 month');
         }
+        $nueva = $nueva->setDate((int) $nueva->format('Y'), (int) $nueva->format('m'), min($dia, (int) $nueva->format('t')));
         $sufijo = (int) $c->sufijo === 0 ? 2 : (int) $c->sufijo + 1;
 
         return [

@@ -34,6 +34,17 @@ psql -d diamond_app_prueba -f C:\Proyectos\proyectodiamantes\sql\2026-12_anular_
 
 Las dos se pueden correr otra vez sin daño. Si `psql` pregunta la clave, es la del superusuario local de PostgreSQL.
 
+### Abono a capital y prórrogas entre sedes (WCD-FIN-007 y 008)
+
+Aplicar una vez en `diamond_app_prueba` (se pueden repetir) y volver a iniciar sesión para que salga el menú nuevo:
+
+```
+psql -v ON_ERROR_STOP=1 -d diamond_app_prueba -f database/sql/2026-12_abono_capital_mismo_contrato.sql
+psql -v ON_ERROR_STOP=1 -d diamond_app_prueba -f database/sql/2026-12_prorrogas_entre_sedes.sql
+```
+
+Probar: 1) en una sede, Renovaciones de un contrato de otra; ver el aviso en el Panel de las dos y confirmar en Movimientos de Caja › Cuentas entre sedes. 2) Retroventa de un contrato al día, casilla Abono; revisar los cortes y el tiquete.
+
 ## 3. Variables de entorno
 
 No hay variables obligatorias nuevas. Dos opcionales, que **deben valer lo mismo** en las dos aplicaciones:

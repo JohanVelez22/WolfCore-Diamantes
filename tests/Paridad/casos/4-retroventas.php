@@ -80,7 +80,12 @@ $escritura = fn (string $usuario, array $datos, string $ruta = 'guardar_retroven
 // CodeIgniter en desarrollo pinta el aviso de PHP de la consulta que deshace la transacción (producción no)
 $sinAvisoPhp = ['normalizar' => ['#<div style="border:1px solid \#990000;.*?</div>#s' => '']];
 
-return [
+// WCD-FIN-007 y WCD-FIN-008 no existen en CodeIgniter: se apagan mientras se compara y vuelven a su valor por defecto
+$sinReglasNuevas = "UPDATE dipei.configuracion SET valor = '0' WHERE clave IN ('abono_capital_mismo_contrato', 'prorroga_entre_sedes')";
+$conReglasNuevas = "UPDATE dipei.configuracion SET valor = valor_defecto WHERE clave IN ('abono_capital_mismo_contrato', 'prorroga_entre_sedes')";
+$comoCodeIgniter = fn (array $caso): array => ['antes' => [$sinReglasNuevas, ...($caso['antes'] ?? [])], 'despues' => [...($caso['despues'] ?? []), $conReglasNuevas]] + $caso;
+
+return array_map($comoCodeIgniter, [
     'retroventa_compras' => ['ruta' => 'retroventa_compras'],
     'retroventa_compras_mayores' => ['ruta' => 'retroventa_compras_mayores'],
     'retroventa_compras_vehiculos' => ['ruta' => 'retroventa_compras_vehiculos'],
@@ -125,4 +130,4 @@ return [
     'vencida_cajero' => $escritura('cajero_ret_vg', $vencida, 'guardar_retroventa_vencida'),
     // Valores que no cuadran con la liquidación o descuento mayor que el sobrecosto: la base rechaza (DL: ...). En el
     // laboratorio CodeIgniter corre con db_debug (500); se cubren en tests/Feature/Compras/RetroventasTest.php.
-];
+]);

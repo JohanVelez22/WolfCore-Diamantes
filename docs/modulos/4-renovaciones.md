@@ -40,3 +40,7 @@
 
 * **2026-12-22, Diamantes, laboratorio:** 52/52 iguales (26 casos); regresión completa 1304/1304, PHPUnit 205/205.
 * Activación: agregar las rutas de §1 al bloque de Laravel en Nginx (ver §4 Mekano). Reversión: quitarlas.
+
+## Contratos de otra sede (WCD-FIN-008)
+
+Si el negocio elegido no es el de la sesión, la plata y su medio de pago entran a la caja de la sesión y quedan por entregar. Ver [`4-cuentas-entre-sedes.md`](4-cuentas-entre-sedes.md).

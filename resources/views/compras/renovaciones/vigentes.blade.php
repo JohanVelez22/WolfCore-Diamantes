@@ -20,6 +20,7 @@
 				{!! html_escape($tittle) !!} <i class="fa fa-sync-alt"></i> <small>Digite el contrato, elija los meses a pagar y pulse Terminar</small>
 			</div>
 		</div>
+@include('movimientos.cuentas_sedes.aviso')
 		<!-- START card-->
 		@php if ($tipo_compra == 4): @endphp
 			<div class="card bg-{!! html_escape($cardColor) !!} mb-3">
@@ -717,6 +718,9 @@
 					<!--- END CARD ---->
 				</div>
 </section>
+@if ($cobroOtraSede)
+@include('compras.renovaciones.otra_sede')
+@endif
 @endsection
 
 @section('scripts')

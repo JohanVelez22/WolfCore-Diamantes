@@ -13,6 +13,11 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 * WCD-DOC-013 · Tablero de avance en HTML (docs/enterprise/tablero-avance.html) con los frentes separados, las 20 áreas y las automatizaciones; se imprime a PDF.
 * WCD-UI-005 · El inicio de sesión nuevo vuelve a ir centrado sobre el degradado, ahora con diamantes animados detrás.
 
+### Dinero
+
+* WCD-FIN-007 · Un abono a capital ya no cierra el contrato: sigue con el mismo número, la misma fecha y el mismo día de corte, y solo baja el capital. Con vista previa, tiquete, lista y anulación.
+* WCD-FIN-008 · Prórrogas pagadas en otra sede: las dos sedes ven el aviso y la dueña confirma con un botón cuando recibe la plata.
+
 ### Avisos, peticiones y Diamantes AI por WhatsApp y Telegram (simulados, apagados)
 
 * WCD-NOT-001 · Avisos a administradores y gerencia de anulaciones, bajas y modificaciones, sin datos de clientes (`php artisan wolfcore:avisos`).

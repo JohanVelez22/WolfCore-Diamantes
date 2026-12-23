@@ -1,0 +1,93 @@
+{{-- WCD-FIN-007: con un abono en la operación, muestra cuánto se cobra y cómo queda el contrato antes de Terminar, y corrige
+     el Total (retroventaInfo.js pone el del retiro completo). También imprime el tiquete al volver de guardar. --}}
+@php $abonoGuardado = request()->query('abonoCapital'); @endphp
+<div class="alert alert-info m-3" id="abonoPanel" role="status" aria-live="polite" hidden>
+	<h3 class="h5"><i class="fa fa-piggy-bank" aria-hidden="true"></i> Abono a capital: el contrato NO se retira, sigue con el mismo número y la misma fecha</h3>
+	<div id="abonoDetalle">
+		<div class="row">
+			<div class="col-md-4">Capital: <strong id="abAntes"></strong> → <strong id="abDespues"></strong></div>
+			<div class="col-md-4">Valor del mes: <strong id="abMesAntes"></strong> → <strong id="abMesDespues"></strong></div>
+			<div class="col-md-4">Intereses a hoy (<span id="abMeses"></span> mes/es): <strong id="abInteres"></strong></div>
+		</div>
+		<p class="mb-1 mt-2">El cliente paga <strong id="abTotal"></strong> y queda pago hasta el <strong id="abHasta"></strong>. Próximos cortes: <span id="abCortes"></span>.</p>
+	</div>
+	<p class="mb-0 text-danger font-weight-bold" id="abonoError" hidden></p>
+	<a class="btn btn-secondary btn-sm" href="{{ base_url('abonos_capital') }}">Ver, imprimir o anular abonos</a>
+</div>
+<script nonce="{!! csp_nonce() !!}">
+	document.addEventListener('DOMContentLoaded', function () {
+		var filas = document.getElementById('datosRetroventa');
+		var panel = document.getElementById('abonoPanel');
+		var fecha = document.getElementById('fechaRetiro');
+		var total = document.getElementById('Total');
+		if (!filas || !panel) {
+			return;
+		}
+		var formulario = filas.closest('form');
+		var boton = Array.prototype.find.call(formulario.elements, function (e) { return e.type === 'submit'; });
+		var consulta = 0;
+		function pesos(v) { return '$' + Number(v).toLocaleString('es-CO'); }
+		function poner(id, texto) { document.getElementById(id).textContent = texto; }
+		function campo(nombre) { var c = filas.querySelector('[name="' + nombre + '"]'); return c ? c.value : ''; }
+		function mostrarError(texto) {
+			panel.hidden = false;
+			document.getElementById('abonoDetalle').hidden = true;
+			document.getElementById('abonoError').hidden = false;
+			poner('abonoError', texto);
+			boton.disabled = true;
+		}
+		function revisar() {
+			var esta = ++consulta;
+			boton.disabled = false;
+			var abonos = Array.prototype.filter.call(filas.querySelectorAll('[name^="abonoCapital_"]'), function (c) { return Number(c.value.replace(/[^0-9]/g, '')) > 0; });
+			if (!abonos.length) {
+				panel.hidden = true;
+				return;
+			}
+			if (filas.querySelectorAll('[name^="numContrato_"]').length > 1) {
+				mostrarError('El abono a capital se registra de a un contrato por operación. Quite los demás contratos.');
+				return;
+			}
+			if (Number(campo('descuentoContrato_1').replace(/[^0-9]/g, '')) > 0) {
+				mostrarError('Un abono a capital no lleva descuento. Quite el contrato de la lista y agréguelo sin descuento.');
+				return;
+			}
+			boton.disabled = true;
+			fetch(base_url() + 'abono_capital_previo?' + new URLSearchParams({ compra: campo('numContrato_1'), abono: campo('abonoCapital_1'), fecha: fecha.value }), {
+				headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin'
+			}).then(function (r) { return r.json(); }).then(function (d) {
+				if (esta !== consulta) {
+					return;
+				}
+				if (!d.ok) {
+					mostrarError(d.mensaje || 'No se pudo calcular el abono.');
+					return;
+				}
+				document.getElementById('abonoDetalle').hidden = false;
+				document.getElementById('abonoError').hidden = true;
+				poner('abAntes', pesos(d.capital));
+				poner('abDespues', pesos(d.capital_nuevo));
+				poner('abMesAntes', pesos(d.valor_mes));
+				poner('abMesDespues', pesos(d.valor_mes_nuevo));
+				poner('abMeses', d.meses_cobrar);
+				poner('abInteres', pesos(d.interes));
+				poner('abTotal', pesos(d.total));
+				poner('abHasta', d.pago_hasta);
+				poner('abCortes', d.cortes.join(', '));
+				total.value = numberFormat(d.total, 0);
+				panel.hidden = false;
+				boton.disabled = false;
+			}).catch(function () {
+				if (esta === consulta) {
+					mostrarError('No se pudo calcular el abono. Revise la conexión e intente de nuevo.');
+				}
+			});
+		}
+		new MutationObserver(revisar).observe(filas, { childList: true });
+		fecha.addEventListener('change', revisar);
+		revisar();
+	});
+	@if (is_string($abonoGuardado) && ctype_digit($abonoGuardado))
+	window.open('{!! base_url('abono_capital_tiquete?id='.$abonoGuardado) !!}', 'AbonoCapital', 'directories=no, location=no, menubar=no, status=no, toolbar=no, width=320, height=600');
+	@endif
+</script>
