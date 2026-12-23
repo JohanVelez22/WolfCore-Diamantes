@@ -6,9 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Services\Clientes\ClientesService;
 use App\Services\Compras\ComprasService;
 use App\Services\Compras\ModificarComprasService;
+use App\Services\Peticiones\PeticionesService;
+use App\Support\CodeIgniter\ConsultaCi;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\ErrorOperacion;
 use App\Support\Permisos;
+use App\Support\Peticiones\PeticionInvalida;
+use App\Support\Peticiones\Revision;
+use App\Support\Peticiones\TipoPeticion;
 use App\Support\Respuestas;
 use App\Support\Vista;
 use Illuminate\Database\QueryException;
@@ -107,6 +112,9 @@ class ModificarComprasController extends Controller
         $post = $request->request;
         if ($post->count() === 0) {
             return response('');
+        }
+        if ($this->enRevision($request)) {
+            return $this->enviarARevision($request);
         }
         $cantidadDetalles = $post->get('cantidadDetalles');
         $inactivar = '';
@@ -348,6 +356,49 @@ class ModificarComprasController extends Controller
             ComprasService::numero($valorTotal, false), ComprasService::numero($porcentaje, false),
             (string) $campo('Observacion_Modifiacion'), null, ComprasService::numero($idPersona, false), $inactivar,
         ];
+    }
+
+    /**
+     * Modo revisión (WCD-REQ-003): sin el permiso del tipo de compra, en el diseño nuevo y con la bandeja prendida. Se revisa
+     * el permiso del tipo (no solo cualquiera de 43-47) para que nadie aplique directo lo que abrió en revisión.
+     */
+    private function enRevision(Request $request): bool
+    {
+        $permiso = [1 => 43, 3 => 44, 4 => 45, 2 => 46, 5 => 47][(int) $request->request->get('tipo_compra')] ?? null;
+
+        return Revision::activa($request) || ($permiso !== null && Revision::disponible() && ! app(Permisos::class)->tiene($permiso));
+    }
+
+    /**
+     * En revisión solo se pide lo que la bandeja sabe aplicar: el porcentaje de un contrato (tipo 1) o el valor mínimo de
+     * venta de una compra de almacén (tipo 2). La pantalla bloquea los demás campos.
+     */
+    private function enviarARevision(Request $request): Response
+    {
+        $post = $request->request;
+        $tipo = (int) $post->get('tipo_compra');
+        $ruta = $tipo === 2 ? 'modificar_compras_almacen' : 'modificar_compras';
+        $numero = ConsultaCi::fila('SELECT compra_compra FROM dipei.compra WHERE compra_id = ? AND fk_negocio = ?',
+            [(int) $post->get('idCompra'), (int) $this->sesion->get('negocioId')])?->compra_compra;
+        if ($numero === null || ! in_array($tipo, [1, 2], true)) {
+            $this->sesion->flash('error', 'Esta modificación no se puede enviar a revisión.');
+
+            return Respuestas::redirigir($ruta);
+        }
+        [$peticion, $entrada] = $tipo === 1
+            ? [TipoPeticion::PorcentajeContrato, ['numero' => (string) $numero, 'tipo_compra' => 1, 'porcentaje' => (string) $post->get('Porcentaje_Compra')]]
+            : [TipoPeticion::ValorMinimo, ['numero' => (string) $numero, 'tipo_compra' => 2, 'valor' => (string) $post->get('valorMinimo')]];
+        try {
+            $id = app(PeticionesService::class)->crear($peticion, $entrada, (string) $post->get('Observacion_Modifiacion'),
+                (int) $this->sesion->get('usuarioId'), (string) $this->sesion->get('usuario'), (int) $this->sesion->get('negocioId'), $ruta);
+        } catch (PeticionInvalida $error) {
+            $this->sesion->flash('error', $error->getMessage());
+
+            return Respuestas::redirigir($ruta);
+        }
+        $this->sesion->flash('ok', "Enviado a revisión (petición N.º {$id}). Un administrador la aprobará o la rechazará y le llegará el aviso en la campana.");
+
+        return Respuestas::redirigir($ruta);
     }
 
     private static function cadena(mixed $valor): string

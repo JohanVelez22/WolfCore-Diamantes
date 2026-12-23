@@ -70,6 +70,8 @@ class PeticionesTest extends TestCase
             $t->string('peticion_fecha_resuelve')->nullable();
             $t->string('peticion_respuesta')->nullable();
             $t->string('peticion_resultado')->nullable();
+            $t->string('peticion_origen')->nullable();
+            $t->boolean('peticion_visto')->default(false);
         });
         DB::table('usuario')->insert([['usuario_id' => 25, 'usuario_usuario' => 'cajera'], ['usuario_id' => 7, 'usuario_usuario' => 'gerente']]);
         $this->app->instance(Configuracion::class, new class extends Configuracion
@@ -218,7 +220,7 @@ class PeticionesTest extends TestCase
         $id = $this->servicio()->crear(TipoPeticion::ValorMinimo, ['numero' => '58114', 'tipo_compra' => '1', 'valor' => '650000'], 'El cliente ofreció más', 25, 'cajera', 13);
 
         $cajera = $this->conSesion('25', 'cajera', 'f')->get('/peticiones');
-        $cajera->assertOk()->assertSee('Mis peticiones')->assertSee('por cajera')->assertDontSee('Aprobar y aplicar');
+        $cajera->assertOk()->assertSee('Mis solicitudes')->assertSee('por cajera')->assertDontSee('Aprobar y aplicar');
         $this->conSesion('25', 'cajera', 'f')->post('/peticiones/aprobar', ['csrf_diamond' => 'ficha', 'peticion' => $id])->assertRedirect();
         $this->assertSame('pendiente', $this->fila($id)->peticion_estado);
 
@@ -227,6 +229,58 @@ class PeticionesTest extends TestCase
 
         config(['wolfcore.peticiones.activo' => false]);
         $this->conSesion('7', 'gerente', 't')->get('/peticiones')->assertNotFound();
+    }
+
+    public function test_sin_permiso_la_anulacion_se_envia_a_revision_solo_en_el_diseno_nuevo(): void
+    {
+        $sesion = ['dl_anulable' => ['movimiento|271299' => ['clase' => 'EGRESO', 'negocio' => 13, 'hasta' => time() + 600]],
+            'wc_revision_anular' => ['movimiento|271299' => ['codigo' => '4372', 'fecha' => '2026-12-22', 'valor' => 200000.0]]];
+        $envio = ['csrf_diamond' => 'ficha', 'operacionID' => '271299', 'operacionTipo' => 'movimiento', 'operacionClase' => 'EGRESO',
+            'observacion' => 'Egreso registrado dos veces'];
+
+        $this->conSesion('25', 'cajera', 'f', $sesion)->post('/anular_operacion', $envio);
+        $this->assertSame(0, DB::table('peticion')->count(), 'Sin el diseño nuevo se niega igual que CodeIgniter');
+
+        $this->conSesion('25', 'cajera', 'f', $sesion, true)->post('/anular_operacion', $envio)->assertRedirect();
+        $fila = DB::table('peticion')->first();
+        $this->assertSame('anular_operacion', $fila->peticion_tipo);
+        $this->assertSame('Anular EGRESO N.º 4372 del 2026-12-22 por $ 200.000', $fila->peticion_resumen);
+        $this->assertSame('anular', $fila->peticion_origen);
+        $this->assertSame([], $this->anulaciones, 'No se anula nada hasta que un administrador apruebe');
+
+        $this->assertSame('aprobada', $this->servicio()->aprobar((int) $fila->peticion_id, $this->admin())['estado']);
+        $this->assertSame('movimiento', $this->anulaciones[0]['anulacion']);
+        $this->assertSame('271299', (string) $this->anulaciones[0]['id']);
+        $this->assertSame(7, $this->anulaciones[0]['usuario']);
+    }
+
+    public function test_actualizar_cliente_sin_permiso_queda_en_revision(): void
+    {
+        $this->conSesion('25', 'cajera', 'f', [], true)->post('/modificar_clientes', ['csrf_diamond' => 'ficha', 'Cedula_Cliente' => '1088123456',
+            'Telefono_Cliente' => '3001112233', 'Nombres_Cliente' => 'ANA', 'Apellidos_Cliente' => 'PEREZ', 'Direccion_Cliente' => 'CALLE 1',
+            'Email_Cliente' => 'ana@ejemplo.test', 'Municipio_Cliente' => '66001', 'Observacion_Modifiacion' => 'El cliente cambió de número'])->assertRedirect();
+
+        $fila = DB::table('peticion')->first();
+        $this->assertSame('Cliente con documento terminado en 456: cambiar telefono', $fila->peticion_resumen);
+        $this->assertSame([], $this->clientesActualizados);
+    }
+
+    public function test_la_campana_avisa_al_administrador_y_luego_al_usuario_hasta_que_abre_sus_solicitudes(): void
+    {
+        $id = $this->servicio()->crear(TipoPeticion::ValorMinimo, ['numero' => '58114', 'tipo_compra' => '1', 'valor' => '650000'], 'El cliente ofreció más', 25, 'cajera', 13);
+        $ajax = ['X-Requested-With' => 'XMLHttpRequest'];
+
+        $admin = $this->conSesion('7', 'gerente', 't', [], true)->get('/notificaciones', $ajax)->json('grupos');
+        $this->assertSame('peticiones_pendientes', $admin[0]['clave']);
+
+        $this->servicio()->rechazar($id, $this->admin(), 'El precio de la sede no lo permite');
+        $grupos = $this->conSesion('25', 'cajera', 'f', [], true)->get('/notificaciones', $ajax)->json('grupos');
+        $this->assertSame('peticiones_resueltas', $grupos[0]['clave']);
+        $this->assertStringContainsString('rechazada', $grupos[0]['items'][0]['texto']);
+        $this->assertSame([], $this->conSesion('25', 'cajera', 'f')->get('/notificaciones', $ajax)->json('grupos'), 'Sin el diseño nuevo, la campana no cambia');
+
+        $this->conSesion('25', 'cajera', 'f', [], true)->get('/peticiones')->assertOk()->assertSee('El precio de la sede no lo permite');
+        $this->assertSame([], $this->conSesion('25', 'cajera', 'f', [], true)->get('/notificaciones', $ajax)->json('grupos'));
     }
 
     private function fila(int $id): object
@@ -287,6 +341,7 @@ class PeticionesTest extends TestCase
                 'persona_id' => 55, 'persona_cedula' => '1088123456', 'persona_nombre' => 'ANA', 'persona_apellido' => 'PEREZ',
                 'persona_direccion' => 'CALLE 1', 'persona_telefono' => '3000000000', 'persona_email' => 'ana@ejemplo.test', 'ciudad_id' => 66001,
             ]] : []);
+            $m->shouldReceive('documentoRegistrado')->andReturn(true);
             $m->shouldReceive('actualizarPorCedula')->andReturnUsing(function ($cedula, $datos): void {
                 $this->clientesActualizados[] = ['datos' => $datos];
             });
@@ -296,15 +351,18 @@ class PeticionesTest extends TestCase
         });
     }
 
-    private function conSesion(string $usuarioId, string $usuario, string $admin): static
+    /** @param  array<string, mixed>  $extra */
+    private function conSesion(string $usuarioId, string $usuario, string $admin, array $extra = [], bool $nueva = false): static
     {
         $id = str_repeat($usuarioId === '7' ? '8' : '9', 32);
         $datos = ['__ci_last_regenerate' => time(), 'usuarioId' => $usuarioId, 'usuario' => $usuario, 'negocioId' => '13', 'negocio' => 'NEGOCIO PRUEBA',
             'negocioCodigo' => '01', 'admin' => $admin, 'control' => str_repeat('0', 140), 'fechaUsuario' => '2026-12-22',
             'fechaMin' => '2026-12-20', 'fechaMax' => '2026-12-24', 'cajeroInvitado' => false,
-            'menuNivel0' => [], 'menuNivel1' => [], 'menuNivel2' => [], 'menuNivel3' => [], 'key' => md5($usuarioId.'230916'.'13')];
+            'menuNivel0' => [], 'menuNivel1' => [], 'menuNivel2' => [], 'menuNivel3' => [], 'key' => md5($usuarioId.'230916'.'13'), 'factura' => 't'] + $extra;
         file_put_contents($this->carpeta.DIRECTORY_SEPARATOR.'ci_session_diamond'.$id, SesionCi::codificar($datos));
 
-        return $this->withUnencryptedCookies(['ci_session_diamond' => $id, 'csrf_diamond' => 'ficha']);
+        $this->unencryptedCookies = [];
+
+        return $this->withUnencryptedCookies(['ci_session_diamond' => $id, 'csrf_diamond' => 'ficha'] + ($nueva ? ['wc_interfaz' => 'nueva'] : []));
     }
 }

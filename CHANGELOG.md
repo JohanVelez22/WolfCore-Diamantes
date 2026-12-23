@@ -19,6 +19,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 * WCD-REQ-001 · Bandeja de peticiones: un usuario pide cambiar el valor mínimo de venta, anular un ingreso o egreso o actualizar un cliente, y un administrador aprueba (se aplica solo, a su nombre) o rechaza. Muestra fecha y hora de cada paso y quién lo hizo.
 * WCD-AI-002 · Diamantes AI responde por WhatsApp y Telegram a números autorizados (caja, contratos nuevos, cartera, peticiones) y manda un resumen en la mañana. Solo consulta.
 * WCD-REQ-002 · Las peticiones también permiten cambiar el porcentaje de un contrato (10 %, 5 %, 4 %…), y Diamantes AI por WhatsApp/Telegram dice a qué porcentaje se hicieron los contratos del día.
+* WCD-REQ-003 · Modo revisión: quien no tiene el permiso hace el proceso de siempre (anular, cambiar porcentaje o valor mínimo, actualizar cliente) y el botón dice "Enviar a revisión". Solo el administrador ve Peticiones, y a quien pidió le llega la respuesta en la campana.
 
 ### Cierre de caja
 

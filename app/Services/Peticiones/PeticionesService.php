@@ -49,7 +49,7 @@ class PeticionesService
     /** Campos del cliente que se pueden pedir cambiar => columna de dipei.persona. */
     public const CAMPOS_CLIENTE = [
         'telefono' => 'persona_telefono', 'direccion' => 'persona_direccion', 'email' => 'persona_email',
-        'nombre' => 'persona_nombre', 'apellido' => 'persona_apellido',
+        'nombre' => 'persona_nombre', 'apellido' => 'persona_apellido', 'ciudad' => 'ciudad_id',
     ];
 
     private const LARGO = 300;
@@ -81,6 +81,7 @@ class PeticionesService
             TipoPeticion::ValorMinimo => $this->prepararValorMinimo($entrada, $negocio),
             TipoPeticion::PorcentajeContrato => $this->prepararPorcentaje($entrada, $negocio),
             TipoPeticion::AnularMovimiento => $this->prepararMovimiento($entrada, $negocio),
+            TipoPeticion::AnularOperacion => $this->prepararOperacion($entrada),
             TipoPeticion::ActualizarCliente => $this->prepararCliente($entrada),
         };
     }
@@ -92,7 +93,7 @@ class PeticionesService
      *
      * @throws PeticionInvalida
      */
-    public function crear(TipoPeticion $tipo, array $entrada, string $motivo, int $usuario, string $nombreUsuario, int $negocio): int
+    public function crear(TipoPeticion $tipo, array $entrada, string $motivo, int $usuario, string $nombreUsuario, int $negocio, ?string $origen = null): int
     {
         $motivo = trim($motivo);
         if (mb_strlen($motivo) < 10) {
@@ -108,7 +109,7 @@ class PeticionesService
             'peticion_motivo' => mb_substr($motivo, 0, self::LARGO),
             'peticion_estado' => self::PENDIENTE,
             'peticion_fecha' => self::ahora(),
-        ], 'peticion_id');
+        ] + ($origen !== null ? ['peticion_origen' => mb_substr($origen, 0, 60)] : []), 'peticion_id');
         $this->avisar("📝 Nueva petición N.º {$id}\n{$tipo->titulo()}\nPide: {$nombreUsuario}\n{$preparada['resumen']}\nRevísela en WolfCore › Peticiones.");
 
         return $id;
@@ -134,6 +135,36 @@ class PeticionesService
     public function delUsuario(int $usuario, int $limite = 50): array
     {
         return $this->consulta()->where('p.fk_usuario_solicita', $usuario)->orderByDesc('p.peticion_id')->limit($limite)->get()->all();
+    }
+
+    /**
+     * Peticiones del usuario ya resueltas que todavía no ha visto (para la campana de notificaciones).
+     *
+     * @return list<stdClass>
+     */
+    public function resueltasSinVer(int $usuario, int $limite = 5): array
+    {
+        return $this->consulta()->where('p.fk_usuario_solicita', $usuario)->where('p.peticion_estado', '<>', self::PENDIENTE)
+            ->where('p.peticion_visto', false)->orderByDesc('p.peticion_id')->limit($limite)->get()->all();
+    }
+
+    /** @return list<stdClass> */
+    public function pendientesDelNegocio(int $negocio, int $limite = 5): array
+    {
+        return $this->consulta()->where('p.fk_negocio', $negocio)->where('p.peticion_estado', self::PENDIENTE)
+            ->orderBy('p.peticion_id')->limit($limite)->get()->all();
+    }
+
+    public function enRevision(int $usuario): int
+    {
+        return DB::table($this->tabla())->where('fk_usuario_solicita', $usuario)->where('peticion_estado', self::PENDIENTE)->count();
+    }
+
+    /** El usuario abrió sus peticiones: las resueltas dejan de salir en la campana. */
+    public function marcarVistas(int $usuario): void
+    {
+        DB::table($this->tabla())->where('fk_usuario_solicita', $usuario)->where('peticion_estado', '<>', self::PENDIENTE)
+            ->where('peticion_visto', false)->update(['peticion_visto' => true]);
     }
 
     public function pendientes(int $negocio): int
@@ -293,6 +324,29 @@ class PeticionesService
         }
     }
 
+    /**
+     * Anulación que nace en la pantalla Anular (modo revisión): la operación ya la validó consultar_operacion en la
+     * misma sesión (negocio, estado, rango de fechas); aquí se guarda lo necesario para anularla al aprobar.
+     *
+     * @param  array<string, mixed>  $entrada  anulacion, id, operacion, clase, codigo, fecha, valor
+     */
+    private function prepararOperacion(array $entrada): array
+    {
+        $anulacion = (string) ($entrada['anulacion'] ?? '');
+        if (! isset(AnularService::FUNCIONES[$anulacion]) || ! is_numeric($entrada['id'] ?? null)) {
+            throw new PeticionInvalida('Consulte de nuevo la operación antes de enviarla a revisión.');
+        }
+        $datos = ['anulacion' => $anulacion, 'id' => (string) $entrada['id'], 'operacion' => (string) ($entrada['operacion'] ?? ''),
+            'clase' => (string) ($entrada['clase'] ?? ''), 'codigo' => (string) ($entrada['codigo'] ?? ''),
+            'fecha' => (string) ($entrada['fecha'] ?? ''), 'valor' => (float) ($entrada['valor'] ?? 0)];
+
+        return [
+            'datos' => $datos,
+            'resumen' => 'Anular '.$datos['clase'].($datos['codigo'] !== '' ? ' N.º '.$datos['codigo'] : '')
+                .($datos['fecha'] !== '' ? ' del '.$datos['fecha'] : '').' por $ '.self::pesos($datos['valor']),
+        ];
+    }
+
     /** @param  array<string, mixed>  $entrada */
     private function prepararMovimiento(array $entrada, int $negocio): array
     {
@@ -339,6 +393,9 @@ class PeticionesService
                 $cambios[$campo] = mb_substr($nuevo, 0, 100);
             }
         }
+        if (isset($cambios['ciudad']) && ! ctype_digit($cambios['ciudad'])) {
+            throw new PeticionInvalida('Elija un municipio válido.');
+        }
         if (isset($cambios['email']) && ! filter_var($cambios['email'], FILTER_VALIDATE_EMAIL)) {
             throw new PeticionInvalida('El correo nuevo no es válido.');
         }
@@ -366,6 +423,7 @@ class PeticionesService
             TipoPeticion::ValorMinimo => $this->aplicarValorMinimo($datos, $admin, $observacion),
             TipoPeticion::PorcentajeContrato => $this->aplicarPorcentaje($datos, $admin, $observacion),
             TipoPeticion::AnularMovimiento => $this->aplicarMovimiento($datos, $admin, $observacion),
+            TipoPeticion::AnularOperacion => $this->aplicarOperacion($datos, $admin, $observacion),
             TipoPeticion::ActualizarCliente => $this->aplicarCliente($datos, $admin, $observacion),
         };
     }
@@ -456,6 +514,29 @@ class PeticionesService
         return ['ok' => true, 'mensaje' => 'Movimiento N.º '.$datos['numero'].' anulado.'];
     }
 
+    /**
+     * Misma anulación de la pantalla Anular (AnularService::inactivar), en nombre del administrador: rango de fechas del
+     * administrador, regla A-1 para separados con abonos y los mismos códigos de respuesta de dipei.fn_*_inactivar.
+     *
+     * @param  array<string, mixed>  $datos
+     */
+    private function aplicarOperacion(array $datos, array $admin, string $observacion): array
+    {
+        if ($datos['fecha'] !== '' && ($datos['fecha'] < $admin['fechaMin'] || $datos['fecha'] > $admin['fechaMax'])) {
+            return ['ok' => false, 'mensaje' => 'La fecha de la operación está fuera del rango de fechas que usted puede anular. No se anuló nada.'];
+        }
+        if ($datos['anulacion'] === 'separado' && $this->anular->abonosActivosSeparado($datos['id']) > 0) {
+            return ['ok' => false, 'mensaje' => AnularService::AVISO_SEPARADO_CON_ABONOS];
+        }
+        $respuesta = $this->anular->inactivar($datos['anulacion'], $datos['id'], $admin['id'], $admin['negocio'], $observacion);
+        if ($respuesta === null || (string) $respuesta === '-998' || (int) $respuesta < 0) {
+            return ['ok' => false, 'mensaje' => (string) $respuesta === '-998' ? 'La operación ya estaba anulada. No se hizo ningún cambio.'
+                : 'La base no anuló la operación. No se registró ningún cambio.'];
+        }
+
+        return ['ok' => true, 'mensaje' => 'Operación anulada ('.$datos['clase'].($datos['codigo'] !== '' ? ' N.º '.$datos['codigo'] : '').').'];
+    }
+
     /** @param  array<string, mixed>  $datos */
     private function aplicarCliente(array $datos, array $admin, string $observacion): array
     {
@@ -476,7 +557,7 @@ class PeticionesService
             'persona_apellido' => $nuevo['apellido'],
             'persona_direccion' => $nuevo['direccion'],
             'persona_email' => $nuevo['email'],
-            'fk_ciudad' => $anterior->ciudad_id,
+            'fk_ciudad' => $nuevo['ciudad'],
         ]);
         $this->clientes->guardarEvento([
             'fk_usuario' => $admin['id'],
@@ -499,7 +580,7 @@ class PeticionesService
                 'Email Anterior' => $anterior->persona_email,
                 'Email Nuevo' => $nuevo['email'],
                 'Ciudad Anterior' => $anterior->ciudad_id,
-                'Ciudad Nueva' => $anterior->ciudad_id,
+                'Ciudad Nueva' => $nuevo['ciudad'],
             ]]]),
         ]);
 

@@ -1,6 +1,7 @@
 @extends('layouts.ci')
 
-{{-- WCD-REQ-001 · Bandeja de peticiones (no existe en CodeIgniter). Variables: $esAdmin, $tipos, $delNegocio, $mias. --}}
+{{-- WCD-REQ-001/003 · Bandeja de peticiones (no existe en CodeIgniter). Variables: $esAdmin, $delNegocio, $mias.
+     Las peticiones nacen en su pantalla normal (modo revisión); aquí el administrador las resuelve y el usuario ve su respuesta. --}}
 @php
 	use App\Services\Peticiones\PeticionesService as P;
 	$fecha = fn ($f) => P::fechaLegible($f);
@@ -23,8 +24,8 @@
 		<div class="content-wrapper">
 			<div class="content-heading">
 				<div>
-					Peticiones <i class="fa fa-inbox"></i>
-					<small>{{ $esAdmin ? 'Apruebe o rechace los cambios que piden los usuarios de la sede. Al aprobar, el cambio se aplica solo y queda en Eventos con su nombre.' : 'Pida a un administrador un cambio que su perfil no le deja hacer.' }}</small>
+					{{ $esAdmin ? 'Peticiones' : 'Mis solicitudes' }} <i class="fa fa-inbox"></i>
+					<small>{{ $esAdmin ? 'Apruebe o rechace los cambios que piden los usuarios de la sede. Al aprobar, el cambio se aplica solo y queda en Eventos con su nombre.' : 'Lo que envió a revisión desde Anular, Modificar compras o Actualizar clientes, y lo que respondió el administrador.' }}</small>
 				</div>
 			</div>
 
@@ -64,107 +65,13 @@
 			@endif
 
 			<div class="row">
-				<div class="col-xl-5">
+				<div class="col-12">
 					<div class="card mb-3 wc-pet-tarjeta">
-						<div class="card-header"><strong><i class="fa fa-paper-plane"></i> Nueva petición</strong></div>
-						<div class="card-body">
-							{!! form_open('peticiones/crear', 'id="wc-pet-nueva"') !!}
-								<div class="form-group">
-									<label for="pet-tipo" class="font-weight-bold">¿Qué necesita?</label>
-									<select class="form-control" id="pet-tipo" name="tipo" required>
-										<option value="">Elija una opción</option>
-										@foreach ($tipos as $t)
-											<option value="{{ $t->value }}">{{ $t->titulo() }}</option>
-										@endforeach
-									</select>
-								</div>
-								<fieldset data-wc-tipo="valor_minimo" hidden>
-									<div class="form-row">
-										<div class="form-group col-sm-6">
-											<label for="pet-vm-numero">Número de la compra</label>
-											<input class="form-control" id="pet-vm-numero" name="numero" inputmode="numeric" pattern="\d+" disabled>
-										</div>
-										<div class="form-group col-sm-6">
-											<label for="pet-vm-tipo">Tipo</label>
-											<select class="form-control" id="pet-vm-tipo" name="tipo_compra" disabled>
-												@foreach (P::TIPOS_COMPRA as $codigo => $nombre)
-													<option value="{{ $codigo }}">{{ $nombre }}</option>
-												@endforeach
-											</select>
-										</div>
-									</div>
-									<div class="form-group">
-										<label for="pet-vm-valor">Valor mínimo de venta nuevo</label>
-										<input class="form-control" id="pet-vm-valor" name="valor" inputmode="numeric" placeholder="$ 0" disabled>
-									</div>
-								</fieldset>
-								<fieldset data-wc-tipo="porcentaje_contrato" hidden>
-									<div class="form-row">
-										<div class="form-group col-sm-6">
-											<label for="pet-pc-numero">Número del contrato</label>
-											<input class="form-control" id="pet-pc-numero" name="numero" inputmode="numeric" pattern="\d+" disabled>
-										</div>
-										<div class="form-group col-sm-6">
-											<label for="pet-pc-tipo">Tipo</label>
-											<select class="form-control" id="pet-pc-tipo" name="tipo_compra" disabled>
-												@foreach (P::TIPOS_CONTRATO as $codigo => $nombre)
-													<option value="{{ $codigo }}">{{ $nombre }}</option>
-												@endforeach
-											</select>
-										</div>
-									</div>
-									<div class="form-group">
-										<label for="pet-pc-porcentaje">Porcentaje nuevo (%)</label>
-										<input class="form-control" id="pet-pc-porcentaje" name="porcentaje" inputmode="decimal" placeholder="Por ejemplo 10, 5 o 4" disabled>
-										<small class="form-text text-muted">Solo contratos vigentes sin renovaciones ni abonos, como en Modificar compras.</small>
-									</div>
-								</fieldset>
-								<fieldset data-wc-tipo="anular_movimiento" hidden>
-									<div class="form-row">
-										<div class="form-group col-sm-6">
-											<label for="pet-am-numero">Número del movimiento</label>
-											<input class="form-control" id="pet-am-numero" name="numero" inputmode="numeric" pattern="\d+" disabled>
-										</div>
-										<div class="form-group col-sm-6">
-											<label for="pet-am-clase">Clase</label>
-											<select class="form-control" id="pet-am-clase" name="clase" disabled>
-												@foreach (P::MOVIMIENTOS as $codigo => $m)
-													<option value="{{ $codigo }}">{{ ucfirst(strtolower($m[0])) }}</option>
-												@endforeach
-											</select>
-										</div>
-									</div>
-								</fieldset>
-								<fieldset data-wc-tipo="actualizar_cliente" hidden>
-									<div class="form-group">
-										<label for="pet-ac-cedula">Documento del cliente</label>
-										<input class="form-control" id="pet-ac-cedula" name="cedula" disabled>
-									</div>
-									<p class="text-muted small mb-2">Escriba solo los datos que cambian.</p>
-									<div class="form-row">
-										<div class="form-group col-sm-6"><label for="pet-ac-tel">Teléfono nuevo</label><input class="form-control" id="pet-ac-tel" name="telefono" inputmode="tel" disabled></div>
-										<div class="form-group col-sm-6"><label for="pet-ac-email">Correo nuevo</label><input class="form-control" id="pet-ac-email" name="email" type="email" disabled></div>
-										<div class="form-group col-12"><label for="pet-ac-dir">Dirección nueva</label><input class="form-control" id="pet-ac-dir" name="direccion" disabled></div>
-										<div class="form-group col-sm-6"><label for="pet-ac-nom">Nombres</label><input class="form-control" id="pet-ac-nom" name="nombre" disabled></div>
-										<div class="form-group col-sm-6"><label for="pet-ac-ape">Apellidos</label><input class="form-control" id="pet-ac-ape" name="apellido" disabled></div>
-									</div>
-								</fieldset>
-								<div class="form-group">
-									<label for="pet-motivo" class="font-weight-bold">Motivo</label>
-									<textarea class="form-control" id="pet-motivo" name="motivo" rows="2" minlength="10" maxlength="300" required placeholder="Por qué se necesita el cambio"></textarea>
-								</div>
-								<button type="submit" class="btn btn-primary"><i class="fa fa-paper-plane"></i> Enviar petición</button>
-							</form>
-						</div>
-					</div>
-				</div>
-				<div class="col-xl-7">
-					<div class="card mb-3 wc-pet-tarjeta">
-						<div class="card-header"><strong><i class="fa fa-clock-rotate-left"></i> {{ $esAdmin ? 'Historial de la sede' : 'Mis peticiones' }}</strong></div>
+						<div class="card-header"><strong><i class="fa fa-clock-rotate-left"></i> {{ $esAdmin ? 'Historial de la sede' : 'Mis solicitudes' }}</strong></div>
 						<div class="card-body p-0">
 							@php $lista = $esAdmin ? $resueltas : $mias; @endphp
 							@if ($lista === [])
-								<p class="wc-pet-vacio m-3">Todavía no hay peticiones{{ $esAdmin ? ' resueltas' : '' }}.</p>
+								<p class="wc-pet-vacio m-3">{{ $esAdmin ? 'Todavía no hay peticiones resueltas.' : 'Todavía no ha enviado nada a revisión.' }}</p>
 							@else
 							<div class="table-responsive">
 								<table class="table table-sm mb-0 wc-pet-tabla">
@@ -217,16 +124,6 @@
 	</style>
 	<script nonce="{!! csp_nonce() !!}">
 		(function () {
-			var tipo = document.getElementById('pet-tipo');
-			var grupos = document.querySelectorAll('#wc-pet-nueva fieldset[data-wc-tipo]');
-			function mostrar() {
-				grupos.forEach(function (g) {
-					var activo = g.getAttribute('data-wc-tipo') === tipo.value;
-					g.hidden = !activo;
-					g.querySelectorAll('input, select').forEach(function (c) { c.disabled = !activo; });
-				});
-			}
-			if (tipo) { tipo.addEventListener('change', mostrar); mostrar(); }
 			document.querySelectorAll('[data-wc-confirmar]').forEach(function (b) {
 				b.addEventListener('click', function (ev) {
 					if (b.form && b.form.getAttribute('data-wc-ok') === '1') { return; }

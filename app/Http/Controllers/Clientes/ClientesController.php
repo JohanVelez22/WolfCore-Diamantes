@@ -4,7 +4,11 @@ namespace App\Http\Controllers\Clientes;
 
 use App\Http\Controllers\Controller;
 use App\Services\Clientes\ClientesService;
+use App\Services\Peticiones\PeticionesService;
 use App\Support\CodeIgniter\SesionCi;
+use App\Support\Peticiones\PeticionInvalida;
+use App\Support\Peticiones\Revision;
+use App\Support\Peticiones\TipoPeticion;
 use App\Support\Respuestas;
 use App\Support\Vista;
 use Illuminate\Http\Request;
@@ -75,6 +79,9 @@ class ClientesController extends Controller
      */
     public function guardar(Request $request): Response
     {
+        if (Revision::activa($request)) {
+            return $this->enviarARevision($request);
+        }
         $cedula = $request->post('Cedula_Cliente');
         $filas = $this->clientes->porCedula($cedula);
         if ($filas === []) {
@@ -118,5 +125,25 @@ class ClientesController extends Controller
         ]);
 
         return Respuestas::redirigir('actualizar_clientes?estado=true');
+    }
+
+    /** Modo revisión (WCD-REQ-003): los datos nuevos quedan como petición; se aplican cuando un administrador apruebe. */
+    private function enviarARevision(Request $request): Response
+    {
+        $entrada = ['cedula' => $request->post('Cedula_Cliente'), 'telefono' => $request->post('Telefono_Cliente'),
+            'nombre' => $request->post('Nombres_Cliente'), 'apellido' => $request->post('Apellidos_Cliente'),
+            'direccion' => $request->post('Direccion_Cliente'), 'email' => $request->post('Email_Cliente'), 'ciudad' => $request->post('Municipio_Cliente')];
+        try {
+            $id = app(PeticionesService::class)->crear(TipoPeticion::ActualizarCliente, array_filter($entrada, 'is_scalar'),
+                (string) $request->post('Observacion_Modifiacion'), (int) $this->sesion->get('usuarioId'), (string) $this->sesion->get('usuario'),
+                (int) $this->sesion->get('negocioId'), 'actualizar_clientes');
+        } catch (PeticionInvalida $error) {
+            $this->sesion->flash('error', $error->getMessage());
+
+            return Respuestas::redirigir('actualizar_clientes');
+        }
+        $this->sesion->flash('ok', "Enviado a revisión (petición N.º {$id}). Un administrador la aprobará o la rechazará y le llegará el aviso en la campana.");
+
+        return Respuestas::redirigir('actualizar_clientes');
     }
 }

@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('ci.sesion')->group(function () {
     Route::get('peticiones', [PeticionesController::class, 'pantalla']);
-    Route::post('peticiones/crear', [PeticionesController::class, 'crear']);
     Route::post('peticiones/aprobar', [PeticionesController::class, 'aprobar']);
     Route::post('peticiones/rechazar', [PeticionesController::class, 'rechazar']);
 });

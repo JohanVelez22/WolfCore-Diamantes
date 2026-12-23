@@ -7,6 +7,7 @@ use App\Http\Middleware\FechaOperacion;
 use App\Http\Middleware\PoliticaContenido;
 use App\Http\Middleware\RequierePermiso;
 use App\Http\Middleware\RequierePermisoOperativo;
+use App\Http\Middleware\RequierePermisoORevision;
 use App\Http\Middleware\RequiereSesion;
 use App\Http\Middleware\SesionCodeIgniter;
 use App\Http\Middleware\ValidarDocumento;
@@ -54,6 +55,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'ci.sesion' => RequiereSesion::class,
             'ci.permiso' => RequierePermiso::class,
+            'ci.permiso_revision' => RequierePermisoORevision::class,
             'ci.operativo' => RequierePermisoOperativo::class,
             'ci.fecha_operacion' => FechaOperacion::class,
         ]);
