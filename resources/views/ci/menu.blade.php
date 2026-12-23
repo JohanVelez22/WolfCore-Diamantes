@@ -179,6 +179,10 @@
 						</li>
 						<!-- SKIN: notificaciones (la muestra el script de la skin solo si responde GET notificaciones) -->
 						<li class="nav-item dl-notif" hidden><a class="nav-link" href="#" role="button" data-dl-notif aria-haspopup="dialog" aria-expanded="false" aria-controls="dl-notif-panel" title="Notificaciones" aria-label="Notificaciones"><em class="fa fa-bell"></em><span class="dl-notif-cuenta" hidden></span></a></li>
+						@if ($interfazNueva)
+						{{-- WCD-UX-005: preferencias de visualización (letra, contraste, colores, espacio, movimiento) --}}
+						<li class="nav-item"><a class="nav-link wc-pref-boton" href="#" role="button" data-wc-pref-abrir aria-haspopup="dialog" aria-controls="wc-pref" title="Tamaño de letra, contraste y colores"><span class="wc-pref-aa" aria-hidden="true">Aa</span><span class="wc-pref-texto">Ver</span></a></li>
+						@endif
 						<!-- SKIN: tema claro/oscuro (visible solo con la skin) -->
 						<li class="nav-item dl-tema" hidden><a class="nav-link" href="#" role="button" data-dl-tema title="Cambiar tema claro/oscuro" aria-label="Cambiar tema claro/oscuro"><em class="fa fa-moon dl-tema-luna"></em><em class="fa fa-sun dl-tema-sol"></em></a></li>
 						<!-- Perfil: usuario, negocio, reloj y acciones de la sesión -->

@@ -60,12 +60,36 @@ class InicioTest extends TestCase
     public function test_diseno_nuevo_del_inicio_conserva_el_formulario(): void
     {
         $this->withUnencryptedCookie('wc_interfaz', 'nueva')->get('/')->assertOk()
-            ->assertSee('<body class="dl-login wc-nueva wc-login">', false)
-            ->assertSee('class="wc-login-diamantes" aria-hidden="true"', false)
+            ->assertSee('<body class="dl-login wc-nueva wc-login wc-fondo-original">', false)
+            ->assertDontSee('class="wc-login-capa"', false)
             ->assertSee('action="http://wolfcore.test/iniciar_sesion"', false)
             ->assertSee('id="usuario"', false)
             ->assertSee('id="password"', false)
             ->assertSee('id="dl-bloqueo"', false);
+    }
+
+    /**
+     * WCD-UX-006: los fondos en revisión se ven con ?fondo=a o ?fondo=b; cualquier otro valor deja el original.
+     */
+    public function test_fondos_del_inicio_en_revision_sin_tocar_el_formulario(): void
+    {
+        $this->withUnencryptedCookie('wc_interfaz', 'nueva')->get('/?fondo=a')->assertOk()
+            ->assertSee('<body class="dl-login wc-nueva wc-login wc-fondo-a">', false)
+            ->assertDontSee('class="wc-login-capa"', false);
+
+        $this->withUnencryptedCookie('wc_interfaz', 'nueva')->get('/?fondo=b')->assertOk()
+            ->assertSee('<body class="dl-login wc-nueva wc-login wc-fondo-b">', false)
+            ->assertSee('class="wc-login-capa" aria-hidden="true"', false)
+            ->assertSee('id="wc-login-mov" aria-pressed="false"', false)
+            ->assertSee('Activar movimiento suave', false)
+            ->assertSee('id="password"', false);
+
+        $this->withUnencryptedCookie('wc_interfaz', 'nueva')->get('/?fondo=%3Cscript%3E')->assertOk()
+            ->assertSee('wc-fondo-original', false)
+            ->assertDontSee('<script>"', false);
+
+        $this->unencryptedCookies = [];
+        $this->get('/?fondo=b')->assertOk()->assertDontSee('wc-login', false);
     }
 
     public function test_diseno_nuevo_apagado_por_configuracion_deja_el_inicio_actual(): void

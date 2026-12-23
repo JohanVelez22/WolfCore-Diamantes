@@ -25,22 +25,45 @@
 	<!-- SKIN EL DIAMANTE: solo apariencia. Quitar esta linea restaura el aspecto original (docs/DISENO.md) -->
 	<link rel="stylesheet" href="{!! asset_v('assets/css/skin-diamante.css') !!}" id="skincss">
 	<script src="{!! asset_v('assets/js/skin-diamante.js') !!}"></script>
-	@php $interfazNueva = \App\Support\Interfaz::nueva(); @endphp
+	@php
+		$interfazNueva = \App\Support\Interfaz::nueva();
+		// WCD-UX-006: fondo del inicio de sesión en revisión. Por omisión el ORIGINAL; ?fondo=a (degradado petróleo)
+		// o ?fondo=b (diamantes facetados en los bordes) solo para compararlos. El formulario no cambia.
+		$fondoLogin = strtolower((string) request()->query('fondo', config('wolfcore.fondo_login', 'original')));
+		$fondoLogin = in_array($fondoLogin, ['original', 'a', 'b'], true) ? $fondoLogin : 'original';
+	@endphp
 	@if ($interfazNueva)
 		@include('inicio.interfaz_nueva')
 	@endif
-</head><body class="dl-login{{ $interfazNueva ? ' wc-nueva wc-login' : '' }}">
+</head><body class="dl-login{{ $interfazNueva ? ' wc-nueva wc-login wc-fondo-'.$fondoLogin : '' }}">
 	<!-- SKIN EL DIAMANTE: tema claro/oscuro (visible solo con skin-diamante.css) -->
 	<button type="button" class="dl-tema-btn" hidden data-dl-tema title="Cambiar tema claro/oscuro" aria-label="Cambiar tema claro/oscuro"><i class="fa fa-moon dl-tema-luna"></i><i class="fa fa-sun dl-tema-sol"></i></button>
 	{{-- Bloqueo temporal por intentos fallidos: $bloqueoSegundos y $bloqueoMensaje los lee InicioController del flashdata --}}
 	<div class="wrapper">
-		@if ($interfazNueva)
-		{{-- WCD-UI-004: diamantes decorativos que suben despacio detrás del formulario (vista previa) --}}
-		<div class="wc-login-diamantes" aria-hidden="true">
-			@for ($i = 1; $i <= 14; $i++)
-				<span class="wc-diamante wc-d{{ $i }}"><i class="fas fa-gem"></i></span>
-			@endfor
+		@if ($interfazNueva && $fondoLogin === 'b')
+		{{-- WCD-UX-006 B: diamantes facetados solo en los bordes; quietos salvo que la persona active el movimiento --}}
+		<div class="wc-login-capa" aria-hidden="true">
+			@foreach (['wc-f1', 'wc-f2', 'wc-f3', 'wc-f4', 'wc-f5', 'wc-f6'] as $faceta)
+				<svg class="wc-faceta {{ $faceta }}" viewBox="0 0 200 170" focusable="false"><g stroke="rgba(255,255,255,.34)" stroke-width="1.3" stroke-linejoin="round" fill="none">
+					<polygon points="20,55 65,15 135,15 180,55 100,160" fill="rgba(255,255,255,.06)"/><polyline points="20,55 180,55"/>
+					<polyline points="65,15 50,55 100,160 150,55 135,15"/><polyline points="100,15 80,55 100,160 120,55 100,15"/>
+					<polygon points="65,15 100,15 80,55" fill="rgba(200,155,60,.14)"/>
+				</g></svg>
+			@endforeach
 		</div>
+		<button type="button" class="wc-login-mov" id="wc-login-mov" aria-pressed="false"><i class="fas fa-play" aria-hidden="true"></i> <span>Activar movimiento suave</span></button>
+		<script nonce="{!! csp_nonce() !!}">
+		(function () {
+			var b = document.getElementById('wc-login-mov'), raiz = document.documentElement;
+			var reducido = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || raiz.getAttribute('data-wc-movimiento') === 'reducido';
+			if (reducido) { b.hidden = true; return; }
+			function pintar(activo) { raiz.setAttribute('data-wc-login-mov', activo ? 'si' : 'no'); b.setAttribute('aria-pressed', activo ? 'true' : 'false');
+				b.querySelector('span').textContent = activo ? 'Detener movimiento' : 'Activar movimiento suave'; b.querySelector('i').className = activo ? 'fas fa-pause' : 'fas fa-play'; }
+			var activo = false; try { activo = localStorage.getItem('wc-login-mov') === 'si'; } catch (e) {}
+			b.addEventListener('click', function () { activo = !activo; try { localStorage.setItem('wc-login-mov', activo ? 'si' : 'no'); } catch (e) {} pintar(activo); });
+			pintar(activo);
+		})();
+		</script>
 		@endif
 		<main class="block-center mt-4 wd-xl dl-login-escena">
 			<!-- Marca -->

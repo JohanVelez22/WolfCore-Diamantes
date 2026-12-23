@@ -1,48 +1,72 @@
-{{-- WCD-UI-004: inicio de sesión con el diseño nuevo (vista previa, cookie wc_interfaz=nueva). Formulario centrado
-     sobre el degradado de siempre, con diamantes que suben despacio detrás y un brillo que recorre la tarjeta.
-     Con "reducir movimiento" del sistema los diamantes quedan quietos. --}}
+{{-- WCD-UI-004 / WCD-UX-006: inicio de sesión con el diseño nuevo (vista previa, cookie wc_interfaz=nueva).
+     El formulario es EXACTAMENTE el de siempre (mismo HTML, centrado); solo cambia el fondo (decisión del dueño, 23-dic).
+     Fondos en revisión (Johan, 23-dic): el ORIGINAL por omisión; ?fondo=a degradado azul petróleo; ?fondo=b diamantes
+     facetados en los bordes, quietos, con un botón "Activar movimiento suave" que no aparece si la persona o el sistema
+     piden reducir el movimiento. Recibe de index.blade.php: $fondoLogin ('original', 'a' o 'b'). --}}
+<script nonce="{!! csp_nonce() !!}">
+(function () {
+	var pref = {};
+	try { pref = JSON.parse(localStorage.getItem('wc-pref') || '{}') || {}; } catch (e) { pref = {}; }
+	var raiz = document.documentElement;
+	raiz.classList.add('wc-ui');
+	raiz.setAttribute('data-wc-letra', ['normal', 'grande', 'extragrande'].indexOf(pref.letra) >= 0 ? pref.letra : 'normal');
+	raiz.setAttribute('data-wc-movimiento', pref.movimiento === 'reducido' ? 'reducido' : 'normal');
+})();
+</script>
 <style nonce="{!! csp_nonce() !!}">
+html.wc-ui { font-size: 112.5%; }
+html.wc-ui[data-wc-letra="grande"] { font-size: 125%; }
+html.wc-ui[data-wc-letra="extragrande"] { font-size: 137.5%; }
 .wc-login .wrapper { position: relative; z-index: 1; }
-.wc-login-diamantes { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
-.wc-diamante { position: absolute; bottom: -80px; display: block; color: var(--dl-oro-400, #ffcf00); opacity: 0;
-	filter: drop-shadow(0 0 12px rgba(255, 207, 0, .45)); animation: wc-subir var(--t, 22s) linear var(--r, 0s) infinite; }
-.wc-diamante i { display: block; font-size: var(--s, 22px); animation: wc-girar calc(var(--t, 22s) / 3) ease-in-out infinite alternate; }
-@keyframes wc-subir {
-	0% { transform: translate3d(0, 0, 0); opacity: 0; }
-	10% { opacity: var(--o, .35); }
-	85% { opacity: var(--o, .35); }
-	100% { transform: translate3d(var(--x, 30px), calc(-100vh - 160px), 0); opacity: 0; }
+.wc-login .dl-login-escena.block-center { max-width: 440px; }
+.wc-login .dl-login-tarjeta { position: relative; overflow: hidden; border-radius: 22px; }
+.wc-login .dl-login-tarjeta label { font-size: 1rem; }
+.wc-login .dl-login-escena .form-control { min-height: 3rem; font-size: 1.05rem; }
+.wc-login .dl-login-escena .input-group-text, .wc-login .dl-login-ojo { min-width: 3rem; justify-content: center; }
+.wc-login .dl-login-boton { min-height: 3.25rem; border-radius: 14px; font-size: 1.1rem; font-weight: 700; }
+.wc-login .dl-login-titulo p { font-size: .95rem; }
+.wc-login :focus-visible { outline: 3px solid #ffdd50 !important; outline-offset: 2px !important; }
+.wc-login .dl-login-tarjeta :focus-visible { outline-color: #092038 !important; }
+.wc-login-capa { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.wc-login-capa svg { position: absolute; }
+
+/* ---------- A y B · degradado azul profundo, petróleo y turquesa con luz suave arriba ---------- */
+body.wc-fondo-a::before, body.wc-fondo-b::before {
+	background-image: radial-gradient(900px 520px at 50% 12%, rgba(255, 255, 255, .12), transparent 65%),
+		linear-gradient(155deg, #092038 0%, #102c46 40%, #0b4560 72%, #087f78 100%) !important;
+	background-size: 100% 100%, 100% 100% !important; background-repeat: no-repeat !important;
 }
-@keyframes wc-girar { from { transform: rotate(-14deg) scale(.92); } to { transform: rotate(14deg) scale(1.06); } }
-.wc-d1 { left: 4%; --s: 18px; --t: 24s; --r: -3s; --o: .30; }
-.wc-d2 { left: 11%; --s: 34px; --t: 30s; --r: -14s; --o: .22; --x: -40px; }
-.wc-d3 { left: 19%; --s: 14px; --t: 19s; --r: -8s; --o: .40; }
-.wc-d4 { left: 27%; --s: 26px; --t: 27s; --r: -20s; --o: .26; --x: 50px; }
-.wc-d5 { left: 35%; --s: 12px; --t: 17s; --r: -5s; --o: .45; }
-.wc-d6 { left: 44%; --s: 20px; --t: 25s; --r: -17s; --o: .22; --x: -30px; }
-.wc-d7 { left: 53%; --s: 40px; --t: 34s; --r: -9s; --o: .16; }
-.wc-d8 { left: 61%; --s: 16px; --t: 21s; --r: -2s; --o: .38; --x: 40px; }
-.wc-d9 { left: 68%; --s: 28px; --t: 29s; --r: -23s; --o: .24; }
-.wc-d10 { left: 75%; --s: 13px; --t: 18s; --r: -11s; --o: .42; --x: -50px; }
-.wc-d11 { left: 82%; --s: 22px; --t: 26s; --r: -6s; --o: .30; }
-.wc-d12 { left: 88%; --s: 36px; --t: 32s; --r: -19s; --o: .18; --x: -20px; }
-.wc-d13 { left: 94%; --s: 15px; --t: 20s; --r: -13s; --o: .36; }
-.wc-d14 { left: 48%; --s: 11px; --t: 16s; --r: -1s; --o: .45; --x: 60px; }
-/* Tarjeta: más aire, borde con brillo dorado que la recorre cada pocos segundos */
-.wc-login .dl-login-tarjeta { position: relative; overflow: hidden; border-radius: 24px; }
-.wc-login .dl-login-tarjeta::after { content: ""; position: absolute; inset: 0; pointer-events: none;
-	border-radius: inherit; background: linear-gradient(115deg, transparent 40%, rgba(255, 221, 80, .20) 50%, transparent 60%) no-repeat;
-	background-size: 300% 100%; background-position: 150% 0; animation: wc-brillo 7s ease-in-out 1.2s infinite; }
-@keyframes wc-brillo { 0%, 70% { background-position: 150% 0; } 100% { background-position: -50% 0; } }
-.wc-login .dl-login-escena.block-center { max-width: 420px; }
-.wc-login .dl-login-marca img { animation: wc-aparecer .8s ease-out both; }
-.wc-login .dl-login-tarjeta { animation: wc-aparecer .8s .12s ease-out both; }
-@keyframes wc-aparecer { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-.wc-login .dl-login-boton { min-height: 52px; border-radius: 14px; font-size: 1.05rem; font-weight: 700; }
-.wc-login .dl-login-escena .form-control { min-height: 48px; font-size: 1rem; }
-@media (max-width: 575.98px) { .wc-d2, .wc-d7, .wc-d9, .wc-d12 { display: none; } }
-@media (prefers-reduced-motion: reduce) {
-	.wc-diamante, .wc-diamante i, .wc-login .dl-login-tarjeta::after, .wc-login .dl-login-marca img, .wc-login .dl-login-tarjeta { animation: none; }
-	.wc-diamante { opacity: var(--o, .3); bottom: auto; top: calc(var(--s, 20px) * 3); }
-}
+/* ---------- B · facetas en los bordes (0-18 % y 82-100 % del ancho) ---------- */
+.wc-faceta { width: var(--w, 160px); opacity: var(--o, .7); transform: rotate(var(--g, 0deg)); }
+.wc-f1 { left: -30px; top: 6%; --w: 190px; --g: -14deg; }
+.wc-f2 { left: 4%; top: 44%; --w: 110px; --g: 10deg; --o: .5; }
+.wc-f3 { left: -50px; bottom: -30px; --w: 240px; --g: 8deg; }
+.wc-f4 { right: -40px; top: -20px; --w: 230px; --g: 172deg; }
+.wc-f5 { right: 5%; top: 52%; --w: 120px; --g: -8deg; --o: .5; }
+.wc-f6 { right: -20px; bottom: 4%; --w: 170px; --g: 16deg; }
+html[data-wc-login-mov="si"] .wc-faceta { animation: wc-flotar 28s ease-in-out infinite alternate; }
+html[data-wc-login-mov="si"] .wc-f2, html[data-wc-login-mov="si"] .wc-f5 { animation-duration: 36s; animation-delay: -9s; }
+html[data-wc-login-mov="si"] .wc-f3, html[data-wc-login-mov="si"] .wc-f4 { animation-duration: 44s; animation-delay: -20s; }
+@keyframes wc-flotar { from { transform: translateY(0) rotate(var(--g, 0deg)); } to { transform: translateY(-14px) rotate(calc(var(--g, 0deg) + 4deg)); } }
+@media (prefers-reduced-motion: reduce) { .wc-faceta { animation: none !important; } }
+html[data-wc-movimiento="reducido"] .wc-faceta { animation: none !important; }
+@media (max-width: 575.98px) { .wc-f2, .wc-f5 { display: none; } .wc-faceta { --w: 120px; } }
+.wc-login-mov { position: fixed; left: 16px; bottom: 16px; z-index: 2; display: inline-flex; align-items: center; gap: 8px; min-height: 48px;
+	padding: 0 18px; border: 1px solid rgba(255, 255, 255, .5); border-radius: 999px; background: rgba(9, 32, 56, .6); color: #fff; font-weight: 600; font-size: 1rem; }
+.wc-login-mov:hover { background: rgba(9, 32, 56, .85); }
+.wc-login-mov[hidden] { display: none; }
+.wc-login .dl-login-ojo { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
 </style>
+<script nonce="{!! csp_nonce() !!}">
+// GOV.UK "Password input": contraseña sin corrector ni mayúscula automática, se permite pegar, y el botón dice con palabras
+// "Mostrar" u "Ocultar" (icono + texto). El campo se devuelve a tipo contraseña al enviar (skin-diamante.js).
+document.addEventListener('DOMContentLoaded', function () {
+	var clave = document.getElementById('password'), usuario = document.getElementById('usuario'), ojo = document.getElementById('dl-ver-clave');
+	if (usuario) { usuario.setAttribute('autocapitalize', 'none'); usuario.setAttribute('spellcheck', 'false'); }
+	if (clave) { clave.setAttribute('autocomplete', 'current-password'); clave.setAttribute('autocapitalize', 'none'); clave.setAttribute('spellcheck', 'false'); }
+	if (!ojo) { return; }
+	var texto = document.createElement('span'); texto.className = 'wc-ojo-texto'; ojo.appendChild(texto);
+	var pintar = function () { texto.textContent = ojo.getAttribute('aria-pressed') === 'true' ? 'Ocultar' : 'Mostrar'; };
+	new MutationObserver(pintar).observe(ojo, { attributes: true, attributeFilter: ['aria-pressed'] }); pintar();
+});
+</script>
