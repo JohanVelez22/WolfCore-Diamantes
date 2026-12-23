@@ -17,6 +17,8 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 * WCD-FIN-007 · Un abono a capital ya no cierra el contrato: sigue con el mismo número, la misma fecha y el mismo día de corte, y solo baja el capital. Con vista previa, tiquete, lista y anulación.
 * WCD-FIN-008 · Prórrogas pagadas en otra sede: las dos sedes ven el aviso y la dueña confirma con un botón cuando recibe la plata.
+* WCD-FIN-009 · Dinero entre sucursales: la sede que cobró registra la entrega al mensajero, la del contrato cuenta y confirma; si llega menos queda la diferencia a la vista. Con comprobante, historial, reporte por sucursal y empleado, y desglose en el cierre de caja.
+* WCD-FIX-006 · Los contratos de día 29, 30 y 31 ya pueden abonar en marzo después de abonar el 28 de febrero.
 * WCD-FIX-005 · Los archivos de `database/sql` fijan UTF-8: en Windows `psql` dañaba las tildes de menús y avisos.
 
 ### Avisos, peticiones y Diamantes AI por WhatsApp y Telegram (simulados, apagados)

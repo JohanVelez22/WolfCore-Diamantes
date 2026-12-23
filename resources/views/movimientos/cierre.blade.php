@@ -50,6 +50,7 @@ $cambio = $cierre ? round((float) $r['saldo_sistema'] - (float) $cierre->cierre_
 				</div>
 			</section>
 
+@include('movimientos.cuentas_sedes.cierre')
 			<div class="row">
 				<div class="col-xl-7">
 					@php if ($cierre): @endphp

@@ -162,9 +162,9 @@ class RenovacionesController extends Controller
         }
         $cuerpo = '';
         if ($otraSede) {
-            $this->sesion->flash('alerta', 'Recibió $'.number_format($recibido, 0, ',', '.').' que NO son de esta sede: son de '
-                .(isset($permitidos[(int) $negocio]) ? html_entity_decode($permitidos[(int) $negocio], ENT_QUOTES) : 'la sede del contrato')
-                .'. Apártelos para entregarlos; allá confirman cuando les lleguen.');
+            $this->sesion->flash('alerta', 'Recibió $'.number_format($recibido, 0, ',', '.').' que NO son de esta sucursal: son de '
+                .(isset($permitidos[(int) $negocio]) ? html_entity_decode($permitidos[(int) $negocio], ENT_QUOTES) : 'la sucursal del contrato')
+                .'. Apártelos y registre la entrega cuando se los lleve el mensajero.');
         }
         // La factura se informa después de confirmar (en WolfCore queda por enviar: EnvioMekano)
         if ($factura != 'null' && $factura > 0) {

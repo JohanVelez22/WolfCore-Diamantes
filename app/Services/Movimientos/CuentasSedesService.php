@@ -10,8 +10,9 @@ use stdClass;
 
 /**
  * WCD-FIN-008 · Prórrogas pagadas en una sede distinta a la del contrato (respuesta Q-03 B del dueño). La plata queda en
- * la caja que la recibió, como ajena, hasta que la sede del contrato confirma que le llegó. Los movimientos y sus
- * validaciones están en la base (dipei.fn_prorroga_sede_*, database/sql/2026-12_prorrogas_entre_sedes.sql).
+ * la caja que la recibió, como ajena, hasta que se la entrega al mensajero (en tránsito) y la sede del contrato confirma que
+ * le llegó, completa o con diferencia (WCD-FIN-009). Los movimientos y sus validaciones están en la base
+ * (dipei.fn_prorroga_sede_*, dipei.fn_traslado_sede_*, database/sql/2026-12_prorrogas_entre_sedes.sql).
  * Ficha: docs/modulos/4-cuentas-entre-sedes.md.
  */
 class CuentasSedesService
@@ -19,8 +20,11 @@ class CuentasSedesService
     /** Ver la pantalla y los avisos. */
     public const PERMISO_VER = 150;
 
-    /** Confirmar que la plata llegó y deshacer una confirmación. */
+    /** Registrar entregas y recepciones, y corregirlas. */
     public const PERMISO_CONFIRMAR = 151;
+
+    /** Reporte de todas las sucursales. */
+    public const PERMISO_REPORTE = 152;
 
     public function __construct(private Configuracion $configuracion) {}
 
@@ -28,6 +32,12 @@ class CuentasSedesService
     public function activo(): bool
     {
         return $this->configuracion->booleano('prorroga_entre_sedes', false);
+    }
+
+    /** La base ya tiene los traslados con mensajero (segunda versión del archivo SQL). */
+    public function conTraslados(): bool
+    {
+        return ConsultaCi::fila("SELECT to_regclass('dipei.traslado_sede') IS NOT NULL AS hay")->hay === 't';
     }
 
     /** Turnos de consecutivos de las dos sedes, antes de la primera renovación de la operación. */
@@ -45,33 +55,58 @@ class CuentasSedesService
         return (float) DB::selectOne('SELECT valor FROM dipei.prorroga_sede WHERE prorroga_sede_id = ?', [$id])->valor;
     }
 
-    /** La sede del contrato confirma que recibió la plata de esas prórrogas. Devuelve el total. @param list<int> $ids */
-    public function confirmar(array $ids, int $dueno, int $usuario, string $fecha): float
+    /** La sede que cobró entrega la plata al mensajero. Devuelve el número del traslado. @param list<int> $ids */
+    public function entregar(array $ids, int $recibe, int $usuario, string $fecha, string $mensajero, string $observacion): int
     {
-        return (float) DB::selectOne('SELECT dipei.fn_prorroga_sede_confirmar(?::integer[], ?::integer, ?::integer, ?::date) AS total',
-            ['{'.implode(',', $ids).'}', $dueno, $usuario, ComprasService::fecha($fecha)])->total;
+        return (int) DB::selectOne('SELECT dipei.fn_traslado_sede_entregar(?::integer[], ?::integer, ?::integer, ?::date, ?, ?) AS id',
+            ['{'.implode(',', $ids).'}', $recibe, $usuario, ComprasService::fecha($fecha), $mensajero, $observacion])->id;
     }
 
-    public function deshacer(int $id, int $dueno, int $usuario, string $motivo): float
+    /** La sede del contrato confirma cuánto recibió: 'CONCILIADO', o 'DIFERENCIA' si llegó menos. */
+    public function recibir(int $traslado, int $dueno, int $usuario, string $fecha, int $contado, string $nota): string
     {
-        return (float) DB::selectOne('SELECT dipei.fn_prorroga_sede_deshacer(?::integer, ?::integer, ?::integer, ?) AS valor', [$id, $dueno, $usuario, $motivo])->valor;
+        return (string) DB::selectOne('SELECT dipei.fn_traslado_sede_recibir(?::integer, ?::integer, ?::integer, ?::date, ?::numeric, ?) AS estado',
+            [$traslado, $dueno, $usuario, ComprasService::fecha($fecha), $contado, $nota])->estado;
+    }
+
+    /** Apareció todo lo que faltaba de un traslado con diferencia. Devuelve cuánto entró. */
+    public function completar(int $traslado, int $dueno, int $usuario, string $fecha, string $nota): float
+    {
+        return (float) DB::selectOne('SELECT dipei.fn_traslado_sede_completar(?::integer, ?::integer, ?::integer, ?::date, ?) AS valor',
+            [$traslado, $dueno, $usuario, ComprasService::fecha($fecha), $nota])->valor;
+    }
+
+    /** Corrige una entrega ('DEVUELTO': vuelve a quedar por entregar) o una recepción ('TRANSITO': vuelve a estar en camino). */
+    public function deshacer(int $traslado, int $sede, int $usuario, string $motivo): string
+    {
+        return (string) DB::selectOne('SELECT dipei.fn_traslado_sede_deshacer(?::integer, ?::integer, ?::integer, ?) AS estado', [$traslado, $sede, $usuario, $motivo])->estado;
     }
 
     /**
-     * Pendientes de la sede: 'cobrar' = prórrogas de sus contratos que tiene otra sede; 'entregar' = plata que tiene y es
-     * de otra. Una fila por sede con cuántas son y cuánto suman.
+     * Lo que la sede tiene sin conciliar, una fila por la otra sede: 'entregar' = plata que tiene y es de otra; 'cobrar' =
+     * prórrogas de sus contratos que otra cobró y no ha enviado; 'sale' y 'llega' = en tránsito; 'faltante' = diferencias.
      *
-     * @return array{cobrar: list<stdClass>, entregar: list<stdClass>}
+     * @return array{cobrar: list<stdClass>, entregar: list<stdClass>, sale: list<stdClass>, llega: list<stdClass>, faltante: list<stdClass>}
      */
     public function resumen(int $negocio): array
     {
         if (! $this->activo()) {
-            return ['cobrar' => [], 'entregar' => []];
+            return ['cobrar' => [], 'entregar' => [], 'sale' => [], 'llega' => [], 'faltante' => []];
         }
-        $consulta = fn (string $mia, string $otra): array => ConsultaCi::filas("SELECT dipei.fn_sede_nombre(s.$otra) AS sede, count(*) AS cantidad, sum(s.valor) AS total
+        $prorrogas = fn (string $mia, string $otra): array => ConsultaCi::filas("SELECT dipei.fn_sede_nombre(s.$otra) AS sede, count(*) AS cantidad, sum(s.valor) AS total
             FROM dipei.prorroga_sede s WHERE s.$mia = ? AND s.estado = 'PENDIENTE' GROUP BY s.$otra ORDER BY 1", [$negocio]);
+        $conTraslados = $this->conTraslados();
+        $traslados = fn (string $mia, string $otra, string $estado): array => $conTraslados ? ConsultaCi::filas("SELECT dipei.fn_sede_nombre(t.$otra) AS sede,
+                count(*) AS cantidad, sum(t.valor - COALESCE(t.valor_recibido, 0)) AS total
+            FROM dipei.traslado_sede t WHERE t.$mia = ? AND t.estado = ? GROUP BY t.$otra ORDER BY 1", [$negocio, $estado]) : [];
 
-        return ['cobrar' => $consulta('fk_negocio_dueno', 'fk_negocio_recibe'), 'entregar' => $consulta('fk_negocio_recibe', 'fk_negocio_dueno')];
+        return [
+            'cobrar' => $prorrogas('fk_negocio_dueno', 'fk_negocio_recibe'),
+            'entregar' => $prorrogas('fk_negocio_recibe', 'fk_negocio_dueno'),
+            'sale' => $traslados('fk_negocio_recibe', 'fk_negocio_dueno', 'TRANSITO'),
+            'llega' => $traslados('fk_negocio_dueno', 'fk_negocio_recibe', 'TRANSITO'),
+            'faltante' => array_merge($traslados('fk_negocio_dueno', 'fk_negocio_recibe', 'DIFERENCIA'), $traslados('fk_negocio_recibe', 'fk_negocio_dueno', 'DIFERENCIA')),
+        ];
     }
 
     /**
@@ -81,58 +116,149 @@ class CuentasSedesService
      */
     public function avisos(int $negocio): array
     {
+        $textos = [
+            'entregar' => ['Tiene $%2$s que NO son de esta sucursal: son de %1$s', '%3$d prórroga(s) cobradas aquí. Registre la entrega cuando se lleve la plata el mensajero.', 'fa-people-arrows'],
+            'llega' => ['Vienen en camino $%2$s de %1$s', '%3$d traslado(s). Cuando llegue el mensajero, cuente el dinero y confirme la recepción.', 'fa-truck'],
+            'cobrar' => ['%1$s le tiene $%2$s de %3$d prórroga(s)', 'El cliente ya pagó allá. Falta que lo entreguen al mensajero.', 'fa-hand-holding-dollar'],
+            'sale' => ['En camino a %1$s: $%2$s', '%3$d traslado(s) que esa sucursal aún no confirma.', 'fa-truck'],
+            'faltante' => ['Faltan $%2$s en un traslado con %1$s', '%3$d traslado(s) con diferencia por revisar.', 'fa-triangle-exclamation'],
+        ];
+        $ver = ['entregar' => 'entregar', 'llega' => 'recibir', 'cobrar' => 'recibir', 'sale' => 'transito', 'faltante' => 'diferencias'];
         $resumen = $this->resumen($negocio);
         $avisos = [];
-        foreach ($resumen['entregar'] as $r) {
-            $avisos[] = ['texto' => 'Tiene $'.pesos((float) $r->total).' que NO son de esta sede: son de '.$r->sede,
-                'detalle' => (int) $r->cantidad.' prórroga(s) de contratos de '.$r->sede.' pagadas aquí. Entregue la plata al mensajero.',
-                'url' => base_url('cuentas_sedes'), 'icono' => 'fa-people-arrows', 'urgente' => true];
-        }
-        foreach ($resumen['cobrar'] as $r) {
-            $avisos[] = ['texto' => $r->sede.' le tiene $'.pesos((float) $r->total).' de '.(int) $r->cantidad.' prórroga(s)',
-                'detalle' => 'El cliente ya pagó allá. Cuando le llegue la plata, confírmelo aquí.',
-                'url' => base_url('cuentas_sedes'), 'icono' => 'fa-hand-holding-dollar', 'urgente' => true];
+        foreach ($textos as $clave => [$texto, $detalle, $icono]) {
+            foreach ($resumen[$clave] as $r) {
+                $datos = [$r->sede, pesos((float) $r->total), (int) $r->cantidad];
+                $avisos[] = ['texto' => vsprintf($texto, $datos), 'detalle' => vsprintf($detalle, $datos), 'url' => base_url('cuentas_sedes?ver='.$ver[$clave]),
+                    'icono' => $icono, 'urgente' => $clave !== 'sale'];
+            }
         }
 
         return $avisos;
     }
 
     /**
-     * Prórrogas entre la sede y las demás. $mia = columna de la sede ('dueno' o 'recibe').
+     * Cierre de Caja: de quién es el efectivo que debe haber al final de ese día (los días anteriores se ven como quedaron
+     * ese día). Null si la sede no tenía nada con otras. Lo cobrado por banco se resta solo el mismo día, como lo hace el
+     * efectivo esperado del cierre (FINANCIAL-FORMULAS §8).
+     *
+     * @return array{ajeno: list<stdClass>, propio: float, total_ajeno: float, banco: float, por_recibir: float, sale: float, llega: float, faltante: float}|null
+     */
+    public function enCierre(int $negocio, string $fecha, float $efectivoEsperado): ?array
+    {
+        if (! $this->activo() || ! $this->conTraslados()) {
+            return null;
+        }
+        $ajeno = ConsultaCi::filas("SELECT dipei.fn_sede_nombre(s.fk_negocio_dueno) AS sede, count(*) AS cantidad, sum(s.valor) AS total,
+                sum(CASE WHEN s.fecha_pago = ?::date THEN COALESCE(k.caja_valor_banco, 0) ELSE 0 END) AS banco
+            FROM dipei.prorroga_sede s
+            LEFT JOIN dipei.traslado_sede t ON t.traslado_sede_id = s.fk_traslado
+            LEFT JOIN dipei.movimiento m ON m.movimiento_id = s.fk_movimiento_recibe
+            LEFT JOIN dipei.caja k ON k.caja_id = m.fk_caja
+            WHERE s.fk_negocio_recibe = ? AND s.estado <> 'ANULADA' AND s.fecha_pago <= ?::date AND (t.fecha_entrega IS NULL OR t.fecha_entrega > ?::date)
+            GROUP BY s.fk_negocio_dueno ORDER BY 1", [$fecha, $negocio, $fecha, $fecha]);
+        $r = ConsultaCi::fila("SELECT
+                (SELECT COALESCE(sum(s.valor), 0) FROM dipei.prorroga_sede s LEFT JOIN dipei.traslado_sede t ON t.traslado_sede_id = s.fk_traslado
+                  WHERE s.fk_negocio_dueno = n.id AND s.estado <> 'ANULADA' AND s.fecha_pago <= n.f AND (t.fecha_entrega IS NULL OR t.fecha_entrega > n.f)) AS por_recibir,
+                (SELECT COALESCE(sum(t.valor), 0) FROM dipei.traslado_sede t
+                  WHERE t.fk_negocio_recibe = n.id AND t.estado <> 'DEVUELTO' AND t.fecha_entrega <= n.f AND (t.fecha_recibe IS NULL OR t.fecha_recibe > n.f)) AS sale,
+                (SELECT COALESCE(sum(t.valor), 0) FROM dipei.traslado_sede t
+                  WHERE t.fk_negocio_dueno = n.id AND t.estado <> 'DEVUELTO' AND t.fecha_entrega <= n.f AND (t.fecha_recibe IS NULL OR t.fecha_recibe > n.f)) AS llega,
+                (SELECT COALESCE(sum(t.valor - t.valor_recibido), 0) FROM dipei.traslado_sede t
+                  WHERE n.id IN (t.fk_negocio_dueno, t.fk_negocio_recibe) AND t.estado = 'DIFERENCIA' AND t.fecha_recibe <= n.f) AS faltante
+            FROM (SELECT ?::integer AS id, ?::date AS f) n", [$negocio, $fecha]);
+        $total = array_sum(array_map(fn (stdClass $f): float => (float) $f->total, $ajeno));
+        $banco = array_sum(array_map(fn (stdClass $f): float => (float) $f->banco, $ajeno));
+        $otros = ['por_recibir' => (float) $r->por_recibir, 'sale' => (float) $r->sale, 'llega' => (float) $r->llega, 'faltante' => (float) $r->faltante];
+        if ($total <= 0 && array_sum($otros) <= 0) {
+            return null;
+        }
+
+        return ['ajeno' => $ajeno, 'propio' => $efectivoEsperado - ($total - $banco), 'total_ajeno' => $total, 'banco' => $banco] + $otros;
+    }
+
+    /**
+     * Prórrogas sin entregar. $mia = papel de la sede: 'dueno' (son de sus contratos) o 'recibe' (las cobró).
      *
      * @return list<stdClass>
      */
     public function pendientes(int $negocio, string $mia): array
     {
-        return $this->filas($mia === 'dueno' ? 's.fk_negocio_dueno = ?' : 's.fk_negocio_recibe = ?', "s.estado = 'PENDIENTE'", [$negocio], 's.fecha_pago, s.prorroga_sede_id', 500);
-    }
+        $sede = $mia === 'dueno' ? 's.fk_negocio_dueno = ?' : 's.fk_negocio_recibe = ?';
 
-    /**
-     * Últimas prórrogas ya entregadas o anuladas en las que participó la sede.
-     *
-     * @return list<stdClass>
-     */
-    public function historial(int $negocio): array
-    {
-        return $this->filas('? IN (s.fk_negocio_dueno, s.fk_negocio_recibe)', "s.estado <> 'PENDIENTE'", [$negocio], 's.prorroga_sede_id DESC', 100);
-    }
-
-    /**
-     * @param  list<int>  $valores
-     * @return list<stdClass>
-     */
-    private function filas(string $sede, string $estado, array $valores, string $orden, int $limite): array
-    {
         return ConsultaCi::filas("SELECT s.prorroga_sede_id AS id, s.fk_negocio_dueno AS dueno_id, dipei.fn_sede_nombre(s.fk_negocio_dueno) AS dueno,
-                dipei.fn_sede_nombre(s.fk_negocio_recibe) AS recibe, c.compra_compra AS contrato, p.prorroga_meses AS meses, s.valor, s.estado, s.fecha_pago,
-                to_char(s.creado, 'HH24:MI') AS hora_pago, s.fecha_entrega, to_char(s.entregado, 'HH24:MI') AS hora_entrega,
-                trim(COALESCE(pe.persona_nombre, '') || ' ' || COALESCE(pe.persona_apellido, '')) AS cliente, u.usuario_usuario AS usuario_pago, e.usuario_usuario AS usuario_entrega
+                s.fk_negocio_recibe AS recibe_id, dipei.fn_sede_nombre(s.fk_negocio_recibe) AS recibe, c.compra_compra AS contrato, p.prorroga_meses AS meses, s.valor,
+                s.fecha_pago, to_char(s.creado, 'HH24:MI') AS hora_pago, trim(COALESCE(pe.persona_nombre, '') || ' ' || COALESCE(pe.persona_apellido, '')) AS cliente,
+                u.usuario_usuario AS usuario_pago
             FROM dipei.prorroga_sede s
             JOIN dipei.prorroga p ON p.prorroga_id = s.fk_prorroga
             JOIN dipei.compra c ON c.compra_id = s.fk_compra
             LEFT JOIN dipei.persona pe ON pe.persona_id = c.fk_persona
             JOIN dipei.usuario u ON u.usuario_id = s.fk_usuario_pago
-            LEFT JOIN dipei.usuario e ON e.usuario_id = s.fk_usuario_entrega
-            WHERE $sede AND $estado ORDER BY $orden LIMIT $limite", $valores);
+            WHERE $sede AND s.estado = 'PENDIENTE' ORDER BY s.fecha_pago, s.prorroga_sede_id LIMIT 500", [$negocio]);
+    }
+
+    /**
+     * Traslados en los que participa la sede, con los contratos que llevan.
+     *
+     * @param  list<string>  $estados  vacío = todos
+     * @return list<stdClass>
+     */
+    public function traslados(int $negocio, array $estados = [], ?int $id = null): array
+    {
+        $valores = [$negocio];
+        $filtro = '';
+        if ($estados !== []) {
+            $filtro .= ' AND t.estado IN ('.implode(', ', array_fill(0, count($estados), '?')).')';
+            array_push($valores, ...$estados);
+        }
+        if ($id !== null) {
+            $filtro .= ' AND t.traslado_sede_id = ?';
+            $valores[] = $id;
+        }
+
+        return ConsultaCi::filas("SELECT t.traslado_sede_id AS id, t.fk_negocio_dueno AS dueno_id, dipei.fn_sede_nombre(t.fk_negocio_dueno) AS dueno,
+                t.fk_negocio_recibe AS recibe_id, dipei.fn_sede_nombre(t.fk_negocio_recibe) AS recibe, t.valor, t.estado, t.mensajero, t.observacion, t.nota,
+                t.fecha_entrega, to_char(t.entregado, 'HH24:MI') AS hora_entrega, ue.usuario_usuario AS usuario_entrega,
+                t.valor_recibido, t.fecha_recibe, to_char(t.recibido, 'HH24:MI') AS hora_recibe, ur.usuario_usuario AS usuario_recibe, t.fecha_completa,
+                (SELECT string_agg(c.compra_compra || ' (\$' || replace(to_char(s.valor, 'FM999,999,999,990'), ',', '.') || ')', ', ' ORDER BY s.prorroga_sede_id)
+                   FROM dipei.prorroga_sede s JOIN dipei.compra c ON c.compra_id = s.fk_compra WHERE s.fk_traslado = t.traslado_sede_id) AS contratos
+            FROM dipei.traslado_sede t
+            JOIN dipei.usuario ue ON ue.usuario_id = t.fk_usuario_entrega
+            LEFT JOIN dipei.usuario ur ON ur.usuario_id = t.fk_usuario_recibe
+            WHERE ? IN (t.fk_negocio_dueno, t.fk_negocio_recibe) $filtro ORDER BY t.traslado_sede_id DESC LIMIT 200", $valores);
+    }
+
+    /**
+     * Todas las sucursales con algo sin conciliar.
+     *
+     * @return list<stdClass> id, sede, entregar, recibir, transito (lo que envió y va en camino), faltante (diferencias de lo que recibió)
+     */
+    public function consolidado(): array
+    {
+        return ConsultaCi::filas("SELECT q.sede_id AS id, dipei.fn_sede_nombre(q.sede_id) AS sede, sum(q.entregar) AS entregar, sum(q.recibir) AS recibir,
+                sum(q.transito) AS transito, sum(q.faltante) AS faltante
+            FROM (
+                SELECT fk_negocio_recibe AS sede_id, valor AS entregar, 0 AS recibir, 0 AS transito, 0 AS faltante FROM dipei.prorroga_sede WHERE estado = 'PENDIENTE'
+                UNION ALL SELECT fk_negocio_dueno, 0, valor, 0, 0 FROM dipei.prorroga_sede WHERE estado = 'PENDIENTE'
+                UNION ALL SELECT fk_negocio_recibe, 0, 0, valor, 0 FROM dipei.traslado_sede WHERE estado = 'TRANSITO'
+                UNION ALL SELECT fk_negocio_dueno, 0, 0, 0, valor - valor_recibido FROM dipei.traslado_sede WHERE estado = 'DIFERENCIA'
+            ) q GROUP BY q.sede_id ORDER BY 2");
+    }
+
+    /**
+     * Cuánto cobró, entregó y recibió cada empleado entre dos fechas (por la fecha de cada paso).
+     *
+     * @return list<stdClass> usuario, sede (donde lo hizo), cobro, entrego, recibio
+     */
+    public function porEmpleado(string $desde, string $hasta): array
+    {
+        return ConsultaCi::filas("SELECT u.usuario_usuario AS usuario, dipei.fn_sede_nombre(q.sede) AS sede, sum(q.cobro) AS cobro, sum(q.entrego) AS entrego, sum(q.recibio) AS recibio
+            FROM (
+                SELECT fk_usuario_pago AS quien, fk_negocio_recibe AS sede, fecha_pago AS f, valor AS cobro, 0 AS entrego, 0 AS recibio FROM dipei.prorroga_sede WHERE estado <> 'ANULADA'
+                UNION ALL SELECT fk_usuario_entrega, fk_negocio_recibe, fecha_entrega, 0, valor, 0 FROM dipei.traslado_sede WHERE estado <> 'DEVUELTO'
+                UNION ALL SELECT fk_usuario_recibe, fk_negocio_dueno, fecha_recibe, 0, 0, valor_recibido FROM dipei.traslado_sede WHERE valor_recibido IS NOT NULL
+            ) q JOIN dipei.usuario u ON u.usuario_id = q.quien
+            WHERE q.f BETWEEN ?::date AND ?::date GROUP BY 1, 2 ORDER BY 2, 1", [$desde, $hasta]);
     }
 }

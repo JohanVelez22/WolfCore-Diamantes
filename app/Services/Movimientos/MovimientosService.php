@@ -79,21 +79,24 @@ class MovimientosService
 
     /**
      * M_Movimientos::obtenerGrupoIdExistente(): grupo abierto de una deuda entre los dos negocios (conceptos 127 a 130).
+     * Las prórrogas de Dinero entre sucursales (WCD-FIN-009) tienen su propio grupo y no se completan a mano.
      */
     public function grupoAbierto(mixed $negocio, mixed $contraparte): ?string
     {
-        $fila = ConsultaCi::fila('SELECT movimiento_grupo_id
+        $propias = ConsultaCi::fila("SELECT to_regclass('dipei.prorroga_sede') IS NOT NULL AS hay")->hay === 't'
+            ? 'AND NOT EXISTS (SELECT 1 FROM dipei.prorroga_sede s WHERE s.grupo = movimiento_grupo_id)' : '';
+        $fila = ConsultaCi::fila("SELECT movimiento_grupo_id
             FROM dipei.movimiento
             WHERE fk_movimiento_tipo IN (127, 128, 129, 130)
               AND ((fk_negocio = ? AND fk_negocio_contraparte = ?) OR (fk_negocio = ? AND fk_negocio_contraparte = ?))
               AND movimiento_grupo_id IS NOT NULL
-              AND movimiento_activo = true
+              AND movimiento_activo = true $propias
             GROUP BY movimiento_grupo_id
             HAVING NOT (bool_or(fk_movimiento_tipo = 128) AND bool_or(fk_movimiento_tipo = 127)
                     AND bool_or(fk_movimiento_tipo = 129) AND bool_or(fk_movimiento_tipo = 130)
                     AND abs(sum(CASE WHEN fk_movimiento_tipo IN (128, 129) THEN movimiento_valor ELSE -movimiento_valor END)) <= 0.01)
             ORDER BY max(movimiento_id) DESC
-            LIMIT 1', [$negocio, $contraparte, $contraparte, $negocio]);
+            LIMIT 1", [$negocio, $contraparte, $contraparte, $negocio]);
 
         return $fila?->movimiento_grupo_id;
     }
