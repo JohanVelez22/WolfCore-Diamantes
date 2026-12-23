@@ -29,6 +29,7 @@
 
 | Id | Fecha | Fase | Descripción | Archivos | Pruebas | Commit | Reversión |
 |---|---|---|---|---|---|---|---|
+| WCD-FIN-009 | 2026-12-22 | E5 | `php artisan wolfcore:empalme`: compara el programa actual con el nuevo sobre dos copias, solo lectura | `EmpalmeService.php`, `CompararEmpalme.php`, `EmpalmeTest.php`, `EMPALME.md` | 4 pruebas con PostgreSQL y comparación con una copia; resultado en los archivos del proyecto | WCD-FIN-009 | `git revert`; no cambia datos ni pantallas |
 | WCD-QA-003 | 2026-12-22 | E6 | Integración de Codex sobre PR 4. El panel exige todos los módulos, al menos 2.077 comparaciones y 290 pruebas PHP. La referencia de 1.304 identificadores es histórica. | tests/Paridad, tests/Feature/Sistema | node --test tests/Paridad/*.test.mjs y PHPUnit | WCD-QA-003 | Revertir el cambio de integración. |
 | WCD-UX-003 | 2026-12-22 | E2 | Contador coherente al confirmar cierre y reapertura. | cierre_script.blade.php, cierre-navegador.test.mjs | Chrome aislado con jQuery local y playwright-core. 16 pruebas de navegador y panel aprobadas. | WCD-QA-003 | Revertir vista y prueba. |
 | WCD-UX-004 | 2026-12-21 | E2 | Cierre de caja con aviso de caracteres útiles, validación previa y acceso por teclado a tablas desplazables. | cierre_script.blade.php, CierreCajaTest.php | 6 pruebas de cierre y 22 aserciones. Chrome con datos sintéticos a 390 y 1366 px. | WCD-UX-002 | Revertir el cambio de vista y prueba. |

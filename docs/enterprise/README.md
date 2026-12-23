@@ -13,6 +13,7 @@ Memoria persistente del proyecto según el [plan maestro v3](PROMPT-MAESTRO-V3.m
 | [DATABASE-AUDIT.md](DATABASE-AUDIT.md) | Protección de la base, auditoría del repositorio, laboratorio PostgreSQL |
 | [FINDINGS-2026-12.md](FINDINGS-2026-12.md) | Hallazgos sobre producción: esquema distinto, consecutivos repetidos, doble clic, cálculos en el navegador |
 | [SCHEMA-ALIGNMENT.md](SCHEMA-ALIGNMENT.md) | Cómo llevar producción al esquema de WolfCore: prueba en copia, concurrencia y despliegue |
+| [EMPALME.md](EMPALME.md) | Comparar el programa actual con el nuevo y orden para reemplazarlo |
 | [RISK-REGISTER.md](RISK-REGISTER.md) | Riesgos con severidad y mitigación |
 | [PROMPT-MAESTRO-V3.md](PROMPT-MAESTRO-V3.md) | Plan maestro original del dueño (no se edita) |
 
