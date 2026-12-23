@@ -34,7 +34,7 @@
 	.cf-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px 24px; margin: 0; }
 	.cf-datos dt { font-size: 1rem; font-weight: 600; color: var(--dl-texto-suave, #44546a); } .cf-datos dd { margin: 0; overflow-wrap: anywhere; }
 	.cf-cifras { margin-top: 16px; }
-	.cf-cifras dd { font-size: 1.375rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+	.cf-cifras dd { font-size: 1.375rem; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: normal; }
 	.cf-debe { margin: 16px 0 0; padding: 12px 16px; border-left: 8px solid #b54708; border-radius: 10px; background: rgba(181, 71, 8, .1); }
 	.cf-debe.cf-bien { border-left-color: #157347; background: rgba(21, 115, 71, .1); }
 	.cf-acciones { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
@@ -49,6 +49,7 @@
 	@media (max-width: 767.98px) {
 		.cf-fila { grid-template-columns: minmax(0, 1fr); } .cf-derecha { text-align: left; } .cf-acciones .cf-boton { flex: 1 1 100%; }
 		.cf-datos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; } .cf-cifras dd { font-size: 1.25rem; }
+		.cf-cifras { grid-template-columns: repeat(auto-fit, minmax(7.6rem, 1fr)); } /* con letra extragrande, una columna: un valor no se parte en dos renglones */
 		.cf-tabla thead { display: none; } .cf-tabla tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--dl-borde, #c5d0dc); }
 		.cf-tabla td { display: block; padding: 2px 0; border: 0; text-align: left; } .cf-tabla td:empty { display: none; }
 		.cf-tabla td[data-t]::before { content: attr(data-t) ': '; font-weight: 600; } .cf-tabla td:first-child { font-weight: 700; }

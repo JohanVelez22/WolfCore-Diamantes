@@ -14,6 +14,7 @@
  */
 
 use App\Services\Compras\ConsultaComprasService;
+use App\Services\Compras\ConsultaContratoService;
 use App\Services\Compras\LiquidacionRenovacionService;
 use App\Services\Imprimibles\TiquetesService;
 use Illuminate\Contracts\Console\Kernel;
@@ -144,6 +145,8 @@ try {
     verificar('la renovación siguiente entra a caja por el valor nuevo', [$ultima($id)['caja'], $ultima($id)['vence']], [60000, $l['opciones'][0]['vence']]);
     $h = $servicio->liquidar($numero, DUENO, 1, '2026-05-31')['historial'];
     verificar('historial: renovación, abono y renovación, del más nuevo al más viejo', array_map(fn ($x) => [$x['clase'], $x['fecha'], $x['valor']], $h), [['RENOVACION', '2026-05-31', 60000], ['ABONO', '2026-04-30', 400000], ['RENOVACION', '2026-04-30', 300000]]);
+    $inicio = collect(app(ConsultaContratoService::class)->ficha($numero, DUENO, 1, '2026-05-31')['historial'])->last();
+    verificar('la historia del contrato muestra por cuánto se hizo, no el capital ya abonado', [$inicio['clase'], $inicio['valor']], ['CONTRATO', 1000000]);
 
     // ---------------------------------------------------------------- 4. meses a otra fecha (WCD-FIX-007)
     $consultas = app(ConsultaComprasService::class);

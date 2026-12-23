@@ -18,6 +18,11 @@
 <style nonce="{!! csp_nonce() !!}">
 	/* Diamantes AI no tapa los botones del pie */
 	@media (min-width: 768px) { .wc-ai-boton { bottom: 108px !important; } }
+	/* WCD-UX-011 */
+	#toggleAbono { width: 1.5rem; height: 1.5rem; }
+	#abono { font-weight: 800; font-size: 1.15rem; }
+	#abonoPanel { font-size: 1.1rem; color: var(--dl-texto); }
+	#abonoPanel h3 { font-size: 1.2rem; font-weight: 800; }
 </style>
 @endif
 <script nonce="{!! csp_nonce() !!}">
@@ -32,6 +37,13 @@
 		var formulario = filas.closest('form');
 		var boton = Array.prototype.find.call(formulario.elements, function (e) { return e.type === 'submit'; });
 		var consulta = 0, previo = null;
+@if (\App\Support\Interfaz::nueva())
+		//El botón dice lo que va a pasar: con un abono en la lista no se retira la prenda
+		var textoTerminar = boton.innerHTML;
+		new MutationObserver(function () {
+			boton.innerHTML = panel.hidden ? textoTerminar : '<em class="fa fa-piggy-bank" aria-hidden="true"></em> Revisar y guardar el abono';
+		}).observe(panel, { attributes: true, attributeFilter: ['hidden'] });
+@endif
 		function pesos(v) { return '$' + Number(v).toLocaleString('es-CO'); }
 		function poner(id, texto) { document.getElementById(id).textContent = texto; }
 		function campo(nombre) { var c = filas.querySelector('[name="' + nombre + '"]'); return c ? c.value : ''; }
@@ -116,7 +128,8 @@
 				['Abono a capital', pesos(previo.capital - previo.capital_nuevo)], ['Intereses que paga hoy', pesos(previo.interes)], ['Total a pagar', pesos(previo.total), 'wc-resumen-total'],
 				['Cómo paga', medio ? medio.parentNode.textContent.trim() : ''], ['Próximos cortes', previo.cortes.join(', ')]];
 			if (medio && medio.value === 'MIXTO' && banco) {
-				pares.splice(8, 0, ['Por banco', pesos(banco.value.replace(/[^0-9]/g, ''))]);
+				var porBanco = Number(banco.value.replace(/[^0-9]/g, ''));
+				pares.splice(8, 0, ['Por banco', pesos(porBanco)], ['En efectivo', pesos(previo.total - porBanco)]);
 			}
 			dialogo.querySelector('dl').replaceChildren.apply(dialogo.querySelector('dl'), pares.map(function (p) {
 				var caja = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
