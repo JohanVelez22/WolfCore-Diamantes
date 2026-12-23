@@ -107,7 +107,9 @@
 			<br>
 			<strong>Medios de pago:</strong>
 			<br>
-			@php if (!empty($data['result'][0]->medios_pago)) {
+			@php if (!empty($data['pago'])) {
+					echo view('imprimibles.tiquetes.pago_renovacion', $data['pago'] + ['conVencimiento' => true])->render();
+				} elseif (!empty($data['result'][0]->medios_pago)) {
 					$medios_pago = explode(',', $data['result'][0]->medios_pago); 
 					foreach ($medios_pago as $pago) {
 						echo html_escape($pago) . "<br>";

@@ -56,6 +56,9 @@
 	background: transparent; color: #fff; border: 2px solid rgba(255, 255, 255, .7); }
 .wc-nueva.wc-contrato .card-footer .dl-acciones > button[type="submit"], .wc-nueva.wc-renovacion .card-footer .dl-acciones > button[type="submit"] { order: 9; min-width: 16rem; font-size: 1.15rem; }
 
+/* Diamantes AI no tapa el botón de confirmar */
+@media (min-width: 768px) { .wc-contrato .wc-ai-boton, .wc-renovacion .wc-ai-boton { bottom: 108px; } }
+
 .wc-aviso-guardado { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-size: 1.05rem; border-width: 2px; }
 .wc-aviso-guardado .btn { min-height: 3rem; display: inline-flex; align-items: center; gap: .4rem; font-weight: 700; }
 
@@ -172,7 +175,7 @@
 		var boton = Array.prototype.filter.call(document.querySelectorAll('.card-footer button[type="submit"]'), function (b) { return b.form && /guardar_renovacion/.test(b.form.action); })[0];
 		var form = boton ? boton.form : null; if (!form) { return; }
 		document.body.classList.add('wc-renovacion');
-		var marcas = pasos(document.getElementById('comprasVigentesProrrogasRetiros').closest('.card'), ['Buscar el contrato', 'Elegir los meses', 'Revisar y confirmar la renovación']);
+		var marcas = pasos(document.getElementById('asistenteRenovacion') || document.getElementById('comprasVigentesProrrogasRetiros').closest('.card'), ['Buscar el contrato', 'Elegir los meses', 'Revisar y confirmar la renovación']);
 		/** Fechas siempre como dd/mm/aaaa: la lista puede traer "01/01/2027" o texto de fecha de JavaScript (versiones viejas de renovacionInfo.js) y el campo Vencimiento trae aaaa-mm-dd. */
 		function fecha(t) {
 			t = String(t || '').trim(); var iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t);
@@ -199,15 +202,18 @@
 			var d = datos();
 			var pares = [['Cliente', d.cliente], ['Documento', d.cedula]];
 			if (d.renglones.length > 1) {
-				d.renglones.forEach(function (x) { pares.push(['Contrato ' + x.contrato, x.meses + (x.meses === 1 ? ' mes' : ' meses') + ' · nuevo vencimiento ' + x.vence + ' · ' + x.valor]); });
+				d.renglones.forEach(function (x) { pares.push(['Contrato ' + x.contrato, x.meses + (x.meses === 1 ? ' mes' : ' meses') + ' · nuevo vencimiento ' + x.vence + ' · ' + formato(pesos(x.valor))]); });
 			} else {
-				var x = d.renglones[0] || {};
-				pares.push(['Contrato N.º', x.contrato || d.contrato], ['Capital', d.capital ? formato(pesos(d.capital)) : ''],
-					['Porcentaje mensual', d.porcentaje ? d.porcentaje.replace(/\s*%?$/, ' %') : ''], ['Vencía', d.vencia],
+				var x = d.renglones[0] || {}, enPantalla = !x.contrato || x.contrato === d.contrato; // el agregado puede ser otro contrato del cliente
+				pares.push(['Contrato N.º', x.contrato || d.contrato]);
+				if (enPantalla) {
+					pares.push(['Capital', d.capital ? formato(pesos(d.capital)) : ''], ['Porcentaje mensual', d.porcentaje ? d.porcentaje.replace(/\s*%?$/, ' %') : ''], ['Vencía', d.vencia]);
+				}
+				pares.push(
 					['Meses que renueva', x.meses ? String(x.meses) : ''], ['Nuevo vencimiento', x.vence || '']);
 			}
 			pares.push(['Total a pagar', d.total ? formato(d.total) : '', 'wc-resumen-total'], ['Cómo paga', d.medio]);
-			if (d.banco) { pares.push(['Por banco', '$ ' + d.banco]); }
+			if (d.banco) { pares.push(['Por banco', formato(pesos(d.banco))]); }
 			return filas(pares);
 		}
 		var caja = document.createElement('section'); caja.className = 'wc-resumen'; caja.setAttribute('aria-live', 'polite'); caja.setAttribute('aria-labelledby', 'wcResumenRenovacion');
@@ -233,7 +239,7 @@
 		if ((q.get('print') === 'contrato' || q.get('print') === 'contrato_vehiculo') && q.get('idCompra')) {
 			titulo = 'Contrato guardado';
 			enlaces.push(['Imprimir el contrato', q.get('print') + '?idCompra=' + encodeURIComponent(q.get('idCompra'))]);
-		} else if (q.get('tipo') === 'PRORROGA' && q.get('idTipo')) {
+		} else if ((q.get('tipo') === 'PRORROGA' || q.get('tipo') === 'Renovación') && q.get('idTipo')) {
 			titulo = 'Renovación registrada';
 			var tico = (document.getElementById('tipo_compra') || {}).value || '';
 			enlaces.push(['Imprimir el comprobante', 'comprobantePOS?idTipo=' + encodeURIComponent(q.get('idTipo')) + '&tipo=PRORROGA&tico=' + encodeURIComponent(tico) + (q.get('negocioId') ? '&n=' + encodeURIComponent(q.get('negocioId')) : '')]);

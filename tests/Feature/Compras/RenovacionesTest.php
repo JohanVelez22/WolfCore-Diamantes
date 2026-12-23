@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Compras;
 
+use App\Services\Compras\LiquidacionRenovacionService;
 use App\Services\Compras\RenovacionesService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
@@ -11,7 +12,9 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Testing\TestResponse;
+use Mockery\MockInterface;
 use PDOException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -69,6 +72,41 @@ class RenovacionesTest extends TestCase
             ->assertSee('la factura queda por enviar', false);
         $this->assertSame([null, '55'], $renovaciones->facturas);
         $this->assertSame(['55'], $mekano->facturas);
+    }
+
+    public function test_liquida_en_la_sede_y_fecha_pedidas(): void
+    {
+        $this->mock(LiquidacionRenovacionService::class, fn (MockInterface $m) => $m->shouldReceive('liquidar')->once()->with(181730, 13, 1, '2026-12-21')->andReturn(['renovable' => true]));
+        $this->conSesion()->get('/renovacion_liquidar?numero=181730&tipo=1&fecha=2026-12-21')->assertOk()->assertExactJson(['renovable' => true]);
+    }
+
+    public function test_una_fecha_fuera_de_rango_liquida_a_la_fecha_de_trabajo(): void
+    {
+        $this->mock(LiquidacionRenovacionService::class, fn (MockInterface $m) => $m->shouldReceive('liquidar')->once()->with(181730, 13, 1, '2026-12-21')->andReturn(null));
+        $this->conSesion()->get('/renovacion_liquidar?numero=181730&tipo=1&fecha=2020-01-01')->assertNotFound()->assertJsonStructure(['error']);
+    }
+
+    #[DataProvider('consultasSinAcceso')]
+    public function test_no_consulta_contratos_sin_acceso(string $ruta): void
+    {
+        $this->mock(LiquidacionRenovacionService::class, fn (MockInterface $m) => $m->shouldNotReceive('liquidar')->shouldNotReceive('buscar'));
+        $this->conSesion()->get($ruta)->assertForbidden();
+    }
+
+    /** @return array<string, array{0: string}> */
+    public static function consultasSinAcceso(): array
+    {
+        return [
+            'sede que no es del usuario' => ['/renovacion_liquidar?numero=181730&tipo=1&negocio_id=99'],
+            'tipo sin permiso' => ['/renovacion_liquidar?numero=181730&tipo=3'],
+            'búsqueda en otra sede' => ['/renovacion_buscar?q=181730&tipo=1&negocio_id=99'],
+        ];
+    }
+
+    public function test_un_texto_muy_corto_no_recorre_los_contratos(): void
+    {
+        $this->mock(LiquidacionRenovacionService::class, fn (MockInterface $m) => $m->shouldNotReceive('buscar'));
+        $this->conSesion()->get('/renovacion_buscar?q=ma&tipo=1')->assertOk()->assertExactJson(['contratos' => []]);
     }
 
     /** @param array<string, string> $cambios */

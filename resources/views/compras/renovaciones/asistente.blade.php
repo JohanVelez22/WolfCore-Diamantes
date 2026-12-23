@@ -1,0 +1,260 @@
+{{-- WCD-REN-001 · Buscar, liquidar y elegir meses para renovar (diseño nuevo). Los datos salen de renovacion_buscar y
+     renovacion_liquidar; agregar usa el mismo #btnAgregar de la pantalla. Letra desde 18 px y controles de 52 px. --}}
+<style nonce="{!! csp_nonce() !!}">
+	.rn { font-size: 1.125rem; line-height: 1.5; margin-bottom: 20px; }
+	.rn h2 { font-size: 1.375rem; font-weight: 700; margin: 0 0 10px; }
+	.rn h3 { font-size: 1.1875rem; font-weight: 700; margin: 20px 0 10px; }
+	.rn-caja { padding: 18px 20px; margin-bottom: 16px; border: 1px solid var(--dl-borde, #c5d0dc); border-radius: 14px; background: var(--dl-superficie-solida, #fff); color: var(--dl-texto, #172b3a); }
+	.rn-buscar { display: flex; flex-wrap: wrap; gap: 12px; }
+	.rn-buscar select.form-control { flex: 1 1 260px; min-height: 56px; }
+	#rnContrato, #rnAviso { scroll-margin-top: 150px; }
+	.rn-buscar input { flex: 2 1 340px; min-height: 56px; font-size: 1.25rem; }
+	.rn .rn-boton { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 10px 20px; font-size: 1.125rem; font-weight: 700; white-space: normal; }
+	.rn-lista { display: grid; gap: 10px; margin: 14px 0 0; padding: 0; list-style: none; }
+	.rn-fila { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; align-items: center; width: 100%; min-height: 64px; padding: 12px 16px; text-align: left; font-size: 1.125rem;
+		border: 2px solid var(--dl-borde, #c5d0dc); border-radius: 12px; background: transparent; color: inherit; }
+	button.rn-fila:hover, button.rn-fila:focus-visible { border-color: #175cd3; }
+	.rn-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+	.rn-derecha { text-align: right; }
+	.rn-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px 24px; margin: 0; }
+	.rn-datos dt { font-weight: 600; } .rn-datos dd { margin: 0; font-size: 1.25rem; font-weight: 700; overflow-wrap: anywhere; }
+	.rn-cliente dd { font-size: 1.125rem; font-weight: 400; } .rn-cliente { margin-bottom: 14px; }
+	.rn-debe { margin: 16px 0 0; padding: 12px 16px; border-left: 8px solid #b54708; border-radius: 10px; background: rgba(181, 71, 8, .1); }
+	.rn-debe.rn-aldia { border-left-color: #157347; background: rgba(21, 115, 71, .1); }
+	.rn-meses { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+	.rn-mes { min-height: 104px; padding: 12px 16px; text-align: left; font-size: 1.125rem; border: 2px solid #175cd3; border-radius: 12px; background: transparent; color: inherit; }
+	.rn-mes strong { display: block; font-size: 1.3125rem; }
+	.rn-mes:hover:not(:disabled) { background: rgba(23, 92, 211, .1); }
+	.rn-mes:disabled { border-color: var(--dl-borde, #c5d0dc); border-style: dashed; }
+	.rn select.form-control { min-height: 52px; font-size: 1.125rem; width: auto; }
+	.rn-otro { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+	.rn-tabla { overflow-x: auto; } .rn-tabla table { width: 100%; font-size: 1.125rem; }
+	.rn-tabla th, .rn-tabla td { padding: 10px 12px; border-bottom: 1px solid var(--dl-borde, #c5d0dc); vertical-align: top; }
+	.rn-anulada td { text-decoration: line-through; } .rn-anulada td:first-child { text-decoration: none; }
+	.rn summary { min-height: 52px; padding: 12px 0; font-size: 1.1875rem; font-weight: 700; cursor: pointer; }
+	#rnContrato:focus { outline: none; box-shadow: none; }
+	.rn :focus-visible { outline: 3px solid #175cd3; outline-offset: 2px; }
+	#fechaProrroga { min-width: 11rem; }
+	#datosRenovacion { font-size: 1.125rem; }
+	.wc-renovacion #comprasVigentesProrrogasRetiros .card { scroll-margin-top: 150px; }
+	.rn-plegada { display: none !important; }
+	.rn-ver { min-height: 52px; font-size: 1.125rem; font-weight: 700; white-space: normal; }
+	@media (max-width: 991px) { .rn-fila { grid-template-columns: minmax(0, 1fr); } .rn-derecha { text-align: left; } .rn-otro { justify-content: flex-start; } }
+</style>
+<section class="rn" id="asistenteRenovacion" aria-label="Renovar un contrato">
+	<div class="rn-caja">
+		<h2><label for="rnTexto" class="mb-0">¿Qué contrato va a renovar?</label></h2>
+		<p class="mb-2" id="rnAyuda">Escriba el número del contrato, la cédula o el nombre del cliente.</p>
+		<form class="rn-buscar" id="rnBuscar" role="search">
+			<select class="form-control" id="rnSede" data-dl-nativo aria-label="Sucursal del contrato" hidden></select>
+			<input type="search" class="form-control" id="rnTexto" autocomplete="off" maxlength="60" aria-describedby="rnAyuda">
+			<button type="submit" class="btn btn-primary rn-boton"><i class="fa fa-magnifying-glass" aria-hidden="true"></i> Buscar contrato</button>
+		</form>
+		<div id="rnAviso" role="status" class="mt-2"></div>
+		<ul class="rn-lista" id="rnResultados" hidden></ul>
+	</div>
+	<div class="rn-caja" id="rnContrato" tabindex="-1" hidden></div>
+	@if ($abonoMismoContrato && app(\App\Support\Permisos::class)->tiene([1 => 13, 3 => 14][$tipo_compra] ?? 0))
+		{{-- El abono a capital se registra en Retroventa (casilla Abono); aquí solo se abre con el contrato puesto --}}
+		<form method="post" action="{!! base_url('retirar_compras') !!}" id="rnAbonar" hidden>
+			<input type="hidden" name="tipoCompra" value="{{ $tipo_compra }}"><input type="hidden" name="numeroCompra">
+		</form>
+	@endif
+</section>
+<script nonce="{!! csp_nonce() !!}">
+	document.addEventListener('DOMContentLoaded', function () {
+		var porId = function (id) { return document.getElementById(id); };
+		var tipo = @json((int) $tipo_compra), actual = null, vuelta = 0;
+		var guia = document.querySelector('.content-heading small');
+		if (guia) { guia.textContent = 'Busque el contrato, elija los meses y revise antes de confirmar'; }
+		var aviso = porId('rnAviso'), resultados = porId('rnResultados'), panel = porId('rnContrato'), lista = porId('datosRenovacion'), sede = porId('negocio_id');
+		var pesos = function (v) { return '$' + Math.round(v).toLocaleString('es-CO'); };
+		var fecha = function (f) { return f ? f.split('-').reverse().join('/') : ''; };
+		var meses = function (n) { return n + (n === 1 ? ' mes' : ' meses'); };
+
+		//Crea un elemento: los textos de la base entran siempre como texto, nunca como HTML
+		function crear(etiqueta, atributos, hijos) {
+			var e = document.createElement(etiqueta);
+			Object.keys(atributos || {}).forEach(function (k) {
+				if (k === 'click') { e.addEventListener('click', atributos[k]); }
+				else if (atributos[k] !== false && atributos[k] != null) { e.setAttribute(k, atributos[k] === true ? '' : atributos[k]); }
+			});
+			[].concat(hijos == null ? [] : hijos).forEach(function (h) { e.append(h); });
+			return e;
+		}
+		function icono(nombre) { return crear('i', { class: 'fa ' + nombre, 'aria-hidden': 'true' }); }
+		function datos(clase, pares) {
+			return crear('dl', { class: 'rn-datos ' + clase }, pares.map(function (p) { return crear('div', {}, [crear('dt', {}, p[0]), crear('dd', {}, p[1] || 'Sin dato')]); }));
+		}
+		function pedir(ruta, parametros) {
+			parametros.tipo = tipo;
+			parametros.negocio_id = sede ? sede.value : '';
+			parametros.fecha = porId('fechaProrroga').value;
+			return fetch(base_url(ruta) + '?' + new URLSearchParams(parametros), { headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' }, credentials: 'same-origin' })
+				.then(function (r) { return r.json(); })
+				.catch(function () { return { error: 'No se pudo consultar. Revise la conexión e intente de nuevo.' }; });
+		}
+		function enLista(id) { return !!lista.querySelector('input[name^="numContrato_"][value="' + id + '"]'); }
+
+		//Agrega con el botón de siempre: escribe los datos liquidados, pulsa Agregar y deja la pantalla como estaba
+		function agregar(contrato, n) {
+			var campos = { compra_id: contrato.id, compra_compra: contrato.numero, cedula: contrato.cedula, valor: contrato.capital, porcentaje: contrato.porcentaje,
+				vencimiento: contrato.vence, renova_debe: contrato.debe, mesesVencidos: contrato.meses_debe, mesesRenovar: n };
+			var antes = {}, vence = porId('vencimiento'), original = vence.getAttribute('data-fechaco');
+			Object.keys(campos).forEach(function (k) { antes[k] = porId(k).value; porId(k).value = campos[k]; });
+			vence.setAttribute('data-fechaco', contrato.fecha);
+			porId('btnAgregar').click();
+			Object.keys(campos).forEach(function (k) { porId(k).value = k === 'mesesRenovar' ? '' : antes[k]; });
+			vence.setAttribute('data-fechaco', original || contrato.fecha);
+			if (enLista(contrato.id)) {
+				aviso.textContent = 'Contrato ' + contrato.numero + ' agregado: ' + meses(n) + '. Revise el total y la forma de pago.';
+			}
+		}
+
+		function opcion(c, o) {
+			return crear('button', { type: 'button', class: 'rn-mes', disabled: enLista(c.id), click: function () { agregar(c, o.meses); } },
+				[crear('strong', {}, 'Pagar ' + meses(o.meses)), crear('strong', { class: 'rn-num' }, pesos(o.valor)), 'Queda hasta el ' + fecha(o.corte),
+					o.vence === o.corte ? '' : crear('span', { class: 'd-block' }, 'Es domingo o festivo: vence el ' + fecha(o.vence))]);
+		}
+		function otro(c) {
+			var cuantos = crear('select', { class: 'form-control', 'data-dl-nativo': '', 'aria-label': 'Meses del contrato ' + c.numero, disabled: enLista(c.id) },
+				Array.from({ length: c.meses_debe }, function (_, i) { return crear('option', { value: i + 1 }, meses(i + 1) + ' · ' + pesos(c.valor_mes * (i + 1))); }));
+			return crear('li', { class: 'rn-fila' }, [
+				crear('div', {}, [crear('strong', {}, 'Contrato ' + c.numero), crear('div', {}, c.articulos || ''), 'Vence el ' + fecha(c.vence) + ' · debe ' + pesos(c.debe)]),
+				crear('div', { class: 'rn-otro' }, enLista(c.id) ? 'Ya está en la lista' : [cuantos,
+					crear('button', { type: 'button', class: 'btn btn-primary rn-boton', click: function () { agregar(c, Number(cuantos.value)); } }, [icono('fa-plus'), ' Agregar'])])]);
+		}
+		function historial(filas) {
+			var cuerpo = filas.map(function (h) {
+				var abono = h.clase === 'ABONO';
+				return crear('tr', { class: h.activo ? '' : 'rn-anulada' }, [
+					crear('td', {}, (abono ? 'Abono a capital' : 'Renovación') + ' N.º ' + h.numero + (h.activo ? '' : ' (anulado)')), crear('td', { class: 'rn-num' }, fecha(h.fecha)),
+					crear('td', {}, abono ? 'Capital: ' + pesos(h.capital) : meses(h.meses) + (h.vence ? ', hasta el ' + fecha(h.vence) : '')),
+					crear('td', { class: 'rn-num rn-derecha' }, pesos(h.valor)), crear('td', {}, h.sede || ''), crear('td', {}, h.usuario || '')]);
+			});
+			return crear('details', {}, [crear('summary', {}, 'Historial de renovaciones y abonos (' + filas.length + ')'),
+				filas.length ? crear('div', { class: 'rn-tabla', tabindex: '0', role: 'region', 'aria-label': 'Historial del contrato' }, crear('table', {}, [
+					crear('thead', {}, crear('tr', {}, ['Operación', 'Fecha', 'Resultado', 'Valor', 'Se pagó en', 'Usuario'].map(function (t) { return crear('th', { scope: 'col', class: t === 'Valor' ? 'rn-derecha' : '' }, t); }))),
+					crear('tbody', {}, cuerpo)])) : 'Este contrato no tiene renovaciones ni abonos.']);
+		}
+		function pintar() {
+			if (!actual) { panel.hidden = true; return; }
+			var c = actual.contrato, abierto = panel.querySelector('details[open]');
+			var hijos = [crear('h2', {}, 'Contrato ' + c.numero + ' · ' + c.cliente),
+				datos('rn-cliente', [['Cédula', c.cedula], ['Teléfono', c.telefono], ['Artículos', c.articulos], ['Estado', c.estado]]),
+				datos('', [['Capital', pesos(c.capital)], ['Interés de un mes', pesos(c.valor_mes) + ' (' + c.porcentaje + ' %)'], ['Fecha del contrato', fecha(c.fecha)], ['Vence', fecha(c.vence)]])];
+			if (!actual.renovable) {
+				hijos.push(crear('p', { class: 'rn-debe' }, 'Este contrato no se puede renovar porque su estado es ' + c.estado + '.'));
+			} else if (!c.meses_debe) {
+				hijos.push(crear('p', { class: 'rn-debe rn-aldia' }, [icono('fa-circle-check'), ' El contrato está al día. No tiene meses por pagar a esta fecha.']));
+			} else {
+				hijos.push(crear('p', { class: 'rn-debe' }, ['Debe ', crear('strong', {}, meses(c.meses_debe) + ': ' + pesos(c.debe)), ' a la fecha de pago.']),
+					crear('h3', {}, enLista(c.id) ? 'Este contrato ya está en la lista' : '¿Cuántos meses paga el cliente?'),
+					crear('div', { class: 'rn-meses' }, actual.opciones.map(function (o) { return opcion(c, o); })));
+			}
+			if (lista.querySelector('input[name^="numContrato_"]')) {
+				hijos.push(crear('button', { type: 'button', class: 'btn btn-success rn-boton mt-3', click: function () {
+					lista.closest('.card').scrollIntoView({ block: 'start' });
+					var medio = document.querySelector('input[name="medio_pago"]:checked');
+					if (medio) { medio.focus({ preventScroll: true }); }
+				} }, [icono('fa-arrow-down'), ' Continuar con el pago']));
+			}
+			if (actual.otros.length) {
+				hijos.push(crear('h3', {}, 'Otros contratos de este cliente con meses por pagar'), crear('ul', { class: 'rn-lista' }, actual.otros.map(otro)));
+			}
+			var abonar = porId('rnAbonar');
+			if (abonar && actual.renovable && (!sede || sede.value === @json((string) app(\App\Support\CodeIgniter\SesionCi::class)->get('negocioId')))) {
+				hijos.push(crear('h3', {}, 'Abono a capital'), c.meses_debe
+					? crear('p', {}, 'Para abonar a capital, el cliente primero debe pagar los meses que debe.')
+					: crear('button', { type: 'button', class: 'btn btn-primary rn-boton', click: function () {
+						abonar.elements.numeroCompra.value = c.numero;
+						sessionStorage.setItem('rnAbonar', c.numero);
+						abonar.requestSubmit();
+					} }, [icono('fa-piggy-bank'), ' Abonar a capital']));
+			}
+			hijos.push(historial(actual.historial));
+			panel.replaceChildren.apply(panel, hijos);
+			if (abierto) { panel.querySelector('details').open = true; }
+			panel.hidden = false;
+		}
+		function liquidar(numero, enfocar) {
+			var mia = ++vuelta;
+			pedir('renovacion_liquidar', { numero: numero }).then(function (r) {
+				if (mia !== vuelta) { return; }
+				actual = r.error ? null : r;
+				aviso.textContent = r.error || '';
+				pintar();
+				if (enfocar && actual) { panel.focus({ preventScroll: true }); panel.scrollIntoView({ block: 'start' }); }
+			});
+		}
+		function elegir(numero) {
+			resultados.hidden = true;
+			porId('compra_compra').value = numero;
+			$('#compra_compra').trigger('change');
+			porId('rnContrato').focus();
+		}
+		porId('rnBuscar').addEventListener('submit', function (e) {
+			e.preventDefault();
+			var texto = porId('rnTexto').value.trim();
+			if (texto.length < (/^\d+$/.test(texto) ? 1 : 3)) { aviso.textContent = 'Escriba el número del contrato, la cédula o al menos 3 letras del nombre.'; return; }
+			aviso.textContent = 'Buscando…';
+			pedir('renovacion_buscar', { q: texto }).then(function (r) {
+				var filas = r.contratos || [];
+				aviso.textContent = r.error || (filas.length ? '' : 'No hay contratos por renovar con esos datos en la sucursal elegida.');
+				if (filas.length === 1) { elegir(filas[0].numero); return; }
+				resultados.replaceChildren.apply(resultados, filas.map(function (c) {
+					return crear('li', {}, crear('button', { type: 'button', class: 'rn-fila', click: function () { elegir(c.numero); } }, [
+						crear('span', {}, [crear('strong', {}, 'Contrato ' + c.numero + ' · ' + c.cliente), crear('br'), 'Cédula ' + c.cedula + (c.articulos ? ' · ' + c.articulos : '')]),
+						crear('span', { class: 'rn-derecha rn-num' }, [crear('strong', {}, c.meses_debe ? 'Debe ' + pesos(c.debe) : 'Al día'), crear('br'), 'Vence el ' + fecha(c.vence)])]));
+				}));
+				resultados.hidden = filas.length === 0;
+				if (filas.length === {{ \App\Services\Compras\LiquidacionRenovacionService::LIMITE }}) { aviso.textContent = 'Se muestran los primeros ' + filas.length + '. Escriba más datos para encontrar los demás.'; }
+			});
+		});
+		var pedido = '';
+		$('#compra_compra').on('change', function () { pedido = this.value; if (pedido) { liquidar(pedido, true); } });
+		$('#fechaProrroga').on('change', function () { if (actual) { liquidar(actual.contrato.numero, false); } });
+		//Una operación es de una sola sucursal: con contratos en la lista no se cambia
+		if (sede) {
+			var elegida = sede.value, copia = porId('rnSede');
+			copia.replaceChildren.apply(copia, Array.from(sede.options, function (o) { return new Option(o.text.trim(), o.value, false, o.selected); }));
+			copia.hidden = false;
+			copia.addEventListener('change', function () { sede.value = copia.value; sede.dispatchEvent(new Event('change', { bubbles: true })); copia.value = sede.value; });
+			sede.addEventListener('change', function (e) {
+				if (sede.value !== elegida && lista.querySelector('input[name^="numContrato_"]')) {
+					e.stopImmediatePropagation();
+					sede.value = elegida;
+					aviso.textContent = 'La lista ya tiene contratos de esta sucursal. Termine esa renovación o pulse Limpiar antes de cambiar de sucursal.';
+					aviso.scrollIntoView({ block: 'center' });
+					return;
+				}
+				elegida = copia.value = sede.value;
+				actual = null; resultados.hidden = true; aviso.textContent = '';
+				pintar();
+			}, true);
+		}
+		//Lo que ya muestra la liquidación queda plegado; se abre con el botón o si falta un dato de ahí
+		var cuerpo = porId('comprasVigentesProrrogasRetiros').querySelector('form') || porId('comprasVigentesProrrogasRetiros');
+		var ficha = Array.from(cuerpo.children).filter(function (e) { return e.matches('div') && !e.contains(lista); });
+		var ver = crear('button', { type: 'button', class: 'btn btn-outline-primary rn-ver mb-3', click: function () { plegar(!ficha[0].hidden); } });
+		function plegar(si) {
+			ficha.forEach(function (e) { e.hidden = si; e.classList.toggle('rn-plegada', si); });
+			ver.setAttribute('aria-expanded', String(!si));
+			ver.replaceChildren(icono(si ? 'fa-chevron-down' : 'fa-chevron-up'), si ? ' Ver la ficha completa del contrato' : ' Ocultar la ficha del contrato');
+		}
+		if (ficha.length) {
+			cuerpo.insertBefore(ver, ficha[0]);
+			plegar(true);
+			cuerpo.addEventListener('invalid', function (e) {
+				if (!e.target.closest('.rn-plegada')) { return; }
+				if (lista.querySelector('input[name^="numContrato_"]')) { plegar(false); return; }
+				e.preventDefault();
+				aviso.textContent = 'Primero busque el contrato y elija los meses que paga el cliente.';
+				porId('rnTexto').focus();
+			}, true);
+		}
+		new MutationObserver(pintar).observe(lista, { childList: true });
+		if (porId('compra_compra').value) { liquidar(porId('compra_compra').value, false); }
+		else { window.addEventListener('load', function () { porId('rnTexto').focus(); }); }
+	});
+</script>

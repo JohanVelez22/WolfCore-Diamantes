@@ -141,6 +141,9 @@
 			@endif
 			</tr>
 		</table>
+@if (!empty($data['pago']))
+		<div class="centro">@include('imprimibles.tiquetes.pago_renovacion', $data['pago'] + ['conVencimiento' => false])</div>
+@endif
 		<br>
 	</div>
 	<script nonce="{!! csp_nonce() !!}">

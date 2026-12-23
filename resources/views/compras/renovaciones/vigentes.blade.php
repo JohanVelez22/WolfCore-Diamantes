@@ -21,6 +21,7 @@
 			</div>
 		</div>
 @include('movimientos.cuentas_sedes.aviso')
+@includeWhen(\App\Support\Interfaz::nueva(), 'compras.renovaciones.asistente')
 		<!-- START card-->
 		@php if ($tipo_compra == 4): @endphp
 			<div class="card bg-{!! html_escape($cardColor) !!} mb-3">

@@ -26,7 +26,7 @@
 
 ## 4. Diferencias con el original
 
-* Ninguna en lo comparado.
+* `obtenerMesesVencidos` en contratos del 29, 30 o 31 después de un mes corto (WCD-FIX-007, §6).
 * Se conserva de CI: la cadena «hacia adelante» del historial de abonos une `compra_fk_abono` con el número del contrato (`compra_compra`) y no con su id, así que casi nunca encuentra contratos posteriores. Queda anotado para revisarlo con el dueño; no se cambió.
 
 ## 5. Pruebas
@@ -38,3 +38,4 @@
 
 * **2026-12-22, Diamantes, laboratorio:** 37/37 iguales; PHPUnit 4/4 del módulo; `4-modificar-compras` repetida tras el cambio de `compra()`.
 * Activación: agregar las rutas de §1 al bloque de Laravel en Nginx junto con las pantallas que las usan. Reversión: quitarlas.
+* **2026-12-23 (WCD-FIX-007):** `obtenerMesesVencidos` cuenta los meses con `dipei.fn_compra_liquidacion`. CodeIgniter restaba fechas en PHP y, después de un mes corto, mostraba un mes menos en contratos del 29, 30 o 31: del 31 de enero al 1 de marzo decía 1 y la base cobra 2 (92 de 146.000 combinaciones de 2025 y 2026). La base valida lo que guarda: una retroventa con ese valor se rechazaba y una renovación cobraba bien el mes elegido, pero no se veía que faltaba otro. Ver D-10.

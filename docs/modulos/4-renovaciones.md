@@ -44,3 +44,43 @@
 ## Contratos de otra sede (WCD-FIN-008 y 009)
 
 Si el negocio elegido no es el de la sesión, la plata y su medio de pago entran a la caja de la sesión y quedan por entregar. Ver [`4-cuentas-entre-sedes.md`](4-cuentas-entre-sedes.md).
+
+## Renovar con el diseño nuevo (WCD-REN-001)
+
+Con la vista previa activa (`/interfaz_nueva`), las tres pantallas de Renovaciones empiezan con un buscador. Sin ella siguen igual que en CodeIgniter.
+
+* **Buscar:** por número de contrato, cédula o nombre, en la sucursal elegida. Solo contratos vigentes o en remate.
+* **Liquidar:** capital, interés de un mes, fecha, vencimiento, lo que debe a la fecha de pago y un botón por cada número de meses con su valor y su vencimiento nuevo. Si el vencimiento cae en domingo o festivo, dice las dos fechas.
+* **Varios contratos:** muestra los demás contratos del cliente con meses por pagar y se agregan a la misma renovación. Con contratos en la lista no se cambia de sucursal: una operación es de una sola.
+* **Abono a capital:** abre Retroventa con el contrato y la casilla Abono marcada. Si el contrato debe meses, avisa que primero se pagan. Solo en la sucursal del contrato, con permiso 13 o 14.
+* **Comprobante (WCD-REN-002):** dice cuánto se pagó en efectivo y cuánto por banco, y hasta cuándo queda cada contrato. Antes la factura decía "No hay medios de pago registrados", porque ese dato solo existía para ventas.
+* **Historial:** renovaciones y abonos, con la sucursal donde se pagó cada uno. Los anulados salen tachados.
+
+| Ruta (GET, JSON, solo lectura) | Responde |
+|---|---|
+| `renovacion_buscar?q=&tipo=&negocio_id=&fecha=` | Hasta 20 contratos |
+| `renovacion_liquidar?numero=&tipo=&negocio_id=&fecha=` | Contrato, opciones de meses, otros contratos del cliente e historial |
+
+Permiso 9, 10 u 11 según el tipo y sucursal de la lista del usuario; si no, 403. La fecha fuera del rango de trabajo se cambia por la de la sesión.
+
+La ficha de siempre queda plegada en «Ver la ficha completa del contrato». El resumen y la confirmación son de WCD-UX-008 (`rediseno_contratos.blade.php`).
+
+La pantalla no calcula dinero ni fechas: salen de `fn_compra_liquidacion` y `fn_vencimiento_mover`, las mismas con las que `fn_prorroga_nueva` cobra. Al guardar, la base vuelve a validar meses y valor.
+
+**Archivos:** `LiquidacionRenovacionService`, `RenovacionesController::buscar` y `liquidar`, `resources/views/compras/renovaciones/asistente.blade.php`.
+
+### Día original del contrato
+
+| Contrato del | Cortes siguientes (año no bisiesto) | Febrero bisiesto |
+|---|---|---|
+| 31 de enero | 28 feb, 31 mar, 30 abr, 31 may | 29 feb |
+| 30 de enero | 28 feb, 30 mar, 30 abr, 30 may | 29 feb |
+| 29 de enero | 28 feb, 29 mar, 29 abr, 29 may | 29 feb |
+
+Es igual después de un abono a capital. El festivo corre el vencimiento, no el corte.
+
+### Verificación (2026-12-23, laboratorio, datos sintéticos)
+
+* `php tests/Financiero/renovaciones.php`: 32/32. Diez contratos de los días 28 a 31 renovados 14 meses seguidos, varios meses juntos, abono intermedio, mayores, vehículos, otra sucursal, anulación y rechazos.
+* Cortes de todas las fechas de contrato de 2023 a 2028 durante 24 meses (52.608 combinaciones): ningún día ni mes equivocado.
+* PHPUnit 361/361. Paridad de los módulos que toca, sin diferencias.

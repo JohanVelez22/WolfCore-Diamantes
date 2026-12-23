@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Compras;
 
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\FechaOperacion;
+use App\Services\Compras\AbonoCapitalService;
+use App\Services\Compras\LiquidacionRenovacionService;
 use App\Services\Compras\RenovacionesService;
 use App\Services\Movimientos\CuentasSedesService;
 use App\Support\CodeIgniter\SesionCi;
@@ -13,6 +15,7 @@ use App\Support\Pagos\MedioPago;
 use App\Support\Permisos;
 use App\Support\Respuestas;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
@@ -36,7 +39,10 @@ class RenovacionesController extends Controller
         4 => ['Renovación de Compras Vehículos', 11, 'primary-dark', 'renovacion_compras_vehiculos'],
     ];
 
-    public function __construct(private RenovacionesService $renovaciones, private SesionCi $sesion, private CuentasSedesService $cuentas) {}
+    private const SIN_ACCESO = 'No puede consultar contratos de esa sucursal o de ese tipo.';
+
+    public function __construct(private RenovacionesService $renovaciones, private SesionCi $sesion, private CuentasSedesService $cuentas,
+        private AbonoCapitalService $abonos) {}
 
     /** GET renovacion_compras (9), _mayores (10), _vehiculos (11). El permiso lo revisa la ruta. */
     public function pantalla(Request $request, int $tipo): Response
@@ -69,6 +75,58 @@ class RenovacionesController extends Controller
             'numero_factura' => $tipo === 1 ? $this->renovaciones->numeroFactura($negocio, $tipo) : 0,
             'numeroCompra' => $request->post('numeroCompra'),
         ]);
+    }
+
+    /** GET renovacion_buscar?q=&tipo=&negocio_id=&fecha=: contratos por renovar por número, documento o nombre. */
+    public function buscar(Request $request, LiquidacionRenovacionService $liquidacion, Permisos $permisos): JsonResponse
+    {
+        $datos = $this->consultaDe($request, $permisos);
+        if ($datos === []) {
+            return $this->json(['error' => self::SIN_ACCESO], 403);
+        }
+        [$tipo, $negocio, $fecha] = $datos;
+        $texto = mb_substr(trim((string) preg_replace('/\s+/u', ' ', (string) $request->string('q'))), 0, 60);
+
+        return $this->json(['contratos' => mb_strlen($texto) < (ctype_digit($texto) ? 1 : 3) ? [] : $liquidacion->buscar($texto, $negocio, $tipo, $fecha)]);
+    }
+
+    /** GET renovacion_liquidar?numero=&tipo=&negocio_id=&fecha=: lo que debe, opciones de meses e historial. */
+    public function liquidar(Request $request, LiquidacionRenovacionService $liquidacion, Permisos $permisos): JsonResponse
+    {
+        $datos = $this->consultaDe($request, $permisos);
+        if ($datos === []) {
+            return $this->json(['error' => self::SIN_ACCESO], 403);
+        }
+        [$tipo, $negocio, $fecha] = $datos;
+        $numero = (string) $request->string('numero');
+        $resultado = ctype_digit($numero) && strlen($numero) < 10 ? $liquidacion->liquidar((int) $numero, $negocio, $tipo, $fecha) : null;
+
+        return $resultado === null ? $this->json(['error' => 'No hay un contrato con ese número en la sucursal elegida.'], 404) : $this->json($resultado);
+    }
+
+    /**
+     * Tipo, sede y fecha de una consulta para renovar; vacío si el usuario no puede verla. La fecha fuera del rango de
+     * trabajo se cambia por la de la sesión, como en obtenerMesesVencidos.
+     *
+     * @return array{}|array{0: int, 1: int, 2: string}
+     */
+    private function consultaDe(Request $request, Permisos $permisos): array
+    {
+        $tipo = $request->integer('tipo');
+        $propio = (int) $this->sesion->get('negocioId');
+        $negocio = $request->integer('negocio_id') ?: $propio;
+        if (! isset(self::TIPOS[$tipo]) || ! $permisos->tiene(self::TIPOS[$tipo][1]) || ($negocio !== $propio && ! $permisos->negocioPermitido($negocio))) {
+            return [];
+        }
+
+        return [$tipo, $negocio, FechaOperacion::validar($request->query('fecha'), $this->sesion->get('fechaMin'), $this->sesion->get('fechaMax'))
+            ?? (string) $this->sesion->get('fechaUsuario', date('Y-m-d'))];
+    }
+
+    /** @param array<string, mixed> $datos */
+    private function json(array $datos, int $estado = 200): JsonResponse
+    {
+        return response()->json($datos, $estado, ['Cache-Control' => 'no-store'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
     /**
@@ -209,6 +267,7 @@ class RenovacionesController extends Controller
             'sinMasScripts' => false,
             'cuentasSedes' => $this->cuentas->resumen((int) $this->sesion->get('negocioId')),
             'cobroOtraSede' => $this->cuentas->activo(),
+            'abonoMismoContrato' => $tipo !== 4 && $this->abonos->mismoContrato(),
         ]);
     }
 }
