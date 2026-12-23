@@ -1,0 +1,478 @@
+<?php
+
+namespace App\Services\Peticiones;
+
+use App\Services\Anular\AnularService;
+use App\Services\Avisos\AvisosService;
+use App\Services\Clientes\ClientesService;
+use App\Services\Compras\ModificarComprasService;
+use App\Services\Imprimibles\DuplicadosService;
+use App\Support\Peticiones\PeticionInvalida;
+use App\Support\Peticiones\TipoPeticion;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use stdClass;
+
+/**
+ * Bandeja de peticiones (WCD-REQ-001): un usuario pide un cambio que su rol no le deja hacer y un administrador lo
+ * aprueba o lo rechaza. Al aprobar, el cambio se aplica solo, en nombre del administrador, con la misma función de la
+ * pantalla de origen (anular: dipei.fn_movimiento_inactivar; valor mínimo y clientes: la actualización y el evento de
+ * Modificar compras y Actualizar clientes). El evento dice quién pidió y quién aprobó. La petición guarda la fecha y
+ * hora en que se pidió y en que se resolvió, y quién la resolvió. Nada se aplica si los datos cambiaron desde que se
+ * pidió (otra persona ya lo hizo, el movimiento ya no está activo...): la petición queda "fallida" con el motivo.
+ */
+class PeticionesService
+{
+    public const PENDIENTE = 'pendiente';
+
+    public const APROBADA = 'aprobada';
+
+    public const RECHAZADA = 'rechazada';
+
+    public const FALLIDA = 'fallida';
+
+    /** Clases de movimiento de Anular: tipo => [nombre, movimiento_tipo, fk_tipo_compra]. */
+    public const MOVIMIENTOS = [
+        1 => ['INGRESO', 1, 1], 2 => ['EGRESO', -1, 1], 3 => ['EGRESO MAYOR', 1, 3], 4 => ['INGRESO MAYOR', -1, 3],
+    ];
+
+    /** Tipos de compra de Modificar compras (los que tienen artículos con valor mínimo). */
+    public const TIPOS_COMPRA = [1 => 'Contrato', 2 => 'Compra directa', 3 => 'Contrato mayor', 5 => 'Compra directa mayor'];
+
+    /** Campos del cliente que se pueden pedir cambiar => columna de dipei.persona. */
+    public const CAMPOS_CLIENTE = [
+        'telefono' => 'persona_telefono', 'direccion' => 'persona_direccion', 'email' => 'persona_email',
+        'nombre' => 'persona_nombre', 'apellido' => 'persona_apellido',
+    ];
+
+    private const LARGO = 300;
+
+    public function __construct(
+        private ModificarComprasService $compras,
+        private DuplicadosService $consultas,
+        private ClientesService $clientes,
+        private AnularService $anular,
+        private AvisosService $avisos,
+    ) {}
+
+    private function tabla(): string
+    {
+        return (string) config('wolfcore.peticiones.tabla', 'dipei.peticion');
+    }
+
+    /**
+     * Revisa lo pedido contra la base y arma los datos que se guardan y el resumen que lee el administrador.
+     *
+     * @param  array<string, mixed>  $entrada
+     * @return array{datos: array<string, mixed>, resumen: string}
+     *
+     * @throws PeticionInvalida
+     */
+    public function preparar(TipoPeticion $tipo, array $entrada, int $negocio): array
+    {
+        return match ($tipo) {
+            TipoPeticion::ValorMinimo => $this->prepararValorMinimo($entrada, $negocio),
+            TipoPeticion::AnularMovimiento => $this->prepararMovimiento($entrada, $negocio),
+            TipoPeticion::ActualizarCliente => $this->prepararCliente($entrada),
+        };
+    }
+
+    /**
+     * Guarda una petición pendiente y avisa a gerencia (si los avisos están prendidos). Devuelve su número.
+     *
+     * @param  array<string, mixed>  $entrada
+     *
+     * @throws PeticionInvalida
+     */
+    public function crear(TipoPeticion $tipo, array $entrada, string $motivo, int $usuario, string $nombreUsuario, int $negocio): int
+    {
+        $motivo = trim($motivo);
+        if (mb_strlen($motivo) < 10) {
+            throw new PeticionInvalida('Escriba el motivo de la petición (mínimo 10 caracteres).');
+        }
+        $preparada = $this->preparar($tipo, $entrada, $negocio);
+        $id = (int) DB::table($this->tabla())->insertGetId([
+            'fk_negocio' => $negocio,
+            'fk_usuario_solicita' => $usuario,
+            'peticion_tipo' => $tipo->value,
+            'peticion_datos' => json_encode($preparada['datos'], JSON_UNESCAPED_UNICODE),
+            'peticion_resumen' => mb_substr($preparada['resumen'], 0, self::LARGO),
+            'peticion_motivo' => mb_substr($motivo, 0, self::LARGO),
+            'peticion_estado' => self::PENDIENTE,
+            'peticion_fecha' => self::ahora(),
+        ], 'peticion_id');
+        $this->avisar("📝 Nueva petición N.º {$id}\n{$tipo->titulo()}\nPide: {$nombreUsuario}\n{$preparada['resumen']}\nRevísela en WolfCore › Peticiones.");
+
+        return $id;
+    }
+
+    /**
+     * Peticiones del negocio (las pendientes primero, luego las más recientes), con el nombre de quien pidió y de quien resolvió.
+     *
+     * @return list<stdClass>
+     */
+    public function delNegocio(int $negocio, int $limite = 100): array
+    {
+        return $this->consulta()->where('p.fk_negocio', $negocio)
+            ->orderByRaw("CASE WHEN p.peticion_estado = 'pendiente' THEN 0 ELSE 1 END")
+            ->orderByDesc('p.peticion_id')->limit($limite)->get()->all();
+    }
+
+    /**
+     * Peticiones que hizo el usuario, las más recientes primero.
+     *
+     * @return list<stdClass>
+     */
+    public function delUsuario(int $usuario, int $limite = 50): array
+    {
+        return $this->consulta()->where('p.fk_usuario_solicita', $usuario)->orderByDesc('p.peticion_id')->limit($limite)->get()->all();
+    }
+
+    public function pendientes(int $negocio): int
+    {
+        return DB::table($this->tabla())->where('fk_negocio', $negocio)->where('peticion_estado', self::PENDIENTE)->count();
+    }
+
+    /**
+     * Aprueba la petición y aplica el cambio en nombre del administrador. Devuelve el estado final y el mensaje.
+     *
+     * @param  array{id: int, usuario: string, negocio: int, fechaMin: string, fechaMax: string}  $admin
+     * @return array{estado: string, mensaje: string}
+     */
+    public function aprobar(int $id, array $admin, string $nota = ''): array
+    {
+        $peticion = $this->buscar($id, $admin['negocio']);
+        if ((int) $peticion->fk_usuario_solicita === $admin['id']) {
+            throw new PeticionInvalida('No puede aprobar una petición suya: debe hacerlo otro administrador.');
+        }
+        $tipo = TipoPeticion::from((string) $peticion->peticion_tipo);
+        $datos = json_decode((string) $peticion->peticion_datos, true) ?: [];
+        $observacion = mb_substr("Petición N.º {$id} de {$peticion->solicita_usuario}, aprobada por {$admin['usuario']}: {$peticion->peticion_motivo}", 0, 250);
+        try {
+            $resultado = DB::transaction(function () use ($id, $tipo, $datos, $admin, $observacion, $nota): array {
+                $this->bloquearPendiente($id);
+                $resultado = $this->aplicar($tipo, $datos, $admin, $observacion);
+                if ($resultado['ok']) {
+                    $this->resolver($id, self::APROBADA, $admin['id'], $nota, $resultado['mensaje']);
+                }
+
+                return $resultado;
+            });
+        } catch (QueryException $error) {
+            report($error);
+            $resultado = ['ok' => false, 'mensaje' => 'La base no aceptó el cambio. No se registró nada.'];
+        }
+        if (! $resultado['ok']) {
+            $this->resolver($id, self::FALLIDA, $admin['id'], $nota, $resultado['mensaje']);
+        }
+        $estado = $resultado['ok'] ? self::APROBADA : self::FALLIDA;
+        Log::channel('avisos')->info('peticion', ['id' => $id, 'estado' => $estado, 'admin' => $admin['id']]);
+        // Lo aplicado ya llega a gerencia por su evento (con la observación de la petición); aquí solo se avisa la falla
+        if (! $resultado['ok']) {
+            $this->avisar("⚠️ Petición N.º {$id} aprobada pero no aplicada\n{$tipo->titulo()}\nPidió: {$peticion->solicita_usuario} · Aprobó: {$admin['usuario']}\n{$resultado['mensaje']}");
+        }
+
+        return ['estado' => $estado, 'mensaje' => $resultado['mensaje']];
+    }
+
+    /**
+     * Rechaza la petición con su motivo; no cambia nada más.
+     *
+     * @param  array{id: int, usuario: string, negocio: int}  $admin
+     */
+    public function rechazar(int $id, array $admin, string $respuesta): void
+    {
+        $respuesta = trim($respuesta);
+        if (mb_strlen($respuesta) < 5) {
+            throw new PeticionInvalida('Escriba por qué rechaza la petición.');
+        }
+        $peticion = $this->buscar($id, $admin['negocio']);
+        DB::transaction(function () use ($id, $admin, $respuesta): void {
+            $this->bloquearPendiente($id);
+            $this->resolver($id, self::RECHAZADA, $admin['id'], $respuesta, 'Sin cambios.');
+        });
+        $this->avisar("❌ Petición N.º {$id} rechazada\nPidió: {$peticion->solicita_usuario} · Rechazó: {$admin['usuario']}\nMotivo: ".mb_substr($respuesta, 0, 120));
+    }
+
+    /** Fecha y hora guardada (UTC o con zona) en hora de Colombia: "23/12/2026 7:41 p. m.". */
+    public static function fechaLegible(?string $fecha): string
+    {
+        if ($fecha === null || $fecha === '') {
+            return '';
+        }
+        $f = CarbonImmutable::parse($fecha)->setTimezone('America/Bogota');
+
+        return $f->format('d/m/Y g:i').' '.($f->format('A') === 'AM' ? 'a. m.' : 'p. m.');
+    }
+
+    private static function ahora(): string
+    {
+        return CarbonImmutable::now('America/Bogota')->format('Y-m-d H:i:sP');
+    }
+
+    /** @param  array<string, mixed>  $entrada */
+    private function prepararValorMinimo(array $entrada, int $negocio): array
+    {
+        $numero = trim((string) ($entrada['numero'] ?? ''));
+        $tipoCompra = (int) ($entrada['tipo_compra'] ?? 0);
+        $valor = (int) preg_replace('/\D/', '', (string) ($entrada['valor'] ?? ''));
+        if (! ctype_digit($numero) || ! isset(self::TIPOS_COMPRA[$tipoCompra])) {
+            throw new PeticionInvalida('Escriba el número y el tipo de la compra.');
+        }
+        if ($valor <= 0) {
+            throw new PeticionInvalida('Escriba el valor mínimo de venta nuevo.');
+        }
+        $compra = $this->compras->compra($numero, $negocio, $tipoCompra);
+        $actual = $compra ? $this->compras->valorMinimoAdmin($compra->compra_id) : null;
+        if (! $compra || ! $actual) {
+            throw new PeticionInvalida('No hay una compra con ese número y tipo en esta sede, o no tiene artículos.');
+        }
+        if ($valor === (int) $actual->valor_admin) {
+            throw new PeticionInvalida('El valor mínimo de venta ya es ese.');
+        }
+
+        return [
+            'datos' => ['compra_id' => (int) $compra->compra_id, 'numero' => (int) $numero, 'tipo_compra' => $tipoCompra,
+                'valor_antiguo' => (int) $actual->valor_admin, 'valor_nuevo' => $valor],
+            'resumen' => self::TIPOS_COMPRA[$tipoCompra]." N.º {$numero}: valor mínimo de venta de $ ".self::pesos((int) $actual->valor_admin).' a $ '.self::pesos($valor),
+        ];
+    }
+
+    /** @param  array<string, mixed>  $entrada */
+    private function prepararMovimiento(array $entrada, int $negocio): array
+    {
+        $numero = trim((string) ($entrada['numero'] ?? ''));
+        $clase = (int) ($entrada['clase'] ?? 0);
+        if (! ctype_digit($numero) || ! isset(self::MOVIMIENTOS[$clase])) {
+            throw new PeticionInvalida('Escriba el número y la clase del movimiento.');
+        }
+        [$nombre, $tipoMovimiento, $tipoCompra] = self::MOVIMIENTOS[$clase];
+        $movimiento = $this->consultas->movimiento($numero, $negocio, $tipoMovimiento, $tipoCompra);
+        if (! $movimiento) {
+            throw new PeticionInvalida('No hay un movimiento con ese número y clase en esta sede.');
+        }
+        if (in_array($movimiento->estado, ['false', 'f', false], true)) {
+            throw new PeticionInvalida('Ese movimiento ya está anulado.');
+        }
+
+        return [
+            'datos' => ['movimiento_id' => (int) $movimiento->id, 'numero' => (int) $numero, 'clase' => $clase,
+                'valor' => (float) $movimiento->valor, 'fecha' => (string) $movimiento->fecha],
+            'resumen' => "Anular {$nombre} N.º {$numero} del {$movimiento->fecha} por $ ".self::pesos((float) $movimiento->valor),
+        ];
+    }
+
+    /** @param  array<string, mixed>  $entrada */
+    private function prepararCliente(array $entrada): array
+    {
+        $cedula = trim((string) ($entrada['cedula'] ?? ''));
+        if ($cedula === '') {
+            throw new PeticionInvalida('Escriba el documento del cliente.');
+        }
+        $filas = $this->clientes->porCedula($cedula);
+        if ($filas === []) {
+            throw new PeticionInvalida('No existe un cliente con ese documento.');
+        }
+        $anterior = end($filas);
+        $cambios = [];
+        foreach (self::CAMPOS_CLIENTE as $campo => $columna) {
+            $nuevo = trim((string) ($entrada[$campo] ?? ''));
+            if ($campo === 'nombre' || $campo === 'apellido') {
+                $nuevo = mb_strtoupper($nuevo);
+            }
+            if ($nuevo !== '' && $nuevo !== (string) $anterior->{$columna}) {
+                $cambios[$campo] = mb_substr($nuevo, 0, 100);
+            }
+        }
+        if (isset($cambios['email']) && ! filter_var($cambios['email'], FILTER_VALIDATE_EMAIL)) {
+            throw new PeticionInvalida('El correo nuevo no es válido.');
+        }
+        if ($cambios === []) {
+            throw new PeticionInvalida('Escriba al menos un dato nuevo, distinto del actual.');
+        }
+
+        // El resumen nombra los campos, no los valores: la bandeja no repite datos personales del cliente
+        return [
+            'datos' => ['cedula' => $cedula, 'persona_id' => (int) $anterior->persona_id, 'cambios' => $cambios],
+            'resumen' => 'Cliente con documento terminado en '.substr($cedula, -3).': cambiar '.implode(', ', array_keys($cambios)),
+        ];
+    }
+
+    /**
+     * Aplica el cambio aprobado. Cada tipo vuelve a revisar la base: si algo cambió desde que se pidió, no aplica.
+     *
+     * @param  array<string, mixed>  $datos
+     * @param  array{id: int, usuario: string, negocio: int, fechaMin: string, fechaMax: string}  $admin
+     * @return array{ok: bool, mensaje: string}
+     */
+    private function aplicar(TipoPeticion $tipo, array $datos, array $admin, string $observacion): array
+    {
+        return match ($tipo) {
+            TipoPeticion::ValorMinimo => $this->aplicarValorMinimo($datos, $admin, $observacion),
+            TipoPeticion::AnularMovimiento => $this->aplicarMovimiento($datos, $admin, $observacion),
+            TipoPeticion::ActualizarCliente => $this->aplicarCliente($datos, $admin, $observacion),
+        };
+    }
+
+    /** @param  array<string, mixed>  $datos */
+    private function aplicarValorMinimo(array $datos, array $admin, string $observacion): array
+    {
+        $actual = $this->compras->valorMinimoAdmin($datos['compra_id']);
+        if (! $actual) {
+            return ['ok' => false, 'mensaje' => 'La compra ya no tiene artículos. No se cambió nada.'];
+        }
+        if ((int) $actual->valor_admin !== (int) $datos['valor_antiguo']) {
+            return ['ok' => false, 'mensaje' => 'El valor mínimo cambió desde que se pidió ($ '.self::pesos((int) $actual->valor_admin).'). No se cambió nada.'];
+        }
+        // Mismo evento que Modificar compras (ModificarComprasController), con el administrador como usuario
+        $this->compras->cambiarValorMinimoAdmin($datos['compra_id'], (int) $datos['valor_nuevo'], [
+            'fk_usuario' => $admin['id'],
+            'fk_negocio' => $admin['negocio'],
+            'evento_tabla' => 'deco',
+            'evento_key' => $actual->deco_id,
+            'evento_descripcion' => json_encode(['Actualiza deco_valor_min_admin' => [[
+                'Observacion' => $observacion,
+                'deco_id' => $actual->deco_id,
+                'compra_id' => $datos['compra_id'],
+                'tipo_compra' => $datos['tipo_compra'],
+                'valor_antiguo' => (int) $actual->valor_admin > 0 ? $actual->valor_admin : '0',
+                'valor_nuevo' => (int) $datos['valor_nuevo'],
+            ]]]),
+        ]);
+
+        return ['ok' => true, 'mensaje' => 'Valor mínimo de venta actualizado a $ '.self::pesos((int) $datos['valor_nuevo']).'.'];
+    }
+
+    /** @param  array<string, mixed>  $datos */
+    private function aplicarMovimiento(array $datos, array $admin, string $observacion): array
+    {
+        [, $tipoMovimiento, $tipoCompra] = self::MOVIMIENTOS[(int) $datos['clase']];
+        $movimiento = $this->consultas->movimiento($datos['numero'], $admin['negocio'], $tipoMovimiento, $tipoCompra);
+        if (! $movimiento || (int) $movimiento->id !== (int) $datos['movimiento_id']) {
+            return ['ok' => false, 'mensaje' => 'El movimiento ya no está en esta sede. No se anuló nada.'];
+        }
+        if (in_array($movimiento->estado, ['false', 'f', false], true)) {
+            return ['ok' => false, 'mensaje' => 'El movimiento ya estaba anulado. No se hizo ningún cambio.'];
+        }
+        // Misma regla de Anular: la fecha debe estar en el rango de fechas permitido de quien anula
+        if ($movimiento->fecha < $admin['fechaMin'] || $movimiento->fecha > $admin['fechaMax']) {
+            return ['ok' => false, 'mensaje' => 'La fecha del movimiento está fuera del rango de fechas que usted puede anular. No se anuló nada.'];
+        }
+        $respuesta = $this->anular->inactivar('movimiento', $movimiento->id, $admin['id'], $admin['negocio'], $observacion);
+        if ($respuesta === null || (string) $respuesta === '-998' || (int) $respuesta < 0) {
+            return ['ok' => false, 'mensaje' => (string) $respuesta === '-998' ? 'El movimiento ya estaba anulado. No se hizo ningún cambio.'
+                : 'La base no anuló el movimiento. No se registró ningún cambio.'];
+        }
+
+        return ['ok' => true, 'mensaje' => 'Movimiento N.º '.$datos['numero'].' anulado.'];
+    }
+
+    /** @param  array<string, mixed>  $datos */
+    private function aplicarCliente(array $datos, array $admin, string $observacion): array
+    {
+        $filas = $this->clientes->porCedula($datos['cedula']);
+        if ($filas === []) {
+            return ['ok' => false, 'mensaje' => 'El cliente ya no tiene ese documento. No se cambió nada.'];
+        }
+        $anterior = end($filas);
+        $nuevo = [];
+        foreach (self::CAMPOS_CLIENTE as $campo => $columna) {
+            $nuevo[$campo] = $datos['cambios'][$campo] ?? $anterior->{$columna};
+        }
+        // Mismas columnas y mismo evento que Actualizar clientes (ClientesController::guardar)
+        $this->clientes->actualizarPorCedula($datos['cedula'], [
+            'persona_cedula' => $datos['cedula'],
+            'persona_telefono' => $nuevo['telefono'],
+            'persona_nombre' => $nuevo['nombre'],
+            'persona_apellido' => $nuevo['apellido'],
+            'persona_direccion' => $nuevo['direccion'],
+            'persona_email' => $nuevo['email'],
+            'fk_ciudad' => $anterior->ciudad_id,
+        ]);
+        $this->clientes->guardarEvento([
+            'fk_usuario' => $admin['id'],
+            'fk_negocio' => $admin['negocio'],
+            'evento_tabla' => 'persona',
+            'evento_key' => $anterior->persona_id,
+            'evento_descripcion' => json_encode(['Modificacion de Cliente' => [[
+                'Observacion' => $observacion,
+                'ClienteId' => $anterior->persona_id,
+                'Cedula Anteriror' => $anterior->persona_cedula,
+                'Cedula Nueva' => $datos['cedula'],
+                'Telefono Anterior' => $anterior->persona_telefono,
+                'Telefono Nuevo' => $nuevo['telefono'],
+                'Nombre Anteriro' => $anterior->persona_nombre,
+                'Nombre Nuevo' => $nuevo['nombre'],
+                'Apellido Anterior' => $anterior->persona_apellido,
+                'Apellido Nuevo' => $nuevo['apellido'],
+                'Direccion Anterior' => $anterior->persona_direccion,
+                'Direccion Nuevo' => $nuevo['direccion'],
+                'Email Anterior' => $anterior->persona_email,
+                'Email Nuevo' => $nuevo['email'],
+                'Ciudad Anterior' => $anterior->ciudad_id,
+                'Ciudad Nueva' => $anterior->ciudad_id,
+            ]]]),
+        ]);
+
+        return ['ok' => true, 'mensaje' => 'Datos del cliente actualizados ('.implode(', ', array_keys($datos['cambios'])).').'];
+    }
+
+    /** Petición pendiente del negocio con el usuario que la pidió. */
+    private function buscar(int $id, int $negocio): stdClass
+    {
+        $peticion = $this->consulta()->where('p.peticion_id', $id)->where('p.fk_negocio', $negocio)->first();
+        if (! $peticion) {
+            throw new PeticionInvalida('No existe esa petición en esta sede.');
+        }
+        if ($peticion->peticion_estado !== self::PENDIENTE) {
+            throw new PeticionInvalida('Esa petición ya fue resuelta.');
+        }
+
+        return $peticion;
+    }
+
+    /** Bloquea la fila mientras se resuelve: dos administradores no pueden aprobar la misma petición a la vez. */
+    private function bloquearPendiente(int $id): void
+    {
+        $fila = DB::table($this->tabla())->where('peticion_id', $id)->lockForUpdate()->first(['peticion_estado']);
+        if (! $fila || $fila->peticion_estado !== self::PENDIENTE) {
+            throw new PeticionInvalida('Esa petición ya fue resuelta.');
+        }
+    }
+
+    private function resolver(int $id, string $estado, int $admin, string $respuesta, string $resultado): void
+    {
+        DB::table($this->tabla())->where('peticion_id', $id)->where('peticion_estado', self::PENDIENTE)->update([
+            'peticion_estado' => $estado,
+            'fk_usuario_resuelve' => $admin,
+            'peticion_fecha_resuelve' => self::ahora(),
+            'peticion_respuesta' => trim($respuesta) === '' ? null : mb_substr(trim($respuesta), 0, self::LARGO),
+            'peticion_resultado' => mb_substr($resultado, 0, self::LARGO),
+        ]);
+    }
+
+    private function consulta(): Builder
+    {
+        $usuarios = str_contains($this->tabla(), '.') ? 'dipei.usuario' : 'usuario';
+
+        return DB::table($this->tabla().' as p')
+            ->leftJoin($usuarios.' as s', 's.usuario_id', '=', 'p.fk_usuario_solicita')
+            ->leftJoin($usuarios.' as r', 'r.usuario_id', '=', 'p.fk_usuario_resuelve')
+            ->select('p.*', 's.usuario_usuario as solicita_usuario', 'r.usuario_usuario as resuelve_usuario');
+    }
+
+    private function avisar(string $texto): void
+    {
+        if (config('wolfcore.avisos.activo')) {
+            $this->avisos->avisarTexto($texto);
+        }
+    }
+
+    private static function pesos(float|int $valor): string
+    {
+        return number_format((float) $valor, 0, ',', '.');
+    }
+}

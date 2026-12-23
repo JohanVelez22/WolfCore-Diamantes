@@ -1,0 +1,280 @@
+<?php
+
+namespace Tests\Feature\Peticiones;
+
+use App\Services\Anular\AnularService;
+use App\Services\Clientes\ClientesService;
+use App\Services\Compras\ModificarComprasService;
+use App\Services\Imprimibles\DuplicadosService;
+use App\Services\Peticiones\PeticionesService;
+use App\Support\CodeIgniter\SesionCi;
+use App\Support\Configuracion;
+use App\Support\Peticiones\PeticionInvalida;
+use App\Support\Peticiones\TipoPeticion;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Mockery\MockInterface;
+use Tests\TestCase;
+
+/**
+ * Bandeja de peticiones (docs/modulos/7-avisos-peticiones.md): un usuario pide, un administrador aprueba y el cambio
+ * se aplica solo con la función de la pantalla de origen, en nombre del administrador; o rechaza y no cambia nada.
+ * Las funciones de dipei son dobles de prueba: la tabla de peticiones vive en sqlite en memoria.
+ */
+class PeticionesTest extends TestCase
+{
+    private string $carpeta;
+
+    /** @var list<array<string, mixed>> */
+    private array $eventos = [];
+
+    /** @var list<array<string, mixed>> */
+    private array $anulaciones = [];
+
+    /** @var list<array<string, mixed>> */
+    private array $clientesActualizados = [];
+
+    private int $valorMinimo = 500000;
+
+    private string $fechaMovimiento = '2026-12-22';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->carpeta = sys_get_temp_dir().DIRECTORY_SEPARATOR.'wolfcore_pet_'.bin2hex(random_bytes(4));
+        mkdir($this->carpeta);
+        config(['wolfcore.sesion.ruta' => $this->carpeta, 'wolfcore.url_base' => 'http://wolfcore.test/',
+            'wolfcore.peticiones.activo' => true, 'wolfcore.peticiones.tabla' => 'peticion', 'wolfcore.avisos.activo' => false,
+            'funciones.funciones.negocio_solo_consulta' => false]);
+        Schema::create('usuario', function (Blueprint $t): void {
+            $t->integer('usuario_id')->primary();
+            $t->string('usuario_usuario');
+        });
+        Schema::create('peticion', function (Blueprint $t): void {
+            $t->increments('peticion_id');
+            $t->integer('fk_negocio');
+            $t->integer('fk_usuario_solicita');
+            $t->string('peticion_tipo');
+            $t->text('peticion_datos');
+            $t->string('peticion_resumen');
+            $t->string('peticion_motivo');
+            $t->string('peticion_estado')->default('pendiente');
+            $t->string('peticion_fecha');
+            $t->integer('fk_usuario_resuelve')->nullable();
+            $t->string('peticion_fecha_resuelve')->nullable();
+            $t->string('peticion_respuesta')->nullable();
+            $t->string('peticion_resultado')->nullable();
+        });
+        DB::table('usuario')->insert([['usuario_id' => 25, 'usuario_usuario' => 'cajera'], ['usuario_id' => 7, 'usuario_usuario' => 'gerente']]);
+        $this->app->instance(Configuracion::class, new class extends Configuracion
+        {
+            public function todos(): array
+            {
+                return [];
+            }
+        });
+        $this->dobles();
+    }
+
+    protected function tearDown(): void
+    {
+        array_map('unlink', glob($this->carpeta.DIRECTORY_SEPARATOR.'*') ?: []);
+        rmdir($this->carpeta);
+        parent::tearDown();
+    }
+
+    public function test_guarda_la_peticion_pendiente_con_fecha_y_hora_y_valida_lo_pedido(): void
+    {
+        $id = $this->servicio()->crear(TipoPeticion::ValorMinimo, ['numero' => '58114', 'tipo_compra' => '1', 'valor' => '650.000'],
+            'El cliente ofreció más por la cadena', 25, 'cajera', 13);
+
+        $fila = $this->fila($id);
+        $this->assertSame('pendiente', $fila->peticion_estado);
+        $this->assertSame('Contrato N.º 58114: valor mínimo de venta de $ 500.000 a $ 650.000', $fila->peticion_resumen);
+        $this->assertSame(['compra_id' => 901, 'numero' => 58114, 'tipo_compra' => 1, 'valor_antiguo' => 500000, 'valor_nuevo' => 650000],
+            json_decode($fila->peticion_datos, true));
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}-05:00$/', $fila->peticion_fecha);
+
+        $this->assertInvalida(fn () => $this->servicio()->crear(TipoPeticion::ValorMinimo, ['numero' => '58114', 'tipo_compra' => '1', 'valor' => '650000'], 'corto', 25, 'cajera', 13), 'motivo');
+        $this->assertInvalida(fn () => $this->servicio()->crear(TipoPeticion::ValorMinimo, ['numero' => '404', 'tipo_compra' => '1', 'valor' => '650000'], 'Motivo suficiente', 25, 'cajera', 13), 'No hay una compra');
+        $this->assertInvalida(fn () => $this->servicio()->crear(TipoPeticion::ValorMinimo, ['numero' => '58114', 'tipo_compra' => '1', 'valor' => '500000'], 'Motivo suficiente', 25, 'cajera', 13), 'ya es ese');
+    }
+
+    public function test_al_aprobar_aplica_el_cambio_en_nombre_del_administrador_y_guarda_quien_y_cuando(): void
+    {
+        $id = $this->servicio()->crear(TipoPeticion::ValorMinimo, ['numero' => '58114', 'tipo_compra' => '1', 'valor' => '650000'], 'El cliente ofreció más', 25, 'cajera', 13);
+
+        $resultado = $this->servicio()->aprobar($id, $this->admin(), 'De acuerdo');
+
+        $this->assertSame('aprobada', $resultado['estado']);
+        $this->assertCount(1, $this->eventos);
+        $this->assertSame(7, $this->eventos[0]['fk_usuario']);
+        $this->assertSame(650000, $this->eventos[0]['valor']);
+        $detalle = json_decode($this->eventos[0]['evento']['evento_descripcion'], true)['Actualiza deco_valor_min_admin'][0];
+        $this->assertSame("Petición N.º {$id} de cajera, aprobada por gerente: El cliente ofreció más", $detalle['Observacion']);
+        $this->assertSame(500000, (int) $detalle['valor_antiguo']);
+        $fila = $this->fila($id);
+        $this->assertSame('aprobada', $fila->peticion_estado);
+        $this->assertSame(7, (int) $fila->fk_usuario_resuelve);
+        $this->assertNotNull($fila->peticion_fecha_resuelve);
+        $this->assertSame('De acuerdo', $fila->peticion_respuesta);
+
+        $this->assertInvalida(fn () => $this->servicio()->aprobar($id, $this->admin()), 'ya fue resuelta');
+        $this->assertCount(1, $this->eventos);
+    }
+
+    public function test_no_aplica_si_el_dato_cambio_desde_que_se_pidio(): void
+    {
+        $id = $this->servicio()->crear(TipoPeticion::ValorMinimo, ['numero' => '58114', 'tipo_compra' => '1', 'valor' => '650000'], 'El cliente ofreció más', 25, 'cajera', 13);
+        $this->valorMinimo = 600000;
+
+        $resultado = $this->servicio()->aprobar($id, $this->admin());
+
+        $this->assertSame('fallida', $resultado['estado']);
+        $this->assertStringContainsString('cambió desde que se pidió', $resultado['mensaje']);
+        $this->assertSame([], $this->eventos);
+        $this->assertSame('fallida', $this->fila($id)->peticion_estado);
+    }
+
+    public function test_un_administrador_no_aprueba_su_propia_peticion_ni_la_de_otra_sede(): void
+    {
+        $id = $this->servicio()->crear(TipoPeticion::ValorMinimo, ['numero' => '58114', 'tipo_compra' => '1', 'valor' => '650000'], 'Lo pido yo mismo', 7, 'gerente', 13);
+
+        $this->assertInvalida(fn () => $this->servicio()->aprobar($id, $this->admin()), 'otro administrador');
+        $this->assertInvalida(fn () => $this->servicio()->aprobar($id, ['negocio' => 14] + $this->admin()), 'No existe esa petición');
+        $this->assertSame('pendiente', $this->fila($id)->peticion_estado);
+        $this->assertSame([], $this->eventos);
+    }
+
+    public function test_anular_movimiento_usa_la_funcion_de_anular_y_respeta_el_rango_de_fechas(): void
+    {
+        $id = $this->servicio()->crear(TipoPeticion::AnularMovimiento, ['numero' => '4372', 'clase' => '2'], 'Egreso registrado dos veces', 25, 'cajera', 13);
+        $this->assertSame('Anular EGRESO N.º 4372 del 2026-12-22 por $ 200.000', $this->fila($id)->peticion_resumen);
+
+        $fuera = $this->servicio()->aprobar($id, ['fechaMin' => '2026-12-23'] + $this->admin());
+        $this->assertSame('fallida', $fuera['estado']);
+        $this->assertSame([], $this->anulaciones);
+
+        $otra = $this->servicio()->crear(TipoPeticion::AnularMovimiento, ['numero' => '4372', 'clase' => '2'], 'Egreso registrado dos veces', 25, 'cajera', 13);
+        $this->assertSame('aprobada', $this->servicio()->aprobar($otra, $this->admin())['estado']);
+        $this->assertSame([['anulacion' => 'movimiento', 'id' => 271299, 'usuario' => 7, 'negocio' => 13,
+            'observacion' => "Petición N.º {$otra} de cajera, aprobada por gerente: Egreso registrado dos veces"]], $this->anulaciones);
+    }
+
+    public function test_actualizar_cliente_no_repite_datos_personales_y_conserva_lo_que_no_cambia(): void
+    {
+        $id = $this->servicio()->crear(TipoPeticion::ActualizarCliente, ['cedula' => '1088123456', 'telefono' => '3001112233', 'direccion' => ''],
+            'El cliente cambió de número', 25, 'cajera', 13);
+        $fila = $this->fila($id);
+        $this->assertSame('Cliente con documento terminado en 456: cambiar telefono', $fila->peticion_resumen);
+        $this->assertStringNotContainsString('3001112233', $fila->peticion_resumen);
+
+        $this->servicio()->aprobar($id, $this->admin());
+
+        $this->assertSame(['persona_cedula' => '1088123456', 'persona_telefono' => '3001112233', 'persona_nombre' => 'ANA', 'persona_apellido' => 'PEREZ',
+            'persona_direccion' => 'CALLE 1', 'persona_email' => 'ana@ejemplo.test', 'fk_ciudad' => 66001], $this->clientesActualizados[0]['datos']);
+        $this->assertSame(7, $this->clientesActualizados[1]['evento']['fk_usuario']);
+    }
+
+    public function test_rechazar_pide_motivo_y_no_cambia_nada(): void
+    {
+        $id = $this->servicio()->crear(TipoPeticion::ValorMinimo, ['numero' => '58114', 'tipo_compra' => '1', 'valor' => '650000'], 'El cliente ofreció más', 25, 'cajera', 13);
+
+        $this->assertInvalida(fn () => $this->servicio()->rechazar($id, $this->admin(), ''), 'por qué');
+        $this->servicio()->rechazar($id, $this->admin(), 'El precio de la sede no lo permite');
+
+        $fila = $this->fila($id);
+        $this->assertSame('rechazada', $fila->peticion_estado);
+        $this->assertSame('El precio de la sede no lo permite', $fila->peticion_respuesta);
+        $this->assertSame([], $this->eventos);
+    }
+
+    public function test_la_pantalla_muestra_fechas_y_solo_un_administrador_aprueba(): void
+    {
+        $id = $this->servicio()->crear(TipoPeticion::ValorMinimo, ['numero' => '58114', 'tipo_compra' => '1', 'valor' => '650000'], 'El cliente ofreció más', 25, 'cajera', 13);
+
+        $cajera = $this->conSesion('25', 'cajera', 'f')->get('/peticiones');
+        $cajera->assertOk()->assertSee('Mis peticiones')->assertSee('por cajera')->assertDontSee('Aprobar y aplicar');
+        $this->conSesion('25', 'cajera', 'f')->post('/peticiones/aprobar', ['csrf_diamond' => 'ficha', 'peticion' => $id])->assertRedirect();
+        $this->assertSame('pendiente', $this->fila($id)->peticion_estado);
+
+        $this->conSesion('7', 'gerente', 't')->get('/peticiones')->assertOk()->assertSee('Por resolver (1)')->assertSee('Aprobar y aplicar')
+            ->assertSee('Pidió <strong>cajera</strong> el', false);
+
+        config(['wolfcore.peticiones.activo' => false]);
+        $this->conSesion('7', 'gerente', 't')->get('/peticiones')->assertNotFound();
+    }
+
+    private function fila(int $id): object
+    {
+        return DB::table('peticion')->where('peticion_id', $id)->first();
+    }
+
+    private function servicio(): PeticionesService
+    {
+        return app(PeticionesService::class);
+    }
+
+    /** @return array{id: int, usuario: string, negocio: int, fechaMin: string, fechaMax: string} */
+    private function admin(): array
+    {
+        return ['id' => 7, 'usuario' => 'gerente', 'negocio' => 13, 'fechaMin' => '2026-12-20', 'fechaMax' => '2026-12-24'];
+    }
+
+    private function assertInvalida(callable $accion, string $texto): void
+    {
+        try {
+            $accion();
+            $this->fail('Se esperaba PeticionInvalida');
+        } catch (PeticionInvalida $error) {
+            $this->assertStringContainsString($texto, $error->getMessage());
+        }
+    }
+
+    private function dobles(): void
+    {
+        $this->mock(ModificarComprasService::class, function (MockInterface $m): void {
+            $m->shouldReceive('compra')->andReturnUsing(fn ($numero) => $numero == '58114' ? (object) ['compra_id' => 901] : null);
+            $m->shouldReceive('valorMinimoAdmin')->andReturnUsing(fn () => (object) ['valor_admin' => (string) $this->valorMinimo, 'deco_id' => 3001]);
+            $m->shouldReceive('cambiarValorMinimoAdmin')->andReturnUsing(function ($compra, $valor, $evento): void {
+                $this->eventos[] = ['compra' => $compra, 'valor' => $valor, 'fk_usuario' => $evento['fk_usuario'], 'evento' => $evento];
+            });
+        });
+        $this->mock(DuplicadosService::class, function (MockInterface $m): void {
+            $m->shouldReceive('movimiento')->andReturnUsing(fn ($numero, $negocio, $tipo, $tipoCompra) => $numero == '4372' && $tipo === -1 && $tipoCompra === 1
+                ? (object) ['id' => 271299, 'valor' => '200000.00', 'fecha' => $this->fechaMovimiento, 'estado' => 'true'] : null);
+        });
+        $this->mock(AnularService::class, function (MockInterface $m): void {
+            $m->shouldReceive('inactivar')->andReturnUsing(function ($anulacion, $id, $usuario, $negocio, $observacion): string {
+                $this->anulaciones[] = compact('anulacion', 'id', 'usuario', 'negocio', 'observacion');
+
+                return '1';
+            });
+        });
+        $this->mock(ClientesService::class, function (MockInterface $m): void {
+            $m->shouldReceive('porCedula')->andReturnUsing(fn ($cedula) => $cedula === '1088123456' ? [(object) [
+                'persona_id' => 55, 'persona_cedula' => '1088123456', 'persona_nombre' => 'ANA', 'persona_apellido' => 'PEREZ',
+                'persona_direccion' => 'CALLE 1', 'persona_telefono' => '3000000000', 'persona_email' => 'ana@ejemplo.test', 'ciudad_id' => 66001,
+            ]] : []);
+            $m->shouldReceive('actualizarPorCedula')->andReturnUsing(function ($cedula, $datos): void {
+                $this->clientesActualizados[] = ['datos' => $datos];
+            });
+            $m->shouldReceive('guardarEvento')->andReturnUsing(function ($evento): void {
+                $this->clientesActualizados[] = ['evento' => $evento];
+            });
+        });
+    }
+
+    private function conSesion(string $usuarioId, string $usuario, string $admin): static
+    {
+        $id = str_repeat($usuarioId === '7' ? '8' : '9', 32);
+        $datos = ['__ci_last_regenerate' => time(), 'usuarioId' => $usuarioId, 'usuario' => $usuario, 'negocioId' => '13', 'negocio' => 'NEGOCIO PRUEBA',
+            'negocioCodigo' => '01', 'admin' => $admin, 'control' => str_repeat('0', 140), 'fechaUsuario' => '2026-12-22',
+            'fechaMin' => '2026-12-20', 'fechaMax' => '2026-12-24', 'cajeroInvitado' => false,
+            'menuNivel0' => [], 'menuNivel1' => [], 'menuNivel2' => [], 'menuNivel3' => [], 'key' => md5($usuarioId.'230916'.'13')];
+        file_put_contents($this->carpeta.DIRECTORY_SEPARATOR.'ci_session_diamond'.$id, SesionCi::codificar($datos));
+
+        return $this->withUnencryptedCookies(['ci_session_diamond' => $id, 'csrf_diamond' => 'ficha']);
+    }
+}

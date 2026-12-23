@@ -23,6 +23,29 @@ return [
 
     // WCD-AI-001: Diamantes AI en modo de solo consulta. Proveedor 'simulador' = plantillas locales, sin red.
     // Un proveedor externo necesita autorización del dueño (docs/modulos/7-diamantes-ai.md).
+    // WCD-NOT-001: avisos a administradores y gerencia por WhatsApp y Telegram. Apagados; solo canal simulado.
+    // Destinatarios: "Nombre|whatsapp|573001112233;Nombre|telegram|123456789" (no se versionan: van en el .env).
+    'avisos' => [
+        'activo' => (bool) env('WOLFCORE_AVISOS', false),
+        'canal' => env('WOLFCORE_AVISOS_CANAL', 'simulador'),
+        'destinatarios' => env('WOLFCORE_AVISOS_DESTINATARIOS', ''),
+    ],
+
+    // WCD-AI-002: Diamantes AI por WhatsApp y Telegram (solo consulta, solo números autorizados). Apagado; canal simulado.
+    // Contactos: "Nombre|telegram|123456789|13,22;Nombre|whatsapp|573001112233|13" (no se versionan: van en el .env).
+    'asistente_canal' => [
+        'activo' => (bool) env('WOLFCORE_AI_CANAL', false),
+        'contactos' => env('WOLFCORE_AI_CANAL_CONTACTOS', ''),
+        'hora_resumen' => env('WOLFCORE_AI_CANAL_HORA_RESUMEN', '07:30'),
+    ],
+
+    // WCD-REQ-001: bandeja de peticiones (un usuario pide, un administrador aprueba y el cambio se aplica solo).
+    // Necesita la tabla de database/sql/2026-12_peticiones.sql: apagada hasta que esa tabla exista en la base.
+    'peticiones' => [
+        'activo' => (bool) env('WOLFCORE_PETICIONES', false),
+        'tabla' => env('WOLFCORE_PETICIONES_TABLA', 'dipei.peticion'),
+    ],
+
     'asistente' => [
         'activo' => (bool) env('WOLFCORE_ASISTENTE', true),
         'proveedor' => env('WOLFCORE_ASISTENTE_PROVEEDOR', 'simulador'),
