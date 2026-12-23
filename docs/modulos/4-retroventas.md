@@ -44,3 +44,18 @@
 
 * **2026-12-22, Diamantes, laboratorio:** 80/80 iguales (36 casos); PHPUnit 215/215.
 * Activación: agregar las rutas de §1 (salvo `guardar_retroventa_vencida_auto`) al bloque de Laravel en Nginx. Reversión: quitarlas.
+
+## Abono a capital en el mismo contrato (WCD-FIN-007)
+
+Regla Q-02 B del dueño. Con `abono_capital_mismo_contrato` encendido (lo crea `database/sql/2026-12_abono_capital_mismo_contrato.sql`), Terminar con un abono **no retira** el contrato: conserva número y fecha y baja `compra_valactual` y `compra_valorico`. Apagado, o sin la migración, se usa el flujo de CodeIgniter descrito arriba.
+
+* **Día de corte:** sale siempre de la fecha original. Un contrato del 31 de enero corta el 28 de febrero (29 en bisiesto), el 31 de marzo y el 30 de abril.
+* **Interés:** la pantalla exige el contrato al día, como siempre. Si algo faltara, la base cobra el mes empezado sobre el capital anterior con una prórroga normal. El capital nuevo rige desde el corte siguiente al último mes cobrado.
+* **Meses pagados:** `compra_valpro` se reexpresa con el valor del mes nuevo, porque la liquidación multiplica todos los meses por el capital actual. Por eso "Renovaciones Pagadas" baja después de un abono; lo que realmente pagó el cliente sigue en sus prórrogas.
+* **Artículos:** su valor baja en la misma proporción y suma el capital nuevo exacto.
+* **Caja:** concepto propio ABONO A CAPITAL (no es sobrecosto). Sin descuento.
+* **Pantallas:** vista previa antes de Terminar, tiquete, lista `abonos_capital` y anulación (permiso 49; solo el último abono y sin renovaciones posteriores). La anulación devuelve el abono; el interés se anula aparte en Anular.
+* **Informes históricos** que suman `compra_valorico` por mes de ingreso muestran el capital ya rebajado. El valor original está en `dipei.abono_capital` y en `dipei.historico`.
+* **Error corregido del flujo anterior:** la fecha del contrato nuevo se pasaba al mes siguiente cuando el mes no tenía ese día (contrato del 31 abonado el 19 de junio quedaba el 1 de julio en vez del 30 de junio). Diferencia D-08.
+
+Pruebas: `tests/Financiero/abono_y_sedes.php` y `tests/Feature/Compras/AbonoCapitalTest.php`.

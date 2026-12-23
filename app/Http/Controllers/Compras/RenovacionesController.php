@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Compras;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\FechaOperacion;
 use App\Services\Compras\RenovacionesService;
+use App\Services\Movimientos\CuentasSedesService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\ErrorOperacion;
 use App\Support\Facturacion\EnvioMekano;
@@ -19,7 +20,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Ola 4 · Renovaciones (WCD-FEAT-043): compras/C_RenovacionCompras de Proyectodiamantes 3.9.0. La plata la
  * calcula y valida dipei.fn_prorroga_nueva; la factura de la renovación (contratos tipo 1) no se envía a Mekano
- * (queda por enviar, ver App\Support\Facturacion\EnvioMekano). Ficha: docs/modulos/4-renovaciones.md.
+ * (queda por enviar, ver App\Support\Facturacion\EnvioMekano). Una renovación de otra sede deja la plata en la caja de
+ * la sesión y queda por entregar (WCD-FIN-008, Cuentas entre sedes). Ficha: docs/modulos/4-renovaciones.md.
  */
 class RenovacionesController extends Controller
 {
@@ -34,7 +36,7 @@ class RenovacionesController extends Controller
         4 => ['Renovación de Compras Vehículos', 11, 'primary-dark', 'renovacion_compras_vehiculos'],
     ];
 
-    public function __construct(private RenovacionesService $renovaciones, private SesionCi $sesion) {}
+    public function __construct(private RenovacionesService $renovaciones, private SesionCi $sesion, private CuentasSedesService $cuentas) {}
 
     /** GET renovacion_compras (9), _mayores (10), _vehiculos (11). El permiso lo revisa la ruta. */
     public function pantalla(Request $request, int $tipo): Response
@@ -117,7 +119,17 @@ class RenovacionesController extends Controller
             }
             $factura = 'null';
             $prorroga = 'null';
+            // WCD-FIN-008: contrato de otra sede → la plata (y su medio de pago) entra a la caja de esta y queda por entregar
+            $recibe = (int) $this->sesion->get('negocioId');
+            $otraSede = (int) $negocio !== $recibe && $this->cuentas->activo();
+            $recibido = 0.0;
+            if ($otraSede) {
+                $this->cuentas->esperar((int) $negocio, $recibe);
+            }
             for ($i = 1; $i <= $tope; $i++) {
+                if ($otraSede) {
+                    $medioPago->apartar();
+                }
                 $resultado = (string) $this->renovaciones->nueva($negocio, $usuario, $post->get('numContrato_'.$i), $fecha,
                     $post->get('valor_'.$i), $post->get('numMeses_'.$i), $factura, $prorroga);
                 // fn_prorroga_nueva devuelve "[0:1]={llave,factura}": la factura de la primera la usan las demás
@@ -125,6 +137,10 @@ class RenovacionesController extends Controller
                 $prorroga = $partes[0];
                 if (isset($partes[1]) && $partes[1] > 0) {
                     $factura = $partes[1];
+                }
+                if ($otraSede) {
+                    $medioPago->retomar();
+                    $recibido += $this->cuentas->registrar((int) $post->get('numContrato_'.$i), $recibe, (int) $usuario);
                 }
             }
             if (($errorPago = $medioPago->cerrar($request)) !== '') {
@@ -145,6 +161,11 @@ class RenovacionesController extends Controller
             throw $e;
         }
         $cuerpo = '';
+        if ($otraSede) {
+            $this->sesion->flash('alerta', 'Recibió $'.number_format($recibido, 0, ',', '.').' que NO son de esta sede: son de '
+                .(isset($permitidos[(int) $negocio]) ? html_entity_decode($permitidos[(int) $negocio], ENT_QUOTES) : 'la sede del contrato')
+                .'. Apártelos para entregarlos; allá confirman cuando les lleguen.');
+        }
         // La factura se informa después de confirmar (en WolfCore queda por enviar: EnvioMekano)
         if ($factura != 'null' && $factura > 0) {
             $respuesta = $mekano->enviar($factura);
@@ -186,6 +207,8 @@ class RenovacionesController extends Controller
             'cardColor' => $color,
             'ruta' => $ruta,
             'sinMasScripts' => false,
+            'cuentasSedes' => $this->cuentas->resumen((int) $this->sesion->get('negocioId')),
+            'cobroOtraSede' => $this->cuentas->activo(),
         ]);
     }
 }

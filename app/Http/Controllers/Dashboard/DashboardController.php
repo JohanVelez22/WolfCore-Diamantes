@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Dashboard;
 use App\Http\Controllers\Controller;
 use App\Services\Dashboard\CifrasTableroService;
 use App\Services\Dashboard\PanelService;
+use App\Services\Movimientos\CuentasSedesService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
 use App\Support\Interfaz;
@@ -49,6 +50,7 @@ class DashboardController extends Controller
         private SesionCi $sesion,
         private Permisos $permisos,
         private Configuracion $configuracion,
+        private CuentasSedesService $cuentas,
     ) {}
 
     public function pagina(): Response
@@ -212,7 +214,7 @@ class DashboardController extends Controller
 
     /**
      * Avisos destacados: lote de remate con contratos sin decidir (permisos 29 o 38) y pendientes de
-     * Mekano (permiso 131). Cada aviso: texto, detalle, url, urgente, icono.
+     * Mekano (permiso 131), y la plata de prórrogas entre sedes (150, WCD-FIN-008). Cada aviso: texto, detalle, url, urgente, icono.
      *
      * @return list<array<string, mixed>>
      */
@@ -225,6 +227,9 @@ class DashboardController extends Controller
                 $avisos[] = ['texto' => $cantidad.' contrato(s) en proceso de remate sin decisión',
                     'detalle' => 'Decida SÍ, NO o Aplazar en el lote de remate antes de retirar.', 'url' => base_url('retirar_vencidos'), 'urgente' => true, 'icono' => 'fa-gavel'];
             }
+        }
+        if ($this->permisos->tiene(CuentasSedesService::PERMISO_VER)) {
+            array_push($avisos, ...$this->cuentas->avisos($negocio));
         }
         if ($this->permisos->tiene(131) && $this->panel->mekanoDisponible()) {
             foreach ($this->panel->recordatoriosMekano($negocio, $fecha, $this->configuracion->entero('recordatorio_mekano_dia', 25)) as $a) {

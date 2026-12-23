@@ -712,6 +712,9 @@
 					</div>
 					<!--- END CARD ---->
 					<!--- START card-footer ---->
+@if (! empty($abonoMismoContrato))
+@include('compras.retroventas.abono_capital')
+@endif
 					@include('compras.medio_pago')
 					<div class="card-footer bg-{!! html_escape($cardColor) !!}">
 						<div class="dl-acciones">

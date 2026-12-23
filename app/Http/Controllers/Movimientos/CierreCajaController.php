@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Movimientos;
 
 use App\Http\Controllers\Controller;
 use App\Services\Movimientos\CierreCajaService;
+use App\Services\Movimientos\CuentasSedesService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
 use App\Support\Pdf\Documentos;
@@ -29,7 +30,7 @@ class CierreCajaController extends Controller
     /** Unidades máximas por denominación. */
     private const MAX_CONTEO = 100000;
 
-    public function __construct(private CierreCajaService $servicio, private SesionCi $sesion, private Permisos $permisos, private Configuracion $configuracion) {}
+    public function __construct(private CierreCajaService $servicio, private SesionCi $sesion, private Permisos $permisos, private Configuracion $configuracion, private CuentasSedesService $cuentas) {}
 
     /** GET cierre_caja?fecha=: resumen del día, arqueo o cierre ya hecho, días sin cerrar e historial de 30 días. */
     public function index(Request $request): Response
@@ -54,6 +55,7 @@ class CierreCajaController extends Controller
             'denominaciones' => CierreCajaService::DENOMINACIONES,
             'puedeReabrir' => $this->permisos->tiene(self::PERMISO_REABRIR),
             'sinFotos' => $this->comprasSinFotos($negocio, $fecha),
+            'cuentasSedes' => $this->cuentas->resumen($negocio),
             'sinMasScripts' => false,
             'sinModalNegocio' => true,
         ]);
