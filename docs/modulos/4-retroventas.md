@@ -65,3 +65,7 @@ Regla Q-02 B del dueño. Con `abono_capital_mismo_contrato` encendido (lo crea `
 Verificación del día (16 contratos de días 28, 29, 30 y 31, bisiesto, no bisiesto y cambio de año, con 14 abonos mensuales seguidos cada uno): todos conservan número, fecha y día.
 
 Pruebas: `tests/Financiero/abono_y_sedes.php` y `tests/Feature/Compras/AbonoCapitalTest.php`.
+
+## Confirmar el abono (WCD-REN-003)
+
+Con la vista previa, Terminar abre un resumen del abono (capital y valor del mes antes y después, intereses, total, medio de pago y próximos cortes) y guarda solo al confirmar. La fila de la lista muestra lo que se cobra, no el retiro completo.

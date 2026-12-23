@@ -14,6 +14,12 @@
 	<p class="mb-0 text-danger font-weight-bold" id="abonoError" hidden></p>
 	<a class="btn btn-secondary btn-sm" href="{{ base_url('abonos_capital') }}">Ver, imprimir o anular abonos</a>
 </div>
+@if (\App\Support\Interfaz::nueva())
+<style nonce="{!! csp_nonce() !!}">
+	/* Diamantes AI no tapa los botones del pie */
+	@media (min-width: 768px) { .wc-ai-boton { bottom: 108px !important; } }
+</style>
+@endif
 <script nonce="{!! csp_nonce() !!}">
 	document.addEventListener('DOMContentLoaded', function () {
 		var filas = document.getElementById('datosRetroventa');
@@ -25,7 +31,7 @@
 		}
 		var formulario = filas.closest('form');
 		var boton = Array.prototype.find.call(formulario.elements, function (e) { return e.type === 'submit'; });
-		var consulta = 0;
+		var consulta = 0, previo = null;
 		function pesos(v) { return '$' + Number(v).toLocaleString('es-CO'); }
 		function poner(id, texto) { document.getElementById(id).textContent = texto; }
 		function campo(nombre) { var c = filas.querySelector('[name="' + nombre + '"]'); return c ? c.value : ''; }
@@ -38,6 +44,7 @@
 		}
 		function revisar() {
 			var esta = ++consulta;
+			previo = null;
 			boton.disabled = false;
 			var abonos = Array.prototype.filter.call(filas.querySelectorAll('[name^="abonoCapital_"]'), function (c) { return Number(c.value.replace(/[^0-9]/g, '')) > 0; });
 			if (!abonos.length) {
@@ -75,6 +82,9 @@
 				poner('abHasta', d.pago_hasta);
 				poner('abCortes', d.cortes.join(', '));
 				total.value = numberFormat(d.total, 0);
+				var celdas = filas.querySelector('tr').children;
+				celdas[celdas.length - 2].textContent = pesos(d.total);
+				previo = d;
 				panel.hidden = false;
 				boton.disabled = false;
 			}).catch(function () {
@@ -86,6 +96,47 @@
 		new MutationObserver(revisar).observe(filas, { childList: true });
 		fecha.addEventListener('change', revisar);
 		revisar();
+@if (\App\Support\Interfaz::nueva())
+		//WCD-REN-003: revisar y confirmar el abono antes de guardar (mismo diálogo de Renovaciones, estilos en rediseno_contratos)
+		var dialogo = document.createElement('dialog'), confirmado = false;
+		dialogo.className = 'wc-confirmar';
+		dialogo.setAttribute('aria-labelledby', 'abConfirmar');
+		dialogo.innerHTML = '<header><h2 id="abConfirmar">¿Confirmar este abono a capital?</h2></header><div class="wc-confirmar-cuerpo"><div class="wc-resumen"><dl></dl></div></div>'
+			+ '<footer><button type="button" class="btn btn-secondary"><i class="fa fa-arrow-left" aria-hidden="true"></i> Volver y corregir</button>'
+			+ '<button type="button" class="btn btn-success"><i class="fa fa-check" aria-hidden="true"></i> Confirmar abono</button></footer>';
+		document.body.appendChild(dialogo);
+		var volver = dialogo.querySelectorAll('button')[0], confirmar = dialogo.querySelectorAll('button')[1];
+		boton.addEventListener('click', function (e) {
+			if (confirmado || !previo || !formulario.checkValidity()) { return; }
+			e.preventDefault();
+			e.stopImmediatePropagation();
+			var medio = document.querySelector('input[name="medio_pago"]:checked'), banco = document.getElementById('dlValorBanco');
+			var pares = [['Cliente', document.getElementById('nombres').value + ' ' + document.getElementById('apellidos').value], ['Contrato N.º', filas.querySelector('tr').children[1].textContent.trim()],
+				['Capital', pesos(previo.capital) + ' → ' + pesos(previo.capital_nuevo)], ['Valor del mes', pesos(previo.valor_mes) + ' → ' + pesos(previo.valor_mes_nuevo)],
+				['Abono a capital', pesos(previo.capital - previo.capital_nuevo)], ['Intereses que paga hoy', pesos(previo.interes)], ['Total a pagar', pesos(previo.total), 'wc-resumen-total'],
+				['Cómo paga', medio ? medio.parentNode.textContent.trim() : ''], ['Próximos cortes', previo.cortes.join(', ')]];
+			if (medio && medio.value === 'MIXTO' && banco) {
+				pares.splice(8, 0, ['Por banco', pesos(banco.value.replace(/[^0-9]/g, ''))]);
+			}
+			dialogo.querySelector('dl').replaceChildren.apply(dialogo.querySelector('dl'), pares.map(function (p) {
+				var caja = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+				caja.className = p[2] || '';
+				dt.textContent = p[0];
+				dd.textContent = p[1];
+				caja.append(dt, dd);
+				return caja;
+			}));
+			dialogo.showModal();
+			volver.focus();
+		}, true);
+		volver.addEventListener('click', function () { dialogo.close(); boton.focus(); });
+		confirmar.addEventListener('click', function () {
+			confirmado = true;
+			dialogo.close();
+			boton.click();
+			setTimeout(function () { confirmado = false; }, 4000);
+		});
+@endif
 		//WCD-REN-001: viene de «Abonar a capital» en Renovaciones: marca la casilla cuando el contrato termina de cargar
 		var pedido = sessionStorage.getItem('rnAbonar');
 		sessionStorage.removeItem('rnAbonar');
