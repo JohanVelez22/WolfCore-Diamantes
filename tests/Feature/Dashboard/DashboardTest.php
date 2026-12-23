@@ -162,7 +162,9 @@ class DashboardTest extends TestCase
             ->assertDontSee('wc-tablero', false)
             ->assertDontSee('wc-barra-movil', false)
             ->assertSee('<span class="dl-buscar-texto">Buscar…</span>', false)
-            ->assertDontSee('wc-ai-abrir', false);
+            ->assertDontSee('wc-ai-abrir', false)
+            ->assertDontSee('wc-confirmar', false)
+            ->assertDontSee('id="wc-pref"', false);
     }
 
     public function test_diseno_nuevo_conserva_los_ids_de_las_cifras_y_los_permisos(): void
@@ -187,7 +189,11 @@ class DashboardTest extends TestCase
             ->assertSee('Volver al diseño anterior')
             ->assertSee('wc-barra-movil', false)
             ->assertSee('<span>Caja</span>', false)
-            ->assertSee('<span>Nuevo</span>', false);
+            ->assertSee('<span>Nuevo</span>', false)
+            // WCD-UX-005 y WCD-UX-008: panel «Ver» y confirmación con resumen de contratos y renovaciones
+            ->assertSee('id="wc-pref"', false)
+            ->assertSee('Confirmar y crear contrato', false)
+            ->assertSee('Confirmar renovación', false);
     }
 
     public function test_accesos_frecuentes_salen_solo_del_menu_del_perfil(): void
