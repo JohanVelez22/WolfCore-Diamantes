@@ -26,6 +26,7 @@ $cambio = $cierre ? round((float) $r['saldo_sistema'] - (float) $cierre->cierre_
 			</div>
 		</div>
 		<div class="container-fluid">
+@include('movimientos.cuentas_sedes.aviso')
 			<form class="form-inline mb-3" method="get" action="{!! base_url('cierre_caja') !!}" id="formFechaCierre">
 				<label class="mr-2" for="ccFecha">Día</label>
 				<input type="date" class="form-control mr-2" id="ccFecha" name="fecha" value="{!! html_escape($fecha) !!}" min="{!! html_escape($fechaMin) !!}" max="{!! html_escape($fechaMax) !!}">

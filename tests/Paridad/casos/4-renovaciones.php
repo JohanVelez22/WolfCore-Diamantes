@@ -58,7 +58,12 @@ $renovacion = ['ruta' => 'renovacion_compras', 'negocio_id' => '13', 'numeroCont
 $escritura = fn (string $usuario, array $datos) => ['ruta' => 'guardar_renovacion', 'metodo' => 'POST', 'datos' => $datos, 'usuario' => $usuario,
     'antes' => $preparar, 'efecto' => $efecto, 'despues' => $limpiar, 'avisos' => true];
 
-return [
+// WCD-FIN-007 y WCD-FIN-008 no existen en CodeIgniter: se apagan mientras se compara y vuelven a su valor por defecto
+$sinReglasNuevas = "UPDATE dipei.configuracion SET valor = '0' WHERE clave IN ('abono_capital_mismo_contrato', 'prorroga_entre_sedes')";
+$conReglasNuevas = "UPDATE dipei.configuracion SET valor = valor_defecto WHERE clave IN ('abono_capital_mismo_contrato', 'prorroga_entre_sedes')";
+$comoCodeIgniter = fn (array $caso): array => ['antes' => [$sinReglasNuevas, ...($caso['antes'] ?? [])], 'despues' => [...($caso['despues'] ?? []), $conReglasNuevas]] + $caso;
+
+return array_map($comoCodeIgniter, [
     'renovacion_compras' => ['ruta' => 'renovacion_compras'],
     'renovacion_compras_mayores' => ['ruta' => 'renovacion_compras_mayores'],
     'renovacion_compras_vehiculos' => ['ruta' => 'renovacion_compras_vehiculos'],
@@ -90,4 +95,4 @@ return [
     'guardar_cajero' => $escritura('cajero_ren_g', $renovacion),
     // Valor o meses que no cuadran con la liquidación, contrato de otro negocio: la base rechaza (DL: ...). En el
     // laboratorio CodeIgniter corre con db_debug (500); se cubren en tests/Feature/Compras/RenovacionesTest.php.
-];
+]);
