@@ -21,6 +21,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 * WCD-FIX-011 · Un artículo en $0 se avisa antes de enviar el contrato, sin perder lo escrito.
 * WCD-FIX-012 · Quitar un artículo del medio de un contrato ya no deja por fuera el último artículo ni su valor (requiere actualizar también Proyectodiamantes).
 * WCD-UX-012 · Con letra extragrande en el celular se ven completos los botones de confirmar y la lista de sucursales, y los avisos de error salen grandes debajo del campo.
+* WCD-UX-013 · El contrato impreso muestra los artículos seguidos, en horizontal, y ajusta la letra para que el original y la copia salgan en una sola hoja (requiere actualizar también Proyectodiamantes).
 * WCD-DEMO-001 · `php artisan wolfcore:demostracion` crea contratos ficticios para mostrar Contratos y Renovaciones; el guion está en docs/enterprise/DEMOSTRACION.md.
 * WCD-UI-005 · El inicio de sesión nuevo vuelve a ir centrado sobre el degradado, ahora con diamantes animados detrás.
 

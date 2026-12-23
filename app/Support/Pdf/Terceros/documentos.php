@@ -194,7 +194,7 @@ if (!function_exists('docArticulos')) {
 	/*
 	 * Separa la descripción de artículos del contrato (string_agg de getContrato:
 	 * "SUBGRUPO, DESCRIPCIÓN- PESO REAL: x GMS- PESO ESTIMADO: y GMS.- SIGUIENTE...") en filas
-	 * para la tabla del contrato. Si el texto no tiene esa forma devuelve NULL (se imprime
+	 * para el contrato. Si el texto no tiene esa forma devuelve NULL (se imprime
 	 * como texto corrido, igual que antes).
 	 */
 	function docArticulos($texto){
@@ -464,8 +464,9 @@ if (!function_exists('docContratoPartes')) {
 
 if (!function_exists('docContratoObjeto')) {
 	/**
-	 * Contrato: introducción, cláusula PRIMERA y artículos (tabla hasta 4; con más, texto corrido)
-	 * con la observación del contrato.
+	 * Contrato: introducción, cláusula PRIMERA y artículos seguidos en horizontal ("1. CADENA, ...
+	 * (peso real 12.5 g, estimado 11.8 g);  2. ANILLO, ...") con la observación del contrato, en
+	 * letra $c['letra'].
 	 *
 	 * @param float $y Y de las partes
 	 * @return float Y final del bloque
@@ -483,46 +484,62 @@ if (!function_exists('docContratoObjeto')) {
 		$pdf->SetFont('Arial', '', 6.6);
 		$pdf->MultiCell($w - 12, 2.8, docTexto('El vendedor transfiere a título de compraventa con pacto de retroventa al comprador,el derecho de dominio y posesión que tiene y ejerce sobre los siguientes bienes:'), 0, 'L');
 		$y = $pdf->GetY() + 0.6;
+		//Artículos seguidos, en horizontal (así ocupan lo mínimo y las dos copias caben en la hoja)
+		$letra = $c['letra'];
+		$alto = round($letra * 0.42, 2);
+		$observacion = trim((string) $data->descripcion);
 		$articulos = docArticulos($data->descripcion_deco);
-		//Tabla hasta 4 artículos; con más, texto corrido como antes (la copia debe caber en media hoja)
-		if ($articulos && count($articulos) <= 4) {
-			$cols = array(array('#', 6, 'C'), array('Artículo', 38, 'L'), array('Descripción', $w - 6 - 38 - 44, 'L'), array('Peso real', 22, 'R'), array('Peso estimado', 22, 'R'));
-			$pdf->SetXY($x0, $y);
-			$pdf->SetFillColor(230, 238, 246);
-			$pdf->SetFont('Arial', 'B', 6.6);
-			foreach ($cols as $c) {
-				$pdf->Cell($c[1], 3.4, docTexto($c[0]), 'TB', 0, $c[2], true);
-			}
-			$pdf->SetFont('Arial', '', 6.8);
+		//Write() parte las líneas en los márgenes (los demás bloques usan posiciones fijas y no los miran)
+		$pdf->SetLeftMargin($x0);
+		$pdf->SetRightMargin($pdf->GetPageWidth() - $x0 - $w);
+		$pdf->SetXY($x0, $y);
+		if ($articulos) {
 			foreach ($articulos as $i => $a) {
-				$pdf->SetXY($x0, $pdf->GetY() + 3.4);
-				$valores = array($i + 1, $a[0], $a[1], $a[2] !== '' ? $a[2].' g' : '', $a[3] !== '' ? $a[3].' g' : '');
-				foreach ($cols as $k => $c) {
-					$texto = docTexto($valores[$k]);
-					//Una descripción muy larga se acorta solo en la tabla de vista (el texto completo va abajo)
-					while ($k == 2 && $pdf->GetStringWidth($texto) > $c[1] - 2 && strlen($texto) > 4) {
-						$texto = substr($texto, 0, -4).'...';
-					}
-					$pdf->Cell($c[1], 3.4, $texto, 'B', 0, $c[2]);
+				$pesos = array();
+				if ($a[2] !== '') {
+					$pesos[] = 'peso real '.$a[2]."\u{A0}g";
 				}
+				if ($a[3] !== '') {
+					$pesos[] = ($a[2] !== '' ? 'estimado ' : 'peso estimado ').$a[3]."\u{A0}g";
+				}
+				$pdf->SetFont('Arial', 'B', $letra);
+				$pdf->Write($alto, docTexto(($i + 1).".\u{A0}".$a[0]));
+				$pdf->SetFont('Arial', '', $letra);
+				$pdf->Write($alto, docTexto(', '.$a[1].($pesos ? ' ('.implode(', ', $pesos).')' : '').($i < count($articulos) - 1 ? ';  ' : '.')));
 			}
-			$y = $pdf->GetY() + 3.4;
-			$recortado = false;
-			foreach ($articulos as $a) {
-				$recortado = $recortado || $pdf->GetStringWidth(docTexto($a[1])) > $cols[2][1] - 2;
-			}
-			$resto = trim(($recortado ? $data->descripcion_deco.' ' : '').$data->descripcion);
 		} else {
-			$resto = trim($data->descripcion_deco.' '.$data->descripcion);
+			$pdf->SetFont('Arial', '', $letra);
+			$pdf->Write($alto, docTexto(trim((string) $data->descripcion_deco)));
 		}
-		if ($resto !== '') {
-			//Observación del contrato (y el texto completo si la tabla no alcanzó)
-			$pdf->SetXY($x0, $y + 0.4);
-			$pdf->SetFont('Arial', '', 6.6);
-			$pdf->MultiCell($w, 2.9, docTexto($resto), 'B', 'L');
-			$y = $pdf->GetY();
+		if ($observacion !== '') {
+			$pdf->Write($alto, docTexto(' '.$observacion));
 		}
+		$y = $pdf->GetY() + $alto + 0.4;
+		$pdf->Line($x0, $y, $x0 + $w, $y);
 		return $y;
+	}
+}
+
+if (!function_exists('docContratoLetra')) {
+	/**
+	 * Contrato: tamaño de letra de los artículos. El más grande con el que la copia mide como máximo
+	 * media hoja 'letter2', para que ORIGINAL y COPIA salgan siempre en la misma hoja. Se mide
+	 * dibujando los bloques en un duplicado del PDF que se descarta.
+	 *
+	 * @return float puntos (el menor de la lista si ni así cabe: la copia pasa a otra hoja)
+	 */
+	function docContratoLetra($pdf, $data, array $c) {
+		$altoMaximo = 143;  //mm desde $posY: la segunda copia termina unos 6 mm antes del borde del papel
+		foreach (array(8, 7.4, 6.8, 6.2, 5.6) as $letra) {
+			$c['letra'] = $letra;
+			$prueba = clone $pdf;
+			$y = docContratoPartes($prueba, $data, $c, docContratoValores($prueba, $data, $c));
+			docContratoClausulas($prueba, $data, $c, docContratoObjeto($prueba, $data, $c, $y));
+			if (docContratoFirmas($prueba, $data, $c) - ($c['y0'] - 3.5) <= $altoMaximo) {
+				break;
+			}
+		}
+		return $letra;
 	}
 }
 
@@ -627,7 +644,7 @@ if(!function_exists('contrato')){
 	 * Rediseño de ronda 6 (presentación): antes cada valor se escribía encima de una raya
 	 * "_______" con coordenadas fijas y se montaba con el texto cuando el nombre, la dirección
 	 * o los artículos eran largos. Ahora los valores van dentro del texto en su lugar, los
-	 * artículos en tabla, los valores también en letras, y cada bloque se mide antes de
+	 * artículos seguidos en horizontal, los valores también en letras, y cada bloque se mide antes de
 	 * dibujarlo. El texto legal de las cláusulas y los datos impresos son los mismos.
 	 */
 	function contrato($pdf, $ruta, $data, $posY= 4.6, $negocio=null, $tipoContrato=null	, $duplicado = 'false'){
@@ -666,6 +683,7 @@ if(!function_exists('contrato')){
 			'valorMes' => $valorMes, 'plazoLetras' => $plazoLetras, 'fechaInicio' => $fechaInicio,
 			'fechaOrigen' => $fechaOrigen, 'fechaFin' => $fechaFin,
 		);
+		$c['letra'] = docContratoLetra($pdf, $data, $c);
 		//Bloques de arriba abajo; cada uno empieza donde terminó el anterior
 		docContratoEncabezado($pdf, $ruta, $data, $c, $tipoContrato, $duplicado);
 		$yd = docContratoValores($pdf, $data, $c);

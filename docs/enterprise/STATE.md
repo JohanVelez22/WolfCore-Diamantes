@@ -177,6 +177,7 @@
 | WCD-FIX-014 | 2026-12-23 | Fase 5 | El dinero contado entre sucursales acepta miles con coma y rechaza decimales («80.50» se leía como 8.050) | `CuentasSedesController` | `CuentasSedesTest` | (este commit) | `git revert` |
 | WCD-UX-012 | 2026-12-23 | Fase 5 | Con letra extragrande en el celular se ven completos el botón de confirmar y la lista de sucursales; los avisos salen grandes debajo del campo y la sesión vencida dice qué hacer (vista previa) | `rediseno_contratos.blade.php`, `asistente.blade.php`, `ficha.blade.php` | Recorrido en celular | (este commit) | `git revert` |
 | WCD-DEMO-001 | 2026-12-23 | Fase 5 | Contratos ficticios para la demostración, solo en bases `_prueba`, y su guion | `PrepararDemostracion`, `docs/enterprise/DEMOSTRACION.md` | `PrepararDemostracionTest` | (este commit) | `git revert` |
+| WCD-UX-013 | 2026-12-23 | Fase 5 | Contrato impreso: los artículos vuelven a ir seguidos, en horizontal y numerados, cada uno con su peso real y estimado, y la letra se ajusta sola (8 a 5,6 puntos) para que ORIGINAL y COPIA salgan en una hoja. La tabla anterior dejaba la copia a 1 mm del borde con 4 artículos y en otra hoja con 10. En las dos aplicaciones | `app/Support/Pdf/Terceros/documentos.php`; `documentos_helper.php` de Proyectodiamantes | `DocumentosTest` (1, 4, 10 y 40 artículos); paridad `2-impresiones`; los 238 contratos con más texto de la copia de prueba caben | (este commit) | `git revert` |
 
 ## Bloqueos
 
