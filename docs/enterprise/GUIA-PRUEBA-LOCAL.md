@@ -82,7 +82,7 @@ Desde `C:\Proyectos\WolfCore-Diamantes`:
 |---|---|---|
 | PHPUnit | `php artisan test --compact` | todas pasan (287 en la nube; sin el rol `wolfcore_prueba` se omiten 13) |
 | Comparación CI ↔ Laravel | `php tests/Paridad/paridad.php diamantes http://127.0.0.1:8201/ http://127.0.0.1:8202/` | `TODO IGUAL` (tarda unos 40 minutos; con `--modulo=4-anular` solo ese módulo) |
-| Renovaciones | `php tests/Financiero/renovaciones.php` | `TODO CUADRA: 32 comprobaciones` |
+| Renovaciones | `php tests/Financiero/renovaciones.php` | `TODO CUADRA: 33 comprobaciones` |
 | Dinero de principio a fin | `php tests/Financiero/e2e_operaciones.php` | `TODO CUADRA` (no correrla a la vez que la comparación) |
 
 ## 6. Qué revisar a mano (lo nuevo de hoy primero)
@@ -97,6 +97,7 @@ Desde `C:\Proyectos\WolfCore-Diamantes`:
 | 0f | **Contratos y Renovaciones rediseñados** | Con la vista previa activa abre `http://127.0.0.1:8202/compras`, escribe una cédula de prueba, llena un artículo y pulsa **Revisar y crear contrato**; luego en `http://127.0.0.1:8202/renovacion_compras` escribe ese número de contrato, agrega 1 mes y pulsa **Revisar y renovar** | Ves los pasos arriba, el resumen con el valor y el interés por mes, y una ventana para confirmar o volver a corregir. Al guardar aparece «Contrato guardado» o «Renovación registrada» con el botón de imprimir |
 | 0g | **Renovaciones** (trae los dos repositorios, §1) | Con la vista previa activa abre `http://127.0.0.1:8202/renovacion_compras`. Busca por número, cédula o nombre, elige los meses, agrega otro contrato del mismo cliente, elige Mixto y pulsa **Terminar** | Cada botón de meses dice el valor y hasta cuándo queda. Se guarda una sola renovación con todos los contratos y el historial la muestra. Para cobrar un contrato de otra sucursal cámbiala antes de buscar. Mayores: `/renovacion_compras_mayores`; vehículos: `/renovacion_compras_vehiculos` |
 | 0h | **Consulta, mayores y vehículos** (trae los dos repositorios, §1) | Con la vista previa activa abre `http://127.0.0.1:8202/consulta_compras`, busca por número, cédula o nombre y pulsa **Renovar este contrato**. Para crear: `/compras_mayores` y `/compras_vehiculos` | Se ve lo que debe, lo que paga por retirar y toda la historia; el resumen del vehículo muestra su valor y se pueden adjuntar fotos |
+| 0i | **Demostración de Contratos y Renovaciones** (trae los dos repositorios, §1) | `php artisan wolfcore:demostracion` crea seis contratos ficticios en tu base `_prueba` | Sigue el guion de [`DEMOSTRACION.md`](DEMOSTRACION.md) |
 | 1 | Anular › Separado | Busca un separado activo (con su primer pago) | Aviso «Separado con abonos»: no deja anularlo y explica cancelar o anular antes los abonos |
 | 2 | Separados › Cancelar | Cancela ese mismo separado | Se registra el egreso de devolución por lo abonado y el separado queda cerrado |
 | 3 | Anular › Abono y luego Anular › Separado | Anula cada abono de otro separado y después el separado | Cada abono reversa su caja; después el separado sí se anula |

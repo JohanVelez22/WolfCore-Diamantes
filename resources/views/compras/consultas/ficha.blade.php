@@ -48,7 +48,7 @@
 	.cf-plegada { display: none !important; }
 	@media (max-width: 767.98px) {
 		.cf-fila { grid-template-columns: minmax(0, 1fr); } .cf-derecha { text-align: left; } .cf-acciones .cf-boton { flex: 1 1 100%; }
-		.cf-datos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; } .cf-cifras dd { font-size: 1.25rem; }
+		.cf-datos { grid-template-columns: repeat(auto-fit, minmax(7.6rem, 1fr)); gap: 12px 16px; } .cf-cifras dd { font-size: 1.25rem; }
 		.cf-cifras { grid-template-columns: repeat(auto-fit, minmax(7.6rem, 1fr)); } /* con letra extragrande, una columna: un valor no se parte en dos renglones */
 		.cf-tabla thead { display: none; } .cf-tabla tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--dl-borde, #c5d0dc); }
 		.cf-tabla td { display: block; padding: 2px 0; border: 0; text-align: left; } .cf-tabla td:empty { display: none; }
@@ -121,7 +121,7 @@
 			parametros.tipo = tipo;
 			parametros.negocio_id = sedeElegida();
 			return fetch(base_url(ruta) + '?' + new URLSearchParams(parametros), { headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' }, credentials: 'same-origin' })
-				.then(function (r) { return r.json(); })
+				.then(function (r) { return r.status === 401 ? { error: 'Su sesión terminó. Actualice la página y vuelva a entrar.' } : r.json(); })
 				.catch(function () { return { error: 'No se pudo consultar. Revise la conexión e intente de nuevo.' }; });
 		}
 		function enviar(formulario, numero) {

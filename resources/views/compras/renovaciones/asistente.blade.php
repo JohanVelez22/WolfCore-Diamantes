@@ -6,9 +6,9 @@
 	.rn h3 { font-size: 1.1875rem; font-weight: 700; margin: 20px 0 10px; }
 	.rn-caja { padding: 18px 20px; margin-bottom: 16px; border: 1px solid var(--dl-borde, #c5d0dc); border-radius: 14px; background: var(--dl-superficie-solida, #fff); color: var(--dl-texto, #172b3a); }
 	.rn-buscar { display: flex; flex-wrap: wrap; gap: 12px; }
-	.rn-buscar select.form-control { flex: 1 1 260px; min-height: 56px; }
+	.rn-buscar select.form-control { flex: 1 1 260px; min-width: 0; max-width: 100%; min-height: 56px; text-overflow: ellipsis; }
 	#rnContrato, #rnAviso { scroll-margin-top: 150px; }
-	.rn-buscar input { flex: 2 1 340px; min-height: 56px; font-size: 1.25rem; }
+	.rn-buscar input { flex: 2 1 340px; min-width: 0; min-height: 56px; font-size: 1.25rem; }
 	.rn .rn-boton { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 10px 20px; font-size: 1.125rem; font-weight: 700; white-space: normal; }
 	.rn-lista { display: grid; gap: 10px; margin: 14px 0 0; padding: 0; list-style: none; }
 	.rn-fila { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; align-items: center; width: 100%; min-height: 64px; padding: 12px 16px; text-align: left; font-size: 1.125rem;
@@ -91,7 +91,7 @@
 			parametros.negocio_id = sede ? sede.value : '';
 			parametros.fecha = porId('fechaProrroga').value;
 			return fetch(base_url(ruta) + '?' + new URLSearchParams(parametros), { headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' }, credentials: 'same-origin' })
-				.then(function (r) { return r.json(); })
+				.then(function (r) { return r.status === 401 ? { error: 'Su sesión terminó. Actualice la página y vuelva a entrar; no se guardó ningún pago.' } : r.json(); })
 				.catch(function () { return { error: 'No se pudo consultar. Revise la conexión e intente de nuevo.' }; });
 		}
 		function enLista(id) { return !!lista.querySelector('input[name^="numContrato_"][value="' + id + '"]'); }

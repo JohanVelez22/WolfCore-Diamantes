@@ -98,9 +98,11 @@ class CuentasSedesController extends Controller
     /** POST traslado_recibir (151): traslado, contado (lo que llegó), nota (obligatoria si falta) y fechaTraslado. */
     public function recibir(Request $request): Response
     {
-        $contado = preg_replace('/[\s.$]/', '', $this->texto($request, 'contado'));
-        if (! ctype_digit($contado) || strlen($contado) > 12) {
-            return $this->volver('recibir', 'error', 'Escriba cuánto dinero contó, en pesos y sin decimales.');
+        // Miles con punto o con coma (así los escriben las demás pantallas); "150,50" se rechaza en vez de leerse como 15.050
+        $escrito = preg_replace('/[\s$]/', '', $this->texto($request, 'contado'));
+        $contado = str_replace(['.', ','], '', $escrito);
+        if (! preg_match('/^(\d+|\d{1,3}([.,]\d{3})+)$/', $escrito) || strlen($contado) > 12) {
+            return $this->volver('recibir', 'error', 'Escriba cuánto dinero contó, en pesos y sin decimales. Por ejemplo: 150.000.');
         }
 
         return $this->operar('recibir', 'historial', function () use ($request, $contado): string {
