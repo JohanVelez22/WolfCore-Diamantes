@@ -98,3 +98,5 @@ Para tener un mes por pagar después del abono, el contrato sintético se atras�
 ## Lista de contratos y botón Quitar (WCD-UX-014, 2026-12-24)
 
 * Si la lista no cabe, cada contrato es una tarjeta con sus valores completos y el botón Quitar. Al quitar uno del medio quedan los demás y el total se recalcula. Prueba: `tests/Interfaz/boton_quitar.cjs`.
+* Reconteo (WCD-UX-016): al pie, los contratos de la lista y el total por pagar. Quitar se puede deshacer. La lista usa todo el ancho de la pantalla.
+* WCD-FIX-016: el servidor rechaza una lista con contratos de más, de menos o repetidos, o con otro total (`RenovacionesService::listaDistinta`). Después de un rechazo o de recargar, la lista vuelve con su cliente y su sucursal y se puede terminar. Prueba: `tests/Interfaz/renovar_varios.cjs`.

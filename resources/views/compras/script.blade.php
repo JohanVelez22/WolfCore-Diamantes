@@ -61,6 +61,15 @@
 			event.preventDefault();
 			agregarArticulo();
 		});
+		// Al agregar, se sigue escribiendo en el artículo nuevo
+		$(document).on('click', '.dl-agregar-articulo button', function () {
+			setTimeout(function () {
+				var fila = $('#tablaArticulos > tbody > tr').last();
+				if (!fila.length) { return; }
+				fila.find('[name^="Grupo_Articulo"]').focus();
+				fila[0].scrollIntoView({ block: 'nearest' });
+			}, 60);
+		});
 	});
 
 	/* Reconteo de artículos y dinero (WCD-UX-015). Va aquí y no en diamond.js para que valga aunque el navegador o la
@@ -121,6 +130,28 @@
 			$('#TotalFilas').val(lista.length > 1 ? lista.length : '');
 		}
 
+		/** Todas las filas se pueden quitar (la primera no traía botón) y Agregar queda debajo de la lista (WCD-UX-016). */
+		function preparar() {
+			var tabla = $('#tablaArticulos');
+			if (!tabla.length) { return; }
+			var agregar = tabla.find('> thead button');
+			if (agregar.length) {
+				agregar.removeClass('btn-sm').removeAttr('aria-label').removeAttr('title').html('<em class="fa fa-plus-circle" aria-hidden="true"></em> Agregar artículo');
+				$('<div class="dl-agregar-articulo"></div>').append(agregar).insertAfter(tabla.closest('.dl-tabla-envuelta').length ? tabla.closest('.dl-tabla-envuelta') : tabla);
+			}
+			tabla.find('> tbody > tr').each(function (i) {
+				var boton = $(this).find('[id="EliminarFila"]');
+				if (!boton.length) {
+					boton = $('<button id="EliminarFila" type="button" class="btn btn-danger"><em class="fa fa-times-circle" aria-hidden="true"></em> Quitar</button>');
+					$('<td></td>').append(boton).appendTo(this);
+				}
+				var nombre = 'Quitar el artículo ' + (i + 1) + detalle(this);
+				if (boton.attr('aria-label') !== nombre) { boton.attr({ 'aria-label': nombre, title: nombre }); }
+			});
+		}
+
+		function detalle(fila) { var t = $.trim(campo(fila, 'Detalle').val() || ''); return t ? ': ' + t : ''; }
+
 		/** Datos que se envían para que el servidor compruebe que recibió lo mismo que se veía. */
 		function oculto(nombre, valor) {
 			var formulario = $('#tablaArticulos').closest('form');
@@ -133,6 +164,7 @@
 		function actualizar() {
 			var tabla = $('#tablaArticulos').length ? $('#tablaArticulos') : $('#bodyDetallesCompra').closest('table');
 			if (!tabla.length || (!$('#tablaArticulos').length && !filas().length)) { return; }
+			preparar();
 			var datos = leer();
 			oculto('Conteo_Articulos', datos.cantidad);
 			oculto('Conteo_Total', datos.total);
@@ -141,12 +173,13 @@
 			if (firma === ultimo && pie.length) { return; }
 			ultimo = firma;
 			if (!pie.length) {
-				pie = $('<div id="conteoArticulos" class="dl-conteo" role="status" aria-live="polite"><p class="dl-conteo-cifras"><span>Artículos: <strong data-conteo="cantidad"></strong></span><span>Total: <strong data-conteo="total"></strong></span></p><p class="dl-conteo-estado"></p></div>');
+				pie = $('<div id="conteoArticulos" class="dl-conteo" role="status" aria-live="polite"><p class="dl-conteo-cifras"><span>Artículos registrados</span> <strong data-conteo="cantidad"></strong></p><p class="dl-conteo-cifras"><span>Valor total</span> <strong data-conteo="total"></strong></p><p class="dl-conteo-estado"></p></div>');
 				var envoltura = tabla.closest('.dl-tabla-envuelta, .table-responsive');
-				(envoltura.length ? envoltura : tabla).after(pie);
+				var agregar = $('.dl-agregar-articulo');
+				(agregar.length ? agregar : envoltura.length ? envoltura : tabla).after(pie);
 			}
 			pie.find('[data-conteo="cantidad"]').text(datos.cantidad);
-			pie.find('[data-conteo="total"]').text('$' + numberFormat(datos.total, 0));
+			pie.find('[data-conteo="total"]').text('$ ' + Dl.pesos(datos.total));
 			var estado = datos.quitados ? (datos.quitados === 1 ? 'Se quita 1 artículo al guardar.' : 'Se quitan ' + datos.quitados + ' artículos al guardar.') : 'Todos los artículos están completos.';
 			if (datos.incompletos.length) {
 				estado = 'Por completar: ' + datos.incompletos.map(function (f) { return 'artículo ' + f.numero + ' (' + f.falta.join(', ') + ')'; }).join('; ') + '.';
@@ -157,11 +190,41 @@
 		$(function () {
 			if (!$('#tablaArticulos, #bodyDetallesCompra').length) { return; }
 			actualizar();
-			$(document).on('input change click reset', function () { setTimeout(actualizar, 0); });
+			$(document).on('input change click reset', function (e) { if (e.type === 'reset') { avisoQuitado.olvidar(); } setTimeout(actualizar, 0); });
+			// Un contrato sin artículos no se envía: el servidor lo rechaza y se perderían las fotos elegidas
+			document.addEventListener('click', function (e) {
+				var boton = e.target.closest && e.target.closest('button[type="submit"]');
+				if (!boton || !boton.form || !$('#tablaArticulos').length || $('#tablaArticulos').closest('form')[0] !== boton.form || leer().cantidad) { return; }
+				e.preventDefault(); e.stopImmediatePropagation();
+				swal('No hay artículos', 'Agregue al menos un artículo con su valor antes de continuar.', 'warning');
+			}, true);
 			setInterval(actualizar, 700); // El precontrato, los grupos y el contrato consultado se llenan por AJAX, sin eventos
 		});
 
-		return { leer: leer, renumerar: renumerar, actualizar: actualizar };
+		return { leer: leer, renumerar: renumerar, actualizar: actualizar, detalle: detalle, campo: campo };
+	})();
+
+	/* Lo último que se quitó se puede recuperar igual a como estaba, en su mismo lugar (WCD-UX-016). Lo usan los artículos
+	 * de un contrato y los contratos de una renovación o una retroventa. */
+	var avisoQuitado = (function () {
+		var pila = [];
+		function pintar(lugar) {
+			$('#avisoQuitado').remove();
+			var ultimo = pila[pila.length - 1];
+			if (!ultimo) { return; }
+			var caja = $('<div id="avisoQuitado" class="dl-quitado"><p role="status"></p><button type="button" class="btn btn-outline-primary"><em class="fa fa-undo" aria-hidden="true"></em> Deshacer</button></div>');
+			$(lugar || ultimo.lugar).last().after(caja);
+			setTimeout(function () { caja.find('p').text('Se quitó ' + ultimo.texto + '.' + (pila.length > 1 ? ' Puede recuperar ' + pila.length + ', uno por uno.' : '')); }, 0);
+			caja.find('button').attr('aria-label', 'Deshacer: recuperar ' + ultimo.texto).on('click', function () {
+				pila.pop();
+				ultimo.deshacer();
+				pintar();
+			});
+		}
+		return {
+			mostrar: function (lugar, texto, deshacer) { pila.push({ lugar: lugar, texto: texto, deshacer: deshacer }); pintar(); },
+			olvidar: function () { pila = []; pintar(); }
+		};
 	})();
 
 	/* Compra que el servidor no guardó: se vuelve a poner lo escrito para corregirlo (WCD-UX-015). */
@@ -361,6 +424,7 @@
 					data: { idCliente, fechaContrato, avaluador, plazo, porcentaje, observacion, totalFilas, articulos, valorArticulos, tipoCompra }
 				}).done(function (data) {
 					swal('Precontrato guardado', 'Puede retomarlo desde la lista de precontratos de esta pantalla.', 'success');
+					avisoQuitado.olvidar();
 					$('#cedula').val('');
 					$('#nombres').val('');
 					$('#apellidos').val('');
@@ -497,6 +561,7 @@
 
 	/* Pone en la tabla los artículos de un precontrato o de una compra que el servidor devolvió. */
 	function pintarArticulos(articulos, tipoCompra) {
+		avisoQuitado.olvidar();
 		articulos.forEach(function (articulo, index) {
 			// Una fila sin grupo elegido muestra los subgrupos de joyería (3), como al agregarla (WCD-FIX-015)
 			agregarArticulo(tipoCompra, articulo.grupo || '3', articulo.subgrupo);
@@ -609,13 +674,23 @@
 	$(function () {
 		$(document).on('click', '#EliminarFila', function (event) {
 			event.preventDefault();
-			$(this).closest('tr').remove();
-			conteoArticulos.renumerar();
-
-			if ($('#tablaArticulos .subtotal_venta').length) { // Compra directa: sus totales de costo y venta
-				recalcularValorTotal();
+			var fila = $(this).closest('tr'), indice = fila.index();
+			var valor = conteoArticulos.campo(fila, 'Valor').val();
+			var texto = 'el artículo ' + (indice + 1) + conteoArticulos.detalle(fila) + (valor ? ' ($ ' + valor.replace(/,/g, '.') + ')' : '');
+			function recontar() {
+				conteoArticulos.renumerar();
+				if ($('#venta').length) { recalcularValorTotal(); } // Compra directa: sus totales de costo y venta
+				conteoArticulos.actualizar();
 			}
-			conteoArticulos.actualizar();
+			fila.detach(); // Se guarda con sus datos por si se deshace
+			recontar();
+			avisoQuitado.mostrar('.dl-agregar-articulo', texto, function () {
+				var filas = $('#tablaArticulos > tbody > tr');
+				if (indice < filas.length) { filas.eq(indice).before(fila); } else { $('#tablaArticulos > tbody').append(fila); }
+				recontar();
+				fila.find('[id="EliminarFila"]').focus();
+			});
+			if (!$('#tablaArticulos > tbody > tr').length) { setTimeout(function () { $('.dl-agregar-articulo button').focus(); }, 0); }
 		});
 	});
 

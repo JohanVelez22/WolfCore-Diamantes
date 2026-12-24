@@ -20,7 +20,7 @@
 .wc-contrato #plazo, .wc-contrato #porcentaje, .wc-contrato #valor1 { font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* ---------- Vehículo: cada dato con su nombre encima, en rejilla (WCD-UX-010) ---------- */
-.wc-contrato .wc-vehiculo { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .9rem 1rem; background: none; }
+.wc-contrato .wc-vehiculo { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: .9rem 1rem; background: none; }
 .wc-contrato .wc-vehiculo thead { display: none; }
 .wc-contrato .wc-vehiculo tbody, .wc-contrato .wc-vehiculo tr { display: contents; }
 .wc-contrato .wc-vehiculo td { display: block; border: 0; padding: 0 !important; text-align: left; }
@@ -63,7 +63,8 @@
 /* ---------- Resumen vivo (contrato y renovación) ---------- */
 .wc-resumen { margin: 1rem 0; padding: 1.1rem 1.25rem; border-radius: 16px; border: 2px solid #102c46; background: var(--dl-superficie-solida, #fff); color: var(--dl-texto); }
 .wc-resumen h2 { margin: 0 0 .75rem; font-size: 1.2rem; font-weight: 800; color: var(--dl-titulo); }
-.wc-resumen dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem 1.25rem; margin: 0; }
+.wc-resumen dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .75rem 1.25rem; margin: 0; }
+.wc-resumen dl > * { min-width: 0; }
 .wc-resumen dt { font-size: .9rem; font-weight: 600; color: var(--dl-texto-suave); }
 .wc-resumen dd { margin: 0; font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .wc-resumen .wc-resumen-total dd { font-size: 1.6rem; color: #102c46; }
@@ -83,11 +84,32 @@
 	background: transparent; color: #fff; border: 2px solid rgba(255, 255, 255, .7); }
 .wc-nueva.wc-contrato .card-footer .dl-acciones > button[type="submit"], .wc-nueva.wc-renovacion .card-footer .dl-acciones > button[type="submit"] { order: 9; min-width: min(100%, 16rem); max-width: 100%; white-space: normal; font-size: 1.15rem; }
 
-/* Diamantes AI no tapa las acciones de la operación (WCD-UX-014): se queda en un círculo y la barra le deja su espacio.
+/* Diamantes AI no tapa campos ni acciones de la operación (WCD-UX-014 y 016): en estas pantallas va en la barra superior.
    El lector de pantalla sigue leyendo su nombre. */
-body.wc-nueva:is(.wc-contrato, .wc-renovacion, :has(#datosRetroventa)) .wc-ai-boton { width: 56px; height: 56px; padding: 0; justify-content: center; font-size: 1.25rem; }
-body.wc-nueva:is(.wc-contrato, .wc-renovacion, :has(#datosRetroventa)) .wc-ai-boton > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media (min-width: 768px) { body.wc-nueva:is(.wc-contrato, .wc-renovacion, :has(#datosRetroventa)) .card-footer:has(.dl-acciones) { margin-right: 72px; } }
+.dl-barra-der .wc-ai-boton { position: static; flex: none; width: 2.75rem; height: 2.75rem; min-width: 44px; min-height: 44px; margin: 0 .25rem; padding: 0; justify-content: center; font-size: 1.1rem; box-shadow: none; }
+.dl-barra-der .wc-ai-boton > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Barra angosta (tableta, o mucho aumento): el buscador no se aplasta. Accesos está en Frecuentes y el tema en «Aa Ver» */
+@media (min-width: 768px) and (max-width: 819.98px) {
+	body.wc-nueva .dl-barra .wc-pref-boton span + span { display: none; }
+	body.wc-nueva .dl-barra .dl-fecha { font-size: 1rem; padding-left: .5rem; padding-right: .5rem; }
+	body.wc-nueva .dl-barra .dl-fecha-item em, body.wc-nueva .dl-barra .dl-fecha-item i, body.wc-nueva .dl-barra .dl-fecha-item svg { display: none; }
+}
+/* Celular angosto o tableta con letra grande: medidas fijas para que el perfil no quede cortado. Accesos sigue en el menú */
+@media (max-width: 419.98px), (min-width: 768px) and (max-width: 819.98px) {
+	body.wc-nueva .dl-barra .dl-accesos-item { display: none !important; }
+	body.wc-nueva .dl-barra-der .wc-ai-boton { width: 44px; height: 44px; margin: 0 2px; }
+	body.wc-nueva .dl-barra .dl-buscar-item { flex: 0 0 48px; min-width: 48px; }
+	body.wc-nueva.wc-nueva .topnavbar .dl-barra .dl-buscar { width: 48px; min-width: 0; margin: 0; padding: 0; justify-content: center; }
+}
+/* Las opciones del menú, al desplazarse, no quedan debajo del logo */
+@media (min-width: 768px) { body.wc-nueva .wrapper .aside-container .aside-inner { padding-top: calc(var(--dl-alto-nav) + var(--dl-gap-nav) * 2 + 1rem); } }
+body.wc-nueva .dl-barra .dl-buscar-item { min-width: 3rem; }
+@media (min-width: 768px) { body.wc-nueva .dl-barra > .dl-barra-der { flex: 1 1 0; } }
+@media (min-width: 768px) and (max-width: 959.98px) {
+	body.wc-nueva .dl-barra .dl-accesos-item, body.wc-nueva .dl-barra .dl-tema { display: none !important; }
+	body.wc-nueva .dl-barra .dl-buscar .dl-buscar-texto, body.wc-nueva .dl-barra .dl-buscar kbd { display: none !important; }
+	.wc-nueva.wc-nueva .topnavbar .dl-barra .dl-buscar { justify-content: center; padding: 0; }
+}
 
 .wc-aviso-guardado { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-size: 1.05rem; border-width: 2px; }
 .wc-aviso-guardado .btn { min-height: 3rem; display: inline-flex; align-items: center; gap: .4rem; font-weight: 700; }
@@ -109,6 +131,7 @@ body.wc-nueva:is(.wc-contrato, .wc-renovacion, :has(#datosRetroventa)) .wc-ai-bo
 .wc-confirmar header, .wc-confirmar footer { flex: none; }
 .wc-falla { width: 100%; margin: .5rem 0 0; padding: .6rem .9rem; border-left: 6px solid #b42318; border-radius: 8px; background: #fdecea; color: #7a1710; font-size: 1.125rem; font-weight: 700; text-align: left; }
 .wc-confirmar .wc-resumen { margin: 0; border-width: 1px; }
+@media (max-width: 400px) { .wc-confirmar .wc-resumen { padding: 0; border: 0; } }
 .wc-confirmar footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; padding: 1rem 1.4rem 1.3rem; border-top: 1px solid var(--dl-borde, #d5dde6); }
 .wc-confirmar footer .btn { min-height: 3.25rem; font-size: 1.05rem; font-weight: 700; }
 </style>
@@ -117,7 +140,7 @@ body.wc-nueva:is(.wc-contrato, .wc-renovacion, :has(#datosRetroventa)) .wc-ai-bo
 	'use strict';
 	/** Lee un valor en pesos escrito con puntos de miles ("1.250.000") y devuelve el entero. */
 	function pesos(texto) { var d = String(texto || '').replace(/[^0-9-]/g, ''); return d ? parseInt(d, 10) : 0; }
-	function formato(n) { return '$ ' + Math.round(n).toLocaleString('es-CO'); }
+	function formato(n) { return '$\u00a0' + Math.round(n).toLocaleString('es-CO'); }
 	function valor(id) { var c = document.getElementById(id); return c ? String(c.value || '').trim() : ''; }
 	function texto(id) { var c = document.getElementById(id); if (!c) { return ''; } if (c.tagName === 'SELECT') { var o = c.options[c.selectedIndex]; return o ? o.text.trim() : ''; } return String(c.value || '').trim(); }
 	function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
@@ -367,6 +390,13 @@ body.wc-nueva:is(.wc-contrato, .wc-renovacion, :has(#datosRetroventa)) .wc-ai-bo
 		destino.parentNode.insertBefore(aviso, destino.nextSibling);
 	}
 
-	document.addEventListener('DOMContentLoaded', function () { contrato(); renovacion(); avisoGuardado(); });
+	function asistenteEnLaBarra() {
+		var boton = document.getElementById('wc-ai-abrir'), barra = document.querySelector('.dl-barra-der');
+		if (!boton || !barra || !document.querySelector('.wc-nueva .card-footer.bg-primary, #datosRenovacion, #datosRetroventa')) { return; }
+		var lugar = document.createElement('li'); lugar.className = 'nav-item d-flex align-items-center'; lugar.appendChild(boton);
+		barra.insertBefore(lugar, barra.firstChild);
+	}
+
+	document.addEventListener('DOMContentLoaded', function () { contrato(); renovacion(); avisoGuardado(); asistenteEnLaBarra(); });
 })();
 </script>

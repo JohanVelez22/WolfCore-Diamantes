@@ -104,6 +104,14 @@ class ComprasTest extends TestCase
         $this->assertSame([], $falso->llamadas);
     }
 
+    public function test_si_lo_guardado_no_cuadra_se_deshace_y_lo_escrito_vuelve(): void
+    {
+        $this->falso(resultado: 'Error');
+        $this->guardar()->assertRedirect(base_url('compras'));
+        $this->assertStringContainsString('No se guardó la compra', (string) $this->aviso());
+        $this->assertSame('anillo', $this->sesionGuardada()['compra_devuelta']['Detalle_Articulo1']);
+    }
+
     /** Quitar el artículo del medio sin renumerar deja las filas 1 y 3: se guardan las dos. */
     public function test_una_numeracion_con_hueco_guarda_todos_los_articulos(): void
     {
@@ -130,9 +138,9 @@ class ComprasTest extends TestCase
     public static function comprasQueNoCoinciden(): array
     {
         return [
-            'la página vieja repitió un número de fila' => [['TotalFilas' => '3'], 'llegaron 1 artículos por $100,000 y en la pantalla había 3'],
-            'el conteo del pie es otro' => [['Conteo_Articulos' => '2', 'Conteo_Total' => '100000'], 'en la pantalla había 2 por $100,000'],
-            'el total del pie es otro' => [['Conteo_Articulos' => '1', 'Conteo_Total' => '480000'], 'en la pantalla había 1 por $480,000'],
+            'la página vieja repitió un número de fila' => [['TotalFilas' => '3'], 'llegaron 1 artículos por $ 100.000 y en la pantalla había 3'],
+            'el conteo del pie es otro' => [['Conteo_Articulos' => '2', 'Conteo_Total' => '100000'], 'en la pantalla había 2 por $ 100.000'],
+            'el total del pie es otro' => [['Conteo_Articulos' => '1', 'Conteo_Total' => '480000'], 'en la pantalla había 1 por $ 480.000'],
             'un artículo sin valor' => [['TotalFilas' => '2', 'Detalle_Articulo2' => 'televisor', 'Subgrupo_Articulo2' => '11'], 'El artículo 2 no tiene valor'],
         ];
     }

@@ -20,7 +20,7 @@ php artisan wolfcore:demostracion
 ```
 
 * Los dos repositorios son necesarios: las correcciones de los artículos (WCD-FIX-012 y 015) y del botón Quitar están repartidas entre los dos.
-* Después de actualizar, recargar la página con Ctrl + F5.
+* Desde el 2026-12-24 el navegador toma solo los archivos nuevos. La primera vez, recargar la página con Ctrl + F5.
 * La base debe tener las migraciones de [`GUIA-PRUEBA-LOCAL.md`](GUIA-PRUEBA-LOCAL.md) §2.
 * El comando se niega a correr si el nombre de la base no termina en `_prueba`. Cada vez que se corre crea seis contratos más y muestra sus números; la primera vez empiezan en 10000001.
 * Entrar en `http://127.0.0.1:8202/` con `prueba.admin` y abrir `http://127.0.0.1:8202/interfaz_nueva`.
@@ -82,11 +82,22 @@ Recorridos en navegador sobre una copia limpia, en escritorio y en celular con l
 
 Correr otra vez `php artisan wolfcore:demostracion` y usar los números nuevos que muestra. Para dejar la base como estaba, restaurar la copia `_prueba`.
 
-## Reconteo de artículos (WCD-UX-015)
+## Reconteo de artículos (WCD-UX-015 y WCD-UX-016)
 
-En `http://127.0.0.1:8202/compras`, con una cédula nueva:
+En `http://127.0.0.1:8202/compras`, con una cédula nueva. Cada artículo es una tarjeta con su número y su botón **Quitar**; **Agregar artículo** está debajo del último.
 
-1. Escribir ANILLO por 100000, agregar TELEVISOR (grupo de electrodomésticos) por 200000 y CADENA por 300000. Al pie: **3 artículos, $600,000**.
-2. Quitar el televisor. Al pie: **2 artículos, $400,000**, y la cadena conserva sus pesos y su valor.
-3. Agregar RELOJ por 80000. Mientras falten datos, el pie dice cuáles. Al final: **3 artículos, $480,000**.
-4. Guardar como precontrato, abrirlo de nuevo y crear el contrato. La consulta, el contrato impreso, la caja y el inventario muestran los mismos 3 artículos por $480.000.
+1. Escribir ANILLO por 100000, TELEVISOR por 200000, CADENA por 300000, CELULAR por 400000 y COMPUTADOR por 500000. Al pie: **5 artículos, $1.500.000**.
+2. **Quitar** el televisor. Al pie: **4 artículos, $1.300.000**; las tarjetas quedan numeradas de 01 a 04 y conservan sus datos.
+3. Pulsar **Deshacer**: el televisor vuelve a su lugar. Quitarlo otra vez.
+4. Agregar RELOJ por 150000. Mientras falten datos, el pie dice cuáles. Al final: **5 artículos, $1.450.000**.
+5. Crear el contrato. La consulta, el contrato impreso, la caja y el inventario muestran los mismos 5 artículos por $1.450.000.
+
+## Renovar varios contratos y quitar uno (WCD-UX-016)
+
+1. En `http://127.0.0.1:8202/renovacion_compras`, agregar varios contratos del mismo cliente. Al pie: cuántos hay y el total por pagar.
+2. **Quitar** uno: el total baja lo que valía ese contrato y los demás no cambian. **Deshacer** lo devuelve.
+3. Recargar la página: la lista sigue igual.
+
+## Modificar un contrato
+
+En `http://127.0.0.1:8202/modificar_compras`, marcar **Modificar** en un artículo antes de escribir. Si el servidor no acepta el cambio, dice por qué, no guarda nada y lo escrito sigue en la pantalla.

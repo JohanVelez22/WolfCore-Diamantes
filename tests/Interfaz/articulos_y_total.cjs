@@ -99,13 +99,13 @@ const ver = (t, ok, d = '') => {
         );
     await cliente();
     let t = await pie();
-    ver('al abrir marca lo que falta', /Artículos: 1 Total: \$0 Por completar: artículo 1/.test(t), t);
+    ver('al abrir marca lo que falta', /Artículos registrados 1 Valor total \$ 0 Por completar: artículo 1/.test(t), t);
     await llenar(0, 'ANILLO', '100000', 5);
     t = await pie();
-    ver('alta 1', /Artículos: 1 Total: \$100,000 Todos/.test(t), t);
+    ver('alta 1', /Artículos registrados 1 Valor total \$ 100\.000 Todos/.test(t), t);
     await agregar();
     t = await pie();
-    ver('fila nueva incompleta', /Artículos: 2 Total: \$100,000 Por completar: artículo 2 \(/.test(t), t);
+    ver('fila nueva incompleta', /Artículos registrados 2 Valor total \$ 100\.000 Por completar: artículo 2 \(/.test(t), t);
     await foto('1-articulo-incompleto');
     await grupo(1, '1');
     await llenar(1, 'TELEVISOR', '200000', 5);
@@ -113,12 +113,12 @@ const ver = (t, ok, d = '') => {
     await grupo(2, '3');
     await llenar(2, 'CADENA', '300000', 7);
     t = await pie();
-    ver('tres artículos', /Artículos: 3 Total: \$600,000 Todos/.test(t), t);
+    ver('tres artículos', /Artículos registrados 3 Valor total \$ 600\.000 Todos/.test(t), t);
     await foto('2-tres-articulos-600000');
     const antes = await tabla();
     await fila(1).locator('[id=EliminarFila]').click();
     t = await pie();
-    ver('quitar el del medio: 2 por 400.000', /Artículos: 2 Total: \$400,000 Todos/.test(t), t);
+    ver('quitar el del medio: 2 por 400.000', /Artículos registrados 2 Valor total \$ 400\.000 Todos/.test(t), t);
     await foto('3-sin-televisor-400000');
     let d = await tabla();
     const sin = (x) => x.replace(/\|[^|]*$/, '');
@@ -127,11 +127,11 @@ const ver = (t, ok, d = '') => {
     await grupo(2, '3');
     await llenar(2, 'RELOJ', '80000', 3);
     t = await pie();
-    ver('agregar reloj: 3 por 480.000', /Artículos: 3 Total: \$480,000 Todos/.test(t), t);
+    ver('agregar reloj: 3 por 480.000', /Artículos registrados 3 Valor total \$ 480\.000 Todos/.test(t), t);
     await foto('4-con-reloj-480000');
     await fila(1).locator('[name^=Valor_Articulo]').fill('310000');
     t = await pie();
-    ver('editar un valor', /\$490,000/.test(t), t);
+    ver('editar un valor', /\$ 490\.000/.test(t), t);
     await fila(1).locator('[name^=Valor_Articulo]').fill('300000');
     d = await tabla();
     ver('numeración seguida', d.map((x) => x.split('|').pop()).join() === 'Valor_Articulo1,Valor_Articulo2,Valor_Articulo3', d.join('  '));
@@ -158,7 +158,7 @@ const ver = (t, ok, d = '') => {
     }, id);
     await p.waitForTimeout(2500);
     t = await pie();
-    ver('precontrato retomado', /Artículos: 3 Total: \$480,000 Todos/.test(t), t + JSON.stringify(await tabla()));
+    ver('precontrato retomado', /Artículos registrados 3 Valor total \$ 480\.000 Todos/.test(t), t + JSON.stringify(await tabla()));
     // envío que no coincide: no guarda, conserva el formulario y el precontrato
     const compras = () => sql(`select count(*) from dipei.compra join dipei.persona on persona_id=fk_persona where persona_cedula='${ced}'`);
     const enviar = async () => {
@@ -236,7 +236,7 @@ const ver = (t, ok, d = '') => {
             await llenar(1, 'CADENA', '300000', 7);
         }
         t = await pie();
-        ver('  corregido: 3 por 480.000', /Artículos: 3 Total: \$480,000 Todos/.test(t), t + JSON.stringify(await tabla()));
+        ver('  corregido: 3 por 480.000', /Artículos registrados 3 Valor total \$ 480\.000 Todos/.test(t), t + JSON.stringify(await tabla()));
     }
     await enviar();
     await p.waitForTimeout(800);

@@ -35,6 +35,32 @@ class RenovacionesService
     }
 
     /**
+     * Mensaje si los contratos que llegaron, o su suma, no son los que se veían en la lista (WCD-FIX-016). La base revisa
+     * además el valor de cada contrato (dipei.fn_prorroga_nueva).
+     *
+     * @param  array<string, mixed>  $post
+     */
+    public static function listaDistinta(array $post, int $tope): string
+    {
+        $contratos = [];
+        $suma = 0;
+        foreach ($post as $campo => $valor) {
+            if (preg_match('/^numContrato_([1-9][0-9]*)$/D', (string) $campo, $partes)) {
+                $contratos[] = $valor;
+                $suma += (int) ($post['valor_'.$partes[1]] ?? 0);
+            }
+        }
+        $total = (string) ($post['Total_Renovaciones'] ?? '');
+        $visto = (int) preg_replace('/[^0-9]/', '', $total);
+        if (count($contratos) === $tope && count(array_unique($contratos)) === $tope && ($total === '' || abs($visto - $suma) <= $tope)) {
+            return '';
+        }
+
+        return 'Encontramos una diferencia en la renovación: llegaron '.count($contratos).' contratos por $ '.pesos($suma).' y en la pantalla había '.$tope
+            .($total === '' ? '' : ' por $ '.pesos($visto)).'. No se guardó nada. Revise la lista antes de continuar.';
+    }
+
+    /**
      * dipei.fn_prorroga_nueva: devuelve el arreglo como texto ("[0:1]={llave,factura}"). Los errores de la base suben
      * como QueryException.
      */

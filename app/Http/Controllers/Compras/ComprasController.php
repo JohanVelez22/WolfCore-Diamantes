@@ -95,7 +95,7 @@ class ComprasController extends Controller
         }
         // No se guarda un precontrato con menos artículos o con otro total del que se veía (WCD-UX-015)
         if ((int) $post->get('tipoCompra') !== 4 && ($completos !== count($articulos) || $completos !== count($valores) || $completos !== (int) $post->get('totalFilas'))) {
-            return response('Los artículos que llegaron no coinciden con los de la pantalla o falta algún valor. Lo escrito sigue en la pantalla: revíselo y vuelva a guardar.', 409);
+            return response('Encontramos una diferencia en el precontrato: los artículos que llegaron no coinciden con los de la pantalla o falta algún valor. Revise los artículos antes de continuar. Su información se ha conservado.', 409);
         }
         $detalle = ['Articulos' => $request->post('articulos')];
         $vehiculo = $request->post('artVehiculo');
@@ -251,17 +251,19 @@ class ComprasController extends Controller
             if ($error === '' && $tipoCompra != 4) {
                 $error = ComprasService::conteoDistinto($post->all(), $valorTotal);
             }
-            if ($error !== '') {
+            $resultado = $error === '' ? $this->compras->guardarCompra($this->cabecera($post->all(), $tipoCompra, $valorTotal), $articulos, $tipoCompra) : 'Error';
+            if ($resultado === 'Error') {
                 DB::rollBack();
+                $error = $error !== '' ? $error : 'Encontramos una diferencia en el contrato: la suma de los artículos no coincide con el valor total. No se guardó la compra. Revise los artículos antes de continuar. Su información se ha conservado.';
+                Log::error('Compra no guardada. Usuario '.(int) $this->sesion->get('usuarioId').', negocio '.(int) $this->sesion->get('negocioId').', tipo '.(int) $tipoCompra.': '.$error);
                 $this->sesion->flash('error', $error);
                 $this->devolverCompra($post->all());
 
                 return Respuestas::redirigir($url);
             }
-            $resultado = $this->compras->guardarCompra($this->cabecera($post->all(), $tipoCompra, $valorTotal), $articulos, $tipoCompra);
             // El precontrato usado se borra solo si el contrato quedó guardado (WCD-FIX-009)
             $precontrato = $post->get('PreContratoId');
-            if ($resultado !== 'Error' && ! empty($precontrato)) {
+            if (! empty($precontrato)) {
                 $this->compras->eliminarPrecontrato(intval($precontrato), $tipoCompra);
             }
             DB::commit();
@@ -277,17 +279,13 @@ class ComprasController extends Controller
             throw $e;
         }
         $this->guardarFotos($request, $imagenes, $resultado);
-        if ($resultado !== 'Error') {
-            if ($tipoCompra == 4) {
-                return Respuestas::redirigir($url.'?print=contrato_vehiculo&idCompra='.$resultado);
-            } elseif ($tipoCompra != 2 && $tipoCompra != 5) {
-                return Respuestas::redirigir($url.'?print=contrato&idCompra='.$resultado);
-            }
-
-            return Respuestas::redirigir($url.'?print=qr&idCompra='.$resultado);
+        if ($tipoCompra == 4) {
+            return Respuestas::redirigir($url.'?print=contrato_vehiculo&idCompra='.$resultado);
+        } elseif ($tipoCompra != 2 && $tipoCompra != 5) {
+            return Respuestas::redirigir($url.'?print=contrato&idCompra='.$resultado);
         }
 
-        return Respuestas::redirigir($url);
+        return Respuestas::redirigir($url.'?print=qr&idCompra='.$resultado);
     }
 
     /**
