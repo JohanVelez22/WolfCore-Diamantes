@@ -166,6 +166,8 @@
 	.wc-nueva .card-footer.bg-primary { bottom: 84px; justify-content: stretch; }
 	.wc-nueva .card-footer.bg-primary > .btn { flex: 1 1 auto; }
 }
+/* Pantalla baja o con mucho aumento (150 % o más): la barra de acciones va al final y no tapa los campos (WCD-UX-016) */
+@media (max-height: 600px) { body.wc-nueva .card-footer.bg-primary { position: static !important; } }
 @media (prefers-reduced-motion: reduce) { .wc-acceso, .wc-punto > summary::after, .wc-nueva fieldset label.c-radio, .wc-nueva fieldset .c-radio > label { transition: none; } }
 /* WCD-UI-004: barra superior. El buscador pasa a ser un campo ancho junto al botón del menú y la cinta de precios
    baja a una franja propia debajo, para que ninguno de los dos quede recortado. */

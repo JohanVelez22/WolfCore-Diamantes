@@ -101,6 +101,30 @@ class SesionCiTest extends TestCase
         $s3->cerrar(new Response);
     }
 
+    public function test_una_consulta_en_segundo_plano_no_se_lleva_el_aviso_de_la_siguiente_pantalla(): void
+    {
+        $id = str_repeat('h', 32);
+        file_put_contents($this->carpeta.DIRECTORY_SEPARATOR.'ci_session_test'.$id, SesionCi::codificar(['__ci_last_regenerate' => time()]));
+        $guardar = $this->sesion();
+        $guardar->iniciar($this->peticion($id));
+        $guardar->flash('error', 'No se guardó nada.');
+        $guardar->cerrar(new Response);
+
+        $ajax = $this->sesion();
+        $ajax->iniciar(Request::create('/', 'GET', [], ['ci_session_test' => $id], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']));
+        $ajax->cerrar(new Response);
+
+        $pantalla = $this->sesion();
+        $pantalla->iniciar($this->peticion($id));
+        $this->assertSame('No se guardó nada.', $pantalla->flashdata('error'));
+        $pantalla->cerrar(new Response);
+
+        $siguiente = $this->sesion();
+        $siguiente->iniciar($this->peticion($id));
+        $this->assertNull($siguiente->flashdata('error'));
+        $siguiente->cerrar(new Response);
+    }
+
     public function test_regenerar_cambia_el_id_borra_el_archivo_anterior_y_conserva_datos(): void
     {
         $s = $this->sesion();

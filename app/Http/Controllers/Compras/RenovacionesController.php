@@ -18,6 +18,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -176,6 +177,13 @@ class RenovacionesController extends Controller
                 $this->sesion->flash('error', $fecha === null
                     ? 'La fecha de la operación no es válida o está fuera de su rango de trabajo ('.$this->sesion->get('fechaMin', '').' a '.$this->sesion->get('fechaMax', '').').'
                     : 'No hay contratos para renovar.');
+
+                return Respuestas::redirigir($ruta);
+            }
+            if (($diferencia = RenovacionesService::listaDistinta($post->all(), $tope)) !== '') {
+                DB::commit();
+                Log::error('Renovación no guardada. Usuario '.(int) $usuario.', negocio '.(int) $negocio.': '.$diferencia);
+                $this->sesion->flash('error', $diferencia);
 
                 return Respuestas::redirigir($ruta);
             }

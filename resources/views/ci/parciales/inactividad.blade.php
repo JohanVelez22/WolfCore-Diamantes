@@ -24,7 +24,7 @@
 			</div>
 		</div>
 	</div>
-	<script src="{!! base_url('assets/js/inactividad.js?v=20261108') !!}" id="dl-inactividad-script"
+	<script src="{!! asset_v('assets/js/inactividad.js') !!}" id="dl-inactividad-script"
 		data-minutos="{{ (int) $minutosInactividad }}" data-aviso="{{ (int) $segundosAviso }}"
 		data-ping="{!! base_url('sesion_actividad') !!}" data-salir="{!! base_url('cerrar_sesion?motivo=inactividad') !!}"></script>
 @endif

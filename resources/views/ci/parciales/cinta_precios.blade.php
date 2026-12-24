@@ -11,5 +11,5 @@
 	<button type="button" class="btn btn-secondary btn-xs ml-1" id="dl-cinta-recargar" aria-label="Recargar precios" title="Recargar precios"><i class="fa fa-rotate" aria-hidden="true"></i></button>
 	<a class="btn btn-secondary btn-xs ml-1" id="dl-cinta-editar" href="{!! base_url('avaluo_joyas') !!}" aria-label="Editar precios" title="Editar precios" hidden><i class="fa fa-pen" aria-hidden="true"></i></a>
 </div>
-<script src="{!! base_url('assets/js/cinta-precios.js') !!}?v=20261205" defer></script>
+<script src="{!! asset_v('assets/js/cinta-precios.js') !!}" defer></script>
 @endif

@@ -59,3 +59,14 @@
 * Si algo no coincide no se escribe nada. Lo recibido vuelve en `compra_devuelta` (una sola vez, en la sesión) y `restaurarCompraDevuelta` lo pone otra vez en la pantalla. Las fotos se eligen de nuevo.
 * El precontrato incompleto o que no cuadra responde 409 y no se guarda. Guardar un precontrato no toca `dipei.deco`.
 * Prueba de navegador: `tests/Interfaz/articulos_y_total.cjs`.
+
+## 10. Tarjetas, deshacer y avisos que no se pierden (WCD-UX-016 y WCD-FIX-016, 2026-12-24)
+
+* Cada artículo es una tarjeta en todos los tamaños de pantalla. Quitar dice qué artículo es y se puede deshacer; no se guarda un contrato sin artículos.
+* Después de escribir la compra y antes de confirmarla, el servidor cuenta y suma lo que quedó en la base. Si no es lo de la pantalla deshace todo, avisa, devuelve lo escrito y deja el caso en el registro, sin datos del cliente.
+* `asset_v` siempre pone versión a los archivos propios, para que el navegador no use un JavaScript anterior después de actualizar.
+* Una consulta en segundo plano ya no consume el aviso de la pantalla siguiente (`SesionCi::envejecerFlash` y `MY_Session` en CodeIgniter). Antes una operación podía rechazarse sin que se viera el motivo.
+* Modificar compras: `modificarCompras.js` guarda lo escrito en la pestaña al enviar y lo recupera si el servidor lo rechaza.
+* Pruebas de navegador: `secuencias_articulos.cjs`, `modificar_conserva.cjs`, `revision_visual.cjs` y `avisos_y_teclado.cjs`.
+* Datos largos de solo lectura (por ejemplo, el nombre del avaluador): si no caben en su campo, `interfaz.js` (bloque 17) los muestra completos en varias líneas.
+* Barra superior: en pantallas angostas el buscador y el perfil quedan enteros; Accesos y el tema se abren desde el menú y «Aa Ver». `tests/Interfaz/revision_visual.cjs` también revisa la barra.

@@ -47,6 +47,17 @@ html.wc-ui:not([data-tema="oscuro"]) {
 /* ---------- Foco siempre visible (WCAG 2.4.7 y 2.4.13): 3 px, separado del control ---------- */
 html.wc-ui :focus-visible { outline: 3px solid var(--dl-foco) !important; outline-offset: 2px !important; box-shadow: 0 0 0 6px var(--dl-foco-halo) !important; }
 html.wc-ui[data-tema="oscuro"] :focus-visible { outline-color: #ffdd50 !important; }
+/* Un campo o una lista con icono: el borde de foco rodea todo el campo, no un pedazo corrido */
+html.wc-ui .input-group .select2-selection:focus-visible, html.wc-ui .input-group > .form-control:focus-visible { outline: 0 !important; box-shadow: none !important; }
+html.wc-ui .input-group:has(.select2-selection:focus-visible, > .form-control:focus-visible) { outline: 3px solid #175cd3; outline-offset: 2px; }
+html.wc-ui[data-tema="oscuro"] .input-group:has(.select2-selection:focus-visible, > .form-control:focus-visible) { outline-color: #ffdd50; }
+html.wc-ui .input-group > .form-control[readonly] { padding-right: .25rem !important; }
+/* Los avisos se leen igual de grandes que la pantalla */
+html.wc-ui .swal-title { font-size: 1.5rem; }
+html.wc-ui .swal-text { font-size: 1.125rem; }
+html.wc-ui .swal-button { min-height: 3rem; padding: .6rem 1.6rem; font-size: 1.125rem; }
+/* Celular muy angosto: el icono de adorno cede su lugar para que el dato se lea completo */
+@media (max-width: 340px) { html.wc-ui .input-group > .input-group-prepend:not(:has(input, button)) { display: none; } }
 
 /* ---------- Vista cómoda (inicial): campos y botones de 48 px o más, etiquetas visibles y separadas ---------- */
 html.wc-ui[data-wc-densidad="comoda"] .wrapper .form-control:not(textarea),

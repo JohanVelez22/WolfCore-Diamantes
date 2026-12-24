@@ -108,7 +108,7 @@ class SesionCi
                 $this->anotarRotado($id);
             }
         }
-        $this->envejecerFlash();
+        $this->envejecerFlash($ajax);
     }
 
     /**
@@ -422,9 +422,10 @@ class SesionCi
     }
 
     /**
-     * _ci_init_vars(): lo marcado 'new' pasa a 'old'; lo 'old' (o tempdata vencida) se borra.
+     * _ci_init_vars(): lo marcado 'new' pasa a 'old'; lo 'old' (o tempdata vencida) se borra. Una consulta en segundo
+     * plano no gasta los avisos nuevos: son para la siguiente pantalla (WCD-FIX-016, igual que MY_Session en CodeIgniter).
      */
-    private function envejecerFlash(): void
+    private function envejecerFlash(bool $ajax): void
     {
         if (empty($this->datos['__ci_vars']) || ! is_array($this->datos['__ci_vars'])) {
             return;
@@ -432,7 +433,7 @@ class SesionCi
         $ahora = time();
         foreach ($this->datos['__ci_vars'] as $clave => $marca) {
             if ($marca === 'new') {
-                $this->datos['__ci_vars'][$clave] = 'old';
+                $this->datos['__ci_vars'][$clave] = $ajax ? 'new' : 'old';
             } elseif ($marca === 'old' || $marca < $ahora) {
                 unset($this->datos[$clave], $this->datos['__ci_vars'][$clave]);
             }

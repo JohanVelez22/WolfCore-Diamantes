@@ -200,6 +200,12 @@ class ComprasService
                 ];
             }
             DB::table('dipei.deco')->insert($filas);
+            // Antes de confirmar se lee lo que quedó escrito: artículos, su suma y el valor que sale de caja (WCD-FIX-016)
+            $guardado = DB::selectOne('SELECT c.compra_valorico::bigint AS valor, coalesce(sum(d.deco_valor), 0)::bigint AS suma, count(d.deco_id) AS articulos
+                FROM dipei.compra c LEFT JOIN dipei.deco d ON d.fk_compra = c.compra_id AND d.deco_estado WHERE c.compra_id = ? GROUP BY c.compra_id', [$id]);
+            if (! $guardado || (int) $guardado->articulos !== count($filas) || (int) $guardado->valor !== (int) $guardado->suma) {
+                return 'Error';
+            }
         }
 
         return $id;
@@ -283,7 +289,7 @@ class ComprasService
     {
         $faltan = array_diff(self::filasArticulos($post), array_column($articulos ?? [], 'deco_conse'));
 
-        return $faltan === [] ? '' : 'El artículo '.reset($faltan).' no tiene valor: escriba su valor o quite la fila. No se guardó la compra; lo escrito sigue en la pantalla.';
+        return $faltan === [] ? '' : 'El artículo '.reset($faltan).' no tiene valor: escriba su valor o quite el artículo. No se guardó la compra. Su información se ha conservado.';
     }
 
     /**
@@ -304,8 +310,8 @@ class ComprasService
             return '';
         }
 
-        return 'No se guardó la compra: llegaron '.$llegaron.' artículos por $'.number_format($total, 0).' y en la pantalla había '
-            .$esperados.($totalVisto === null ? '' : ' por $'.number_format($totalVisto, 0)).'. Lo que llegó sigue en la pantalla: complete los artículos y vuelva a guardar.';
+        return 'Encontramos una diferencia en el contrato: llegaron '.$llegaron.' artículos por $ '.pesos($total).' y en la pantalla había '
+            .$esperados.($totalVisto === null ? '' : ' por $ '.pesos($totalVisto)).'. No se guardó la compra. Revise los artículos antes de continuar. Su información se ha conservado.';
     }
 
     /** C_GuardarCompras::valorPesos(): pesos enteros ("1.250.000", "1,250,000" o "1250000"); -1 si no es entero. */

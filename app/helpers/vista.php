@@ -29,15 +29,20 @@ if (! function_exists('asset_v')) {
     /**
      * URL de un archivo propio (JS/CSS) con su versión para la caché del navegador: la fecha de modificación
      * del archivo en la carpeta pública de CodeIgniter (config wolfcore.ruta_publica_ci), igual que asset_v()
-     * de CodeIgniter. Sin esa carpeta configurada la URL sale sin versión. Ya escapada para HTML.
+     * de CodeIgniter. Si no está configurada se busca al lado de este proyecto y, si no se encuentra, la versión es el
+     * día: el navegador nunca se queda con un archivo viejo después de actualizar (WCD-FIX-016). Ya escapada para HTML.
      */
     function asset_v(string $ruta): string
     {
         $ruta = ltrim($ruta, '/');
         $carpeta = (string) config('wolfcore.ruta_publica_ci', '');
-        $archivo = $carpeta !== '' ? rtrim($carpeta, '/\\').DIRECTORY_SEPARATOR.$ruta : '';
-        $version = $archivo !== '' && is_file($archivo) ? @filemtime($archivo) : false;
+        foreach (array_filter([$carpeta, dirname(base_path()).'/Proyectodiamantes', dirname(base_path()).'/proyectodiamantes']) as $lugar) {
+            $archivo = rtrim($lugar, '/\\').DIRECTORY_SEPARATOR.$ruta;
+            if (is_file($archivo) && ($version = @filemtime($archivo))) {
+                return html_escape(base_url($ruta).'?v='.$version);
+            }
+        }
 
-        return html_escape(base_url($ruta).($version ? '?v='.$version : ''));
+        return html_escape(base_url($ruta).'?v='.date('Ymd'));
     }
 }

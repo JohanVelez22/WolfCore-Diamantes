@@ -39,7 +39,7 @@
 	.cf-debe.cf-bien { border-left-color: #157347; background: rgba(21, 115, 71, .1); }
 	.cf-acciones { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
 	.cf .cf-acciones .cf-boton { margin: 0 !important; }
-	.cf-tabla { overflow-x: auto; } .cf-tabla table { width: 100%; font-size: 1.0625rem; }
+	.cf-tabla table { width: 100%; font-size: 1.0625rem; }
 	.cf-tabla th, .cf-tabla td { padding: 10px 12px; border-bottom: 1px solid var(--dl-borde, #c5d0dc); vertical-align: top; }
 	.cf-tabla tr.cf-anulada td:not(:first-child) { text-decoration: line-through; }
 	.cf :focus-visible { outline: 3px solid #175cd3; outline-offset: 2px; }
@@ -50,6 +50,11 @@
 		.cf-fila { grid-template-columns: minmax(0, 1fr); } .cf-derecha { text-align: left; } .cf-acciones .cf-boton { flex: 1 1 100%; }
 		.cf-datos { grid-template-columns: repeat(auto-fit, minmax(7.6rem, 1fr)); gap: 12px 16px; } .cf-cifras dd { font-size: 1.25rem; }
 		.cf-cifras { grid-template-columns: repeat(auto-fit, minmax(7.6rem, 1fr)); } /* con letra extragrande, una columna: un valor no se parte en dos renglones */
+	}
+	/* La historia se lee como tarjetas cuando la tabla no cabe: depende del espacio y del tamaño de letra, no del equipo */
+	.cf-tabla { container-type: inline-size; }
+	@container (max-width: 58rem) {
+		.cf-tabla td { overflow-wrap: anywhere; }
 		.cf-tabla thead { display: none; } .cf-tabla tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--dl-borde, #c5d0dc); }
 		.cf-tabla td { display: block; padding: 2px 0; border: 0; text-align: left; } .cf-tabla td:empty { display: none; }
 		.cf-tabla td[data-t]::before { content: attr(data-t) ': '; font-weight: 600; } .cf-tabla td:first-child { font-weight: 700; }

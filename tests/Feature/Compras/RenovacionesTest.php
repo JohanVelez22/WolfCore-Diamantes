@@ -63,6 +63,29 @@ class RenovacionesTest extends TestCase
         $this->assertStringStartsWith('El valor por banco', (string) $this->aviso());
     }
 
+    /** @param array<string, string> $cambios */
+    #[DataProvider('listasQueNoCoinciden')]
+    public function test_una_lista_distinta_a_la_de_la_pantalla_no_renueva_nada(array $cambios, string $aviso): void
+    {
+        [$renovaciones] = $this->falsos();
+        $this->guardar($cambios)->assertStatus(303)->assertHeader('Location', 'http://wolfcore.test/renovacion_compras');
+        $this->assertSame(0, $renovaciones->llamadas);
+        $this->assertStringContainsString($aviso, (string) $this->aviso());
+    }
+
+    /** @return array<string, array{array<string, string>, string}> */
+    public static function listasQueNoCoinciden(): array
+    {
+        $segundo = ['numContrato_2' => '8', 'valor_2' => '100000', 'numMeses_2' => '1'];
+
+        return [
+            'falta un contrato' => [['numeroContratos' => '2'], 'llegaron 1 contratos por $ 100.000 y en la pantalla había 2'],
+            'sobra un contrato' => [$segundo, 'llegaron 2 contratos por $ 200.000 y en la pantalla había 1'],
+            'contrato repetido' => [['numeroContratos' => '2', 'numContrato_2' => '7'] + $segundo, 'Encontramos una diferencia en la renovación'],
+            'el total es otro' => [['Total_Renovaciones' => '150,000'], 'en la pantalla había 1 por $ 150.000'],
+        ];
+    }
+
     public function test_la_factura_queda_por_enviar_y_la_segunda_renovacion_usa_la_misma(): void
     {
         config(['wolfcore.integraciones_externas' => true]); // Ni con el envío encendido se contacta Mekano
