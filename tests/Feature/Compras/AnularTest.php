@@ -9,6 +9,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\File;
 use Illuminate\Testing\TestResponse;
 use PDOException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -96,6 +97,40 @@ class AnularTest extends TestCase
         $this->assertSame([['separado', '7', 'motivo']], $anular->llamadas);
     }
 
+    /**
+     * Con facturación, renovación y retroventa comparten el número de factura (WCD-FIX-019): la de la otra operación no se
+     * anula, porque la base dejaría anulada la factura sin reversar la caja ni el contrato.
+     *
+     * @param  list<array{0: string, 1: string|null, 2: string}>  $contratos  tipo, meses y contrato de la factura
+     */
+    #[DataProvider('facturasDeOtraOperacion')]
+    public function test_factura_de_otra_operacion_no_se_anula(string $operacion, string $clase, array $contratos, string $aviso): void
+    {
+        $anular = $this->falso('15', contratos: $contratos);
+        $this->anular([$operacion.'|7' => ['clase' => $clase, 'negocio' => 13, 'hasta' => time() + 60]], $operacion, $clase)->assertStatus(303);
+        $this->assertSame($aviso, $this->aviso('error'));
+        $this->assertSame([], $anular->llamadas);
+    }
+
+    /** @return array<string, array{0: string, 1: string, 2: list<array{0: string, 1: string|null, 2: string}>, 3: string}> */
+    public static function facturasDeOtraOperacion(): array
+    {
+        return [
+            'retroventa pedida como renovación' => ['renovacion', 'PRORROGA', [['retroventa', null, '4501']],
+                'Ese número es de una retroventa (contrato 4501), no de una renovación. No se anuló nada. Para anularla escoja «Retroventa» en Operación a anular.'],
+            'renovación pedida como retroventa' => ['retroventa', 'RETROVENTA', [['renovacion', '1', '4501'], ['renovacion', '2', '4502']],
+                'Ese número es de una renovación (contratos 4501 por 1 mes, 4502 por 2 meses), no de una retroventa. No se anuló nada. Para anularla escoja «Renovación» en Operación a anular.'],
+            'factura de otra cosa' => ['renovacion', 'PRORROGA', [], 'Ese número no es de una renovación: corresponde a otra operación. No se anuló nada.'],
+        ];
+    }
+
+    public function test_factura_de_la_operacion_elegida_se_anula(): void
+    {
+        $anular = $this->falso('15', contratos: [['retroventa', null, '4501']]);
+        $this->anular(['retroventa|7' => ['clase' => 'RETROVENTA', 'negocio' => 13, 'hasta' => time() + 60]], 'retroventa', 'RETROVENTA')->assertStatus(303);
+        $this->assertSame([['retiro_factura', '7', 'motivo']], $anular->llamadas);
+    }
+
     /** @param array<string, array{clase: string, negocio: int, hasta: int}> $validadas */
     private function anular(array $validadas, string $tipo = 'compra', string $clase = 'CONTRATO'): TestResponse
     {
@@ -103,14 +138,20 @@ class AnularTest extends TestCase
             'operacionClase' => $clase, 'observacion' => 'motivo']);
     }
 
-    private function falso(?string $respuesta, ?string $error = null, int $abonosActivos = 0): AnularService
+    /** @param list<array{0: string, 1: string|null, 2: string}> $contratos tipo, meses y contrato de la factura */
+    private function falso(?string $respuesta, ?string $error = null, int $abonosActivos = 0, array $contratos = []): AnularService
     {
-        $anular = new class($respuesta, $error, $abonosActivos) extends AnularService
+        $anular = new class($respuesta, $error, $abonosActivos, $contratos) extends AnularService
         {
             /** @var list<array{0: string, 1: string, 2: string}> */
             public array $llamadas = [];
 
-            public function __construct(private ?string $respuesta, private ?string $error, private int $abonosActivos) {}
+            public function __construct(private ?string $respuesta, private ?string $error, private int $abonosActivos, private array $contratos) {}
+
+            public function contratosDe(string $operacion, mixed $id, bool $porFactura): array
+            {
+                return array_map(fn (array $fila) => (object) ['tipo' => $fila[0], 'meses' => $fila[1], 'contrato' => $fila[2], 'cliente' => ''], $this->contratos);
+            }
 
             public function abonosActivosSeparado(mixed $separado): int
             {

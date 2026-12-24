@@ -6,7 +6,7 @@
  * (cliente PARIDAD301, rango 990200–990249): 990200 contrato retirado con factura de sobrecosto, 990201 vehículo
  * retirado (fn_retiro_inactivar con sql/2026-12_anular_retiro_vehiculo.sql, aún sin publicar), 990202 venta de almacén
  * con factura, 990203 venta de mayores, 990204 separado con su abono (990200 y 990200), 990205 contrato de hoy; y un
- * egreso "PARIDAD ANU MOV". Antes de cada aplicación todo vuelve al estado previo con los mismos números (secuencias al
+ * egreso "PARIDAD ANU MOV". 990206 es un contrato renovado un mes con factura (WCD-FIX-019: renovación y retroventa no se confunden). Antes de cada aplicación todo vuelve al estado previo con los mismos números (secuencias al
  * máximo); la consulta de cada caso de anulación la hace el caso de consulta anterior con la misma sesión, como en la
  * pantalla. Los eventos de la base no se pueden borrar: se comparan los nuevos de cada aplicación.
  */
@@ -24,6 +24,7 @@ $limpiar = [
     'DELETE FROM dipei.facturas_medios_pago WHERE '.$rango('fk_compra_id'),
     'DELETE FROM dipei.factura_detalle WHERE '.$rango('fk_compra'),
     'UPDATE dipei.retiro SET fk_factura = NULL, fk_movimiento = NULL WHERE '.$rango('fk_compra'),
+    'DELETE FROM dipei.prorroga WHERE '.$rango('fk_compra'),
     'DELETE FROM dipei.factura WHERE fk_persona = 990301 AND NOT EXISTS (SELECT 1 FROM dipei.factura_detalle d WHERE d.fk_factura = factura_id)',
     'DELETE FROM dipei.movimiento WHERE fk_caja IN (SELECT caja_id FROM dipei.caja WHERE '.$rango('fk_compra').')',
     "WITH m AS (DELETE FROM dipei.movimiento WHERE $movimiento RETURNING fk_caja) DELETE FROM dipei.caja WHERE caja_id IN (SELECT fk_caja FROM m)",
@@ -36,6 +37,7 @@ $limpiar = [
     "SELECT setval('dipei.caja_caja_id_seq', (SELECT max(caja_id) FROM dipei.caja))",
     "SELECT setval('dipei.separado_separado_id_seq', (SELECT max(separado_id) FROM dipei.separado WHERE separado_id < 990200))",
     "SELECT setval('dipei.abono_id_abono_seq', (SELECT max(abono_id) FROM dipei.abono WHERE abono_id < 990200))",
+    "SELECT setval('dipei.prorrogas_prorroga_id_seq', (SELECT max(prorroga_id) FROM dipei.prorroga))",
     "SELECT setval('dipei.retiros_retiro_id_seq', (SELECT max(retiro_id) FROM dipei.retiro))",
     "SELECT setval('dipei.retiro_detalle_id_retiro_detalle_seq', (SELECT max(retiro_detalle_id) FROM dipei.retiro_detalle))",
     "SELECT setval('dipei.movimiento_movimiento_id_seq', (SELECT max(movimiento_id) FROM dipei.movimiento))",
@@ -55,6 +57,7 @@ $preparar = array_merge($limpiar, [
     $compra(990203, 99020004, 5, 600000, 0),
     $compra(990204, 99020005, 2, 800000, 0),
     $compra(990205, 99020006, 1, 700000, 10),
+    $compra(990206, 99020007, 1, 900000, 10),
     "INSERT INTO dipei.vehiculo (fk_compra, fk_negocio, vehiculo_placa, vehiculo_clase, vehiculo_estado)
         SELECT 990201, 13, 'PAR201', 'MOTOCICLETA', true WHERE NOT EXISTS (SELECT 1 FROM dipei.vehiculo WHERE fk_compra = 990201)",
     "UPDATE dipei.compra SET fk_estado_compra = CASE WHEN fk_tipo_compra IN (2, 5) THEN 3 ELSE 1 END, compra_estado = true, fk_caja = NULL, sufijo = 1,
@@ -68,6 +71,7 @@ $preparar = array_merge($limpiar, [
         SELECT 1, compra_id, 47, 'ANILLO DE PARIDAD', 3, compra_valorico, compra_valorico, true, compra_valorico FROM dipei.compra WHERE ".$rango('compra_id').' AND compra_id <> 990201',
     $retirar(990200, 1000000),
     $retirar(990201, 5000000),
+    'SELECT dipei.fn_prorroga_nueva(990206, 13, 101, current_date, 90000, 1, 0, 0, NULL, NULL)',
     'SELECT dipei.fn_venta_nueva(990301, 990202, 13, 101, current_date, 550000, 0, NULL, NULL, 0.19, 1)',
     'SELECT dipei.fn_venta_nueva(990301, 990203, 13, 101, current_date, 650000, 0, NULL, NULL, 0.19, 1)',
     "SELECT setval('dipei.separado_separado_id_seq', 990200, false), setval('dipei.abono_id_abono_seq', 990200, false)",
@@ -84,6 +88,9 @@ $num = sqlPrueba(["SELECT
     (SELECT f.factura_factura FROM dipei.retiro r JOIN dipei.factura f ON f.factura_id = r.fk_factura WHERE r.fk_compra = 990200) AS fac_ret,
     (SELECT f.fk_resolucion FROM dipei.retiro r JOIN dipei.factura f ON f.factura_id = r.fk_factura WHERE r.fk_compra = 990200) AS res_ret,
     (SELECT r.fk_factura FROM dipei.retiro r WHERE r.fk_compra = 990200) AS id_fac_ret,
+    (SELECT f.factura_factura FROM dipei.prorroga p JOIN dipei.factura f ON f.factura_id = p.fk_factura WHERE p.fk_compra = 990206) AS fac_pro,
+    (SELECT f.fk_resolucion FROM dipei.prorroga p JOIN dipei.factura f ON f.factura_id = p.fk_factura WHERE p.fk_compra = 990206) AS res_pro,
+    (SELECT fk_factura FROM dipei.prorroga WHERE fk_compra = 990206) AS id_fac_pro,
     (SELECT retiro_retiro FROM dipei.retiro WHERE fk_compra = 990201) AS ret_veh,
     (SELECT retiro_id FROM dipei.retiro WHERE fk_compra = 990201) AS id_ret_veh,
     (SELECT f.factura_factura FROM dipei.retiro r JOIN dipei.factura f ON f.factura_id = r.fk_factura WHERE r.fk_compra = 990202) AS fac_ven,
@@ -97,6 +104,8 @@ sqlPrueba($limpiar);
 $efecto = 'SELECT (SELECT json_agg(x) FROM (SELECT compra_id, fk_estado_compra, compra_estado FROM dipei.compra WHERE '.$rango('compra_id').' ORDER BY compra_id) x) AS compras,
     (SELECT json_agg(r) FROM (SELECT r.fk_compra, r.retiro_tipo, r.retiro_estado, r.retiro_valor_total, f.factura_estado FROM dipei.retiro r
         LEFT JOIN dipei.factura f ON f.factura_id = r.fk_factura WHERE '.$rango('r.fk_compra').' ORDER BY r.retiro_id) r) AS retiros,
+    (SELECT json_agg(p) FROM (SELECT p.fk_compra, p.prorroga_activa, p.prorroga_valor, f.factura_estado FROM dipei.prorroga p
+        LEFT JOIN dipei.factura f ON f.factura_id = p.fk_factura WHERE '.$rango('p.fk_compra').') p) AS renovaciones,
     (SELECT json_agg(c) FROM (SELECT fk_compra, caja_descripcion, caja_ingreso, caja_egreso, fk_caja_tipo, caja_activa FROM dipei.caja WHERE '.$rango('fk_compra')."
         OR caja_id IN (SELECT fk_caja FROM dipei.movimiento WHERE $movimiento) ORDER BY caja_id) c) AS caja,
     (SELECT json_agg(s) FROM (SELECT separado_estado, separado_cancelado, cancelado_tipo, separado_abono, separado_saldo FROM dipei.separado WHERE ".$rango('fk_compra').') s) AS separados,
@@ -134,6 +143,15 @@ return [
     'anular_compra' => $anulacion('anu_1', ['operacionID' => '990205', 'operacionTipo' => 'compra', 'operacionClase' => 'CONTRATO']),
     'consulta_retroventa_factura' => $consulta('anu_2', ['codigo' => $num['fac_ret'], 'tipo' => '1', 'clase' => 'retroventa', 'resolucion' => $num['res_ret']]),
     'anular_retroventa_factura' => $anulacion('anu_2', ['operacionID' => $num['id_fac_ret'], 'operacionTipo' => 'retroventa', 'operacionClase' => 'RETROVENTA']),
+    // Renovación y retroventa comparten el número de factura (WCD-FIX-019): la otra se explica y no toca nada
+    'consulta_renovacion_que_es_retroventa' => $consulta('anu_2b', ['codigo' => $num['fac_ret'], 'tipo' => '1', 'clase' => 'renovacion', 'resolucion' => $num['res_ret']]),
+    'anular_renovacion_que_es_retroventa' => $anulacion('anu_2b', ['operacionID' => $num['id_fac_ret'], 'operacionTipo' => 'renovacion', 'operacionClase' => 'PRORROGA']),
+    'consulta_retroventa_que_es_renovacion' => $consulta('anu_2c', ['codigo' => $num['fac_pro'], 'tipo' => '1', 'clase' => 'retroventa', 'resolucion' => $num['res_pro']]),
+    'anular_retroventa_que_es_renovacion' => $anulacion('anu_2c', ['operacionID' => $num['id_fac_pro'], 'operacionTipo' => 'retroventa', 'operacionClase' => 'RETROVENTA']),
+    'consulta_renovacion_mayor_inexistente' => $consulta('anu_2d', ['codigo' => '99999999', 'tipo' => '3', 'clase' => 'renovacion', 'resolucion' => '0']),
+    'consulta_renovacion_factura' => $consulta('anu_2e', ['codigo' => $num['fac_pro'], 'tipo' => '1', 'clase' => 'renovacion', 'resolucion' => $num['res_pro']]),
+    'anular_renovacion_factura' => $anulacion('anu_2e', ['operacionID' => $num['id_fac_pro'], 'operacionTipo' => 'renovacion', 'operacionClase' => 'PRORROGA']),
+    'consulta_renovacion_que_es_retroventa_vehiculo' => $consulta('anu_2f', ['codigo' => $num['ret_veh'], 'tipo' => '4', 'clase' => 'renovacion', 'resolucion' => '0']),
     'consulta_retroventa_vehiculo' => $consulta('anu_3', ['codigo' => $num['ret_veh'], 'tipo' => '4', 'clase' => 'retroventa', 'resolucion' => '0']),
     'anular_retroventa_vehiculo' => $anulacion('anu_3', ['operacionID' => $num['id_ret_veh'], 'operacionTipo' => 'retroventa', 'operacionClase' => 'RETROVENTA VEHICULO']),
     // Doble envío: la primera anulación ya pasó (misma función de la base); la segunda no toca nada

@@ -31,7 +31,27 @@
 * **Retiro de vehículo:** la caja del retiro queda inactiva al anular solo con `sql/2026-12_anular_retiro_vehiculo.sql` de Proyectodiamantes (rama local, sin publicar; aplicada en la copia del laboratorio). Sin ella la base deja la caja activa (lo detectó el hilo de conciliación).
 * **A-1 (decidida, WCD-FIN-005):** `fn_separado_inactivar` deja activas las cajas de los abonos. Por decisión del dueño (opción 3, 2026-12-22), Laravel y Proyectodiamantes (rama `claude/anular-separado-abonos`) ya no anulan un separado con abonos activos: la consulta responde `separado_con_abonos()` (aviso en `assets/js/diamond.js`) y la anulación lo revisa otra vez antes de llamar la base, por si entró un abono después de consultar (`AnularService::AVISO_SEPARADO_CON_ABONOS`). El primer pago también es un abono. Salidas: cancelar el separado en Separados o anular primero sus abonos. La base no cambia y no se toca nada histórico.
 
+* **Renovación y retroventa no se confunden (WCD-FIX-019, pedido de Johan del 2026-12-24):** ver abajo. Igual en las dos aplicaciones.
+
+### Renovación y retroventa (WCD-FIX-019)
+
+En un negocio con facturación, las dos se buscan por el número de factura del contrato menor, y nadie miraba de cuál era. Reproducido en la copia:
+
+| Se pidió anular | La factura era de | Antes | Resultado en la base |
+|---|---|---|---|
+| Renovación | una retroventa | «Operación anulada correctamente.» | Factura anulada; retiro, caja y contrato retirado seguían igual |
+| Retroventa | una renovación | «Operación fállida.» | Factura anulada; renovación, caja y vencimiento seguían igual |
+
+* `consultar_operacion` mira de cuál es la factura (`AnularService::contratosDe`, `M_Anular::contratosDe`). Si es de la otra, dice cuál es, de qué contrato y qué opción escoger; no abre la ventana de anular.
+* En mayores y vehículos se busca por el número de la operación. Si no existe como la elegida y sí como la otra, da el mismo aviso. Si el número existe en las dos, se consulta la elegida y la ventana dice contrato y cliente.
+* La ventana dice «Va a anular una RENOVACIÓN: contrato N por 1 mes de CLIENTE» y qué pasa con el contrato; el botón dice «Anular renovación» o «Anular retroventa».
+* `anular_operacion` y la aprobación de peticiones lo revisan otra vez antes de llamar la base.
+* Una factura que no es ni renovación ni retroventa tampoco se anula por estas dos opciones.
+* Las funciones de la base no cambian. En la copia hay facturas anuladas con su operación activa: 56 de renovaciones (2010 a 2019) y 192 de retroventas (2010 a 2025, 12 de 2025). Puede ser por esta causa, sin confirmar. No se tocó nada histórico.
+
 ## 5. Pruebas
+
+* WCD-FIX-019: `tests/Interfaz/anular_distingue.cjs` (los dos diseños, CodeIgniter y celular), 9 casos nuevos en `4-anular.php`, `AnularTest` y `PeticionesTest`.
 
 * PHPUnit `tests/Feature/Compras/AnularTest.php` (7): consulta vencida, consulta de otro negocio, anulación con la función de la operación, doble envío (-998), motivo de la base, separado con abonos activos que no llama la base y separado sin abonos que sí se anula.
 * Paridad `tests/Paridad/casos/4-anular.php`: pantalla (con cajero), 8 consultas que no validan y 1 anulación sin consultar, y con su consulta previa: compra (y sin motivo, otra clase), retroventa con factura, **retroventa de vehículo y su doble envío**, venta de almacén con factura y su doble envío, venta de mayores, separado (bloqueado con abonos activos, bloqueado si el abono vuelve a estar activo al anular, y anulado tras anular su abono), abono y egreso, con verificación de compras, retiros, facturas, cajas, separados, abonos, movimiento y eventos.

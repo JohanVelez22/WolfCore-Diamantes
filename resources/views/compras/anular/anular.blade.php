@@ -278,6 +278,10 @@
 						if(data.operacionID    !=undefined){$('#modalAnular #operacionID').val(data.operacionID);}
 						if(data.operacionValor !=undefined){$('#modalAnular #operacionValor').val(numberFormat(data.operacionValor,0));}
 						if(data.operacionClase !=undefined){$('#modalAnular #operacionClase').val(data.operacionClase);}
+						//Renovación y retroventa: se dice cuál es y qué pasa con el contrato antes de confirmar (WCD-FIX-019)
+						$('#operacionDetalle').text(data.operacionDetalle || '').toggle(!!data.operacionDetalle);
+						var nombreAnular = {renovacion: ' renovación', retroventa: ' retroventa'}[claseOperacion] || '';
+						$('#btnConfirmarAnular span').text('Anular' + nombreAnular);
 						$("#modalAnular").modal("show");
 					}
 				});
@@ -301,6 +305,7 @@
 				</div>
 				<form action="{!! base_url() !!}anular_operacion" method="post" id="anularOperaciones">
 					<div class="modal-body">
+						<div class="alert alert-info" id="operacionDetalle" role="status" style="display: none;"></div>
 						<div class="form-inline">
 							<label for="operacionFecha" class="col-sm-4 col-md-4 col-lg-4 col-form-label font-weight-bold text-right"> Fecha </label>
 							<div class="col-sm-8 col-md-8 col-lg-8">
@@ -402,9 +407,9 @@
 							</div>
 						</div>
 					</div>
-					<div class="modal-footer">
-						<button type="submit" class="btn btn-danger btn-lg" id="btnConfirmarAnular">
-							<i class="fa fa-times-circle"></i> Anular
+					<div class="modal-footer flex-wrap">
+						<button type="submit" class="btn btn-danger btn-lg text-nowrap" id="btnConfirmarAnular">
+							<i class="fa fa-times-circle"></i> <span>Anular</span>
 						</button>
 						<button class="btn btn-info btn-lg" type="button" data-dismiss="modal">
 							<i class="fas fa-arrow-circle-left"></i> Atrás

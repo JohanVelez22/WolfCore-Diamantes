@@ -3,6 +3,7 @@
 namespace App\Services\Anular;
 
 use App\Support\CodeIgniter\ConsultaCi;
+use stdClass;
 
 /**
  * anular/M_Anular de Proyectodiamantes 3.9.0. Cada anulación la hace la base (ADR-002) con una función
@@ -43,6 +44,85 @@ class AnularService
     public function abonosActivosSeparado(mixed $separado): int
     {
         return (int) ConsultaCi::fila('SELECT COUNT(*) AS n FROM dipei.abono WHERE fk_separado = ? AND abono_estado', [(int) $separado])?->n;
+    }
+
+    /**
+     * Contratos de una renovación o retroventa (WCD-FIX-019). Con facturación las dos se buscan por el número de factura,
+     * que comparten: la fila dice de cuál de las dos es.
+     *
+     * @param  bool  $porFactura  el id es de dipei.factura; si no, es de la renovación o del retiro
+     * @return list<stdClass> tipo (renovacion o retroventa), meses, contrato, cliente
+     */
+    public function contratosDe(string $operacion, mixed $id, bool $porFactura): array
+    {
+        $sql = "SELECT o.tipo, o.meses, c.compra_compra AS contrato, trim(COALESCE(pe.persona_nombre, '') || ' ' || COALESCE(pe.persona_apellido, '')) AS cliente
+            FROM (SELECT 'renovacion' AS tipo, p.fk_compra, p.prorroga_meses AS meses FROM dipei.prorroga p WHERE p.".($porFactura ? 'fk_factura' : 'prorroga_id')." = ?
+                UNION SELECT 'retroventa', COALESCE(d.fk_compra, r.fk_compra), NULL FROM dipei.retiro r
+                    LEFT JOIN dipei.retiro_detalle d ON d.fk_retiro = r.retiro_id WHERE r.".($porFactura ? 'fk_factura' : 'retiro_id').' = ?) o
+            JOIN dipei.compra c ON c.compra_id = o.fk_compra
+            LEFT JOIN dipei.persona pe ON pe.persona_id = c.fk_persona
+            ORDER BY o.tipo, c.compra_compra';
+        $parametros = $porFactura ? [(int) $id, (int) $id] : [$operacion === 'renovacion' ? (int) $id : null, $operacion === 'retroventa' ? (int) $id : null];
+
+        return ConsultaCi::filas($sql, $parametros);
+    }
+
+    /**
+     * Motivo por el que no se anula: la factura es de la otra operación, o de ninguna de las dos. Null si corresponde.
+     * Sin esto, fn_prorroga_factura_inactivar y fn_retiro_factura_inactivar dejan anulada la factura y no reversan nada más.
+     */
+    public function operacionDistinta(string $anulacion, mixed $id): ?string
+    {
+        $operacion = ['retiro_factura' => 'retroventa', 'prorroga_factura' => 'renovacion'][$anulacion] ?? null;
+        if ($operacion === null) {
+            return null;
+        }
+        $contratos = $this->contratosDe($operacion, $id, true);
+        if (in_array($operacion, array_column($contratos, 'tipo'), true)) {
+            return null;
+        }
+
+        return self::avisoOperacionDistinta($operacion, $contratos);
+    }
+
+    /** @param list<stdClass> $contratos contratos de la operación encontrada (vacío si no es ninguna de las dos) */
+    public static function avisoOperacionDistinta(string $operacion, array $contratos): string
+    {
+        $nombres = ['renovacion' => 'una renovación', 'retroventa' => 'una retroventa'];
+        if ($contratos === []) {
+            return 'Ese número no es de '.$nombres[$operacion].': corresponde a otra operación. No se anuló nada.';
+        }
+        $otra = $contratos[0]->tipo;
+
+        return 'Ese número es de '.$nombres[$otra].' ('.self::listaContratos($contratos).'), no de '.$nombres[$operacion]
+            .'. No se anuló nada. Para anularla escoja «'.($otra === 'renovacion' ? 'Renovación' : 'Retroventa').'» en Operación a anular.';
+    }
+
+    /**
+     * Lo que se va a anular, para leerlo antes de confirmar.
+     *
+     * @param  list<stdClass>  $contratos
+     */
+    public static function detalleOperacion(string $operacion, array $contratos): string
+    {
+        $contratos = array_values(array_filter($contratos, fn (stdClass $fila) => $fila->tipo === $operacion));
+        if ($contratos === []) {
+            return '';
+        }
+        $cliente = $contratos[0]->cliente !== '' ? ' de '.$contratos[0]->cliente : '';
+        $plural = count($contratos) > 1;
+
+        return $operacion === 'renovacion'
+            ? 'Va a anular una RENOVACIÓN: '.self::listaContratos($contratos).$cliente.'. '.($plural ? 'Los contratos siguen vigentes y pierden' : 'El contrato sigue vigente y pierde').' los meses de esta renovación.'
+            : 'Va a anular una RETROVENTA: '.self::listaContratos($contratos).$cliente.'. '.($plural ? 'Los contratos dejan' : 'El contrato deja').' de estar '.($plural ? 'retirados y vuelven a quedar activos.' : 'retirado y vuelve a quedar activo.');
+    }
+
+    /** @param list<stdClass> $contratos */
+    private static function listaContratos(array $contratos): string
+    {
+        $textos = array_map(fn (stdClass $fila) => $fila->contrato.($fila->meses === null ? '' : ' por '.$fila->meses.($fila->meses == 1 ? ' mes' : ' meses')), $contratos);
+
+        return (count($textos) > 1 ? 'contratos ' : 'contrato ').implode(', ', $textos);
     }
 
     /** Llama la función de anulación; devuelve su resultado como texto (o null). */
