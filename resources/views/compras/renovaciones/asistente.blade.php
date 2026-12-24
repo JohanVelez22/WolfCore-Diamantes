@@ -121,7 +121,7 @@
 		}
 		function otro(c) {
 			var cuantos = crear('select', { class: 'form-control', 'data-dl-nativo': '', 'aria-label': 'Meses del contrato ' + c.numero, disabled: enLista(c.id) },
-				Array.from({ length: c.meses_debe }, function (_, i) { return crear('option', { value: i + 1 }, meses(i + 1) + ' · ' + pesos(c.valor_mes * (i + 1))); }));
+				Array.from({ length: c.meses_debe }, function (_, i) { return crear('option', { value: i + 1 }, meses(i + 1) + ' · ' + pesos(c.valores[i])); }));
 			return crear('li', { class: 'rn-fila' }, [
 				crear('div', {}, [crear('strong', {}, 'Contrato ' + c.numero), crear('div', {}, c.articulos || ''), 'Vence el ' + fecha(c.vence) + ' · debe ' + pesos(c.debe)]),
 				crear('div', { class: 'rn-otro' }, enLista(c.id) ? 'Ya está en la lista' : [cuantos,
@@ -145,7 +145,7 @@
 			var c = actual.contrato, abierto = panel.querySelector('details[open]');
 			var hijos = [crear('h2', {}, 'Contrato ' + c.numero + ' · ' + c.cliente),
 				datos('rn-cliente', [['Cédula', c.cedula], ['Teléfono', c.telefono], ['Artículos', c.articulos], ['Estado', c.estado]]),
-				datos('', [['Capital', pesos(c.capital)], ['Interés de un mes', pesos(c.valor_mes) + ' (' + c.porcentaje + ' %)'], ['Fecha del contrato', fecha(c.fecha)], ['Vence', fecha(c.vence)]])];
+				datos('', [['Capital', pesos(c.capital)], ['Interés de un mes', pesos(c.valor_mes) + ' (' + c.porcentaje.toLocaleString('es-CO') + ' %)'], ['Fecha del contrato', fecha(c.fecha)], ['Vence', fecha(c.vence)]])];
 			if (!actual.renovable) {
 				hijos.push(crear('p', { class: 'rn-debe' }, 'Este contrato no se puede renovar porque su estado es ' + c.estado + '.'));
 			} else if (!c.meses_debe) {

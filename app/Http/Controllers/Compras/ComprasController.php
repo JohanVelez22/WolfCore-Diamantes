@@ -143,7 +143,7 @@ class ComprasController extends Controller
             'estado' => $fila?->fk_estado ?? '',
             'articulos' => $fila?->deco_tmp ?? '',
             'plazo' => $fila?->compra_plazo ?? '4',
-            'porcentaje' => $fila ? number_format((float) $fila->compra_sobre_tmp) : '10',
+            'porcentaje' => $fila ? (string) round((float) $fila->compra_sobre_tmp, 2) : '10',
             'valor' => $fila ? number_format((float) $fila->compra_valactual) : '',
             'avaluador' => $fila?->fk_avaluador ?? '',
             'observacn' => $fila?->compra_obser ?? '',
@@ -361,6 +361,9 @@ class ComprasController extends Controller
             if (! is_numeric($porcentaje) || $porcentaje < 0 || $porcentaje > 100) {
                 return 'El porcentaje debe estar entre 0 y 100.';
             }
+            if (($noCabe = $this->compras->porcentajeQueNoCabe($porcentaje)) !== '') {
+                return $noCabe;
+            }
             if (! ctype_digit($plazo) || (int) $plazo > 120) {
                 return 'El plazo debe ser un número de meses entre 0 y 120.';
             }
@@ -417,7 +420,7 @@ class ComprasController extends Controller
                 }
             }
             $plazo = $campo('Meses_Plazo');
-            $porcentaje = $campo('Porcentaje_Compra');
+            $porcentaje = str_replace(',', '.', (string) $campo('Porcentaje_Compra'));
             $estado = 1;
         }
 

@@ -101,6 +101,19 @@ Para tener un mes por pagar después del abono, el contrato sintético se atras�
 * Reconteo (WCD-UX-016): al pie, los contratos de la lista y el total por pagar. Quitar se puede deshacer. La lista usa todo el ancho de la pantalla.
 * WCD-FIX-016: el servidor rechaza una lista con contratos de más, de menos o repetidos, o con otro total (`RenovacionesService::listaDistinta`). Después de un rechazo o de recargar, la lista vuelve con su cliente y su sucursal y se puede terminar. Prueba: `tests/Interfaz/renovar_varios.cjs`.
 
+## Porcentajes con decimales (WCD-FIX-018, 2026-12-24)
+
+`renovacionInfo.js` quitaba el punto del porcentaje y solo el primer punto del valor. La base rechazaba el cobro, así que no se guardó ningún valor errado, pero la renovación no se podía hacer.
+
+| Caso | Antes | Ahora | `fn_compra_liquidacion` |
+|---|---|---|---|
+| $1.000.000 al 7,5 %, un mes | $750.000 | $75.000 | $75.000 |
+| $1.000.000 al 7,5 %, dos meses, escrito «1.000.000» y «7,5» | $1.500 | $150.000 | $150.000 |
+
+* Las opciones de meses de los otros contratos del cliente salen redondeadas del servidor (`valores`), una sola vez como en `fn_prorroga_nueva`.
+* El total suma los valores exactos y redondea al final.
+* Pruebas: `tests/Financiero/renovaciones.php` (tasas de 4, 5, 7, 8 y 10 %; con la propuesta aplicada a la copia, también 4,5, 7,5, 8,25 y 9,75 %, mayores, vehículos, abono y retiro) y `tests/Interfaz/tasas_renovacion.cjs` en los dos diseños (lista, total, caja, factura, vencimiento y comprobante).
+
 ## La misma renovación en dos pestañas o equipos (WCD-FIX-017, 2026-12-24)
 
 Con dos o más meses de deuda, repetir la renovación desde una pantalla abierta antes cobraba otro mes, y el vencimiento que quedaba no era el que se mostró. El diseño nuevo envía en `vencia_N` el vencimiento que tenía cada contrato al agregarlo. `RenovacionesService::contratoCambiado` pide el turno del negocio (el mismo orden de `fn_prorroga_nueva`), bloquea las filas y, si alguno ya vence otro día, no guarda nada y dice por qué. Sin `vencia_N` (CodeIgniter y diseño de siempre) todo sigue igual.

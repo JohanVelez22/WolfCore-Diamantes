@@ -322,7 +322,7 @@ body.wc-nueva .dl-avisos { top: 6.5rem; bottom: auto; }
 		function resumen() {
 			var d = datos();
 			return filas([['Cliente', d.cliente], ['Documento', d.cedula], [esVehiculo ? 'Vehículo' : 'Artículos', esVehiculo ? d.vehiculo : String(d.articulos)],
-				['Valor del contrato', formato(d.total), 'wc-resumen-total'], ['Porcentaje mensual', d.porcentaje ? d.porcentaje + ' %' : ''],
+				['Valor del contrato', formato(d.total), 'wc-resumen-total'], ['Porcentaje mensual', d.porcentaje ? d.porcentaje.toLocaleString('es-CO') + ' %' : ''],
 				['Interés por mes', d.total && d.porcentaje ? formato(d.interes) : ''], ['Plazo', d.plazo ? d.plazo + (d.plazo === 1 ? ' mes' : ' meses') : ''],
 				['Fecha', d.fecha], ['Avaluador', /^seleccione/i.test(d.avaluador) ? '' : d.avaluador]]);
 		}
@@ -398,7 +398,7 @@ body.wc-nueva .dl-avisos { top: 6.5rem; bottom: auto; }
 				var x = d.renglones[0] || {}, enPantalla = !x.contrato || x.contrato === d.contrato; // el agregado puede ser otro contrato del cliente
 				pares.push(['Contrato N.º', x.contrato || d.contrato]);
 				if (enPantalla) {
-					pares.push(['Capital', d.capital ? formato(pesos(d.capital)) : ''], ['Porcentaje mensual', d.porcentaje ? d.porcentaje.replace(/\s*%?$/, ' %') : ''], ['Vencía', d.vencia]);
+					pares.push(['Capital', d.capital ? formato(pesos(d.capital)) : ''], ['Porcentaje mensual', d.porcentaje ? d.porcentaje.replace('.', ',').replace(/\s*%?$/, ' %') : ''], ['Vencía', d.vencia]);
 				}
 				pares.push(
 					['Meses que renueva', x.meses ? String(x.meses) : ''], ['Nuevo vencimiento', x.vence || '']);

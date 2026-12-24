@@ -5,6 +5,7 @@ namespace App\Services\Peticiones;
 use App\Services\Anular\AnularService;
 use App\Services\Avisos\AvisosService;
 use App\Services\Clientes\ClientesService;
+use App\Services\Compras\ComprasService;
 use App\Services\Compras\ModificarComprasService;
 use App\Services\Imprimibles\DuplicadosService;
 use App\Support\ErrorOperacion;
@@ -60,6 +61,7 @@ class PeticionesService
         private ClientesService $clientes,
         private AnularService $anular,
         private AvisosService $avisos,
+        private ComprasService $contratos,
     ) {}
 
     private function tabla(): string
@@ -289,6 +291,9 @@ class PeticionesService
         if (! preg_match('/^\d{1,3}(\.\d{1,2})?$/', $porcentaje) || (float) $porcentaje <= 0 || (float) $porcentaje > 100) {
             throw new PeticionInvalida('Escriba el porcentaje nuevo (por ejemplo 10, 5 o 4).');
         }
+        if (($noCabe = $this->contratos->porcentajeQueNoCabe($porcentaje)) !== '') {
+            throw new PeticionInvalida($noCabe);
+        }
         $compra = $this->compras->compra($numero, $negocio, $tipoCompra);
         if (! $compra) {
             throw new PeticionInvalida('No hay un contrato con ese número y tipo en esta sede.');
@@ -478,6 +483,9 @@ class PeticionesService
         $actual = round((float) $compra->compra_sobre * 100, 2);
         if (abs($actual - (float) $datos['porcentaje_antiguo']) > 0.001) {
             return ['ok' => false, 'mensaje' => 'El porcentaje cambió desde que se pidió ('.self::porcentaje($actual).'). No se cambió nada.'];
+        }
+        if (($noCabe = $this->contratos->porcentajeQueNoCabe((string) (float) $datos['porcentaje_nuevo'])) !== '') {
+            return ['ok' => false, 'mensaje' => $noCabe];
         }
         $resultado = $this->compras->modificar([
             (int) $compra->compra_id, $admin['negocio'], $admin['id'], (int) $compra->avaluador_id, substr((string) $compra->compra_fechaco, 0, 10),

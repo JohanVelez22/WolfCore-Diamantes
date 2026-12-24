@@ -124,6 +124,10 @@ class ModificarComprasController extends Controller
         $valorTotal = str_replace(['.', ','], '', (string) $post->get('Valor_Compra'));
         $articulos = $cantidadDetalles > 0 ? $this->compras->detalle($post->all(), $tipoCompra) : null;
         try {
+            if (in_array((int) $tipoCompra, [1, 3, 4], true)
+                && ($noCabe = $this->compras->porcentajeQueNoCabe(str_replace(',', '.', (string) $post->get('Porcentaje_Compra')))) !== '') {
+                throw new ModificacionRechazada($noCabe);
+            }
             if ($cantidadDetalles > 0 && $tipoCompra != 4) {
                 self::exigirValoresValidos($post->all());
             }
@@ -350,7 +354,7 @@ class ModificarComprasController extends Controller
     {
         $campo = fn (string $nombre): mixed => $post[$nombre] ?? null;
         $plazo = empty($campo('Meses_Plazo')) ? 0 : strtoupper((string) $campo('Meses_Plazo'));
-        $porcentaje = empty($campo('Porcentaje_Compra')) ? 0 : strtoupper((string) $campo('Porcentaje_Compra'));
+        $porcentaje = empty($campo('Porcentaje_Compra')) ? 0 : str_replace(',', '.', strtoupper((string) $campo('Porcentaje_Compra')));
         if (in_array($tipoCompra, [2, 5], false)) {
             $idPersona = $this->sesion->get('negocioPer');
         } else {

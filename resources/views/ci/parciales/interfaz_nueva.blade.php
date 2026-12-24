@@ -159,7 +159,7 @@
 .wc-nueva .table-responsive thead th { position: sticky; top: 0; z-index: 2; background: var(--dl-superficie-2); }
 /* Barra de acciones (Guardar, Generar, Cancelar...) siempre a la vista al bajar en formularios largos */
 .wc-nueva .card:has(.card-footer.bg-primary) { overflow: visible; }
-.wc-nueva .card-footer.bg-primary { position: sticky; bottom: 12px; z-index: 20; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px;
+.wc-nueva .card-footer.bg-primary { position: sticky; bottom: 0; z-index: 20; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px;
 	border-radius: 18px !important; box-shadow: var(--dl-sombra-flotante); }
 .wc-nueva .card-footer.bg-primary > .btn, .wc-nueva .card-footer.bg-primary > * > .btn { margin: 0 !important; }
 @media (max-width: 767.98px) {
