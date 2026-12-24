@@ -131,6 +131,8 @@ class LiquidacionRenovacionService
             'id' => (int) $c->id, 'numero' => (int) $c->numero, 'cedula' => $c->cedula, 'cliente' => $c->cliente, 'articulos' => $c->articulos, 'estado' => $c->estado_nombre,
             'fecha' => $c->fecha, 'vence' => $c->vence, 'capital' => (float) $c->capital, 'porcentaje' => (float) $c->porcentaje, 'valor_mes' => round((float) $c->valor_mes),
             'debe' => round((float) $c->debe), 'meses_debe' => (int) $c->meses_debe,
+            // Lo que vale pagar 1, 2, 3... meses, redondeado una sola vez como en dipei.fn_prorroga_nueva
+            'valores' => array_map(fn (int $n): float => round((float) $c->valor_mes * $n), range(1, max(1, (int) $c->meses_debe))),
         ];
     }
 }

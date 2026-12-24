@@ -4,6 +4,7 @@ namespace Tests\Feature\Peticiones;
 
 use App\Services\Anular\AnularService;
 use App\Services\Clientes\ClientesService;
+use App\Services\Compras\ComprasService;
 use App\Services\Compras\ModificarComprasService;
 use App\Services\Imprimibles\DuplicadosService;
 use App\Services\Peticiones\PeticionesService;
@@ -188,6 +189,9 @@ class PeticionesTest extends TestCase
     {
         $this->assertInvalida(fn () => $this->servicio()->crear(TipoPeticion::PorcentajeContrato, ['numero' => '58114', 'tipo_compra' => '1', 'porcentaje' => '10'],
             'Cliente frecuente de la sede', 25, 'cajera', 13), 'ya tiene ese porcentaje');
+        // WCD-FIX-018: la base lo guardaría como 8 % y el aviso diría 7,5 %
+        $this->assertInvalida(fn () => $this->servicio()->crear(TipoPeticion::PorcentajeContrato, ['numero' => '58114', 'tipo_compra' => '1', 'porcentaje' => '7,5'],
+            'Cliente frecuente de la sede', 25, 'cajera', 13), 'quedaría en 8 %');
         $id = $this->servicio()->crear(TipoPeticion::PorcentajeContrato, ['numero' => '58114', 'tipo_compra' => '1', 'porcentaje' => '5'],
             'Cliente frecuente de la sede', 25, 'cajera', 13);
         $this->assertSame('Contrato N.º 58114: porcentaje de 10 % a 5 %', $this->fila($id)->peticion_resumen);
@@ -311,6 +315,15 @@ class PeticionesTest extends TestCase
 
     private function dobles(): void
     {
+        $this->app->instance(ComprasService::class, new class extends ComprasService
+        {
+            public function __construct() {}
+
+            protected function decimalesDelPorcentaje(): ?int
+            {
+                return 2;
+            }
+        });
         $this->mock(ModificarComprasService::class, function (MockInterface $m): void {
             $m->shouldReceive('compra')->andReturnUsing(fn ($numero) => $numero == '58114' ? (object) ['compra_id' => 901, 'compra_sobre' => '0.10',
                 'estado_compra_id' => 1, 'compra_valpro' => $this->valpro, 'compra_valabon' => 0, 'avaluador_id' => 44, 'persona_id' => 55,

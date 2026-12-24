@@ -2,6 +2,13 @@
 
 Punto de retome para cualquier agente (Claude, Codex u otro). Se actualiza al terminar cada etapa. Leer antes `STATE.md` y `REPORTE_AVANCES.md`.
 
+## Contratos y Renovaciones: orden de Alejandra (2026-12-24, 15:31, hora de Colombia)
+
+* La orden de cerrar los dos módulos y resolver el porcentaje decimal es **de Alejandra**, no de Johan. Johan la envió y pidió registrarla así.
+* Alcance: 7,5 % validado contra la liquidación del servidor, regresiones de tasas, reconteo hasta reimprimir, los dos diseños y repetir la aceptación. Sin producción, datos reales, envíos externos ni reglas nuevas.
+* Hecho en WCD-FIX-018 sobre WolfCore PR 32 y Proyectodiamantes PR 18.
+* Codex prueba en Windows, en una copia aislada, y tiene allí su propia corrección del 7,5 % sin publicar. Los casos de su informe ($75.000 por un mes y $150.000 por dos) son parte de `tests/Interfaz/tasas_renovacion.cjs`. Al actualizar ese equipo debe quedar la versión de `main`, no las dos.
+
 ## Última actualización: 2026-12-22 14:15 (hora de Colombia)
 
 | | |

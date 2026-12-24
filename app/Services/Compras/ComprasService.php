@@ -345,6 +345,34 @@ class ComprasService
         return $texto;
     }
 
+    /**
+     * M_GuardarCompras::porcentajeQueNoCabe(): aviso si la base cambiaría el porcentaje al guardarlo.
+     * dipei.compra.compra_sobre tiene dos decimales, así que 7,5 % (0.075) quedaría en 8 % sin que nadie lo supiera
+     * (WCD-FIX-018). Lee la precisión de la columna; vacío si se guarda exacto.
+     */
+    public function porcentajeQueNoCabe(string $porcentaje): string
+    {
+        if (! is_numeric($porcentaje) || (float) $porcentaje === round((float) $porcentaje)) {
+            return '';
+        }
+        $decimales = $this->decimalesDelPorcentaje();
+        $queda = $decimales === null ? (float) $porcentaje : round((float) $porcentaje, max(0, $decimales - 2));
+        if (abs($queda - (float) $porcentaje) < 0.000001) {
+            return '';
+        }
+
+        return 'El programa guarda el porcentaje sin decimales: '.str_replace('.', ',', (string) (float) $porcentaje).' % quedaría en '
+            .str_replace('.', ',', (string) $queda).' %. Escriba un número entero. No se guardó nada.';
+    }
+
+    /** Decimales de dipei.compra.compra_sobre (la fracción: 0.08 tiene dos). */
+    protected function decimalesDelPorcentaje(): ?int
+    {
+        $decimales = ConsultaCi::fila("SELECT numeric_scale AS decimales FROM information_schema.columns WHERE table_schema = 'dipei' AND table_name = 'compra' AND column_name = 'compra_sobre'")?->decimales;
+
+        return $decimales === null ? null : (int) $decimales;
+    }
+
     /** fecha_sql() de CodeIgniter. */
     public static function fecha(mixed $valor): string
     {

@@ -79,13 +79,37 @@ class ComprasTest extends TestCase
         $this->assertDirectoryExists($this->fotos.'/public/imagen/13/compras/990500');
     }
 
-    public function test_porcentaje_con_coma_corta_como_en_codeigniter_sin_guardar(): void
+    /** WCD-FIX-018: la base guardaría 7,5 % como 8 %. Con coma, además, respondía 500. */
+    #[DataProvider('porcentajesConDecimales')]
+    public function test_un_porcentaje_que_la_base_redondearia_no_se_guarda(string $porcentaje, string $aviso): void
     {
-        // validarCompra acepta "7,5" pero sql_numero lo rechaza: CodeIgniter responde 500 y no confirma nada.
         $falso = $this->falso(resultado: 990500);
-        $this->guardar(['Porcentaje_Compra' => '7,5'])->assertStatus(500);
-        $this->assertSame(['cliente'], $falso->llamadas);
-        $this->assertDirectoryDoesNotExist($this->fotos);
+        $this->guardar(['Porcentaje_Compra' => $porcentaje])->assertRedirect();
+        $this->assertSame([], $falso->llamadas);
+        $this->assertStringContainsString($aviso, (string) $this->aviso());
+    }
+
+    /** @return array<string, array{string, string}> */
+    public static function porcentajesConDecimales(): array
+    {
+        return ['punto' => ['7.5', '7,5 % quedaría en 8 %'], 'coma' => ['7,5', '7,5 % quedaría en 8 %'], 'baja' => ['7.25', '7,25 % quedaría en 7 %']];
+    }
+
+    /** Si la columna llega a tener cuatro decimales (database/sql/2026-12_porcentaje_decimal.sql), 7,5 % se guarda exacto. */
+    #[DataProvider('porcentajesQueCaben')]
+    public function test_un_porcentaje_que_cabe_se_guarda_y_la_coma_llega_como_punto(int $decimales, string $escrito, string $llega): void
+    {
+        $falso = $this->falso(resultado: 990500);
+        $falso->decimales = $decimales;
+        $this->guardar(['Porcentaje_Compra' => $escrito]);
+        $this->assertSame(['cliente', 'compra', 'precontrato'], $falso->llamadas);
+        $this->assertSame($llega, $falso->parametros[9]);
+    }
+
+    /** @return array<string, array{int, string, string}> */
+    public static function porcentajesQueCaben(): array
+    {
+        return ['entero' => [2, '10', '10'], 'entero con punto' => [2, '7.0', '7.0'], 'coma' => [4, '7,5', '7.5'], 'dos decimales' => [4, '8.25', '8.25']];
     }
 
     public function test_no_crea_un_tipo_de_contrato_sin_el_permiso_de_su_pantalla(): void
@@ -224,10 +248,20 @@ class ComprasTest extends TestCase
             /** @var array<string, mixed> */
             public array $precontrato = [];
 
+            public ?int $decimales = 2;
+
+            /** @var array<int, ?string> */
+            public array $parametros = [];
+
             /** @var array<int, array<string, mixed>> */
             public array $articulos = [];
 
             public function __construct(private ?string $error, private int|string $resultado) {}
+
+            protected function decimalesDelPorcentaje(): ?int
+            {
+                return $this->decimales;
+            }
 
             public function guardarPrecontrato(array $datos): void
             {
@@ -248,6 +282,7 @@ class ComprasTest extends TestCase
             {
                 $this->llamadas[] = 'compra';
                 $this->articulos = $articulos ?? [];
+                $this->parametros = $parametros;
                 if ($this->error !== null) {
                     throw new QueryException('pgsql', 'SELECT dipei.fn_compra_nueva(...)', [], new PDOException($this->error));
                 }

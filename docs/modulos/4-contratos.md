@@ -34,7 +34,7 @@
 
 ## 5. Observaciones para el dueño (se conservan iguales; no se corrigen sin su visto bueno)
 
-* O-42a: un porcentaje con coma ("7,5") pasa la validación pero `sql_numero` lo rechaza: error 500 y no se guarda nada (igual en Laravel).
+* O-42a (porcentaje con coma, error 500): corregida el 2026-12-24 (WCD-FIX-018). Ver "Porcentajes con decimales".
 * O-42b y O-42c (precontrato de vehículo sin datos y precontrato borrado sin guardar): corregidas el 2026-12-23 (WCD-FIX-009).
 
 ## 6. Pruebas
@@ -84,6 +84,11 @@ Solo en el diseño nuevo. Al pulsar Confirmar, la pantalla llama `GET operacion_
 
 Si Nginx todavía no manda `operacion_lista` a Laravel, CodeIgniter responde 404 y la operación se envía como siempre, sin esas comprobaciones: activar la ruta junto con las de Contratos.
 
-Pendiente menor (existía antes, igual en CodeIgniter): `renovacionInfo.js` interpreta mal un porcentaje con decimales (7.5 %) y la base rechaza la renovación. En la copia ningún contrato tiene porcentaje con decimales.
+Porcentajes con decimales (WCD-FIX-018, 2026-12-24):
+
+* `dipei.compra.compra_sobre` guarda la tasa con dos decimales de fracción: 0.075 queda en 0.08. Un contrato pedido al 7,5 % quedaría al 8 % ($80.000 al mes por $1.000.000 en vez de $75.000). Los formularios ya pedían enteros, pero el servidor y las peticiones de cambio de porcentaje aceptaban decimales.
+* Ahora guardar, modificar y pedir un cambio de porcentaje lo rechazan con un aviso, sin guardar nada (`ComprasService::porcentajeQueNoCabe`, `M_GuardarCompras::porcentajeQueNoCabe`). Lee la precisión de la columna: si algún día cabe, se guarda exacto.
+* Un precontrato con decimales ya no se redondea al retomarlo.
+* Para permitir decimales de verdad hay una propuesta SIN APLICAR, `database/sql/2026-12_porcentaje_decimal.sql`. Espera la decisión del dueño (`BUSINESS-RULES.md`, Q-08).
 
 Pruebas: `tests/Interfaz/fallas_reales.cjs`, `aceptacion_30.cjs` (los 30 pasos del dueño), `mayores_vehiculos.cjs` y `secuencias_articulos.cjs` (1, 2, 3, 5, 10, 20 y 25 artículos).
