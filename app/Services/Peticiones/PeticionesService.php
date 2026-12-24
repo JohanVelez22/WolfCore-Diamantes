@@ -536,6 +536,11 @@ class PeticionesService
         if ($datos['anulacion'] === 'separado' && $this->anular->abonosActivosSeparado($datos['id']) > 0) {
             return ['ok' => false, 'mensaje' => AnularService::AVISO_SEPARADO_CON_ABONOS];
         }
+        // La factura puede ser de la otra operación (renovación o retroventa, WCD-FIX-019)
+        $distinta = $this->anular->operacionDistinta((string) $datos['anulacion'], $datos['id']);
+        if ($distinta !== null) {
+            return ['ok' => false, 'mensaje' => $distinta];
+        }
         $respuesta = $this->anular->inactivar($datos['anulacion'], $datos['id'], $admin['id'], $admin['negocio'], $observacion);
         if ($respuesta === null || (string) $respuesta === '-998' || (int) $respuesta < 0) {
             return ['ok' => false, 'mensaje' => (string) $respuesta === '-998' ? 'La operación ya estaba anulada. No se hizo ningún cambio.'

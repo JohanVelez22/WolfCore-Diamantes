@@ -96,6 +96,9 @@ class AnularController extends Controller
                 $tipoMovimiento = ($tipo == 1 || $tipo == 3) ? 1 : -1;
                 $respuesta = $this->validarOperacion($this->consultas->movimiento($codigo, $negocio, $tipoMovimiento, $tipoCompra), self::clase(self::CLASES_MOVIMIENTO, $tipo, $clase), $rango);
             }
+            if ($clase == 'retroventa' || $clase == 'renovacion') {
+                $respuesta = $this->distinguirRenovacionYRetroventa($respuesta, $codigo, $tipo, $clase, $negocio, $post->get('resolucion'));
+            }
             if (isset($respuesta['operacionID'])) {
                 $this->recordar((string) $clase, $respuesta['operacionID'], $respuesta['operacionClase'], $negocio);
                 if (Revision::activa($request)) {
@@ -148,6 +151,11 @@ class AnularController extends Controller
         // Regla A-1 (opción 3): se revisa otra vez por si entró un abono después de consultar
         if ($anulacion === 'separado' && $this->anular->abonosActivosSeparado($id) > 0) {
             return $this->volver('error', AnularService::AVISO_SEPARADO_CON_ABONOS);
+        }
+        // La factura puede ser de la otra operación (WCD-FIX-019): se revisa también aquí, antes de tocar la base
+        $distinta = $anulacion === null ? null : $this->anular->operacionDistinta($anulacion, $id);
+        if ($distinta !== null) {
+            return $this->volver('error', $distinta);
         }
         if (Revision::activa($request) && $anulacion !== null) {
             return $this->enviarARevision($anulacion, (string) $operacion, $id, (string) $claseOperacion, $observacion);
@@ -210,6 +218,49 @@ class AnularController extends Controller
         }
 
         return $respuesta;
+    }
+
+    /**
+     * Renovación y retroventa (WCD-FIX-019): si el número es de la otra operación se explica y no se deja anular; si es
+     * de la elegida, la respuesta lleva el contrato y el cliente para leerlos antes de confirmar.
+     *
+     * @param  array<string, mixed>  $respuesta
+     * @return array<string, mixed>
+     */
+    private function distinguirRenovacionYRetroventa(array $respuesta, mixed $codigo, mixed $tipo, string $clase, int $negocio, mixed $resolucion): array
+    {
+        $datos = $clase === 'retroventa' ? $this->datosRetiro($codigo, $tipo, $negocio, $resolucion) : $this->datosProrroga($codigo, $tipo, $negocio, $resolucion);
+        if (! empty($datos)) {
+            $porFactura = $tipo == 1 && $this->sesion->get('factura') == 't';
+            $contratos = $this->anular->contratosDe($clase, $datos->id, $porFactura);
+            if ($porFactura && ! in_array($clase, array_column($contratos, 'tipo'), true)) {
+                return self::errorOperacionDistinta($clase, $contratos);
+            }
+
+            return isset($respuesta['operacionID']) ? $respuesta + ['operacionDetalle' => AnularService::detalleOperacion($clase, $contratos)] : $respuesta;
+        }
+        // No existe como la elegida: puede ser el número de la otra
+        $otra = $clase === 'retroventa' ? 'renovacion' : 'retroventa';
+        $tipoContrato = abs((int) $tipo);
+        $datos = $otra === 'retroventa' ? $this->datosRetiro($codigo, $tipoContrato, $negocio, $resolucion) : $this->datosProrroga($codigo, $tipoContrato, $negocio, $resolucion);
+        if (empty($datos)) {
+            return $respuesta;
+        }
+        $contratos = array_values(array_filter($this->anular->contratosDe($otra, $datos->id, $tipoContrato === 1 && $this->sesion->get('factura') == 't'),
+            fn (stdClass $fila) => $fila->tipo === $otra));
+
+        return $contratos === [] ? $respuesta : self::errorOperacionDistinta($clase, $contratos);
+    }
+
+    /**
+     * @param  list<stdClass>  $contratos
+     * @return array{error: string}
+     */
+    private static function errorOperacionDistinta(string $clase, array $contratos): array
+    {
+        $titulos = ['renovacion' => 'No es una renovación', 'retroventa' => 'No es una retroventa'];
+
+        return ['error' => csp_script(" swal('".$titulos[$clase]."', '".js_texto(AnularService::avisoOperacionDistinta($clase, $contratos))."', 'error');")];
     }
 
     /** Retroventa o venta: por la factura (negocio con facturación y tipo 1 o 2) o por el número de retiro (tipo negativo = vencida). */

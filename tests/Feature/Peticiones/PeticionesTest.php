@@ -33,6 +33,8 @@ class PeticionesTest extends TestCase
     /** @var list<array<string, mixed>> */
     private array $anulaciones = [];
 
+    private ?string $operacionDistinta = null;
+
     /** @var list<array<string, mixed>> */
     private array $clientesActualizados = [];
 
@@ -258,6 +260,17 @@ class PeticionesTest extends TestCase
         $this->assertSame(7, $this->anulaciones[0]['usuario']);
     }
 
+    /** WCD-FIX-019: una petición anterior sobre la factura de la otra operación no se aplica al aprobarla. */
+    public function test_al_aprobar_no_anula_una_retroventa_pedida_como_renovacion(): void
+    {
+        $id = $this->servicio()->crear(TipoPeticion::AnularOperacion, ['anulacion' => 'prorroga_factura', 'id' => '900', 'operacion' => 'renovacion',
+            'clase' => 'PRORROGA', 'codigo' => '900', 'fecha' => '2026-12-22', 'valor' => 90000.0], 'Se cobró dos veces', 25, 'cajera', 13, 'anular');
+        $this->operacionDistinta = 'Ese número es de una retroventa.';
+
+        $this->assertSame('Ese número es de una retroventa.', $this->servicio()->aprobar($id, $this->admin())['mensaje']);
+        $this->assertSame([], $this->anulaciones);
+    }
+
     public function test_actualizar_cliente_sin_permiso_queda_en_revision(): void
     {
         $this->conSesion('25', 'cajera', 'f', [], true)->post('/modificar_clientes', ['csrf_diamond' => 'ficha', 'Cedula_Cliente' => '1088123456',
@@ -343,6 +356,7 @@ class PeticionesTest extends TestCase
                 ? (object) ['id' => 271299, 'valor' => '200000.00', 'fecha' => $this->fechaMovimiento, 'estado' => 'true'] : null);
         });
         $this->mock(AnularService::class, function (MockInterface $m): void {
+            $m->shouldReceive('operacionDistinta')->andReturnUsing(fn () => $this->operacionDistinta);
             $m->shouldReceive('inactivar')->andReturnUsing(function ($anulacion, $id, $usuario, $negocio, $observacion): string {
                 $this->anulaciones[] = compact('anulacion', 'id', 'usuario', 'negocio', 'observacion');
 
