@@ -16,6 +16,7 @@
 use App\Services\Compras\ConsultaComprasService;
 use App\Services\Compras\ConsultaContratoService;
 use App\Services\Compras\LiquidacionRenovacionService;
+use App\Services\Compras\RenovacionesService;
 use App\Services\Imprimibles\TiquetesService;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\QueryException;
@@ -135,6 +136,10 @@ try {
     verificar('cobrar un valor distinto: rechazado', str_contains($rechazo(fn () => $renovar($id, '2026-04-30', 150000, 2)), 'vale 200000'));
     $renovar($id, '2026-04-30', 300000, 3);
     verificar('los 3 meses quedan como los ofreció la pantalla', $ultima($id), ['valor' => 300000, 'vence' => $l['opciones'][2]['vence'], 'contrato' => $l['opciones'][2]['vence'], 'caja' => 300000]);
+    // WCD-FIX-017: el vencimiento que vio la pantalla ya no es el del contrato (se renovó en otra pestaña)
+    $cambio = fn (?string $visto): string => app(RenovacionesService::class)->contratoCambiado(['numContrato_1' => (string) $id] + ($visto === null ? [] : ['vencia_1' => $visto]), 1, DUENO);
+    verificar('la pantalla vio el vencimiento actual, o no lo envía: sigue', [$cambio($ultima($id)['contrato']), $cambio(null)], ['', '']);
+    verificar('la pantalla vio un vencimiento viejo: avisa y no cobra', str_contains($cambio($l['contrato']['vence']), 'cambió después de que lo buscó'));
     verificar('repetir la misma renovación: rechazado', str_contains($rechazo(fn () => $renovar($id, '2026-04-30', 300000, 3)), 'no tiene renovaciones pendientes'));
 
     // ---------------------------------------------------------------- 3. renovar después de un abono a capital

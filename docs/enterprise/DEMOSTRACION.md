@@ -101,3 +101,18 @@ En `http://127.0.0.1:8202/compras`, con una cédula nueva. Cada artículo es una
 ## Modificar un contrato
 
 En `http://127.0.0.1:8202/modificar_compras`, marcar **Modificar** en un artículo antes de escribir. Si el servidor no acepta el cambio, dice por qué, no guarda nada y lo escrito sigue en la pantalla.
+
+## Recorrido de aceptación de 30 pasos (WCD-UX-017, 2026-12-24)
+
+Los 30 pasos que pidió el dueño, en orden. `node tests/Interfaz/aceptacion_30.cjs` los hace solos (con `MOVIL=1`, en celular con letra extragrande) después de `php artisan wolfcore:demostracion`. Para hacerlos a mano:
+
+1. Entrar, escoger la sucursal y crear un cliente de prueba.
+2. Escribir los cinco artículos ($1.500.000), quitar el televisor ($1.300.000), agregar un reloj de $150.000 ($1.450.000), quitar la cadena ($1.150.000), subir el celular a $600.000 ($1.350.000) y quitar el anillo: **3 artículos, $1.250.000**.
+3. Guardar como precontrato, recuperarlo y crear el contrato. Consultarlo e imprimirlo.
+4. Renovar un contrato que debe meses: el mes vale el capital por su porcentaje y el vencimiento corre un mes.
+5. Abonar $500.000 a capital en un contrato del día 31: baja el capital y conserva su número y su día.
+6. Cambiar a la otra sucursal, renovar allá el mismo contrato ($100.000) y mirar Dinero entre sucursales en las dos.
+7. Entregar al mensajero, volver a la sucursal del contrato y confirmar la recepción. La que cobró queda en $0.
+8. Reimprimir y revisar el historial.
+
+Para mostrar que no se pierde nada: desconectar la red antes de Confirmar, o cerrar la sesión en otra pestaña. La ventana avisa y el formulario sigue como estaba.

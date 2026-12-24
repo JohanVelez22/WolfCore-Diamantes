@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Acceso;
 
 use App\Http\Controllers\Controller;
+use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
+use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -18,5 +20,14 @@ class ActividadController extends Controller
     {
         return response((string) json_encode(['ok' => true, 'minutos' => $configuracion->entero('sesion_inactividad_min', 0)]), 200,
             ['Content-Type' => 'application/json; charset=UTF-8']);
+    }
+
+    /**
+     * GET operacion_lista: {ok, negocio, usuario}. La pantalla la llama al confirmar un contrato, una renovación o un abono: sin
+     * conexión, con la sesión vencida o si la sucursal o el usuario cambiaron en otra pestaña, no envía y conserva lo escrito.
+     */
+    public function operacionLista(SesionCi $sesion): JsonResponse
+    {
+        return response()->json(['ok' => true, 'negocio' => (int) $sesion->get('negocioId'), 'usuario' => (int) $sesion->get('usuarioId')]);
     }
 }

@@ -27,6 +27,7 @@
 	.rn-mes:hover:not(:disabled) { background: rgba(23, 92, 211, .1); }
 	.rn-mes:disabled { border-color: var(--dl-borde, #c5d0dc); border-style: dashed; }
 	.rn select.form-control { min-height: 52px; font-size: 1.125rem; width: auto; }
+	.rn-otro .form-control { min-width: 0; max-width: 100%; }
 	.rn-otro { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
 	.rn-tabla { overflow-x: auto; } .rn-tabla table { width: 100%; font-size: 1.125rem; }
 	.rn-tabla th, .rn-tabla td { padding: 10px 12px; border-bottom: 1px solid var(--dl-borde, #c5d0dc); vertical-align: top; }
@@ -103,7 +104,9 @@
 			var antes = {}, vence = porId('vencimiento'), original = vence.getAttribute('data-fechaco');
 			Object.keys(campos).forEach(function (k) { antes[k] = porId(k).value; porId(k).value = campos[k]; });
 			vence.setAttribute('data-fechaco', contrato.fecha);
+			porId('btnAgregar').dataset.wcCliente = contrato.cliente || (actual ? actual.contrato.cliente : '');
 			porId('btnAgregar').click();
+			delete porId('btnAgregar').dataset.wcCliente;
 			Object.keys(campos).forEach(function (k) { porId(k).value = k === 'mesesRenovar' ? '' : antes[k]; });
 			vence.setAttribute('data-fechaco', original || contrato.fecha);
 			if (enLista(contrato.id)) {
@@ -198,10 +201,18 @@
 			var texto = porId('rnTexto').value.trim();
 			if (texto.length < (/^\d+$/.test(texto) ? 1 : 3)) { aviso.textContent = 'Escriba el número del contrato, la cédula o al menos 3 letras del nombre.'; return; }
 			aviso.textContent = 'Buscando…';
+			//Al buscar otro contrato, el anterior deja de verse: así no se renueva el que no es
+			var mia = ++vuelta;
+			actual = null;
+			resultados.hidden = true;
+			pintar();
 			pedir('renovacion_buscar', { q: texto }).then(function (r) {
+				if (mia !== vuelta) { return; }
 				var filas = r.contratos || [];
 				aviso.textContent = r.error || (filas.length ? '' : 'No hay contratos por renovar con esos datos en la sucursal elegida.');
-				if (filas.length === 1) { elegir(filas[0].numero); return; }
+				//El número exacto del contrato abre de una vez, aunque aparezca dentro de otras cédulas o números
+				var exacta = filas.some(function (c) { return String(c.cedula) === texto; }) ? null : filas.find(function (c) { return String(c.numero) === texto; });
+				if (exacta || filas.length === 1) { elegir((exacta || filas[0]).numero); return; }
 				resultados.replaceChildren.apply(resultados, filas.map(function (c) {
 					return crear('li', {}, crear('button', { type: 'button', class: 'rn-fila', click: function () { elegir(c.numero); } }, [
 						crear('span', {}, [crear('strong', {}, 'Contrato ' + c.numero + ' · ' + c.cliente), crear('br'), 'Cédula ' + c.cedula + (c.articulos ? ' · ' + c.articulos : '')]),
@@ -229,6 +240,7 @@
 					return;
 				}
 				elegida = copia.value = sede.value;
+				vuelta++; //Lo que venga en camino es de la otra sucursal
 				actual = null; resultados.hidden = true; aviso.textContent = '';
 				pintar();
 			}, true);

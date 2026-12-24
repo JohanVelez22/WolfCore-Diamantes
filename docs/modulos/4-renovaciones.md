@@ -100,3 +100,11 @@ Para tener un mes por pagar después del abono, el contrato sintético se atras�
 * Si la lista no cabe, cada contrato es una tarjeta con sus valores completos y el botón Quitar. Al quitar uno del medio quedan los demás y el total se recalcula. Prueba: `tests/Interfaz/boton_quitar.cjs`.
 * Reconteo (WCD-UX-016): al pie, los contratos de la lista y el total por pagar. Quitar se puede deshacer. La lista usa todo el ancho de la pantalla.
 * WCD-FIX-016: el servidor rechaza una lista con contratos de más, de menos o repetidos, o con otro total (`RenovacionesService::listaDistinta`). Después de un rechazo o de recargar, la lista vuelve con su cliente y su sucursal y se puede terminar. Prueba: `tests/Interfaz/renovar_varios.cjs`.
+
+## La misma renovación en dos pestañas o equipos (WCD-FIX-017, 2026-12-24)
+
+Con dos o más meses de deuda, repetir la renovación desde una pantalla abierta antes cobraba otro mes, y el vencimiento que quedaba no era el que se mostró. El diseño nuevo envía en `vencia_N` el vencimiento que tenía cada contrato al agregarlo. `RenovacionesService::contratoCambiado` pide el turno del negocio (el mismo orden de `fn_prorroga_nueva`), bloquea las filas y, si alguno ya vence otro día, no guarda nada y dice por qué. Sin `vencia_N` (CodeIgniter y diseño de siempre) todo sigue igual.
+
+La ventana de confirmar muestra el cliente de los contratos de la lista, aunque después se haya consultado a otro. Al cambiar de sucursal se descartan las respuestas que venían en camino.
+
+Pruebas: `tests/Interfaz/fallas_reales.cjs`, `tests/Financiero/renovaciones.php` y `RenovacionesTest`.

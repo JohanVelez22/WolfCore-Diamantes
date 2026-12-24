@@ -46,4 +46,4 @@ const sql = (q) => {
         .toString()
         .trim();
 };
-module.exports = { abrir, B, sql };
+module.exports = { abrir, B, sql, CLAVE: env.PARIDAD_CLAVE };

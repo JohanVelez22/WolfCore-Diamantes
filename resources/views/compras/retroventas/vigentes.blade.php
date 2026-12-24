@@ -488,7 +488,7 @@
 											'type'     => 'text',
 											'id'       => 'observaciones', 'aria-label' => 'Observaciones del contrato',
 											'name'     => 'Meses_Debe',
-											'class'    => 'form-control text-white bg-warning text-center',
+											'class'    => 'form-control dl-campo-aviso',
 											'readonly' => 'ok'
 										)) !!}
 							</div>
@@ -741,7 +741,6 @@
 				<!-- START card-form-->
 			</div>		
 			<!--- END CARD ---->
-		</div>
 	</section>
 <!-- END Main section-->
 <script nonce="{!! csp_nonce() !!}">

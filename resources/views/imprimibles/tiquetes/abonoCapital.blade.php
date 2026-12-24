@@ -6,7 +6,8 @@
 	<meta charset="utf-8">
 	<title>Abono a capital</title>
 	<style>
-		#imprimible { width: 300px; padding: 10px; font-family: Helvetica, Arial, sans-serif; font-size: medium; font-weight: bold; }
+		body { margin: 0; }
+		#imprimible { box-sizing: border-box; width: 72mm; padding: 8px 2px; font-family: Helvetica, Arial, sans-serif; font-size: medium; font-weight: bold; }
 		.centro { text-align: center; }
 		.der { text-align: right; }
 		table { width: 100%; }
@@ -15,7 +16,7 @@
 </head>
 <body>
 	<div id="imprimible">
-		<div class="centro">{{ $abono->negocio }}<br>_________________________________<br>ABONO A CAPITAL No. {{ $abono->numero }}@if ($abono->activo !== 't')<br>*** ANULADO ***@endif</div>
+		<div class="centro">{{ $abono->negocio }}<br>___________________________<br>ABONO A CAPITAL No. {{ $abono->numero }}@if ($abono->activo !== 't')<br>*** ANULADO ***@endif</div>
 		<table>
 			<tr><td>Fecha:</td><td class="der">{{ $dia($abono->fecha) }}</td></tr>
 			<tr><td>Contrato:</td><td class="der">{{ $abono->contrato }}</td></tr>

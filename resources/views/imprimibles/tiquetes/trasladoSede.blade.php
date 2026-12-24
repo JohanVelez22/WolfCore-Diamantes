@@ -9,7 +9,8 @@
 	<meta charset="utf-8">
 	<title>Traslado entre sucursales</title>
 	<style>
-		#imprimible { width: 300px; padding: 10px; font-family: Helvetica, Arial, sans-serif; font-size: medium; font-weight: bold; }
+		body { margin: 0; }
+		#imprimible { box-sizing: border-box; width: 72mm; padding: 8px 2px; font-family: Helvetica, Arial, sans-serif; font-size: medium; font-weight: bold; }
 		.centro { text-align: center; }
 		.der { text-align: right; }
 		table { width: 100%; }

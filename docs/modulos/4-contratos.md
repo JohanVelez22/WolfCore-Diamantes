@@ -70,3 +70,20 @@
 * Pruebas de navegador: `secuencias_articulos.cjs`, `modificar_conserva.cjs`, `revision_visual.cjs` y `avisos_y_teclado.cjs`.
 * Datos largos de solo lectura (por ejemplo, el nombre del avaluador): si no caben en su campo, `interfaz.js` (bloque 17) los muestra completos en varias líneas.
 * Barra superior: en pantallas angostas el buscador y el perfil quedan enteros; Accesos y el tema se abren desde el menú y «Aa Ver». `tests/Interfaz/revision_visual.cjs` también revisa la barra.
+
+## 11. Fallas de mostrador (WCD-UX-017 y WCD-FIX-017, 2026-12-24)
+
+Solo en el diseño nuevo. Al pulsar Confirmar, la pantalla llama `GET operacion_lista` (`{ok, negocio, usuario}`, exige sesión) antes de enviar:
+
+| Qué pasa | Qué ve el empleado |
+|---|---|
+| No hay conexión, o el servidor no responde en 30 s | Aviso dentro de la ventana de confirmar. Lo escrito sigue; se confirma otra vez cuando vuelva |
+| La sesión terminó | Aviso con el enlace «Entrar en otra pestaña». Al volver se confirma sin escribir de nuevo |
+| La sucursal o el usuario cambiaron en otra pestaña | Aviso. No se guarda en otra sucursal ni a nombre de otra persona |
+| Pulsa Volver mientras comprueba | Se cancela; no se envía nada |
+
+Si Nginx todavía no manda `operacion_lista` a Laravel, CodeIgniter responde 404 y la operación se envía como siempre, sin esas comprobaciones: activar la ruta junto con las de Contratos.
+
+Pendiente menor (existía antes, igual en CodeIgniter): `renovacionInfo.js` interpreta mal un porcentaje con decimales (7.5 %) y la base rechaza la renovación. En la copia ningún contrato tiene porcentaje con decimales.
+
+Pruebas: `tests/Interfaz/fallas_reales.cjs`, `aceptacion_30.cjs` (los 30 pasos del dueño), `mayores_vehiculos.cjs` y `secuencias_articulos.cjs` (1, 2, 3, 5, 10, 20 y 25 artículos).
