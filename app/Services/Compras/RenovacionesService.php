@@ -61,6 +61,41 @@ class RenovacionesService
     }
 
     /**
+     * WCD-FIX-017: el diseño nuevo envía en vencia_N el vencimiento que tenía cada contrato al agregarlo. Si ya no es ese
+     * (se renovó en otra pestaña o en otro equipo) no se cobra otro mes sin que lo sepan: devuelve el aviso. Bloquea las
+     * filas hasta terminar la operación; las de otro negocio las rechaza la base. Sin vencia_N (CodeIgniter y diseño de siempre) no revisa nada.
+     *
+     * @param  array<string, mixed>  $post
+     */
+    public function contratoCambiado(array $post, int $tope, int $negocio): string
+    {
+        $vistos = [];
+        for ($i = 1; $i <= $tope; $i++) {
+            $vencia = $post['vencia_'.$i] ?? null;
+            if (is_string($vencia) && preg_match('/^\d{4}-\d{2}-\d{2}$/D', $vencia)) {
+                $vistos[(int) ($post['numContrato_'.$i] ?? 0)] = $vencia;
+            }
+        }
+        if ($vistos === []) {
+            return '';
+        }
+        // Primero el turno del negocio y después las filas, en el mismo orden que dipei.fn_prorroga_nueva: así no se traban dos operaciones
+        DB::select('SELECT dipei.fn_consecutivo_esperar(?::integer)', [$negocio]);
+        $filas = DB::select('SELECT compra_id, compra_compra, compra_fecvenci::date AS vence FROM dipei.compra WHERE compra_id IN ('
+            .implode(',', array_fill(0, count($vistos), '?')).') AND fk_negocio = ? ORDER BY compra_id FOR UPDATE', [...array_keys($vistos), $negocio]);
+        foreach ($filas as $fila) {
+            if ($fila->vence !== $vistos[$fila->compra_id]) {
+                $dia = fn (?string $f): string => $f === null ? 'sin fecha' : date('d/m/Y', (int) strtotime($f));
+
+                return "El contrato {$fila->compra_compra} cambió después de que lo buscó: vencía el ".$dia($vistos[$fila->compra_id]).' y ahora vence el '.$dia($fila->vence)
+                    .'. Puede que ya lo hayan renovado en otra pestaña o en otro equipo. No se guardó nada. Quítelo de la lista y búsquelo de nuevo.';
+            }
+        }
+
+        return '';
+    }
+
+    /**
      * dipei.fn_prorroga_nueva: devuelve el arreglo como texto ("[0:1]={llave,factura}"). Los errores de la base suben
      * como QueryException.
      */

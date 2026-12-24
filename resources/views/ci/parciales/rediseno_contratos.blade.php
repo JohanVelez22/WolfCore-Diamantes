@@ -104,6 +104,17 @@
 /* Las opciones del menú, al desplazarse, no quedan debajo del logo */
 @media (min-width: 768px) { body.wc-nueva .wrapper .aside-container .aside-inner { padding-top: calc(var(--dl-alto-nav) + var(--dl-gap-nav) * 2 + 1rem); } }
 body.wc-nueva .dl-barra .dl-buscar-item { min-width: 3rem; }
+/* Los avisos salen arriba: abajo tapaban Guardar, justo cuando se pierde la conexión */
+body.wc-nueva .dl-avisos { top: 6.5rem; bottom: auto; }
+/* Celular: la barra cabe en un solo renglón, para dejarle más pantalla al contrato */
+@media (max-width: 575.98px) {
+	body.wc-nueva .topnavbar { padding: 0 4px; }
+	body.wc-nueva .dl-barra { padding: 0; }
+	body.wc-nueva .topnavbar .navbar-header { width: 38px; min-width: 0; }
+	body.wc-nueva .topnavbar .navbar-header .brand-logo-collapsed { padding: 4px 0; }
+	body.wc-nueva .dl-barra .dl-buscar-item { flex: 0 0 44px; min-width: 44px; }
+}
+@media (max-width: 359.98px) { body.wc-nueva .topnavbar .navbar-header { display: none; } }
 @media (min-width: 768px) { body.wc-nueva .dl-barra > .dl-barra-der { flex: 1 1 0; } }
 @media (min-width: 768px) and (max-width: 959.98px) {
 	body.wc-nueva .dl-barra .dl-accesos-item, body.wc-nueva .dl-barra .dl-tema { display: none !important; }
@@ -158,6 +169,49 @@ body.wc-nueva .dl-barra .dl-buscar-item { min-width: 3rem; }
 	}
 	window.wcAvisarCampo = avisarCampo;
 
+	/**
+	 * Antes de enviar: ¿responde el servidor, sigue la sesión y es la misma sucursal? Enviar sin eso llevaba a la página de
+	 * error del navegador o al inicio de sesión, y se perdía lo escrito (WCD-FIX-017). También lo usa el abono a capital.
+	 */
+	var sucursal = {{ (int) app(\App\Support\CodeIgniter\SesionCi::class)->get('negocioId') }}, usuario = {{ (int) app(\App\Support\CodeIgniter\SesionCi::class)->get('usuarioId') }};
+	function comprobarServidor(dialogo, boton, seguir) {
+		var cuerpo = dialogo.querySelector('.wc-confirmar-cuerpo'), anterior = cuerpo.querySelector('.wc-falla'); if (anterior) { anterior.remove(); }
+		function falla(mensaje, enlace) {
+			var p = document.createElement('p'); p.className = 'wc-falla'; p.setAttribute('role', 'alert'); p.textContent = mensaje;
+			if (enlace) { var a = document.createElement('a'); a.href = '{{ base_url() }}'; a.target = '_blank'; a.rel = 'noopener'; a.style.textDecoration = 'underline'; a.textContent = enlace; p.append(' ', a); }
+			cuerpo.appendChild(p); p.scrollIntoView({ block: 'nearest' }); boton.disabled = false; boton.focus();
+		}
+		// Volver, o Escape, mientras se comprueba: se cancela de verdad y no se envía nada
+		var espera = new AbortController(), cancelado = false, ocupado = false, reloj = setTimeout(function () { ocupado = true; espera.abort(); }, 30000);
+		function cancelar() { cancelado = true; espera.abort(); boton.disabled = false; }
+		dialogo.addEventListener('close', cancelar, { once: true });
+		var nota = document.createElement('p'); nota.className = 'wc-resumen-nota'; nota.setAttribute('role', 'status'); nota.textContent = 'Comprobando la conexión…';
+		boton.disabled = true; cuerpo.appendChild(nota);
+		fetch('{{ base_url('operacion_lista') }}', { headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' }, cache: 'no-store', credentials: 'same-origin', signal: espera.signal })
+			.then(function (r) {
+				if (r.status >= 500) { throw new Error(); }
+				if (r.status === 404) { return { ok: true, negocio: sucursal, usuario: usuario }; } // nginx aún sin esta ruta: se envía como siempre
+				return r.json().catch(function () { return {}; });
+			}).then(function (r) {
+				if (cancelado) { return; }
+				if (!r.ok) { falla('La sesión terminó. No se guardó nada y lo que escribió sigue aquí. Entre de nuevo en la otra pestaña, vuelva y confirme otra vez.', 'Entrar en otra pestaña'); }
+				else if (r.negocio !== sucursal) { falla('Ahora está trabajando en otra sucursal: la cambió en otra pestaña o al entrar de nuevo. No se guardó nada. Vuelva allá a la sucursal de esta operación y confirme otra vez.'); }
+				else if (r.usuario !== usuario) { falla('Ahora está adentro otro usuario: entró en otra pestaña. No se guardó nada, porque quedaría a nombre de esa persona. Entre allá con el usuario de esta operación y confirme otra vez.'); }
+				else { dialogo.removeEventListener('close', cancelar); seguir(); }
+			}).catch(function () {
+				if (cancelado) { return; }
+				falla(ocupado ? 'El sistema está ocupado con otra consulta. No se guardó nada y lo que escribió sigue aquí. Espere un momento y confirme otra vez.' : 'No hay conexión con el servidor. No se guardó nada y lo que escribió sigue aquí. Cuando vuelva la conexión, confirme otra vez.');
+			}).then(function () { clearTimeout(reloj); nota.remove(); dialogo.removeEventListener('close', cancelar); });
+	}
+	window.wcComprobarServidor = comprobarServidor;
+
+	/** Los demás formularios: sin red no se envían, para no caer en la página de error del navegador. */
+	window.addEventListener('submit', function (e) {
+		if (navigator.onLine !== false || String(e.target.method).toLowerCase() !== 'post') { return; }
+		e.preventDefault(); e.stopImmediatePropagation();
+		window.swal({ title: 'Sin conexión', text: 'No se guardó nada y lo que escribió sigue aquí. Intente de nuevo cuando vuelva la conexión.', icon: 'warning', button: 'Aceptar' });
+	}, true);
+
 	/** Diálogo "revisar y confirmar" antes de enviar. Usa el mismo botón del formulario para no saltar validaciones. */
 	function confirmarAntes(boton, titulo, textoConfirmar, resumen, porCorregir) {
 		var form = boton.form; if (!form) { return; }
@@ -181,8 +235,11 @@ body.wc-nueva .dl-barra .dl-buscar-item { min-width: 3rem; }
 		}, true);
 		dialogo.querySelector('[data-wc-volver]').addEventListener('click', function () { dialogo.close(); boton.focus(); });
 		dialogo.querySelector('[data-wc-confirmar]').addEventListener('click', function () {
-			this.disabled = true; confirmado = true; dialogo.close(); boton.click();
-			setTimeout(function () { confirmado = false; dialogo.querySelector('[data-wc-confirmar]').disabled = false; }, 4000);
+			var confirmar = this;
+			comprobarServidor(dialogo, confirmar, function () {
+				confirmar.disabled = true; confirmado = true; dialogo.close(); boton.click();
+				setTimeout(function () { confirmado = false; confirmar.disabled = false; }, 4000);
+			});
 		});
 	}
 
@@ -305,6 +362,8 @@ body.wc-nueva .dl-barra .dl-buscar-item { min-width: 3rem; }
 		var boton = Array.prototype.filter.call(document.querySelectorAll('.card-footer button[type="submit"]'), function (b) { return b.form && /guardar_renovacion/.test(b.form.action); })[0];
 		var form = boton ? boton.form : null; if (!form) { return; }
 		document.body.classList.add('wc-renovacion');
+		// Lo que se vio de cada contrato al agregarlo a la lista: vencimiento y cliente
+		var vistos = {}; try { vistos = JSON.parse(sessionStorage.getItem('wcVistos') || '{}'); } catch (x) { /* sin almacenamiento */ }
 		var marcas = pasos(document.getElementById('asistenteRenovacion') || document.getElementById('comprasVigentesProrrogasRetiros').closest('.card'), ['Buscar el contrato', 'Elegir los meses', 'Revisar y confirmar la renovación']);
 		/** Fechas siempre como dd/mm/aaaa: la lista puede traer "01/01/2027" o texto de fecha de JavaScript (versiones viejas de renovacionInfo.js) y el campo Vencimiento trae aaaa-mm-dd. */
 		function fecha(t) {
@@ -330,7 +389,9 @@ body.wc-nueva .dl-barra .dl-buscar-item { min-width: 3rem; }
 		}
 		function resumen() {
 			var d = datos();
-			var pares = [['Cliente', d.cliente], ['Documento', d.cedula]];
+			// El cliente de lo que se cobra, no el de la ficha que esté abierta ahora
+			var primero = document.querySelector('input[name^="numContrato_"]'), dueno = primero && vistos[primero.value] || { cliente: d.cliente, cedula: d.cedula };
+			var pares = [['Cliente', dueno.cliente], ['Documento', dueno.cedula]];
 			if (d.renglones.length > 1) {
 				d.renglones.forEach(function (x) { pares.push(['Contrato ' + x.contrato, x.meses + (x.meses === 1 ? ' mes' : ' meses') + ' · nuevo vencimiento ' + x.vence + ' · ' + formato(pesos(x.valor))]); });
 			} else {
@@ -360,6 +421,22 @@ body.wc-nueva .dl-barra .dl-buscar-item { min-width: 3rem; }
 		setInterval(pintar, 2500);
 		pintar();
 		boton.innerHTML = '<em class="fa fa-rotate" aria-hidden="true"></em> Revisar y renovar';
+		// Vencimiento de cada contrato al agregarlo: si cambió en otra pestaña o equipo, el servidor no cobra otro mes (WCD-FIX-017)
+		document.addEventListener('click', function (e) {
+			if (!e.target.closest || !e.target.closest('#btnAgregar') || !valor('compra_id')) { return; }
+			// Ya está en la lista: vale lo que se vio al agregarlo, no lo que se consulte después
+			if (document.querySelector('input[name^="numContrato_"][value="' + parseInt(valor('compra_id'), 10) + '"]')) { return; }
+			var b = document.getElementById('btnAgregar');
+			vistos[valor('compra_id')] = { vence: valor('vencimiento'), numero: valor('compra_compra'), cedula: valor('cedula'), cliente: b.dataset.wcCliente || (valor('nombres') + ' ' + valor('apellidos')).trim() };
+			try { sessionStorage.setItem('wcVistos', JSON.stringify(vistos)); } catch (x) { /* sin almacenamiento */ }
+		}, true);
+		form.addEventListener('submit', function () {
+			form.querySelectorAll('[name^="vencia_"]').forEach(function (c) { c.remove(); });
+			document.querySelectorAll('input[name^="numContrato_"]').forEach(function (c) {
+				if (!vistos[c.value] || !vistos[c.value].vence) { return; }
+				var h = document.createElement('input'); h.type = 'hidden'; h.name = c.name.replace('numContrato', 'vencia'); h.value = vistos[c.value].vence; form.appendChild(h);
+			});
+		}, true);
 		confirmarAntes(boton, '¿Confirmar esta renovación?', 'Confirmar renovación', resumen);
 	}
 
@@ -392,7 +469,7 @@ body.wc-nueva .dl-barra .dl-buscar-item { min-width: 3rem; }
 
 	function asistenteEnLaBarra() {
 		var boton = document.getElementById('wc-ai-abrir'), barra = document.querySelector('.dl-barra-der');
-		if (!boton || !barra || !document.querySelector('.wc-nueva .card-footer.bg-primary, #datosRenovacion, #datosRetroventa')) { return; }
+		if (!boton || !barra || !document.querySelector('.wc-nueva .card-footer.bg-primary, #datosRenovacion, #datosRetroventa, .ds, .ac-buscar')) { return; }
 		var lugar = document.createElement('li'); lugar.className = 'nav-item d-flex align-items-center'; lugar.appendChild(boton);
 		barra.insertBefore(lugar, barra.firstChild);
 	}

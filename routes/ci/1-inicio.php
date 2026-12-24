@@ -12,3 +12,5 @@ Route::match($metodos, 'inicio', [InicioController::class, 'index']);
 
 // Aviso de actividad para el cierre por inactividad (misc/C_Sesion): solo POST y con sesión
 Route::post('sesion_actividad', [ActividadController::class, 'actividad'])->middleware('ci.sesion');
+// Solo del diseño nuevo: antes de confirmar una operación, ¿hay conexión, sesión y la misma sucursal? (WCD-FIX-017)
+Route::get('operacion_lista', [ActividadController::class, 'operacionLista'])->middleware('ci.sesion');

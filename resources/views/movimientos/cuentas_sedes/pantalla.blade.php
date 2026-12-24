@@ -31,7 +31,7 @@
 		background: var(--dl-superficie-solida, #fff); color: var(--dl-texto, #172b3a); text-decoration: none; }
 	.ds-menu a:hover, .ds-menu a:focus-visible { border-color: #175cd3; }
 	.ds-menu a[aria-current] { border-color: #175cd3; box-shadow: inset 5px 0 0 #175cd3; }
-	.ds-menu i { font-size: 1.375rem; width: 28px; text-align: center; }
+	.ds-menu i { flex: none; font-size: 1.375rem; width: 32px; text-align: center; }
 	.ds-menu strong { display: block; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
 	.ds-tarjeta { --ds: #5b6b7b; margin-bottom: 20px; padding: 18px 20px; border: 1px solid var(--dl-borde, #c5d0dc); border-left: 8px solid var(--ds); border-radius: 14px; background: var(--dl-superficie-solida, #fff); }
 	.ds-entregar { --ds: #b54708; } .ds-recibir { --ds: #175cd3; } .ds-transito { --ds: #6d3fc4; } .ds-conciliado { --ds: #157347; } .ds-diferencia { --ds: #b42318; }
@@ -52,6 +52,16 @@
 	.ds summary.ds-boton { border: 2px solid currentColor; border-radius: 10px; cursor: pointer; font-weight: 600; }
 	.ds-acciones { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 28px; }
 	.ds-vacio { padding: 20px; border: 1px dashed var(--dl-borde, #c5d0dc); border-radius: 14px; }
+	/* En pantallas angostas cada fila es una tarjeta con sus títulos: nada queda por fuera a la derecha */
+	@media (max-width: 1099.98px) {
+		.ds .ds-tabla, .ds .ds-tabla tbody, .ds .ds-tabla tfoot, .ds .ds-tabla tr, .ds .ds-tabla th[scope=row], .ds .ds-tabla td { display: block; width: 100%; }
+		.ds .ds-tabla thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+		.ds .ds-tabla tr { margin-bottom: 12px; padding: 8px 14px; border: 1px solid var(--dl-borde, #c5d0dc); border-radius: 12px; }
+		.ds .ds-tabla td, .ds .ds-tabla th[scope=row] { padding: 6px 0; border: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+		.ds .ds-tabla td[data-t] { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px; }
+		.ds .ds-tabla td[data-t]::before { content: attr(data-t); font-weight: 600; }
+		.ds .ds-tabla td.ds-num { font-weight: 700; }
+	}
 	.ds :focus-visible { outline: 3px solid #175cd3; outline-offset: 2px; }
 </style>
 <section class="section-container">
@@ -90,14 +100,14 @@
 					</dl>
 					<form action="{{ base_url('traslado_entregar') }}" method="post" class="ds-entrega">
 						<div class="table-responsive">
-							<table class="table table-hover">
+							<table class="table table-hover ds-tabla">
 								<caption class="sr-only">Prórrogas por entregar a {{ $filas[0]->dueno }}</caption>
 								<thead><tr>@if ($puedeOperar)<th scope="col">Entregar</th>@endif<th scope="col">Contrato</th><th scope="col">Cliente</th><th scope="col">Meses</th><th scope="col">Pagó</th><th scope="col">Lo recibió</th><th scope="col" class="ds-num">Valor</th></tr></thead>
 								<tbody>
 									@foreach ($filas as $f)
 									<tr>
-										@if ($puedeOperar)<td><input type="checkbox" name="prorrogas[]" value="{{ (int) $f->id }}" data-valor="{{ (int) $f->valor }}" checked aria-label="Entregar la prórroga del contrato {{ $f->contrato }}"></td>@endif
-										<td>{{ $f->contrato }}</td><td>{{ $f->cliente }}</td><td>{{ $f->meses }}</td><td>{{ $dia($f->fecha_pago) }} {{ $f->hora_pago }}</td><td>{{ $f->usuario_pago }}</td><td class="ds-num">${{ pesos((float) $f->valor) }}</td>
+										@if ($puedeOperar)<td data-t="Entregar"><input type="checkbox" name="prorrogas[]" value="{{ (int) $f->id }}" data-valor="{{ (int) $f->valor }}" checked aria-label="Entregar la prórroga del contrato {{ $f->contrato }}"></td>@endif
+										<td data-t="Contrato">{{ $f->contrato }}</td><td data-t="Cliente">{{ $f->cliente }}</td><td data-t="Meses">{{ $f->meses }}</td><td data-t="Pagó">{{ $dia($f->fecha_pago) }} {{ $f->hora_pago }}</td><td data-t="Lo recibió">{{ $f->usuario_pago }}</td><td data-t="Valor" class="ds-num">${{ pesos((float) $f->valor) }}</td>
 									</tr>
 									@endforeach
 								</tbody>
@@ -174,21 +184,21 @@
 				@if ($traslados === [] && $prorrogas === [])<p class="ds-vacio"><i class="fa fa-circle-check" aria-hidden="true"></i> Ninguna sucursal tiene dinero de esta.</p>@endif
 			@elseif ($ver === 'reporte')
 				<div class="table-responsive">
-					<table class="table table-hover">
+					<table class="table table-hover ds-tabla">
 						<caption class="sr-only">Dinero sin conciliar por sucursal</caption>
 						<thead><tr><th scope="col">Sucursal</th><th scope="col" class="ds-num">Debe entregar</th><th scope="col" class="ds-num">Debe recibir</th><th scope="col" class="ds-num">Envió y está en tránsito</th><th scope="col" class="ds-num">Le faltó recibir</th></tr></thead>
 						<tbody>
 							@forelse ($consolidado as $f)
 							<tr>
 								<th scope="row"><a href="{{ base_url('cuentas_sedes?ver=reporte&sucursal='.(int) $f->id.'&desde='.$desde.'&hasta='.$hasta) }}">{{ $f->sede }}</a></th>
-								@foreach (['entregar', 'recibir', 'transito', 'faltante'] as $c)<td class="ds-num">${{ pesos((float) $f->{$c}) }}</td>@endforeach
+								@foreach (['entregar' => 'Debe entregar', 'recibir' => 'Debe recibir', 'transito' => 'Envió y está en tránsito', 'faltante' => 'Le faltó recibir'] as $c => $titulo)<td data-t="{{ $titulo }}" class="ds-num">${{ pesos((float) $f->{$c}) }}</td>@endforeach
 							</tr>
 							@empty
 							<tr><td colspan="5">Todas las sucursales están a paz y salvo.</td></tr>
 							@endforelse
 						</tbody>
 						@if ($consolidado !== [])
-						<tfoot><tr class="table-active"><th scope="row">Total</th>@foreach (['entregar', 'recibir', 'transito', 'faltante'] as $c)<td class="ds-num"><strong>${{ pesos(array_sum(array_map(fn ($f) => (float) $f->{$c}, $consolidado))) }}</strong></td>@endforeach</tr></tfoot>
+						<tfoot><tr class="table-active"><th scope="row">Total</th>@foreach (['entregar' => 'Debe entregar', 'recibir' => 'Debe recibir', 'transito' => 'Envió y está en tránsito', 'faltante' => 'Le faltó recibir'] as $c => $titulo)<td data-t="{{ $titulo }}" class="ds-num"><strong>${{ pesos(array_sum(array_map(fn ($f) => (float) $f->{$c}, $consolidado))) }}</strong></td>@endforeach</tr></tfoot>
 						@endif
 					</table>
 				</div>
@@ -206,12 +216,12 @@
 					<div class="d-flex align-items-end"><button type="submit" class="btn btn-primary ds-boton">Consultar</button></div>
 				</form>
 				<div class="table-responsive">
-					<table class="table table-hover">
+					<table class="table table-hover ds-tabla">
 						<caption class="sr-only">Dinero de otras sucursales por empleado</caption>
 						<thead><tr><th scope="col">Sucursal</th><th scope="col">Empleado</th><th scope="col" class="ds-num">Cobró</th><th scope="col" class="ds-num">Entregó</th><th scope="col" class="ds-num">Recibió</th></tr></thead>
 						<tbody>
 							@forelse ($empleados as $f)
-							<tr><td>{{ $f->sede }}</td><td>{{ $f->usuario }}</td>@foreach (['cobro', 'entrego', 'recibio'] as $c)<td class="ds-num">${{ pesos((float) $f->{$c}) }}</td>@endforeach</tr>
+							<tr><td data-t="Sucursal">{{ $f->sede }}</td><td data-t="Empleado">{{ $f->usuario }}</td>@foreach (['cobro' => 'Cobró', 'entrego' => 'Entregó', 'recibio' => 'Recibió'] as $c => $titulo)<td data-t="{{ $titulo }}" class="ds-num">${{ pesos((float) $f->{$c}) }}</td>@endforeach</tr>
 							@empty
 							<tr><td colspan="5">No hubo movimientos en esas fechas.</td></tr>
 							@endforelse

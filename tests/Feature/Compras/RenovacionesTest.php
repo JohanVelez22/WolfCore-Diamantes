@@ -73,6 +73,14 @@ class RenovacionesTest extends TestCase
         $this->assertStringContainsString($aviso, (string) $this->aviso());
     }
 
+    public function test_un_contrato_que_cambio_en_otra_pestana_no_se_renueva(): void
+    {
+        [$renovaciones] = $this->falsos();
+        $this->guardar(['vencia_1' => '2026-12-01'])->assertStatus(303)->assertHeader('Location', 'http://wolfcore.test/renovacion_compras');
+        $this->assertSame(0, $renovaciones->llamadas);
+        $this->assertStringContainsString('cambió después de que lo buscó', (string) $this->aviso());
+    }
+
     /** @return array<string, array{array<string, string>, string}> */
     public static function listasQueNoCoinciden(): array
     {
@@ -156,6 +164,11 @@ class RenovacionesTest extends TestCase
             public function puedeFacturar(mixed $negocio): bool
             {
                 return true;
+            }
+
+            public function contratoCambiado(array $post, int $tope, int $negocio): string
+            {
+                return isset($post['vencia_1']) ? 'El contrato 7 cambió después de que lo buscó' : '';
             }
 
             public function nueva(mixed $negocio, mixed $usuario, mixed $compra, string $fecha, mixed $valor, mixed $meses, ?string $factura, ?string $prorroga): ?string

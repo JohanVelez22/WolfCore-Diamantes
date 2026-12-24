@@ -196,6 +196,12 @@ class RenovacionesController extends Controller
             if ($otraSede) {
                 $this->cuentas->esperar((int) $negocio, $recibe);
             }
+            if (($cambio = $this->renovaciones->contratoCambiado($post->all(), $tope, (int) $negocio)) !== '') {
+                DB::commit();
+                $this->sesion->flash('error', $cambio);
+
+                return Respuestas::redirigir($ruta);
+            }
             for ($i = 1; $i <= $tope; $i++) {
                 if ($otraSede) {
                     $medioPago->apartar();

@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
+use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Foundation\Http\Middleware\TrimStrings;
 use Tests\TestCase;
 
 /**
@@ -76,6 +78,15 @@ class SeguridadTest extends TestCase
             ->assertStatus(401)
             ->assertHeader('Content-Type', 'application/json; charset=UTF-8')
             ->assertExactJson(['error' => 'Sesión no válida']);
+    }
+
+    public function test_operacion_lista_dice_la_sucursal_de_la_sesion_o_401(): void
+    {
+        $ajax = ['X-Requested-With' => 'XMLHttpRequest'];
+        $this->get('/operacion_lista', $ajax)->assertStatus(401);
+        $id = $this->sesionComo(str_repeat('0', 130));
+        $this->withUnencryptedCookie('ci_session_diamond', $id)->get('/operacion_lista', $ajax)
+            ->assertOk()->assertExactJson(['ok' => true, 'negocio' => (int) $this->leer($id)['negocioId'], 'usuario' => (int) $this->leer($id)['usuarioId']]);
     }
 
     public function test_criptograma_alterado_no_es_sesion(): void
@@ -160,7 +171,7 @@ class SeguridadTest extends TestCase
         $r = $this->withUnencryptedCookies(['ci_session_diamond' => $id, 'csrf_diamond' => $token])
             ->post('/informe_usuarios', ['propio' => '1', 'fechaDesde' => '', 'csrf_diamond' => $token]);
         $r->assertHeader('Refresh', '0;url=http://wolfcore.test/acumulado_usuario');
-        $this->assertNotContains(\Illuminate\Foundation\Http\Middleware\TrimStrings::class, app(\Illuminate\Contracts\Http\Kernel::class)->getGlobalMiddleware());
+        $this->assertNotContains(TrimStrings::class, app(Kernel::class)->getGlobalMiddleware());
     }
 
     public function test_token_csrf_distinto_de_la_cookie_es_403(): void

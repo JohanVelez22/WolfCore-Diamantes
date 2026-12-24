@@ -5,12 +5,25 @@
  *
  *   node tests/Interfaz/revision_visual.cjs
  *   ACTUAL=1   diseño de siempre      PANTALLA=compras,renovacion_compras   SOLO=320x568   FOTOS=/carpeta   DETALLE=1   ESTADO=contrato
+ *   TEMA=oscuro   CONTRASTE=alto   AXE=/ruta/axe.min.js (reglas WCAG 2.2 A y AA, en 390 y 1366 px)
  */
 const { abrir, B, sql } = require('./laboratorio.cjs');
 const fs = require('fs');
 const nueva = !process.env.ACTUAL,
     dir = process.env.FOTOS;
 if (dir) fs.mkdirSync(dir, { recursive: true });
+const axe = process.env.AXE ? fs.readFileSync(process.env.AXE, 'utf8') : null;
+const accesible = async () =>
+    (
+        await window.axe.run(document, { resultTypes: ['violations'], runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] })
+    ).violations.map(
+        (v) =>
+            `axe ${v.id} x${v.nodes.length}: ` +
+            v.nodes
+                .slice(0, 3)
+                .map((n) => `${n.target.join(' ')} ${((n.any[0] || {}).message || '').slice(0, 120)}`)
+                .join(' | '),
+    );
 const PANTALLAS = [
     'compras',
     'compras_mayores',
@@ -22,17 +35,27 @@ const PANTALLAS = [
     'renovacion_compras_mayores',
     'renovacion_compras_vehiculos',
     'retroventa_compras',
+    'retroventa_compras_mayores',
+    'retroventa_compras_vehiculos',
+    'cuentas_sedes',
+    'cuentas_sedes?ver=recibir',
+    'cuentas_sedes?ver=historial',
+    'cuentas_sedes?ver=reporte',
+    'abonos_capital',
 ].filter((p) => !process.env.PANTALLA || process.env.PANTALLA.split(',').includes(p));
 const CONTRATO = ['modificar_compras', 'consulta_compras', 'renovacion_compras', 'retroventa_compras']; // También con un contrato a la vista
 // [ancho, alto, zoom, letra, menú cerrado]
 const VISTAS = [];
 const TAMANOS = [
     [320, 568],
+    [360, 640],
     [390, 844],
     [430, 932],
     [768, 1024],
     [1024, 768],
+    [1280, 720],
     [1366, 768],
+    [1440, 900],
     [1600, 900],
     [1920, 1080],
     [2560, 1440],
@@ -73,13 +96,31 @@ const medir = ({ alto }) => {
             q.width > 2 &&
             q.height > 2 &&
             c.visibility !== 'hidden' &&
+            !(e.closest('details:not([open])') && !e.closest('summary')) &&
+            !(e.closest('thead') && getComputedStyle(e.closest('thead')).position === 'absolute') &&
             +c.opacity > 0.05 &&
             !e.closest('[hidden],.sr-only,.select2-hidden-accessible,.visually-hidden')
         );
     };
+    // Contraste entre el texto del campo y el fondo que de verdad se ve (axe no lo decide cuando hay degradados)
+    const rgb = (c) => (c.match(/[\d.]+/g) || []).map(Number);
+    const luz = (c) =>
+        [0.2126, 0.7152, 0.0722].reduce((a, k, i) => a + k * (c[i] / 255 <= 0.03928 ? c[i] / 255 / 12.92 : ((c[i] / 255 + 0.055) / 1.055) ** 2.4), 0);
+    const contraste = (e) => {
+        for (let a = e; a; a = a.parentElement) {
+            const c = getComputedStyle(a),
+                f = rgb(c.backgroundColor);
+            if (c.backgroundImage !== 'none' && c.backgroundImage.includes('gradient')) return 21;
+            if (f.length === 3 || f[3] > 0.95) {
+                const [x, y] = [luz(rgb(getComputedStyle(e).color)), luz(f)].sort((m, n) => n - m);
+                return (x + 0.05) / (y + 0.05);
+            }
+        }
+        return 21;
+    };
     const lista = [
         ...raiz.querySelectorAll(
-            'button,a.btn,input:not([type=hidden]),select,textarea,.select2-selection,label,th,td,h1,h2,h3,h4,legend,.dl-conteo strong,.dl-conteo span,.wc-pasos li,dt,dd',
+            'button,a.btn,input:not([type=hidden]),select,textarea,.select2-selection,label,th,td,h1,h2,h3,h4,legend,.dl-texto-completo,.dl-conteo strong,.dl-conteo span,.wc-pasos li,dt,dd',
         ),
     ].filter(visible);
     for (const e of lista) {
@@ -116,6 +157,7 @@ const medir = ({ alto }) => {
                 t = document.elementFromPoint(x, y);
             if (y > 0 && y < innerHeight && t && !(e.contains(t) || t.contains(e) || (marco && marco.contains(t)))) f.push('tapado por ' + nombre(t));
         }
+        if ((texto || '').trim() && !e.disabled && !/^(TR|TD)$/.test(e.tagName) && contraste(e) < 4.5) f.push(`contraste ${contraste(e).toFixed(1)}`);
         const letra = parseFloat(getComputedStyle(e).fontSize);
         if (letra > 0 && letra < 12.8 && texto) f.push(`letra de ${letra.toFixed(1)}px`);
         if (f.length) fallas.push(`${e.tagName.toLowerCase()} «${nombre(e)}» ${f.join('; ')}`);
@@ -166,7 +208,7 @@ const articulos = () => {
     });
 };
 (async () => {
-    const s = await abrir({ nueva });
+    const s = await abrir({ nueva, oscuro: process.env.TEMA === 'oscuro' });
     const p = s.p;
     let malas = 0,
         total = 0,
@@ -192,6 +234,12 @@ const articulos = () => {
         await p.waitForFunction(() => document.querySelector('#bodyDetallesCompra td, #cfContrato:not([hidden]) h2'), null, { timeout: 15000 });
         await p.waitForTimeout(700);
         for (const b of await p.$$('.swal-overlay--show-modal .swal-button')) await b.click().catch(() => {});
+        // Los avisos vacíos se llenan para revisar también su letra
+        await p.evaluate(() => {
+            const o = document.querySelector('#observaciones');
+            if (o && !o.value) o.value = 'CLIENTE PIDE LLAMAR ANTES DEL VENCIMIENTO';
+            window.dispatchEvent(new Event('resize'));
+        });
     };
     const llenar = async (url) => {
         if (/^(renov|retro)/.test(url)) {
@@ -218,10 +266,13 @@ const articulos = () => {
                 if (process.env.SOLO && process.env.SOLO !== `${w}x${h}`) continue;
                 await p.setViewportSize({ width: Math.round(w / z), height: Math.round(h / z) });
                 if (anterior !== letra) {
-                    await p.evaluate((l) => {
-                        localStorage.setItem('wc-pref', JSON.stringify({ letra: l }));
-                        sessionStorage.clear();
-                    }, letra);
+                    await p.evaluate(
+                        ([l, c]) => {
+                            localStorage.setItem('wc-pref', JSON.stringify({ letra: l, contraste: c }));
+                            sessionStorage.clear();
+                        },
+                        [letra, process.env.CONTRASTE || 'normal'],
+                    );
                     await p.goto(B + url, { waitUntil: 'networkidle' });
                     if (estado === 'lleno') await llenar(url);
                     if (estado === 'contrato') await mostrar(url);
@@ -230,6 +281,10 @@ const articulos = () => {
                 await p.evaluate((c) => document.body.classList.toggle('aside-collapsed', c), cerrado);
                 await p.waitForTimeout(220);
                 const r = await p.evaluate(medir, { alto: nueva ? 44 : 0 });
+                if (axe && z === 1 && !cerrado && letra === 'normal' && (w === 390 || w === 1366)) {
+                    if (!(await p.evaluate(() => !!window.axe))) await p.evaluate(axe);
+                    r.fallas.push(...(await p.evaluate(accesible)));
+                }
                 total++;
                 piezas += r.n;
                 if (r.fallas.length) malas++;

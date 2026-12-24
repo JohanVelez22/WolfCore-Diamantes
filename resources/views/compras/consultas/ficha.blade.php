@@ -17,7 +17,7 @@
 	#cfContrato { scroll-margin-top: 150px; }
 	.cf-buscar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 	.cf-buscar input[type="search"] { flex: 2 1 340px; min-height: 56px; font-size: 1.25rem; }
-	.cf-buscar select.form-control { flex: 1 1 240px; min-height: 56px; font-size: 1.125rem; }
+	.cf-buscar select.form-control { flex: 1 1 260px; min-width: 0; max-width: 100%; min-height: 56px; font-size: 1.125rem; text-overflow: ellipsis; }
 	.cf-abiertos { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin: 8px 0 0; cursor: pointer; }
 	.cf-abiertos input { width: 24px; height: 24px; }
 	.cf .cf-boton { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 10px 20px; font-size: 1.125rem; font-weight: 700; white-space: normal; }
@@ -208,7 +208,9 @@
 				if (mia !== vuelta) { return; }
 				var filas = r.contratos || [];
 				aviso.textContent = r.error || (filas.length ? '' : 'No hay contratos con esos datos en la sucursal elegida.');
-				if (filas.length === 1) { ver(filas[0].numero); return; }
+				//El número exacto del contrato abre de una vez, aunque aparezca dentro de otras cédulas o números
+				var exacta = filas.some(function (c) { return String(c.cedula) === texto; }) ? null : filas.find(function (c) { return String(c.numero) === texto; });
+				if (exacta || filas.length === 1) { ver((exacta || filas[0]).numero); return; }
 				resultados.replaceChildren.apply(resultados, filas.map(function (c) {
 					return crear('li', {}, crear('button', { type: 'button', class: 'cf-fila', click: function () { ver(c.numero); } }, [
 						crear('span', {}, [crear('strong', {}, 'Contrato ' + c.numero + ' · ' + c.cliente), crear('br'), 'Cédula ' + c.cedula + (c.articulos ? ' · ' + c.articulos : '')]),

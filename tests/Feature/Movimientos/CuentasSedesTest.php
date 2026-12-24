@@ -122,7 +122,7 @@ class CuentasSedesTest extends TestCase
     private function renovacion(\Closure $cuentas): void
     {
         $this->mock(CuentasSedesService::class, $cuentas);
-        $this->mock(RenovacionesService::class, fn (MockInterface $m) => $m->shouldReceive('puedeFacturar')->andReturn(true)->shouldReceive('nueva')->andReturn('[0:1]={20,0}'));
+        $this->mock(RenovacionesService::class, fn (MockInterface $m) => $m->shouldReceive('puedeFacturar')->andReturn(true)->shouldReceive('contratoCambiado')->andReturn('')->shouldReceive('nueva')->andReturn('[0:1]={20,0}'));
         $this->mock(MedioPago::class, fn (MockInterface $m) => $m->shouldReceive('preparar', 'cerrar')->andReturn('')->shouldReceive('apartar', 'retomar'));
         $this->mock(EnvioMekano::class);
     }
