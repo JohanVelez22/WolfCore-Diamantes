@@ -27,14 +27,19 @@ class ModificarComprasService
 
     /**
      * dipei.fn_compra_modificar y, si devolvió un id, los artículos nuevos (o el vehículo con placa), todo o nada.
-     * Los errores de la base suben como QueryException.
+     * Los errores de la base suben como QueryException. Si el valor de la compra no queda igual a la suma de sus artículos
+     * no se guarda nada (WCD-FIX-015).
+     *
      *
      * @param  list<mixed>  $parametros  los 12 parámetros en su orden
      * @param  array<int|string, mixed>|null  $articulos
+     *
+     * @throws ModificacionRechazada
      */
     public function modificar(array $parametros, ?array $articulos, mixed $tipoCompra, mixed $idCompra): int|string
     {
         return DB::transaction(function () use ($parametros, $articulos, $tipoCompra, $idCompra): int|string {
+            $antes = $this->sumaArticulos($idCompra);
             $fila = DB::selectOne('SELECT dipei.fn_compra_modificar(?::integer, ?::integer, ?::integer, ?::integer, ?::date, ?::integer, ?::numeric, ?::numeric,
                 ?::varchar, ?::varchar, ?::integer, ?::varchar) AS resultado', $parametros);
             if (! $fila) {
@@ -54,9 +59,24 @@ class ModificarComprasService
                     ], $articulos));
                 }
             }
+            $despues = $tipoCompra == 4 ? null : $this->sumaArticulos($idCompra);
+            if ($despues && (int) $despues->valor !== (int) $despues->suma && $despues != $antes) {
+                throw new ModificacionRechazada('El valor de la compra ($'.number_format((float) $despues->valor).') no coincide con la suma de sus artículos ($'
+                    .number_format((float) $despues->suma).'). No se registró ningún cambio; vuelva a consultar la compra e intente de nuevo.');
+            }
 
             return $fila->resultado;
         });
+    }
+
+    /**
+     * Valor de la compra y suma de sus artículos activos. Una compra vieja que ya venía descuadrada se puede seguir
+     * modificando si el cambio no toca ni su valor ni sus artículos.
+     */
+    private function sumaArticulos(mixed $idCompra): ?stdClass
+    {
+        return ConsultaCi::fila('SELECT c.compra_valorico::bigint AS valor, (SELECT COALESCE(sum(d.deco_valor), 0)::bigint FROM dipei.deco d
+            WHERE d.fk_compra = c.compra_id AND d.deco_estado) AS suma FROM dipei.compra c WHERE c.compra_id = ?', [(int) $idCompra]);
     }
 
     /** Valor mínimo de venta del administrador y deco_id del primer artículo de la compra. */

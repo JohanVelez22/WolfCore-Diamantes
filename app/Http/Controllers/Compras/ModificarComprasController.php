@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Compras;
 use App\Http\Controllers\Controller;
 use App\Services\Clientes\ClientesService;
 use App\Services\Compras\ComprasService;
+use App\Services\Compras\ModificacionRechazada;
 use App\Services\Compras\ModificarComprasService;
 use App\Services\Peticiones\PeticionesService;
 use App\Support\CodeIgniter\ConsultaCi;
@@ -117,26 +118,20 @@ class ModificarComprasController extends Controller
             return $this->enviarARevision($request);
         }
         $cantidadDetalles = $post->get('cantidadDetalles');
-        $inactivar = '';
-        $separar = 0;
-        for ($i = 1; $i <= $cantidadDetalles; $i++) {
-            $detalle = $post->get('inactivarDetalles'.$i);
-            if ($detalle > 0) {
-                if ($separar > 0) {
-                    $inactivar .= ',';
-                    $separar = 0;
-                }
-                $separar++;
-                $inactivar .= $detalle;
-            }
-        }
+        $inactivar = $cantidadDetalles > 0 ? implode(',', self::articulosMarcados($post->all())) : '';
         $idCompra = $post->get('idCompra');
         $tipoCompra = $post->get('tipo_compra');
         $valorTotal = str_replace(['.', ','], '', (string) $post->get('Valor_Compra'));
         $articulos = $cantidadDetalles > 0 ? $this->compras->detalle($post->all(), $tipoCompra) : null;
-        $parametros = $this->cabecera($post->all(), $tipoCompra, $valorTotal, $inactivar);
         try {
+            if ($cantidadDetalles > 0 && $tipoCompra != 4) {
+                self::exigirValoresValidos($post->all());
+            }
+            $parametros = $this->cabecera($post->all(), $tipoCompra, $valorTotal, $inactivar);
             $resultado = $this->modificar->modificar($parametros, $articulos, $tipoCompra, $idCompra);
+        } catch (ModificacionRechazada $error) {
+            $resultado = 'Error';
+            $rechazo = $error->getMessage();
         } catch (QueryException $error) {
             report($error);
             $resultado = 'Error';
@@ -163,7 +158,7 @@ class ModificarComprasController extends Controller
         $url = self::RUTA_TIPO[(int) $tipoCompra] ?? null;
         if ($resultado == 'Error') {
             $defecto = 'No se pudo modificar la compra. No se registró ningún cambio.';
-            $this->sesion->flash('error', isset($motivo) ? ErrorOperacion::mensaje($motivo, $defecto) : $defecto);
+            $this->sesion->flash('error', $rechazo ?? (isset($motivo) ? ErrorOperacion::mensaje($motivo, $defecto) : $defecto));
         } else {
             if ($tipoCompra == 4) {
                 return Respuestas::redirigir('contrato_vehiculo?idCompra='.$resultado);
@@ -174,6 +169,40 @@ class ModificarComprasController extends Controller
         }
 
         return Respuestas::redirigir((string) $url);
+    }
+
+    /**
+     * Consecutivos de los artículos marcados. Se toman de los campos que llegaron y no de contar hasta cantidadDetalles:
+     * si antes se quitó uno del medio (1, 3), el 3 no se leía y el valor cambiaba sin el artículo (WCD-FIX-015).
+     *
+     * @param  array<string, mixed>  $post
+     * @return list<int>
+     */
+    private static function articulosMarcados(array $post): array
+    {
+        $marcados = [];
+        foreach ($post as $campo => $detalle) {
+            if (preg_match('/^inactivarDetalles[0-9]{1,4}$/D', (string) $campo) && is_string($detalle) && ctype_digit($detalle) && $detalle > 0) {
+                $marcados[(int) $detalle] = (int) $detalle;
+            }
+        }
+        sort($marcados);
+
+        return $marcados;
+    }
+
+    /**
+     * @param  array<string, mixed>  $post
+     *
+     * @throws ModificacionRechazada
+     */
+    private static function exigirValoresValidos(array $post): void
+    {
+        foreach (ComprasService::filasArticulos($post, 'Valor') as $i) {
+            if (ComprasService::valorPesos($post['Valor_Articulo'.$i]) < 0) {
+                throw new ModificacionRechazada('El valor del artículo '.$i.' no es válido: use solo pesos enteros, sin valores negativos. No se registró ningún cambio.');
+            }
+        }
     }
 
     /** POST modificar_compras_datos (AJAX): datos que se pueden corregir sin tocar valores. */

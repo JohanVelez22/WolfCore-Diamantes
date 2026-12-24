@@ -22,6 +22,9 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 * WCD-FIX-012 · Quitar un artículo del medio de un contrato ya no deja por fuera el último artículo ni su valor (requiere actualizar también Proyectodiamantes).
 * WCD-UX-012 · Con letra extragrande en el celular se ven completos los botones de confirmar y la lista de sucursales, y los avisos de error salen grandes debajo del campo.
 * WCD-UX-013 · El contrato impreso muestra los artículos seguidos, en horizontal, y ajusta la letra para que el original y la copia salgan en una sola hoja (requiere actualizar también Proyectodiamantes).
+* WCD-FIX-015 · Ningún artículo se pierde al modificar un contrato, al retomar un precontrato o al reimprimir, y no se guarda una compra cuyo valor no sea la suma de sus artículos (requiere actualizar también Proyectodiamantes).
+* WCD-UX-014 · El botón Quitar se ve entero, con su nombre, en Contratos, Renovaciones y Retroventa, también en el celular, con letra extragrande y con zoom.
+* WCD-UX-015 · Al pie de los artículos se ve siempre cuántos hay, cuánto suman y qué falta por completar. Si lo que llega al servidor es distinto, no se guarda nada y el formulario conserva lo escrito.
 * WCD-DEMO-001 · `php artisan wolfcore:demostracion` crea contratos ficticios para mostrar Contratos y Renovaciones; el guion está en docs/enterprise/DEMOSTRACION.md.
 * WCD-UI-005 · El inicio de sesión nuevo vuelve a ir centrado sobre el degradado, ahora con diamantes animados detrás.
 

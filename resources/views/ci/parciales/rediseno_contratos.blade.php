@@ -14,24 +14,10 @@
 .wc-pasos li.wc-paso-listo { border-color: #157347; }
 .wc-pasos li.wc-paso-listo::before { content: "✓"; background: #157347; }
 
-/* ---------- Artículos: cada fila es una tarjeta con sus campos en rejilla (cabe en cualquier ancho) ---------- */
-.wc-contrato #tablaArticulos, .wc-contrato #tablaArticulos tbody { display: block; width: 100%; }
-.wc-contrato #tablaArticulos thead, .wc-contrato #tablaArticulos thead tr { display: flex; justify-content: flex-end; border: 0; background: none; }
-.wc-contrato #tablaArticulos thead th { display: none; }
-.wc-contrato #tablaArticulos thead th:last-child { display: block; border: 0; padding: 0 0 .75rem; background: none; }
-.wc-contrato #tablaArticulos tbody tr { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: .75rem 1rem; align-items: end;
-	margin-bottom: 1rem; padding: 1rem; border: 2px solid var(--dl-borde, #d5dde6); border-radius: 14px; background: var(--dl-superficie-solida, #fff); }
-.wc-contrato #tablaArticulos tbody td { display: block; width: auto !important; border: 0; padding: 0 !important; text-align: left !important; }
-.wc-contrato #tablaArticulos tbody td:first-child { grid-column: 1 / -1; font-size: 1.15rem; }
-.wc-contrato #tablaArticulos tbody td:first-child::before { content: "Artículo "; }
-.wc-contrato #tablaArticulos tbody td[data-wc-etiqueta]::before { content: attr(data-wc-etiqueta); display: block; font-weight: 700; margin-bottom: .3rem; }
-.wc-contrato #tablaArticulos tbody td:has(input[name^="Detalle_Articulo"]) { grid-column: span 2; }
+/* ---------- Artículos: la rejilla y el botón Quitar son compartidos (assets/css/skin/_operaciones.css, WCD-UX-014) ---------- */
 .wc-contrato #tablaArticulos input[name^="Precioso_Oro"], .wc-contrato #tablaArticulos input[name^="Peso_Articulo"] { text-align: right; }
 .wc-contrato #tablaArticulos input[name^="Valor_Articulo"] { text-align: right; font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; border-width: 2px; }
-.wc-contrato #tablaArticulos #Agregar { min-height: 3rem; padding: 0 1.1rem; }
-.wc-contrato #tablaArticulos #Agregar::after { content: " Agregar otro artículo"; font-weight: 700; }
 .wc-contrato #plazo, .wc-contrato #porcentaje, .wc-contrato #valor1 { font-weight: 700; font-variant-numeric: tabular-nums; }
-@media (max-width: 575.98px) { .wc-contrato #tablaArticulos tbody td:has(input[name^="Detalle_Articulo"]) { grid-column: 1 / -1; } }
 
 /* ---------- Vehículo: cada dato con su nombre encima, en rejilla (WCD-UX-010) ---------- */
 .wc-contrato .wc-vehiculo { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .9rem 1rem; background: none; }
@@ -95,10 +81,13 @@
 .wc-contrato .dl-acciones, .wc-renovacion .dl-acciones { display: flex !important; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .75rem; width: 100%; }
 .wc-nueva.wc-contrato .card-footer .dl-acciones > button[type="reset"], .wc-nueva.wc-renovacion .card-footer .dl-acciones > button[type="reset"] { order: -1; margin-right: auto !important; margin-left: 0 !important;
 	background: transparent; color: #fff; border: 2px solid rgba(255, 255, 255, .7); }
-.wc-nueva.wc-contrato .card-footer .dl-acciones > button[type="submit"], .wc-nueva.wc-renovacion .card-footer .dl-acciones > button[type="submit"] { order: 9; min-width: 16rem; font-size: 1.15rem; }
+.wc-nueva.wc-contrato .card-footer .dl-acciones > button[type="submit"], .wc-nueva.wc-renovacion .card-footer .dl-acciones > button[type="submit"] { order: 9; min-width: min(100%, 16rem); max-width: 100%; white-space: normal; font-size: 1.15rem; }
 
-/* Diamantes AI no tapa el botón de confirmar */
-@media (min-width: 768px) { .wc-contrato .wc-ai-boton, .wc-renovacion .wc-ai-boton { bottom: 108px; } }
+/* Diamantes AI no tapa las acciones de la operación (WCD-UX-014): se queda en un círculo y la barra le deja su espacio.
+   El lector de pantalla sigue leyendo su nombre. */
+body.wc-nueva:is(.wc-contrato, .wc-renovacion, :has(#datosRetroventa)) .wc-ai-boton { width: 56px; height: 56px; padding: 0; justify-content: center; font-size: 1.25rem; }
+body.wc-nueva:is(.wc-contrato, .wc-renovacion, :has(#datosRetroventa)) .wc-ai-boton > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (min-width: 768px) { body.wc-nueva:is(.wc-contrato, .wc-renovacion, :has(#datosRetroventa)) .card-footer:has(.dl-acciones) { margin-right: 72px; } }
 
 .wc-aviso-guardado { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-size: 1.05rem; border-width: 2px; }
 .wc-aviso-guardado .btn { min-height: 3rem; display: inline-flex; align-items: center; gap: .4rem; font-weight: 700; }

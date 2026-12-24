@@ -94,3 +94,7 @@ Es igual después de un abono a capital. El festivo corre el vencimiento, no el 
 5. La historia muestra las dos renovaciones, el abono, la sucursal donde se pagó cada una y el valor inicial.
 
 Para tener un mes por pagar después del abono, el contrato sintético se atrasó dos meses en la copia `_prueba`.
+
+## Lista de contratos y botón Quitar (WCD-UX-014, 2026-12-24)
+
+* Si la lista no cabe, cada contrato es una tarjeta con sus valores completos y el botón Quitar. Al quitar uno del medio quedan los demás y el total se recalcula. Prueba: `tests/Interfaz/boton_quitar.cjs`.

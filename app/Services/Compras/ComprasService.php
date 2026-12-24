@@ -234,8 +234,7 @@ class ComprasService
             ];
         }
         $articulos = [];
-        $filas = ($post['TotalFilas'] ?? null) == 0 ? 1 : $post['TotalFilas'];
-        for ($i = 1; $i <= $filas; $i++) {
+        foreach (self::filasArticulos($post, 'Valor') as $i) {
             $valor = self::valorPesos($post['Valor_Articulo'.$i] ?? null);
             if ($valor > 0) {
                 $minimo = max(0, self::valorPesos($post['ValorMinimo_Articulo'.$i] ?? null));
@@ -252,6 +251,61 @@ class ComprasService
         }
 
         return $articulos === [] ? null : $articulos;
+    }
+
+    /**
+     * Números de las filas de artículos que llegaron (Valor_ArticuloN, Detalle_ArticuloN...). No se confía en
+     * TotalFilas: con un hueco en la numeración el último artículo quedaba por fuera (WCD-FIX-015).
+     *
+     * @param  array<string, mixed>  $post
+     * @return list<int>
+     */
+    public static function filasArticulos(array $post, string $campos = 'Valor|Detalle|Subgrupo'): array
+    {
+        $filas = [];
+        foreach (array_keys($post) as $campo) {
+            if (preg_match('/^(?:'.$campos.')_Articulo([1-9][0-9]{0,3})$/D', (string) $campo, $partes)) {
+                $filas[(int) $partes[1]] = (int) $partes[1];
+            }
+        }
+        sort($filas);
+
+        return $filas;
+    }
+
+    /**
+     * Mensaje si llegó un artículo que no se guardaría porque no tiene valor (antes salía del contrato sin avisar).
+     *
+     * @param  array<string, mixed>  $post
+     * @param  array<int|string, mixed>|null  $articulos  artículos con valor (detalle())
+     */
+    public static function articuloSinValor(array $post, ?array $articulos): string
+    {
+        $faltan = array_diff(self::filasArticulos($post), array_column($articulos ?? [], 'deco_conse'));
+
+        return $faltan === [] ? '' : 'El artículo '.reset($faltan).' no tiene valor: escriba su valor o quite la fila. No se guardó la compra; lo escrito sigue en la pantalla.';
+    }
+
+    /**
+     * Mensaje si los artículos que llegaron no son los que se veían en la pantalla: TotalFilas (filas de la tabla) y,
+     * con las pantallas nuevas, el conteo y el total del pie (WCD-UX-015).
+     *
+     * @param  array<string, mixed>  $post
+     */
+    public static function conteoDistinto(array $post, int $total): string
+    {
+        $llegaron = count(self::filasArticulos($post));
+        $esperados = isset($post['TotalFilas']) ? max(1, (int) $post['TotalFilas']) : $llegaron;
+        if ($esperados === $llegaron && isset($post['Conteo_Articulos'])) {
+            $esperados = (int) $post['Conteo_Articulos'];
+        }
+        $totalVisto = isset($post['Conteo_Total']) ? (int) $post['Conteo_Total'] : null;
+        if ($esperados === $llegaron && ($totalVisto === null || $totalVisto === $total)) {
+            return '';
+        }
+
+        return 'No se guardó la compra: llegaron '.$llegaron.' artículos por $'.number_format($total, 0).' y en la pantalla había '
+            .$esperados.($totalVisto === null ? '' : ' por $'.number_format($totalVisto, 0)).'. Lo que llegó sigue en la pantalla: complete los artículos y vuelva a guardar.';
     }
 
     /** C_GuardarCompras::valorPesos(): pesos enteros ("1.250.000", "1,250,000" o "1250000"); -1 si no es entero. */

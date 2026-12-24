@@ -67,7 +67,7 @@ $escritura = fn (string $ruta, array $datos, string $usuario, array $extra = [])
 $ajax = fn (string $ruta, array $datos, string $usuario = 'informe') => ['ruta' => $ruta, 'metodo' => 'POST', 'ajax' => true, 'datos' => $datos, 'usuario' => $usuario, 'antes' => $preparar];
 $corregir = fn (array $datos, string $usuario = 'mod_cor') => $escritura('corregir_datos_compra', $datos, $usuario, ['ajax' => true]);
 $contratoBase = ['idCompra' => '990150', 'tipo_compra' => '1', 'Avaluador_Articulo' => '166', 'Fecha_Compra' => '2026-12-05', 'Meses_Plazo' => '6',
-    'Porcentaje_Compra' => '8', 'Valor_Compra' => '1.200.000', 'Observacion_Modifiacion' => 'cambio de paridad', 'idCliente' => '990301',
+    'Porcentaje_Compra' => '8', 'Valor_Compra' => '800.000', 'Observacion_Modifiacion' => 'cambio de paridad', 'idCliente' => '990301',
     'Cedula_Cliente' => 'PARIDAD301', 'Nombres_Cliente' => 'Cliente', 'Apellidos_Cliente' => 'De Paridad', 'Municipio_Cliente' => '66001', 'Direccion_Cliente' => 'calle 301 b',
     'Telefono_Cliente' => '3019999999', 'Email_Cliente' => 'cliente@prueba.local', 'valorMinimo' => '0'];
 $sinAvisoPhp = ['#<div style="border:1px solid \#990000;.*?</div>#s' => ''];
@@ -86,9 +86,14 @@ return [
     'consulta_sin_datos' => $ajax('compras/C_ModificarCompras/consultarCompras', ['compra' => '', 'tipo' => '1']),
     'modificar_contrato' => $escritura('actualizar_compras', $contratoBase + ['cantidadDetalles' => '2', 'inactivarDetalles2' => '2', 'TotalFilas' => '3',
         'Valor_Articulo3' => '200.000', 'Subgrupo_Articulo3' => '47', 'Detalle_Articulo3' => 'aretes de paridad', 'Peso_Articulo3' => '1', 'Precioso_Oro3' => '0.8'], 'mod_1'),
-    'modificar_contrato_cliente_nuevo' => $escritura('actualizar_compras', array_merge($contratoBase, ['idCliente' => '', 'cantidadDetalles' => '0']), 'mod_3'),
+    // WCD-FIX-015: el valor no coincide con la suma de los artículos o un valor no es válido: no cambia nada
+    'modificar_total_distinto' => $escritura('actualizar_compras', array_merge($contratoBase, ['cantidadDetalles' => '2', 'inactivarDetalles2' => '2', 'TotalFilas' => '3',
+        'Valor_Compra' => '1.200.000', 'Valor_Articulo3' => '200.000', 'Subgrupo_Articulo3' => '47', 'Detalle_Articulo3' => 'aretes de paridad', 'Peso_Articulo3' => '1', 'Precioso_Oro3' => '0.8']), 'mod_6'),
+    'modificar_valor_no_valido' => $escritura('actualizar_compras', array_merge($contratoBase, ['cantidadDetalles' => '2', 'inactivarDetalles2' => '2', 'TotalFilas' => '2',
+        'Valor_Articulo2' => '200.5x', 'Subgrupo_Articulo2' => '47', 'Detalle_Articulo2' => 'aretes']), 'mod_7'),
+    'modificar_contrato_cliente_nuevo' => $escritura('actualizar_compras', array_merge($contratoBase, ['idCliente' => '', 'cantidadDetalles' => '0', 'Valor_Compra' => '1.000.000']), 'mod_3'),
     'modificar_almacen_con_minimo' => $escritura('actualizar_compras', ['idCompra' => '990151', 'tipo_compra' => '2', 'Avaluador_Articulo' => '990001', 'Fecha_Compra' => '2026-12-02',
-        'Valor_Compra' => '450,000', 'Observacion_Modifiacion' => 'ajuste', 'cantidadDetalles' => '0', 'valorMinimo' => '600,000'], 'mod_4', ['avisos' => true]),
+        'Valor_Compra' => '500,000', 'Observacion_Modifiacion' => 'ajuste', 'cantidadDetalles' => '0', 'valorMinimo' => '600,000'], 'mod_4', ['avisos' => true]),
     'modificar_vehiculo' => $escritura('actualizar_compras', array_merge($contratoBase, ['idCompra' => '990152', 'tipo_compra' => '4', 'Valor_Compra' => '3.100.000',
         'cantidadDetalles' => '1', 'inactivarDetalles1' => '1', 'Placa_Vehiculo' => 'par153', 'Modelo_Vehiculo' => '2021', 'Clase_Vehiculo' => 'motocicleta',
         'Color_Vehiculo' => 'rojo', 'Servicio_Vehiculo' => 'particular', 'Marca_Vehiculo' => 'marca', 'Chasis_Vehiculo' => 'ch1', 'Motor_Vehiculo' => 'mo1',

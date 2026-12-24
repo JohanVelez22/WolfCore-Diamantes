@@ -51,3 +51,11 @@
 
 * `resources/views/ci/parciales/rediseno_contratos.blade.php`: pasos, resumen vivo y confirmación en contrato, mayores y vehículos. El vehículo va en rejilla y las fotos se toman o se adjuntan (hasta 3; se reducen a 1600 px antes de subir y el servidor las valida igual).
 * Recorrido en navegador del 2026-12-23 con clientes de prueba, uno por tipo (1, 3 y 4): precontrato guardado y retomado, fotos, resumen, doble clic en confirmar (un solo contrato), egreso en caja, PDF, consulta, renovación mixta y su historia.
+
+## 9. Artículos completos y reconteo (WCD-FIX-015 y WCD-UX-015, 2026-12-24)
+
+* El pie de los artículos se recalcula desde las filas de la pantalla en cada cambio: cantidad, total y campos por completar. El grupo sin elegir se avisa, pero no impide guardar, como antes.
+* El formulario envía `Conteo_Articulos` y `Conteo_Total`. `ComprasService::conteoDistinto` los compara con lo recibido y también con `TotalFilas`, que ya enviaban las páginas anteriores: así se detecta una fila con el número repetido aunque el JavaScript sea viejo.
+* Si algo no coincide no se escribe nada. Lo recibido vuelve en `compra_devuelta` (una sola vez, en la sesión) y `restaurarCompraDevuelta` lo pone otra vez en la pantalla. Las fotos se eligen de nuevo.
+* El precontrato incompleto o que no cuadra responde 409 y no se guarda. Guardar un precontrato no toca `dipei.deco`.
+* Prueba de navegador: `tests/Interfaz/articulos_y_total.cjs`.

@@ -177,7 +177,7 @@
 												{!! form_input($Detalle_Articulo = array(
 														'type'     => 'text',
 														'id'       => 'detalle1', 'aria-label' => 'Detalle del artículo 1',
-														'name'     => 'Detalle_Articulo1',
+														'name'     => 'Detalle_Articulo1', 'maxlength' => '200',
 														'class'    => 'form-control',
 														'required' => 'true'
 													)) !!}

@@ -19,7 +19,8 @@ php artisan wolfcore:demostracion
 .lab\iniciar.cmd
 ```
 
-* Los dos repositorios son necesarios: la corrección de los artículos (WCD-FIX-012) está en Proyectodiamantes.
+* Los dos repositorios son necesarios: las correcciones de los artículos (WCD-FIX-012 y 015) y del botón Quitar están repartidas entre los dos.
+* Después de actualizar, recargar la página con Ctrl + F5.
 * La base debe tener las migraciones de [`GUIA-PRUEBA-LOCAL.md`](GUIA-PRUEBA-LOCAL.md) §2.
 * El comando se niega a correr si el nombre de la base no termina en `_prueba`. Cada vez que se corre crea seis contratos más y muestra sus números; la primera vez empiezan en 10000001.
 * Entrar en `http://127.0.0.1:8202/` con `prueba.admin` y abrir `http://127.0.0.1:8202/interfaz_nueva`.
@@ -80,3 +81,12 @@ Recorridos en navegador sobre una copia limpia, en escritorio y en celular con l
 ## 6. Volver a empezar
 
 Correr otra vez `php artisan wolfcore:demostracion` y usar los números nuevos que muestra. Para dejar la base como estaba, restaurar la copia `_prueba`.
+
+## Reconteo de artículos (WCD-UX-015)
+
+En `http://127.0.0.1:8202/compras`, con una cédula nueva:
+
+1. Escribir ANILLO por 100000, agregar TELEVISOR (grupo de electrodomésticos) por 200000 y CADENA por 300000. Al pie: **3 artículos, $600,000**.
+2. Quitar el televisor. Al pie: **2 artículos, $400,000**, y la cadena conserva sus pesos y su valor.
+3. Agregar RELOJ por 80000. Mientras falten datos, el pie dice cuáles. Al final: **3 artículos, $480,000**.
+4. Guardar como precontrato, abrirlo de nuevo y crear el contrato. La consulta, el contrato impreso, la caja y el inventario muestran los mismos 3 artículos por $480.000.

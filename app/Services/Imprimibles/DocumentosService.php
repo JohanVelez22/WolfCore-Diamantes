@@ -47,7 +47,7 @@ class DocumentosService
             string_agg(subgrupo_nombre || ', ' || deco_descrip ||
                 (CASE WHEN (deco_peso IS NOT NULL AND deco_peso > 0) THEN ('- PESO REAL: ' || deco_peso::text || ' GMS') ELSE '' END) ||
                 (CASE WHEN (deco_peso_oro IS NOT NULL AND deco_peso_oro > 0) THEN ('- PESO ESTIMADO: ' || deco_peso_oro::text || ' GMS') ELSE '' END),
-                '.- ') AS descripcion_deco,
+                '.- ' ORDER BY deco_conse) AS descripcion_deco,
             SUM(deco_peso) AS peso, cd.ciudad_nombre AS ciudad, a.avaluador_nombre AS avaluador, negocio_globus, negocio_nombre, negocio_nit,
             negocio_direccion, negocio_telefono, es.estado_nombre AS dpto, compra_fechaorig
             FROM dipei.compra c JOIN dipei.persona p ON c.fk_persona = p.persona_id JOIN dipei.deco d ON c.compra_id = d.fk_compra
