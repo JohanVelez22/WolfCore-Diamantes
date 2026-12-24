@@ -63,6 +63,144 @@
 		});
 	});
 
+	/* Reconteo de artículos y dinero (WCD-UX-015). Va aquí y no en diamond.js para que valga aunque el navegador o la
+	 * instalación conserven un diamond.js anterior. Siempre se recalcula desde las filas que hay en la pantalla. */
+	var conteoArticulos = (function () {
+		var CAMPOS = [['Grupo', 'el grupo'], ['Subgrupo', 'el subgrupo'], ['Detalle', 'el detalle'], ['Precioso', 'el peso estimado'], ['Peso', 'el peso real'], ['Valor', 'el valor'], ['ValorMinimo', 'el valor de venta']];
+		var ultimo = '';
+
+		function pesos(texto) { return parseInt(String(texto || '').replace(/[^0-9]/g, ''), 10) || 0; }
+		function campo(fila, nombre) { return $(fila).find('[name^="' + (nombre === 'Precioso' ? 'Precioso_Oro' : nombre + '_Articulo') + '"]'); }
+		function filas() { return $('#tablaArticulos > tbody > tr, #bodyDetallesCompra > tr').filter(function () { return campo(this, 'Valor').length > 0; }); }
+
+		/** Lo que le falta a una fila; un peso deshabilitado no se pide en ese subgrupo. */
+		function faltantes(fila) {
+			return CAMPOS.filter(function (c) {
+				var control = campo(fila, c[0]);
+				if (!control.length || (control.prop('disabled') && c[0] !== 'Valor')) { return false; }
+				if (c[0] === 'Valor') { return pesos(control.val()) <= 0; }
+				var valor = $.trim(control.val() || '');
+				return valor === '' || (c[0] === 'Subgrupo' && valor === '0');
+			});
+		}
+
+		function leer() {
+			var modificar = $('#bodyDetallesCompra').length > 0;
+			var datos = { cantidad: 0, total: 0, incompletos: [], quitados: 0 };
+			filas().each(function (i) {
+				var valor = pesos(campo(this, 'Valor').val());
+				if (modificar && valor === 0) { datos.quitados++; return; } // En Modificar, $0 en una fila marcada es quitar el artículo
+				datos.cantidad++;
+				datos.total += valor;
+				var falta = modificar ? [] : faltantes(this);
+				if (falta.length) { datos.incompletos.push({ numero: i + 1, falta: falta.map(function (c) { return c[1]; }) }); }
+			});
+			return datos;
+		}
+
+		/** Deja las filas con números seguidos: con un hueco o un número repetido el servidor recibía menos artículos. */
+		function renumerar() {
+			var lista = $('#tablaArticulos > tbody > tr');
+			lista.each(function (i) {
+				var nuevo = i + 1;
+				$(this).children('td').first().text(nuevo);
+				$(this).find('*').each(function () {
+					var control = this;
+					['name', 'id'].forEach(function (a) {
+						var actual = control.getAttribute(a) || '';
+						if (/^(Grupo_|Subgrupo_|Detalle_|Peso_|Valor_|ValorMinimo_)Articulo\d+$|^Precioso_Oro\d+$|^(grupo|subgrupo|detalle|peso|precioso|valor|valorMinimo)\d+$/.test(actual)) { control.setAttribute(a, actual.replace(/\d+$/, nuevo)); }
+					});
+					var etiqueta = control.getAttribute('aria-label') || '';
+					if (/artículo \d+$/.test(etiqueta)) { control.setAttribute('aria-label', etiqueta.replace(/\d+$/, nuevo)); }
+					['data-dl-blur', 'data-dl-change'].forEach(function (a) {
+						var accion = control.getAttribute(a) || '';
+						if (/^(habilitarPeso|consultarSubgrupo|quitarPeso|validarPreciosoVsPeso)\(\d+\)$/.test(accion)) { control.setAttribute(a, accion.replace(/\d+/, nuevo)); }
+					});
+				});
+			});
+			$('#TotalFilas').val(lista.length > 1 ? lista.length : '');
+		}
+
+		/** Datos que se envían para que el servidor compruebe que recibió lo mismo que se veía. */
+		function oculto(nombre, valor) {
+			var formulario = $('#tablaArticulos').closest('form');
+			if (!formulario.length || !$('#TotalFilas').length) { return; }
+			var control = formulario.find('input[name="' + nombre + '"]');
+			if (!control.length) { control = $('<input type="hidden">').attr('name', nombre).appendTo(formulario); }
+			control.val(valor);
+		}
+
+		function actualizar() {
+			var tabla = $('#tablaArticulos').length ? $('#tablaArticulos') : $('#bodyDetallesCompra').closest('table');
+			if (!tabla.length || (!$('#tablaArticulos').length && !filas().length)) { return; }
+			var datos = leer();
+			oculto('Conteo_Articulos', datos.cantidad);
+			oculto('Conteo_Total', datos.total);
+			var firma = JSON.stringify(datos);
+			var pie = $('#conteoArticulos');
+			if (firma === ultimo && pie.length) { return; }
+			ultimo = firma;
+			if (!pie.length) {
+				pie = $('<div id="conteoArticulos" class="dl-conteo" role="status" aria-live="polite"><p class="dl-conteo-cifras"><span>Artículos: <strong data-conteo="cantidad"></strong></span><span>Total: <strong data-conteo="total"></strong></span></p><p class="dl-conteo-estado"></p></div>');
+				var envoltura = tabla.closest('.dl-tabla-envuelta, .table-responsive');
+				(envoltura.length ? envoltura : tabla).after(pie);
+			}
+			pie.find('[data-conteo="cantidad"]').text(datos.cantidad);
+			pie.find('[data-conteo="total"]').text('$' + numberFormat(datos.total, 0));
+			var estado = datos.quitados ? (datos.quitados === 1 ? 'Se quita 1 artículo al guardar.' : 'Se quitan ' + datos.quitados + ' artículos al guardar.') : 'Todos los artículos están completos.';
+			if (datos.incompletos.length) {
+				estado = 'Por completar: ' + datos.incompletos.map(function (f) { return 'artículo ' + f.numero + ' (' + f.falta.join(', ') + ')'; }).join('; ') + '.';
+			} else if (!datos.cantidad) { estado = 'No hay artículos: agregue al menos uno.'; }
+			pie.toggleClass('dl-conteo-pendiente', datos.incompletos.length > 0 || !datos.cantidad).find('.dl-conteo-estado').text(estado);
+		}
+
+		$(function () {
+			if (!$('#tablaArticulos, #bodyDetallesCompra').length) { return; }
+			actualizar();
+			$(document).on('input change click reset', function () { setTimeout(actualizar, 0); });
+			setInterval(actualizar, 700); // El precontrato, los grupos y el contrato consultado se llenan por AJAX, sin eventos
+		});
+
+		return { leer: leer, renumerar: renumerar, actualizar: actualizar };
+	})();
+
+	/* Compra que el servidor no guardó: se vuelve a poner lo escrito para corregirlo (WCD-UX-015). */
+	function restaurarCompraDevuelta(datos) {
+		if (!datos || String(datos.tipo_compra) !== String($('#tipo_compra').val())) { return; }
+		var formulario = $('#guardarContrato, #tablaArticulos').first().closest('form');
+		var directa = datos.tipo_compra == 2 || datos.tipo_compra == 5;
+		var articulos = [];
+		$.each(datos, function (nombre) {
+			var numero = /^Valor_Articulo(\d+)$|^Detalle_Articulo(\d+)$/.exec(nombre);
+			numero = numero ? parseInt(numero[1] || numero[2], 10) : 0;
+			if (numero && articulos.indexOf(numero) < 0) { articulos.push(numero); }
+		});
+		articulos.sort(function (a, b) { return a - b; });
+		if ($('#tablaArticulos').length && articulos.length) {
+			$('#tablaArticulos > tbody').html('');
+			var lista = articulos.map(function (n) {
+				var d = function (campo) { return datos[campo + n] || ''; };
+				return { grupo: d('Grupo_Articulo'), subgrupo: d('Subgrupo_Articulo'), detalle: d('Detalle_Articulo'), peso: d('Peso_Articulo'), precioso: d('Precioso_Oro'), valor: d('Valor_Articulo'), minimo: d('ValorMinimo_Articulo') };
+			});
+			pintarArticulos(lista, directa ? datos.tipo_compra : 0);
+		}
+		$.each(datos, function (nombre, valor) {
+			if (/^(TotalFilas|Conteo_|tipo_compra|rutaCompras)|_Articulo\d+$|^Precioso_Oro\d+$/.test(nombre) && !($('#tablaArticulos').length === 0 && nombre === 'Valor_Articulo1')) { return; }
+			var control = formulario.find('[name]').filter(function () { return this.name === nombre; });
+			if (!control.length || control.is('[type="file"]')) { return; }
+			if (control.is('[type="radio"], [type="checkbox"]')) { control.filter(function () { return this.value === valor; }).prop('checked', true); return; }
+			if (nombre === 'Numero_Compra' && control.val() !== '') { return; } // El consecutivo lo da el sistema
+			control.val(valor).trigger('change.select2');
+		});
+		if (directa) { recalcularValorTotal(); }
+		conteoArticulos.actualizar();
+	}
+@if ($sesion->flashdata('compra_devuelta'))
+	$(document).ready(function () {
+		restaurarCompraDevuelta({!! json_encode($sesion->flashdata('compra_devuelta'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) !!});
+	});
+@endif
+
 	//Al precionar el boton guardar, se crea el preContrato
 	$('#btnPrecontrato').click(function () {
 		let idCliente = $('#idCliente').val();
@@ -122,7 +260,8 @@
 			var plazo = $('#plazo').val();
 			var porcentaje = $('#porcentaje').val();
 			var observacion = $('#Observacion_Compra').val();
-			var totalFilas = $('#TotalFilas').val() == '' ? 1 : $('#TotalFilas').val();
+			conteoArticulos.renumerar();
+			var totalFilas = Math.max(1, $('#tablaArticulos > tbody > tr').length);
 			var tipoCompra = $('#tipo_compra').val();
 			var valor = $('#valor1').val();
 			if (tipoCompra == 4 || tipoCompra == '4') {
@@ -194,6 +333,12 @@
 
 				}
 			} else {
+				// El grupo solo se avisa al pie: un borrador se puede guardar sin elegirlo, como siempre
+				var sinDatos = conteoArticulos.leer().incompletos.filter(function (fila) { return fila.falta.join() !== 'el grupo'; });
+				if (sinDatos.length) {
+					swal('Faltan datos', 'Complete el artículo ' + sinDatos[0].numero + ': ' + sinDatos[0].falta.join(', ') + '. No se guardó el precontrato.', 'warning');
+					return;
+				}
 				var objDeco = {};
 				articulos = [];
 				valorArticulos = [];
@@ -242,6 +387,9 @@
 						$('#peso1').val('');
 						$('#valor1').val('');
 					}
+				}).fail(function (respuesta) {
+					// El servidor no guardó nada: el formulario queda como estaba
+					swal('El precontrato no se guardó', respuesta.status == 409 ? respuesta.responseText : 'No hubo respuesta del sistema. Lo escrito sigue en la pantalla; intente de nuevo.', 'warning');
 				});
 			}
 		} else {
@@ -347,6 +495,37 @@
 		});
 	});
 
+	/* Pone en la tabla los artículos de un precontrato o de una compra que el servidor devolvió. */
+	function pintarArticulos(articulos, tipoCompra) {
+		articulos.forEach(function (articulo, index) {
+			// Una fila sin grupo elegido muestra los subgrupos de joyería (3), como al agregarla (WCD-FIX-015)
+			agregarArticulo(tipoCompra, articulo.grupo || '3', articulo.subgrupo);
+			$('#detalle' + (index + 1)).val(articulo.detalle);
+			$('#valor' + (index + 1)).val(articulo.valor);
+			$('#valorMinimo' + (index + 1)).val(articulo.minimo);
+		});
+		var grupos = articulos.map(function (articulo) { return articulo.grupo || '3'; });
+		listarSubGrupos('', grupos.toString()).then(function (data) {
+			let subGrupos = JSON.parse(data);
+			for (var row in subGrupos) {
+				let grupos_sub = subGrupos[row];
+				let cad = '<option value="">Seleccione el Sub grupo</option>';
+				for (var row2 in grupos_sub) {
+					cad += `<option value="${escaparHtml(grupos_sub[row2].subgrupo_id)}">${escaparHtml(grupos_sub[row2].subgrupo_nombre)}</option>`;
+				}
+				$('#subgrupo' + (parseInt(row) + 1)).html(cad);
+			}
+			articulos.forEach(function (articulo, index) {
+				$('#subgrupo' + (index + 1)).val(articulo.subgrupo);
+				// Los pesos solo se piden en los subgrupos que los llevan; se conservan los que traía
+				quitarPeso(index + 1);
+				$('#peso' + (index + 1)).val(articulo.peso == 'n/a' ? '' : articulo.peso);
+				$('#precioso' + (index + 1)).val(articulo.precioso == 'n/a' ? '' : articulo.precioso);
+			});
+			conteoArticulos.actualizar();
+		});
+	}
+
 	//Al momento de seleccionar cualquier option, pinta los datos del precontrato. 
 	$(document).ready(function () {
 		$('#listaPreContratos').change(function () {
@@ -392,46 +571,7 @@
 					if (preContrato.articulos != '') {
 						let articulos = JSON.parse(preContrato.articulos);
 						$('#tablaArticulos tbody').html('');
-						for (let index = 0; index < articulos.Articulos.length; index++) {
-							agregarArticulo(0, articulos.Articulos[index].grupo, articulos.Articulos[index].subgrupo).then(function () {
-								$('#detalle' + (index + 1)).val(articulos.Articulos[index].detalle);
-								$('#peso' + (index + 1)).val(articulos.Articulos[index].peso);
-								$('#valor' + (index + 1)).val(articulos.Articulos[index].valor);
-								$('#precioso' + (index + 1)).val(articulos.Articulos[index].precioso);		// SEBAS
-							}).catch(function () {
-							});
-						}
-						let subGrupos = JSON.parse(preContrato.articulos);
-
-						let grupo_id = '';
-						let sub_grupo_id = '';
-						var arrayGrupos = [];
-						var arraySubgruposSelect = [];
-						for (var row in subGrupos.Articulos) {
-							grupo_id = subGrupos.Articulos[row].grupo;
-							sub_grupo_id = subGrupos.Articulos[row].subgrupo;
-							arrayGrupos.push(grupo_id);
-							arraySubgruposSelect.push(sub_grupo_id);
-
-							if (grupo_id != '3') {
-								$('#peso' + (parseInt(row) + 1)).prop("disabled", true);
-							}
-						}
-						listarSubGrupos('', arrayGrupos.toString()).then(function (data) {
-							let subGrupos = JSON.parse(data);
-							for (var row in subGrupos) {
-								let grupos_sub = subGrupos[row];
-								let cad = '<option value="">Seleccione el Sub grupo</option>';
-								for (var row2 in grupos_sub) {
-									cad += `<option value="${escaparHtml(grupos_sub[row2].subgrupo_id)}">${escaparHtml(grupos_sub[row2].subgrupo_nombre)}</option>`;
-								}
-								$('#subgrupo' + (parseInt(row) + 1)).html(cad);
-							}
-							for (var row in arraySubgruposSelect) {
-								$('#subgrupo' + (parseInt(row) + 1)).val(arraySubgruposSelect[row]);
-
-							}
-						});
+						pintarArticulos(articulos.Articulos, 0);
 					}
 				}
 
@@ -459,26 +599,23 @@
 
 	function agregarArticulo(tipoCompra = 0, grupoSelect = 0, subGrupoSelect = 47) {
 		return new Promise(function (resolve, reject) {
-			var ContarTrs = $("#tablaArticulos tr").length;
+			conteoArticulos.renumerar();
+			var ContarTrs = $("#tablaArticulos > tbody > tr").length + 1;
 			Agregar.agregarFila($('#tablaArticulos'), ContarTrs, tipoCompra, grupoSelect, subGrupoSelect);
+			conteoArticulos.actualizar();
 			resolve(true);
 		});
 	}
 	$(function () {
 		$(document).on('click', '#EliminarFila', function (event) {
 			event.preventDefault();
-			filas = $('#TotalFilas').val();
-			if (filas <= 2) {
-				$('#TotalFilas').val('');
-			} else {
-				$('#TotalFilas').val(filas - 1);
-			}
 			$(this).closest('tr').remove();
+			conteoArticulos.renumerar();
 
-			if ($('#compras_almacen').attr('id') == "compras_almacen") {
+			if ($('#tablaArticulos .subtotal_venta').length) { // Compra directa: sus totales de costo y venta
 				recalcularValorTotal();
 			}
-
+			conteoArticulos.actualizar();
 		});
 	});
 
@@ -592,7 +729,10 @@
 			$('#guardarContrato').prop('disabled', 'ok')
 		} else {
 			valor.removeAttr('disabled', 'ok')
-			$('#guardarContrato').removeAttr('disabled', 'ok')
+			// Solo si no queda otro artículo con los pesos mal: su valor está bloqueado y no se enviaría (WCD-FIX-015)
+			if (!$('#tablaArticulos input[name^="Valor_Articulo"]:disabled').length) {
+				$('#guardarContrato').removeAttr('disabled', 'ok')
+			}
 		}
 	}
 

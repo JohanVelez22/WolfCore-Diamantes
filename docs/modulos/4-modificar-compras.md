@@ -39,3 +39,9 @@
 
 * **2026-12-22, Diamantes, laboratorio:** 4-modificar-compras sin diferencias (39 casos con sus efectos); 4-contratos sin diferencias tras el cambio en `ComprasService`; PHPUnit 4/4 del módulo.
 * Activación: agregar las rutas de §1 al bloque de Laravel en Nginx. Reversión: quitarlas.
+
+## 7. Artículos completos (WCD-FIX-015, 2026-12-24)
+
+* Una fila solo se puede escribir si está marcada; ponerla en $0 la quita, con aviso previo, y no se pueden quitar todas.
+* `ModificarComprasService` compara el valor de la compra con la suma de sus artículos activos antes de confirmar. Si no coinciden, deshace todo (`ModificacionRechazada`). Una compra antigua ya descuadrada se puede modificar mientras el cambio no toque su valor ni sus artículos.
+* Aquí un rechazo del servidor no conserva lo escrito: la compra sigue como estaba y se consulta otra vez.

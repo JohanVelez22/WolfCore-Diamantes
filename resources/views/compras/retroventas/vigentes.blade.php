@@ -630,6 +630,7 @@
 															<th> 
 																Total <i class="fa fa-money-bill-alt"></i>
 															</th>
+															<th> Quitar <i class="fa fa-times-circle"></i> </th>
 														</tr>
 													</thead>
 													<tbody class='text-center' id="datosRetroventa">

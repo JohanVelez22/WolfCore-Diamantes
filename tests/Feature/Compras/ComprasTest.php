@@ -10,6 +10,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\File;
 use Illuminate\Testing\TestResponse;
 use PDOException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -103,6 +104,88 @@ class ComprasTest extends TestCase
         $this->assertSame([], $falso->llamadas);
     }
 
+    /** Quitar el artículo del medio sin renumerar deja las filas 1 y 3: se guardan las dos. */
+    public function test_una_numeracion_con_hueco_guarda_todos_los_articulos(): void
+    {
+        $falso = $this->falso(resultado: 990500);
+        $this->guardar(['TotalFilas' => '2'] + $this->articulo(3, 'cadena', '300.000'));
+        $this->assertSame([1 => 100000, 3 => 300000], array_column($falso->articulos, 'deco_valor', 'deco_conse'));
+        $this->assertNull($this->aviso());
+    }
+
+    /** @param array<string, string> $cambios */
+    #[DataProvider('comprasQueNoCoinciden')]
+    public function test_una_compra_que_no_coincide_con_la_pantalla_no_guarda_y_devuelve_lo_escrito(array $cambios, string $aviso): void
+    {
+        $falso = $this->falso(resultado: 990500);
+        $this->guardar($cambios)->assertRedirect(base_url('compras'));
+        $this->assertSame([], $falso->llamadas);
+        $this->assertStringContainsString($aviso, (string) $this->aviso());
+        $devuelta = $this->sesionGuardada()['compra_devuelta'];
+        $this->assertSame(['ANA', 'anillo', '8'], [strtoupper($devuelta['Nombres_Cliente']), $devuelta['Detalle_Articulo1'], $devuelta['PreContratoId']]);
+        $this->assertArrayNotHasKey('csrf_diamond', $devuelta);
+    }
+
+    /** @return array<string, array{array<string, string>, string}> */
+    public static function comprasQueNoCoinciden(): array
+    {
+        return [
+            'la página vieja repitió un número de fila' => [['TotalFilas' => '3'], 'llegaron 1 artículos por $100,000 y en la pantalla había 3'],
+            'el conteo del pie es otro' => [['Conteo_Articulos' => '2', 'Conteo_Total' => '100000'], 'en la pantalla había 2 por $100,000'],
+            'el total del pie es otro' => [['Conteo_Articulos' => '1', 'Conteo_Total' => '480000'], 'en la pantalla había 1 por $480,000'],
+            'un artículo sin valor' => [['TotalFilas' => '2', 'Detalle_Articulo2' => 'televisor', 'Subgrupo_Articulo2' => '11'], 'El artículo 2 no tiene valor'],
+        ];
+    }
+
+    public function test_la_pantalla_vuelve_a_mostrar_la_compra_devuelta_sin_ejecutar_lo_escrito(): void
+    {
+        $this->falso(resultado: 990500);
+        $this->guardar(['TotalFilas' => '3', 'Detalle_Articulo1' => '</script><b>anillo']);
+        $html = view('compras.script', ['sesion' => $this->sesionConFlash()])->render();
+        $this->assertStringContainsString('restaurarCompraDevuelta({', $html);
+        $this->assertStringNotContainsString('</script><b>anillo', $html);
+    }
+
+    /** @param array<string, mixed> $cambios */
+    #[DataProvider('precontratosQueNoCoinciden')]
+    public function test_un_precontrato_que_no_coincide_no_se_guarda(array $cambios): void
+    {
+        $falso = $this->falso();
+        $this->precontrato($cambios)->assertStatus(409);
+        $this->assertSame([], $falso->precontrato);
+    }
+
+    /** @return array<string, array{array<string, mixed>}> */
+    public static function precontratosQueNoCoinciden(): array
+    {
+        return [
+            'faltan artículos' => [['totalFilas' => '3']],
+            'un artículo sin valor' => [['valorArticulos' => ['100,000', '']]],
+            'el detalle y el total no cuadran' => [['valorArticulos' => ['100,000', '900,000']]],
+        ];
+    }
+
+    public function test_precontrato_suma_los_articulos_que_llegan(): void
+    {
+        $falso = $this->falso();
+        $this->precontrato()->assertOk();
+        $this->assertSame(400000, $falso->precontrato['compra_valactual']);
+    }
+
+    /** @param array<string, mixed> $cambios */
+    private function precontrato(array $cambios = []): TestResponse
+    {
+        return $this->conSesion()->post('/compras/C_Compras/compraTemporal', $cambios + ['csrf_diamond' => 'ficha', 'idCliente' => '5', 'tipoCompra' => '1',
+            'totalFilas' => '2', 'valorArticulos' => ['100,000', '300,000'],
+            'articulos' => [['detalle' => 'anillo', 'valor' => '100,000'], ['detalle' => 'cadena', 'valor' => '300,000']]], ['X-Requested-With' => 'XMLHttpRequest']);
+    }
+
+    /** @return array<string, string> */
+    private function articulo(int $numero, string $detalle, string $valor): array
+    {
+        return ['Subgrupo_Articulo'.$numero => '47', 'Detalle_Articulo'.$numero => $detalle, 'Peso_Articulo'.$numero => '2', 'Precioso_Oro'.$numero => '2', 'Valor_Articulo'.$numero => $valor];
+    }
+
     public function test_precontrato_de_vehiculo_guarda_su_valor_y_sus_datos(): void
     {
         $falso = $this->falso();
@@ -133,6 +216,9 @@ class ComprasTest extends TestCase
             /** @var array<string, mixed> */
             public array $precontrato = [];
 
+            /** @var array<int, array<string, mixed>> */
+            public array $articulos = [];
+
             public function __construct(private ?string $error, private int|string $resultado) {}
 
             public function guardarPrecontrato(array $datos): void
@@ -153,6 +239,7 @@ class ComprasTest extends TestCase
             public function guardarCompra(array $parametros, ?array $articulos, mixed $tipoCompra): int|string
             {
                 $this->llamadas[] = 'compra';
+                $this->articulos = $articulos ?? [];
                 if ($this->error !== null) {
                     throw new QueryException('pgsql', 'SELECT dipei.fn_compra_nueva(...)', [], new PDOException($this->error));
                 }
@@ -167,9 +254,32 @@ class ComprasTest extends TestCase
 
     private function aviso(): ?string
     {
-        $datos = SesionCi::decodificar((string) file_get_contents($this->carpeta.DIRECTORY_SEPARATOR.'ci_session_diamond'.str_repeat('7', 32))) ?? [];
+        return $this->sesionGuardada()['error'] ?? null;
+    }
 
-        return $datos['error'] ?? null;
+    /** @return array<string, mixed> */
+    private function sesionGuardada(): array
+    {
+        return SesionCi::decodificar((string) file_get_contents($this->carpeta.DIRECTORY_SEPARATOR.'ci_session_diamond'.str_repeat('7', 32))) ?? [];
+    }
+
+    /** Sesión de la petición siguiente, con lo que dejó la anterior en flashdata. */
+    private function sesionConFlash(): SesionCi
+    {
+        $devuelta = $this->sesionGuardada()['compra_devuelta'];
+
+        return new class($devuelta) extends SesionCi
+        {
+            /** @param array<string, string> $devuelta */
+            public function __construct(private array $devuelta) {}
+
+            public function __destruct() {}
+
+            public function flashdata(string $clave): mixed
+            {
+                return $clave === 'compra_devuelta' ? $this->devuelta : null;
+            }
+        };
     }
 
     private function conSesion(): static

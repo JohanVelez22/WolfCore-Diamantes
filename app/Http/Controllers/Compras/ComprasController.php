@@ -85,10 +85,17 @@ class ComprasController extends Controller
         }
         $post = $request->request;
         $valores = $post->all('valorArticulos');
-        $filas = $post->get('totalFilas');
+        $articulos = (array) $request->post('articulos');
         $valor = 0;
-        for ($i = 0; $i < $filas; $i++) {
-            $valor += intval(str_replace(',', '', (string) ($valores[$i] ?? '')));
+        $completos = 0;
+        foreach ($valores as $i => $texto) {
+            $pesos = intval(str_replace(',', '', (string) $texto));
+            $valor += $pesos;
+            $completos += $pesos > 0 && intval(str_replace(',', '', (string) ($articulos[$i]['valor'] ?? ''))) === $pesos ? 1 : 0;
+        }
+        // No se guarda un precontrato con menos artículos o con otro total del que se veía (WCD-UX-015)
+        if ((int) $post->get('tipoCompra') !== 4 && ($completos !== count($articulos) || $completos !== count($valores) || $completos !== (int) $post->get('totalFilas'))) {
+            return response('Los artículos que llegaron no coinciden con los de la pantalla o falta algún valor. Lo escrito sigue en la pantalla: revíselo y vuelva a guardar.', 409);
         }
         $detalle = ['Articulos' => $request->post('articulos')];
         $vehiculo = $request->post('artVehiculo');
@@ -238,9 +245,16 @@ class ComprasController extends Controller
             if ($error === '' && $valorTotal <= 0) {
                 $error = 'La compra debe tener al menos un artículo con valor mayor que cero.';
             }
+            if ($error === '' && $tipoCompra != 4) {
+                $error = ComprasService::articuloSinValor($post->all(), $articulos);
+            }
+            if ($error === '' && $tipoCompra != 4) {
+                $error = ComprasService::conteoDistinto($post->all(), $valorTotal);
+            }
             if ($error !== '') {
-                DB::commit();
+                DB::rollBack();
                 $this->sesion->flash('error', $error);
+                $this->devolverCompra($post->all());
 
                 return Respuestas::redirigir($url);
             }
@@ -255,6 +269,7 @@ class ComprasController extends Controller
             DB::rollBack();
             report($e);
             $this->sesion->flash('error', ErrorOperacion::mensaje($e, 'No se pudo guardar la compra. No se registró ningún cambio; intente de nuevo.'));
+            $this->devolverCompra($post->all());
 
             return Respuestas::redirigir($url);
         } catch (\Throwable $e) {
@@ -273,6 +288,18 @@ class ComprasController extends Controller
         }
 
         return Respuestas::redirigir($url);
+    }
+
+    /**
+     * Deja lo escrito para que la pantalla lo vuelva a mostrar (restaurarCompraDevuelta en compras/script). Las fotos se
+     * eligen otra vez (WCD-UX-015).
+     *
+     * @param  array<string, mixed>  $post
+     */
+    private function devolverCompra(array $post): void
+    {
+        $this->sesion->flash('compra_devuelta', array_filter($post, fn (mixed $valor, string $campo): bool => is_string($valor)
+            && strlen($valor) <= 2000 && $campo !== csrf_nombre(), ARRAY_FILTER_USE_BOTH));
     }
 
     /** Fotos foto_1..3 de la compra ya confirmada y, si viene de otro contrato, las de ese contrato (fotos_heredar). */
@@ -325,8 +352,7 @@ class ComprasController extends Controller
             return 'La fecha de la operación no es válida o está fuera de su rango de trabajo ('
                 .$this->sesion->get('fechaMin', '').' a '.$this->sesion->get('fechaMax', '').').';
         }
-        $filas = (int) ($post['TotalFilas'] ?? 0);
-        for ($i = 1; $i <= max(1, $filas); $i++) {
+        foreach (ComprasService::filasArticulos($post) as $i) {
             if (ComprasService::valorPesos($post['Valor_Articulo'.$i] ?? null) < 0 || ComprasService::valorPesos($post['ValorMinimo_Articulo'.$i] ?? null) < 0) {
                 return 'El valor del artículo '.$i.' no es válido: use solo pesos enteros, sin valores negativos.';
             }

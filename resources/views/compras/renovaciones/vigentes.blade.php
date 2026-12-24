@@ -648,7 +648,7 @@
 																			Valor <i class="fa fa-money-bill-alt"></i>
 																		</th>
 																		<th>
-																			Eliminar <i class="fa fa-eraser"></i>
+																			Quitar <i class="fa fa-times-circle"></i>
 																		</th>
 																	</tr>
 																</thead>
