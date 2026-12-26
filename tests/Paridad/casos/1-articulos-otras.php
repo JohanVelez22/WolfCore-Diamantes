@@ -4,11 +4,13 @@
 // Los dos usuarios de prueba tienen 130. Las búsquedas son AJAX (JSON).
 
 $buscar = fn (array $datos): array => ['ruta' => 'articulos_otras_buscar', 'ajax' => true, 'datos' => $datos];
+// D-22: Laravel dice además de qué sede viene un artículo trasladado (WCD-REQ-007)
+$traslado = ['normalizar' => ["/ \\+ \\(a\\.sede_compra \\? '<br>Trasladado de ' \\+ esc\\(a\\.sede_compra\\) : ''\\)/" => '']];
 
 return [
-    'pantalla_admin' => ['ruta' => 'articulos_otras_compraventas'],
-    'pantalla_cajero' => ['ruta' => 'articulos_otras_compraventas', 'usuario' => 'cajero'],
-    'pantalla_post' => ['ruta' => 'articulos_otras_compraventas', 'metodo' => 'POST'],
+    'pantalla_admin' => ['ruta' => 'articulos_otras_compraventas'] + $traslado,
+    'pantalla_cajero' => ['ruta' => 'articulos_otras_compraventas', 'usuario' => 'cajero'] + $traslado,
+    'pantalla_post' => ['ruta' => 'articulos_otras_compraventas', 'metodo' => 'POST'] + $traslado,
     'pantalla_sin_sesion' => ['ruta' => 'articulos_otras_compraventas', 'usuario' => 'ninguno'],
     'venta_todas' => $buscar([]),
     'venta_joyeria_texto' => $buscar(['grupo' => '3', 'texto' => 'anillo']),

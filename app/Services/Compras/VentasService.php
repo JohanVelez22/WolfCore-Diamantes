@@ -3,6 +3,7 @@
 namespace App\Services\Compras;
 
 use App\Support\CodeIgniter\ConsultaCi;
+use App\Support\UbicacionArticulo;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -94,9 +95,9 @@ class VentasService
         return DB::select('SELECT c.compra_id, COALESCE((SELECT NULLIF(max(d.deco_valor_min_admin), 0) FROM dipei.deco d
                 WHERE d.fk_compra = c.compra_id AND d.deco_estado), c.compra_valsal, 0) AS minimo
             FROM dipei.compra c
-            WHERE c.compra_id IN ('.implode(', ', array_fill(0, count($compras), '?')).') AND c.fk_negocio = ? AND c.fk_tipo_compra IN (2, 5)
+            WHERE c.compra_id IN ('.implode(', ', array_fill(0, count($compras), '?')).') AND '.UbicacionArticulo::enSede('c', $negocio).' AND c.fk_tipo_compra IN (2, 5)
                 AND c.fk_estado_compra = 3 AND c.compra_estado
-            ORDER BY c.compra_id FOR UPDATE OF c', [...$compras, $negocio]);
+            ORDER BY c.compra_id FOR UPDATE OF c', $compras);
     }
 
     /** IVA del grupo del artículo (subgrupo_iva); null si no tiene artículos. No se toma del formulario (WCD-SEC-013). */

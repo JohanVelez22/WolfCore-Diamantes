@@ -98,6 +98,7 @@ class SeparadosController extends Controller
             'cardColor' => $color,
             'linkActivo' => $permiso,
             'numeroCompra' => $request->post('numeroCompra'),
+            'recibido' => $request->integer('recibido'),
             'consultasCompras' => true,
             'consultasClientes' => true,
             'sinMasScripts' => false,

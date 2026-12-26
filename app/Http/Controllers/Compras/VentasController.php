@@ -88,6 +88,7 @@ class VentasController extends Controller
             'numero_factura' => $tipo === 2 ? $this->ventas->numeroFactura($negocio, $tipo) : 0,
             'linkActivo' => $permiso,
             'numeroCompra' => $request->post('numeroCompra'),
+            'recibido' => $request->integer('recibido'),
             'consultasCompras' => true,
             'consultasClientes' => true,
             'ventasCompras' => true,

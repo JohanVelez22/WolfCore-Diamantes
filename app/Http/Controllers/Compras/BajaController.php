@@ -8,6 +8,7 @@ use App\Support\CodeIgniter\SesionCi;
 use App\Support\Permisos;
 use App\Support\Peticiones\ReglasAprobacion;
 use App\Support\Respuestas;
+use App\Support\UbicacionArticulo;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -42,7 +43,7 @@ class BajaController extends Controller
     }
 
     /** POST dar_baja_compra (AJAX; permiso 40 o 41 según el tipo): JSON con 'exito' y compra_id (o 'solicitud', R-009), o 'error'. */
-    public function darBaja(Request $request, Permisos $permisos): Response
+    public function darBaja(Request $request, Permisos $permisos, UbicacionArticulo $ubicacion): Response
     {
         $tipo = (int) $request->post('tipo');
         if (! $permisos->tiene($tipo == 5 ? 41 : 40)) {
@@ -64,6 +65,8 @@ class BajaController extends Controller
                 $respuesta = ['error' => 'La compra está anulada'];
             } elseif ($compra->estado_compra_id != 3) {
                 $respuesta = ['error' => self::ESTADOS[$compra->estado_compra_id] ?? 'La compra no está para venta'];
+            } elseif (($fuera = $ubicacion->aviso($compra->compra_id)) !== null) {
+                $respuesta = ['error' => $fuera];
             } elseif ($this->reglas->bajas()) {
                 $solicitud = $this->bajas->solicitar($compra->compra_id, $negocio, $this->sesion->get('usuarioId'), mb_substr($observacion, 0, 200));
                 $respuesta = $solicitud > 0

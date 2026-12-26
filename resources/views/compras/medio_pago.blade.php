@@ -23,7 +23,7 @@
 </fieldset>
 <script nonce="{!! csp_nonce() !!}">
 	(function () {
-		var caja = document.currentScript.previousElementSibling;
+		var caja = document.querySelector('.dl-medio-pago');
 		var banco = caja.querySelector('.dl-medio-banco');
 		var valor = caja.querySelector('#dlValorBanco');
 		function mostrar() {
