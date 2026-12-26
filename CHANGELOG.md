@@ -8,6 +8,14 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 * WCD-DOC-014 · Respuestas del dueño del 26 de diciembre registradas en las reglas de negocio (adelantos, dinero entre sedes, caja, descuentos, bajas y descarga de respaldos). Todavía no cambian el programa.
 
+### Reglas del dueño
+
+* WCD-NEG-001 · Una sede en solo consulta la puede habilitar para operar un administrador, con motivo, y devolverla a consulta. Queda el historial de quién y cuándo.
+* WCD-REQ-004 · Todo cierre de caja con diferencia queda pendiente hasta que lo aprueba un administrador, de la sede o de la oficina. Si lo rechaza, el cierre se reabre (requiere actualizar también Proyectodiamantes).
+* WCD-REQ-005 · Dar de baja un artículo es una solicitud con motivo: sale del inventario cuando un administrador la aprueba, con constancia. Informe de bajas para el contador, con Excel (requiere actualizar también Proyectodiamantes).
+* WCD-SEC-014 · Descargar una copia de la base es un permiso por persona que da y quita el dueño, con registro de cada descarga y cada intento (requiere actualizar también Proyectodiamantes).
+* WCD-QA-006 · Prueba de navegador de esas cuatro reglas.
+
 ### Interfaz
 
 * WCD-FIX-022 · El porcentaje de un contrato es un número entero del 4 al 10: al crear, modificar o pedir un cambio se rechaza cualquier otro sin guardar nada. Los contratos antiguos con otra tasa se renuevan y se retiran con la suya (requiere actualizar también Proyectodiamantes).

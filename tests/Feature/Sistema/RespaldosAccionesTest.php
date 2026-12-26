@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Sistema;
 
+use App\Services\Sistema\RespaldosPermisoService;
 use App\Services\Sistema\RespaldosService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
@@ -79,23 +80,82 @@ class RespaldosAccionesTest extends TestCase
         $this->assertSame([[1, ['respaldo_conservar' => true]]], $this->cambios);
     }
 
-    public function test_descargar_exige_102_envia_el_archivo_y_registra_la_descarga(): void
+    /** R-010: el permiso 102 ya no alcanza; decide la autorización personal y el intento también se anota. */
+    public function test_descargar_exige_la_autorizacion_personal_y_registra_la_descarga(): void
     {
-        $this->post_('respaldos_descargar', ['id' => '1'], [100], false)->assertHeader('Refresh', '0;url=http://wolfcore.test/dashboard');
+        $permiso = $this->permisoDescarga(false);
+        $this->post_('respaldos_descargar', ['id' => '1'], [100, 102], false)->assertHeader('Refresh', '0;url=http://wolfcore.test/dashboard');
+        $this->assertSame([[25, 1, 'bd']], $permiso->registro);
         $this->assertSame([], $this->cambios);
 
-        $r = $this->post_('respaldos_descargar', ['id' => '1'], [100, 102], false)->assertOk()
+        $permiso->si = true;
+        $permiso->registro = [];
+        $r = $this->post_('respaldos_descargar', ['id' => '1'], [100], false)->assertOk()
             ->assertHeader('Content-Disposition', 'attachment; filename="wc_1.dump"')
             ->assertHeader('X-Respaldo-SHA256', str_repeat('a', 64))
             ->assertHeader('Content-Length', '12');
         $this->assertSame('PGDMP prueba', $r->streamedContent());
+        $this->assertSame([[25, 1, 'bd']], $permiso->registro);
         $this->assertSame(1, $this->cambios[0][0]);
         $this->assertSame(3, $this->cambios[0][1]['descargas']);
         $this->assertSame(25, $this->cambios[0][1]['descargado_por']);
 
-        $this->post_('respaldos_descargar', ['id' => '1', 'parte' => 'archivos'], [100, 102], false)->assertNotFound()->assertSee('El archivo del respaldo no existe.');
-        $this->post_('respaldos_descargar', ['id' => '2'], [100, 102], false)->assertNotFound();
+        $this->post_('respaldos_descargar', ['id' => '1', 'parte' => 'archivos'], [100], false)->assertNotFound()->assertSee('El archivo del respaldo no existe.');
+        $this->post_('respaldos_descargar', ['id' => '2'], [100], false)->assertNotFound();
         $this->assertCount(1, $this->cambios);
+    }
+
+    public function test_solo_el_dueno_da_el_permiso_de_descargar(): void
+    {
+        $permiso = $this->permisoDescarga(true);
+        $datos = ['usuario' => '8', 'motivo' => 'Respaldo de la oficina'];
+        $this->post_('respaldos_autorizar', $datos, [100, 102], false)->assertHeader('Refresh', '0;url=http://wolfcore.test/dashboard');
+        $this->assertSame([], $permiso->otorgados);
+
+        $permiso->esDueno = true;
+        $this->post_('respaldos_autorizar', $datos, [100], false);
+        $this->assertSame([[25, 8, 'Respaldo de la oficina']], $permiso->otorgados);
+    }
+
+    private function permisoDescarga(bool $autorizado): RespaldosPermisoService
+    {
+        $permiso = new class($autorizado) extends RespaldosPermisoService
+        {
+            /** @var list<array{0: int, 1: int|null, 2: string}> */
+            public array $registro = [];
+
+            /** @var list<array{0: int, 1: int, 2: string}> */
+            public array $otorgados = [];
+
+            public bool $esDueno = false;
+
+            public function __construct(public bool $si) {}
+
+            public function autorizado(int $usuario): bool
+            {
+                return $this->si;
+            }
+
+            public function dueno(int $usuario): bool
+            {
+                return $this->esDueno;
+            }
+
+            public function registrarDescarga(int $usuario, ?int $respaldo, string $parte, ?string $ip): bool
+            {
+                $this->registro[] = [$usuario, $respaldo, $parte];
+
+                return $this->si;
+            }
+
+            public function autorizar(int $dueno, int $usuario, string $motivo): void
+            {
+                $this->otorgados[] = [$dueno, $usuario, $motivo];
+            }
+        };
+        $this->app->instance(RespaldosPermisoService::class, $permiso);
+
+        return $permiso;
     }
 
     /**

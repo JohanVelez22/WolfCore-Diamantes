@@ -225,6 +225,27 @@ class CierreCajaService
     }
 
     /**
+     * Aprobación de la diferencia de un cierre (R-006): la última petición de cada cierre, con quién la
+     * resolvió. Un cierre que no la necesitó no aparece.
+     *
+     * @param  list<int>  $cierres
+     * @return array<int, stdClass>
+     */
+    public function aprobaciones(array $cierres): array
+    {
+        if ($cierres === []) {
+            return [];
+        }
+        $filas = ConsultaCi::filas("SELECT DISTINCT ON (p.peticion_datos::jsonb ->> 'cierre_id') (p.peticion_datos::jsonb ->> 'cierre_id')::integer AS cierre_id,
+				p.peticion_id, p.peticion_estado, p.peticion_respuesta, to_char(p.peticion_fecha_resuelve AT TIME ZONE 'America/Bogota', 'YYYY-MM-DD HH24:MI') AS resuelta, u.usuario_usuario AS resuelve
+			FROM dipei.peticion p LEFT JOIN dipei.usuario u ON u.usuario_id = p.fk_usuario_resuelve
+			WHERE p.peticion_tipo = 'diferencia_caja' AND p.peticion_datos::jsonb ->> 'cierre_id' IN (".implode(', ', array_fill(0, count($cierres), '?')).')
+			ORDER BY p.peticion_datos::jsonb ->> \'cierre_id\', p.peticion_id DESC', array_map('strval', $cierres));
+
+        return array_column($filas, null, 'cierre_id');
+    }
+
+    /**
      * Días con operaciones de caja y sin cierre activo entre $desde y $hasta (incluidos): fecha, operaciones y neto.
      *
      * @return list<stdClass>

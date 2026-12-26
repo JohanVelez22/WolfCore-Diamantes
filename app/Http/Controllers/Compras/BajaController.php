@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\Compras\BajaService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Permisos;
+use App\Support\Peticiones\ReglasAprobacion;
 use App\Support\Respuestas;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -28,11 +29,7 @@ class BajaController extends Controller
         8 => 'La compra está en proceso de remate',
     ];
 
-    /** @var array<int, string> respuesta negativa de fn_compra_baja => aviso */
-    private const CODIGOS = [-996 => 'Escriba el motivo de la baja (mínimo 10 caracteres)', -997 => 'La compra no existe',
-        -998 => 'La compra está anulada', -999 => 'La compra no está para venta'];
-
-    public function __construct(private BajaService $bajas, private SesionCi $sesion) {}
+    public function __construct(private BajaService $bajas, private SesionCi $sesion, private ReglasAprobacion $reglas) {}
 
     /** GET baja_compras_almacen (40) y baja_compras_almacen_mayores (41); el permiso lo revisa la ruta. */
     public function pantalla(string $ruta): Response
@@ -41,10 +38,10 @@ class BajaController extends Controller
             ? [5, 'Dar de Baja de Compras Almacén Mayores', 'info', 41] : [2, 'Dar de Baja de Compras Almacén', 'primary', 40];
 
         return response()->view('compras.baja.baja', ['tittle' => $titulo, 'tipo_compra' => $tipo, 'cardColor' => $color,
-            'consultasCompras' => true, 'bajaCompras' => true, 'linkActivo' => $menu, 'sinMasScripts' => false]);
+            'consultasCompras' => true, 'bajaCompras' => true, 'bajaConAprobacion' => $this->reglas->bajas(), 'linkActivo' => $menu, 'sinMasScripts' => false]);
     }
 
-    /** POST dar_baja_compra (AJAX; permiso 40 o 41 según el tipo): JSON con 'exito' y compra_id, o 'error'. */
+    /** POST dar_baja_compra (AJAX; permiso 40 o 41 según el tipo): JSON con 'exito' y compra_id (o 'solicitud', R-009), o 'error'. */
     public function darBaja(Request $request, Permisos $permisos): Response
     {
         $tipo = (int) $request->post('tipo');
@@ -67,11 +64,16 @@ class BajaController extends Controller
                 $respuesta = ['error' => 'La compra está anulada'];
             } elseif ($compra->estado_compra_id != 3) {
                 $respuesta = ['error' => self::ESTADOS[$compra->estado_compra_id] ?? 'La compra no está para venta'];
+            } elseif ($this->reglas->bajas()) {
+                $solicitud = $this->bajas->solicitar($compra->compra_id, $negocio, $this->sesion->get('usuarioId'), mb_substr($observacion, 0, 200));
+                $respuesta = $solicitud > 0
+                    ? ['solicitud' => $solicitud, 'exito' => 'La baja de la compra '.$compra->compra_compra.' quedó pendiente con la petición N.º '.$solicitud.'. El artículo sigue en el inventario hasta que un administrador la apruebe.']
+                    : ['error' => BajaService::CODIGOS[$solicitud] ?? 'No se pudo solicitar la baja'];
             } else {
                 $resultado = $this->bajas->darBaja($compra->compra_id, $negocio, $this->sesion->get('usuarioId'), mb_substr($observacion, 0, 200));
                 $respuesta = $resultado > 0
                     ? ['exito' => 'La compra '.$compra->compra_compra.' fue dada de baja', 'compra_id' => (int) $compra->compra_id]
-                    : ['error' => self::CODIGOS[$resultado] ?? 'No se pudo dar de baja la compra'];
+                    : ['error' => BajaService::CODIGOS[$resultado] ?? 'No se pudo dar de baja la compra'];
             }
         }
 
@@ -92,6 +94,7 @@ class BajaController extends Controller
         }
 
         return response()->view('compras.baja.constancia', ['tittle' => 'Constancia de Baja', 'baja' => $baja, 'articulos' => $this->bajas->articulos($baja->compra_id),
+            'solicitud' => $this->reglas->bandeja() ? $this->bajas->solicitud((int) $baja->compra_id) : null,
             'cardColor' => $mayor ? 'info' : 'primary', 'linkActivo' => $mayor ? 41 : 40, 'sinMasScripts' => false, 'sinModalNegocio' => true]);
     }
 }

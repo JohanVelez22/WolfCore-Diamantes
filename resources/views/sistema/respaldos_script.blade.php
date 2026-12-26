@@ -3,7 +3,7 @@
 	/*
 	 * Copias de Seguridad: tabla de respaldos (GET respaldos_lista), crear ahora, verificar,
 	 * conservar, eliminar (escribiendo ELIMINAR), aplicar retención, descargar (formulario POST
-	 * con permiso 102), probar la restauración en una base nueva y borrarla. Respuestas JSON
+	 * con el permiso por persona, R-010), probar la restauración en una base nueva y borrarla. Respuestas JSON
 	 * {ok, mensaje}; todo texto del servidor pasa por escaparHtml (assets/js/seguridad.js).
 	 */
 	$(document).ready(function(){
@@ -126,11 +126,13 @@
 				pie += '<button type="button" class="btn btn-secondary btnConservar" data-id="' + f.id + '" data-conservar="' + (f.conservar ? '0' : '1') + '"><i class="fa fa-thumbtack"></i> ' + (f.conservar ? 'Quitar "Conservar"' : 'Conservar') + '</button>';
 				if (resPuedeDescargar) {
 					if (f.archivos) pie += '<button type="button" class="btn btn-success btnDescargar" data-id="' + f.id + '" data-parte="archivos"><i class="fa fa-images"></i> Descargar fotos y planos</button>';
+				}
+				if (resPuedeAdministrar) {
 					pie += '<button type="button" class="btn btn-info btnRestaurar" data-id="' + f.id + '"><i class="fa fa-flask"></i> Probar restauración</button>';
 				}
 				pie += '<button type="button" class="btn btn-danger btnEliminar" data-id="' + f.id + '"><i class="fa fa-trash"></i> Eliminar</button>';
 			}
-			if (resPuedeDescargar && f.restaurado && !f.restaurado.borrada) {
+			if (resPuedeAdministrar && f.restaurado && !f.restaurado.borrada) {
 				pie += '<button type="button" class="btn btn-warning btnBorrarBase" data-id="' + f.id + '"><i class="fa fa-eraser"></i> Borrar base de verificación</button>';
 			}
 			pie += '<button type="button" class="btn btn-secondary" data-dismiss="modal">Cerrar</button>';

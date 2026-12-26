@@ -28,6 +28,8 @@ Lo nuevo **no escribe a clientes**: solo a administradores y gerencia, y sin dat
 
 ## 3. Bandeja de peticiones (WCD-REQ-001)
 
+> Desde el 2026-12-26 también llegan aquí las diferencias de caja y las bajas, aunque `WOLFCORE_PETICIONES` esté en 0: `7-reglas-caja-bajas-permisos.md`.
+
 Pantalla `GET /peticiones`: **Peticiones** para administradores y **Mis solicitudes** para los demás (menú lateral del diseño nuevo). Las peticiones ya no se
 llenan en un formulario aparte: nacen del proceso normal (§3.1). Apagada con `WOLFCORE_PETICIONES=0` (por omisión).
 Necesita la tabla nueva `dipei.peticion` de `database/sql/2026-12_peticiones.sql` (idempotente; aplicada solo en el laboratorio).

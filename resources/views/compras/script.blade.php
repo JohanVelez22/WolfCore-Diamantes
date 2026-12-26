@@ -856,6 +856,8 @@
 @if (isset($bajaCompras) && $bajaCompras == true)
 	<!-- Dar de baja compras directas -->
 	<script nonce="{!! csp_nonce() !!}">
+		//R-009: con la regla prendida la baja es una solicitud que aprueba un administrador
+		var bajaConAprobacion = {{ empty($bajaConAprobacion) ? 'false' : 'true' }};
 		$('#btnDarBaja').click(function () {
 			var compra_numero = $('#compra_compra').val();
 			var tipo_compra = $('#tipo_compra').val();
@@ -869,13 +871,13 @@
 				return false;
 			}
 			swal({
-				title: '¿Dar de baja la compra ' + compra_numero + '?',
-				text: 'Escriba el motivo de la baja. La compra saldrá del inventario.',
+				title: (bajaConAprobacion ? '¿Solicitar la baja de la compra ' : '¿Dar de baja la compra ') + compra_numero + '?',
+				text: bajaConAprobacion ? 'Escriba el motivo. Un administrador debe aprobarla para que salga del inventario.' : 'Escriba el motivo de la baja. La compra saldrá del inventario.',
 				icon: 'warning',
 				content: { element: 'input', attributes: { placeholder: 'Motivo (mínimo 10 caracteres)', maxlength: 200 } },
 				buttons: {
 					cancel: { text: 'Atrás', value: null, visible: true, className: 'btn-secondary', closeModal: true },
-					confirm: { text: 'Dar de baja', value: true, visible: true, className: 'btn-danger', closeModal: false }
+					confirm: { text: bajaConAprobacion ? 'Enviar solicitud' : 'Dar de baja', value: true, visible: true, className: 'btn-danger', closeModal: false }
 				}
 			}).then(function (observacion) {
 				if (observacion === null || observacion === false) {
@@ -888,7 +890,9 @@
 					data: { compra: compra_numero, tipo: tipo_compra, observacion: observacion },
 					dataType: 'JSON'
 				}).done(function (data) {
-					if (data.exito != undefined) {
+					if (data.solicitud != undefined) {
+						swal('Solicitud enviada', data.exito, 'success');
+					} else if (data.exito != undefined) {
 						//Constancia imprimible de la baja (constancia_baja)
 						swal({ title: '¡Hecho!', text: data.exito, icon: 'success',
 							buttons: { cancel: { text: 'Cerrar', visible: true }, confirm: { text: 'Imprimir constancia', className: 'btn-primary' } } })

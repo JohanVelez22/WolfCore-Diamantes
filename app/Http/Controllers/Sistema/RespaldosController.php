@@ -3,13 +3,17 @@
 namespace App\Http\Controllers\Sistema;
 
 use App\Http\Controllers\Controller;
+use App\Services\Sistema\RespaldosPermisoService;
 use App\Services\Sistema\RespaldosService;
 use App\Support\CodeIgniter\SesionCi;
+use App\Support\ErrorOperacion;
 use App\Support\Permisos;
 use App\Support\Respuestas;
 use App\Support\Sistema\Respaldos;
 use App\Support\Sistema\RespaldosOperaciones;
 use App\Support\Vista;
+use Closure;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -17,18 +21,21 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * Herramientas › Copias de Seguridad (sistema/C_Respaldos de Proyectodiamantes 3.9.0, permiso 100): la pantalla
  * (respaldos), la lista AJAX (respaldos_lista), marcar «Conservar» (respaldos_conservar), la descarga del archivo
- * (respaldos_descargar, permiso 102) y las acciones que escriben (WCD-FEAT-064): crear, verificar, eliminar, aplicar la
+ * (respaldos_descargar, permiso por persona que da el dueño: R-010) y las acciones que escriben (WCD-FEAT-064): crear, verificar, eliminar, aplicar la
  * retención, probar la restauración en una base nueva y borrar esa base (RespaldosOperaciones). Como en CodeIgniter,
  * las acciones AJAX primero exigen AJAX (si no, 404) y después el permiso 102 cuando aplica.
  */
 class RespaldosController extends Controller
 {
-    public function __construct(private Respaldos $respaldos, private RespaldosService $consultas, private Permisos $permisos) {}
+    public function __construct(private Respaldos $respaldos, private RespaldosService $consultas, private Permisos $permisos,
+        private RespaldosPermisoService $descargas) {}
 
     /** respaldos: pantalla con el estado, la retención y la ayuda. */
-    public function index(): Response
+    public function index(SesionCi $sesion): Response
     {
         $dir = $this->respaldos->dir();
+        $usuario = (int) $sesion->get('usuarioId');
+        $esDueno = $this->descargas->dueno($usuario);
 
         return response()->view('sistema.respaldos', [
             'tittle' => 'Copias de Seguridad',
@@ -42,7 +49,13 @@ class RespaldosController extends Controller
             'espacio' => $this->consultas->espacioUsado(),
             'libre' => $dir !== '' && is_dir($dir) ? @disk_free_space($dir) : false,
             'pendientes' => $this->consultas->basesVerificacionPendientes(),
-            'puedeDescargar' => $this->permisos->tiene(102),
+            'puedeDescargar' => $this->descargas->autorizado($usuario),
+            'puedeAdministrar' => $this->permisos->tiene(102),
+            'esDueno' => $esDueno,
+            'hayDueno' => $esDueno || $this->descargas->hayDueno(),
+            'autorizados' => $esDueno ? $this->descargas->historial() : [],
+            'candidatos' => $esDueno ? $this->descargas->candidatos() : [],
+            'registroDescargas' => $esDueno ? $this->descargas->descargas() : [],
             'versionDump' => $this->respaldos->versionBinario('pg_dump'),
             'raiz' => str_replace('/', DIRECTORY_SEPARATOR, rtrim((string) config('wolfcore.ruta_publica_ci'), '/\\')),
             'php' => PHP_BINARY,
@@ -114,9 +127,9 @@ class RespaldosController extends Controller
     }
 
     /**
-     * POST respaldos_descargar (formulario, permiso 102 en la ruta): envía el archivo. Campos id y parte (bd = la base
+     * POST respaldos_descargar (formulario; solo personas autorizadas por el dueño, R-010): envía el archivo. Campos id y parte (bd = la base
      * .dump, archivos = el .zip de fotos y planos). Solo archivos registrados en dipei.respaldo y dentro de BACKUP_DIR;
-     * la descarga queda registrada (y en Eventos por el disparador de auditoría).
+     * la descarga y el intento sin permiso quedan anotados en dipei.respaldo_descarga.
      */
     public function descargar(Request $request, SesionCi $sesion): Response
     {
@@ -125,15 +138,25 @@ class RespaldosController extends Controller
         }
         $r = $this->consultas->obtener($request->input('id'));
         $parte = $request->input('parte') === 'archivos' ? 'archivos' : 'bd';
+        $usuario = (int) $sesion->get('usuarioId');
+        if (! $this->descargas->autorizado($usuario)) {
+            $this->descargas->registrarDescarga($usuario, $r ? (int) $r->respaldo_id : null, $parte, $request->ip());
+
+            return Respuestas::denegar($request, 'dashboard');
+        }
         $nombre = $r && $r->respaldo_estado === 'OK' ? ($parte === 'archivos' ? $r->respaldo_archivos : $r->respaldo_archivo) : null;
         $ruta = $nombre ? $this->respaldos->ruta((string) $nombre) : null;
         if (! $ruta || ! is_file($ruta)) {
             return Respuestas::errorGeneral('El archivo del respaldo no existe.', 404, 'Copia de seguridad');
         }
+        // Sin anotación no hay descarga
+        if (! $this->descargas->registrarDescarga($usuario, (int) $r->respaldo_id, $parte, $request->ip())) {
+            return Respuestas::denegar($request, 'dashboard');
+        }
         $this->consultas->actualizar((int) $r->respaldo_id, [
             'descargas' => (int) $r->descargas + 1,
             'descargado_fecha' => date('Y-m-d H:i:s'),
-            'descargado_por' => (int) $sesion->get('usuarioId'),
+            'descargado_por' => $usuario,
         ]);
         $sha = $parte === 'archivos' ? $r->respaldo_archivos_sha256 : $r->respaldo_sha256;
 
@@ -156,6 +179,36 @@ class RespaldosController extends Controller
             'X-Content-Type-Options' => 'nosniff',
             'X-Respaldo-SHA256' => trim((string) $sha),
         ]);
+    }
+
+    /** POST respaldos_autorizar (formulario, solo el dueño): da el permiso de descargar. Campos usuario y motivo. */
+    public function autorizar(Request $request, SesionCi $sesion): Response
+    {
+        return $this->cambiarPermiso($request, $sesion, $this->descargas->autorizar(...), 'Permiso otorgado: ya puede descargar copias.');
+    }
+
+    /** POST respaldos_desautorizar (formulario, solo el dueño): quita el permiso. Campos usuario y motivo. */
+    public function desautorizar(Request $request, SesionCi $sesion): Response
+    {
+        return $this->cambiarPermiso($request, $sesion, $this->descargas->retirar(...), 'Permiso retirado: ya no puede descargar copias.');
+    }
+
+    /** @param  Closure(int, int, string): void  $cambio  recibe dueño, persona y motivo; la base vuelve a revisar que sea el dueño */
+    private function cambiarPermiso(Request $request, SesionCi $sesion, Closure $cambio, string $hecho): Response
+    {
+        $dueno = (int) $sesion->get('usuarioId');
+        if (! $this->descargas->dueno($dueno)) {
+            return Respuestas::denegar($request, 'dashboard');
+        }
+        $motivo = $request->post('motivo');
+        try {
+            $cambio($dueno, (int) $request->post('usuario'), is_string($motivo) ? $motivo : '');
+            $sesion->flash('ok', $hecho);
+        } catch (QueryException $error) {
+            $sesion->flash('error', ErrorOperacion::mensaje($error, 'No se pudo cambiar el permiso.'));
+        }
+
+        return Respuestas::redirigir('respaldos');
     }
 
     /** POST respaldos_crear (AJAX): crea un respaldo manual. Campo archivos=1 incluye fotos y planos. */

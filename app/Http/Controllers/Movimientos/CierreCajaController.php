@@ -9,6 +9,7 @@ use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
 use App\Support\Pdf\Documentos;
 use App\Support\Permisos;
+use App\Support\Peticiones\ReglasAprobacion;
 use App\Support\Respuestas;
 use App\Support\Vista;
 use Illuminate\Http\Request;
@@ -30,7 +31,7 @@ class CierreCajaController extends Controller
     /** Unidades máximas por denominación. */
     private const MAX_CONTEO = 100000;
 
-    public function __construct(private CierreCajaService $servicio, private SesionCi $sesion, private Permisos $permisos, private Configuracion $configuracion, private CuentasSedesService $cuentas) {}
+    public function __construct(private CierreCajaService $servicio, private SesionCi $sesion, private Permisos $permisos, private Configuracion $configuracion, private CuentasSedesService $cuentas, private ReglasAprobacion $reglas) {}
 
     /** GET cierre_caja?fecha=: resumen del día, arqueo o cierre ya hecho, días sin cerrar e historial de 30 días. */
     public function index(Request $request): Response
@@ -42,6 +43,8 @@ class CierreCajaController extends Controller
         }
         $hasta = $this->fechaTrabajo();
         $resumen = $this->servicio->resumen($negocio, $fecha);
+        $cierre = $this->servicio->cierreActivo($negocio, $fecha);
+        $historial = $this->servicio->lista($negocio, date('Y-m-d', (int) strtotime($hasta.' -30 day')), $hasta);
 
         return response()->view('movimientos.cierre', [
             'tittle' => 'Cierre de Caja',
@@ -50,9 +53,12 @@ class CierreCajaController extends Controller
             'fechaMin' => $this->fechaMinima(),
             'fechaMax' => $this->fechaMaxima(),
             'resumen' => $resumen,
-            'cierre' => $this->servicio->cierreActivo($negocio, $fecha),
+            'cierre' => $cierre,
+            'aprobaciones' => $this->aprobaciones([...array_column($historial, 'cierre_id'), ...($cierre ? [$cierre->cierre_id] : [])]),
+            'apruebaDiferencias' => $this->reglas->diferenciaCaja(),
+            'esAdministrador' => $this->sesion->get('admin') === 't',
             'pendientes' => $this->servicio->diasSinCierre($negocio, date('Y-m-d', (int) strtotime($hasta.' -15 day')), $hasta, 15),
-            'historial' => $this->servicio->lista($negocio, date('Y-m-d', (int) strtotime($hasta.' -30 day')), $hasta),
+            'historial' => $historial,
             'denominaciones' => CierreCajaService::DENOMINACIONES,
             'puedeReabrir' => $this->permisos->tiene(self::PERMISO_REABRIR),
             'sinFotos' => $this->comprasSinFotos($negocio, $fecha),
@@ -127,6 +133,9 @@ class CierreCajaController extends Controller
         ]);
         if ($r['ok']) {
             $r['imprimir'] = Vista::url('cierre_caja_imprimir?id='.$r['id']);
+            if (abs((float) $r['diferencia']) >= 0.5 && $this->reglas->diferenciaCaja()) {
+                $r['aviso'] = 'El cierre queda pendiente: un administrador debe aprobar la diferencia en Peticiones.';
+            }
         }
 
         return Respuestas::json($r);
@@ -219,6 +228,19 @@ class CierreCajaController extends Controller
             $pdf->SetFont('Arial', '', 10);
             $pdf->MultiCell(186, 5.5, docTexto($k->cierre_observacion), 'B', 'L');
         }
+        $aprobacion = $this->aprobaciones([$k->cierre_id])[(int) $k->cierre_id] ?? null;
+        if ($aprobacion) {
+            $pdf->Ln(2);
+            $pdf->SetFont('Arial', 'B', 10);
+            $pdf->Cell(186, 6, docTexto('Aprobación de la diferencia · Petición No. '.$aprobacion->peticion_id), 0, 1, 'L');
+            $pdf->SetFont('Arial', '', 10);
+            $pdf->MultiCell(186, 5.5, docTexto(match ($aprobacion->peticion_estado) {
+                'pendiente' => 'PENDIENTE: la debe aprobar un administrador.',
+                'aprobada' => 'APROBADA por '.$aprobacion->resuelve.' el '.$aprobacion->resuelta.($aprobacion->peticion_respuesta ? '. Nota: '.$aprobacion->peticion_respuesta : ''),
+                'rechazada' => 'RECHAZADA por '.$aprobacion->resuelve.' el '.$aprobacion->resuelta.': '.$aprobacion->peticion_respuesta,
+                default => 'SIN APROBAR: el cierre se reabrió antes.',
+            }), 'B', 'L');
+        }
         if ($k->cierre_motivo_reabre) {
             $pdf->Ln(2);
             $pdf->SetFont('Arial', 'B', 10);
@@ -241,6 +263,17 @@ class CierreCajaController extends Controller
     private function comprasSinFotos(int $negocio, string $fecha): array
     {
         return $this->servicio->comprasSinFotos($negocio, $fecha, $this->configuracion->entero('fotos_minimas', 0));
+    }
+
+    /**
+     * Aprobaciones de las diferencias (R-006). Sin la regla no se consulta: la tabla de peticiones puede no existir.
+     *
+     * @param  list<int|string>  $cierres
+     * @return array<int, \stdClass>
+     */
+    private function aprobaciones(array $cierres): array
+    {
+        return $this->reglas->diferenciaCaja() ? $this->servicio->aprobaciones(array_values(array_unique(array_map('intval', $cierres)))) : [];
     }
 
     /** Rango en que se puede cerrar: desde la fecha mínima del usuario hasta hoy (no días futuros). */
