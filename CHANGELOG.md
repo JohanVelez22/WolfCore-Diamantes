@@ -20,6 +20,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ### Interfaz
 
+* WCD-FIX-025 · Al consultar un contrato ya retirado, «Meses» muestra los de ese contrato hasta su retiro. Antes salían los de otro o 0 (requiere actualizar también Proyectodiamantes).
 * WCD-FIN-013 · El cliente puede pagar hasta 3 meses por adelantado. La pantalla avisa antes de agregar y antes de confirmar que ese dinero no se devuelve, y el recibo lo dice (requiere `database/sql/2026-12_renovacion_adelantada.sql` y actualizar también Proyectodiamantes).
 * WCD-FIN-014 · Todo descuento en un retiro lo aprueba un administrador. El cajero lo pide con su motivo desde Retroventa, le llega aprobado a la pantalla y la base no guarda el retiro sin esa aprobación (requiere `database/sql/2026-12_peticiones.sql`, `2026-12_reglas_caja_bajas_permisos.sql` y `2026-12_descuento_retiro.sql`, en ese orden).
 * WCD-FIX-023 · El tiquete de una venta hecha en el programa anterior muestra su propio medio de pago. Antes salía el de otra venta o ninguno, y a veces aparecía uno ajeno en tiquetes de renovación o retiro. La base no cambia (requiere actualizar también Proyectodiamantes).

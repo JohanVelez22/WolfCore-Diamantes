@@ -17,7 +17,7 @@ const CONOCIDAS = {
 };
 /** En consultas.cjs: se prueban contra «nombre de la consulta · diferencia». `si` exige otra diferencia en la misma consulta. */
 const CONOCIDAS_CONSULTAS = [
-    { regla: 'los meses de un contrato ya retirado salen mal en los dos programas (H-14, por decidir)', es: /^contratos .*\(estado 2\) meses(Vencidos)?:/ },
+    { regla: 'D-20: los meses de un contrato retirado son los de su propio retiro', es: /^contratos .*\(estado 2\) meses(Vencidos)?:/ },
     { regla: 'D-18: una compra de almacén no debe sobrecosto', es: /^contratos de almacén.*\(estado 1\)/ },
     { regla: 'el contrato vence en día hábil o conserva el día 29 a 31', es: /(^contratos .* vencimiento:| · solo cambia el vencimiento: )/ },
     // El total solo se admite distinto si en el mismo informe aparece un separado que el original no lista
