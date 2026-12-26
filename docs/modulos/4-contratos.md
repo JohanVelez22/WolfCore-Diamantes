@@ -114,3 +114,11 @@ Reglas R-013 y R-014 del dueño. Requieren `database/sql/2026-12_contrato_alto_y
 ## 13. Fotos con recuadro (WCD-UX-021, 2026-12-26)
 
 Regla R-016: hasta 3 fotos y con una basta. En el diseño nuevo cada foto tiene su recuadro: todos los artículos, en la gramera y otra opcional (en vehículos, el vehículo completo y dos opcionales). La cámara dice cuál se está tomando. El servidor las recibe como antes, sin guardar a qué recuadro pertenecía cada una. Prueba: `tests/Interfaz/fotos_contrato.cjs`.
+
+## 14. Letra y nombres conocidos (WCD-UX-022, 2026-12-26)
+
+Solo en el diseño nuevo, en Contratos, Renovaciones y Retroventa:
+
+* Los nombres de los campos pasan de 15 a 18 px, el mismo tamaño de los datos.
+* «Peso estimado (oro)» y «Peso real (total)» recuerdan los nombres del programa original: Peso Oro y Peso Total.
+* Renovaciones muestra meses transcurridos, renovaciones pagadas, renovaciones por pagar y el total si retira hoy, y resalta la opción que deja el contrato al día. El campo «Meses a Pagar» y su botón Agregar aparecen al abrir la ficha completa.

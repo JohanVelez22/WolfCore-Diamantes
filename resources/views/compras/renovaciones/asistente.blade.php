@@ -3,6 +3,7 @@
 <style nonce="{!! csp_nonce() !!}">
 	.rn { font-size: 1.125rem; line-height: 1.5; margin-bottom: 20px; }
 	.rn h2 { font-size: 1.375rem; font-weight: 700; margin: 0 0 10px; }
+	.rn h2 label { font-size: inherit !important; font-weight: inherit; }
 	.rn h3 { font-size: 1.1875rem; font-weight: 700; margin: 20px 0 10px; }
 	.rn-caja { padding: 18px 20px; margin-bottom: 16px; border: 1px solid var(--dl-borde, #c5d0dc); border-radius: 14px; background: var(--dl-superficie-solida, #fff); color: var(--dl-texto, #172b3a); }
 	.rn-buscar { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -26,6 +27,8 @@
 	.rn-mes strong { display: block; font-size: 1.3125rem; }
 	.rn-mes:hover:not(:disabled) { background: rgba(23, 92, 211, .1); }
 	.rn-mes:disabled { border-color: var(--dl-borde, #c5d0dc); border-style: dashed; }
+	.rn-mes-aldia { border-color: #157347; border-width: 3px; background: rgba(21, 115, 71, .08); }
+	.rn-cuenta { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--dl-borde, #c5d0dc); }
 	.rn-adelanto { margin-top: 6px; font-weight: 700; }
 	.rn select.form-control { min-height: 52px; font-size: 1.125rem; width: auto; }
 	.rn-otro .form-control { min-width: 0; max-width: 100%; }
@@ -120,8 +123,9 @@
 		function adelantados(n) { return n + (n === 1 ? ' mes adelantado' : ' meses adelantados'); }
 
 		function opcion(c, o) {
-			return crear('button', { type: 'button', class: 'rn-mes', disabled: enLista(c.id), click: function () { agregar(c, o.meses); } },
-				[crear('strong', {}, 'Pagar ' + meses(o.meses)), crear('strong', { class: 'rn-num' }, pesos(o.valor)), 'Queda hasta el ' + fecha(o.corte),
+			var alDia = c.meses_debe > 0 && o.meses === c.meses_debe;
+			return crear('button', { type: 'button', class: 'rn-mes' + (alDia ? ' rn-mes-aldia' : ''), disabled: enLista(c.id), click: function () { agregar(c, o.meses); } },
+				[crear('strong', {}, 'Pagar ' + meses(o.meses)), crear('strong', { class: 'rn-num' }, pesos(o.valor)), alDia ? crear('span', { class: 'd-block rn-adelanto' }, [icono('fa-circle-check'), ' Queda al día']) : '', 'Queda hasta el ' + fecha(o.corte),
 					o.vence === o.corte ? '' : crear('span', { class: 'd-block' }, 'Es domingo o festivo: vence el ' + fecha(o.vence)),
 					o.adelanto ? crear('span', { class: 'd-block rn-adelanto' }, 'Incluye ' + adelantados(o.adelanto) + ': no se devuelve' + (o.adelanto === 1 ? '' : 'n')) : '']);
 		}
@@ -151,7 +155,9 @@
 			var c = actual.contrato, abierto = panel.querySelector('details[open]');
 			var hijos = [crear('h2', {}, 'Contrato ' + c.numero + ' · ' + c.cliente),
 				datos('rn-cliente', [['Cédula', c.cedula], ['Teléfono', c.telefono], ['Artículos', c.articulos], ['Estado', c.estado]]),
-				datos('', [['Capital', pesos(c.capital)], ['Interés de un mes', pesos(c.valor_mes) + ' (' + c.porcentaje.toLocaleString('es-CO') + ' %)'], ['Fecha del contrato', fecha(c.fecha)], ['Vence', fecha(c.vence)]])];
+				datos('', [['Capital', pesos(c.capital)], ['Interés de un mes', pesos(c.valor_mes) + ' (' + c.porcentaje.toLocaleString('es-CO') + ' %)'], ['Fecha del contrato', fecha(c.fecha)], ['Vence', fecha(c.vence)]]),
+				//Los mismos nombres de la pantalla de siempre (WCD-UX-022)
+				datos('rn-cuenta', [['Meses transcurridos', String(c.meses)], ['Renovaciones pagadas', pesos(c.pagado)], ['Renovaciones por pagar', pesos(Math.max(0, c.debe))], ['Total si retira hoy', pesos(c.capital + Math.max(0, c.debe))]])];
 			if (!actual.renovable) {
 				hijos.push(crear('p', { class: 'rn-debe' }, 'Este contrato no se puede renovar porque su estado es ' + c.estado + '.'));
 			} else {
@@ -258,9 +264,12 @@
 		//Lo que ya muestra la liquidación queda plegado; se abre con el botón o si falta un dato de ahí
 		var cuerpo = porId('comprasVigentesProrrogasRetiros').querySelector('form') || porId('comprasVigentesProrrogasRetiros');
 		var ficha = Array.from(cuerpo.children).filter(function (e) { return e.matches('div') && !e.contains(lista); });
+		//Los meses se eligen arriba: el campo y el botón de siempre salen con la ficha, para que no haya dos maneras a la vista (WCD-UX-022)
+		var manual = [document.querySelector('label[for="mesesRenovar"]'), porId('mesesRenovar').closest('.form-inline > div'), porId('btnAgregar')].filter(Boolean);
 		var ver = crear('button', { type: 'button', class: 'btn btn-outline-primary rn-ver mb-3', click: function () { plegar(!ficha[0].hidden); } });
 		function plegar(si) {
 			ficha.forEach(function (e) { e.hidden = si; e.classList.toggle('rn-plegada', si); });
+			manual.forEach(function (e) { e.classList.toggle('rn-plegada', si); });
 			ver.setAttribute('aria-expanded', String(!si));
 			ver.replaceChildren(icono(si ? 'fa-chevron-down' : 'fa-chevron-up'), si ? ' Ver la ficha completa del contrato' : ' Ocultar la ficha del contrato');
 		}

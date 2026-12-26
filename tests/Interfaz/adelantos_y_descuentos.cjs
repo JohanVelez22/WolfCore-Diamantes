@@ -94,6 +94,9 @@ const ver = (t, ok, d = '') => {
         await p.waitForSelector(`#rnContrato h2:has-text("${c.numero}")`);
         const dice = (await p.innerText('#rnContrato')).replace(/\s+/g, ' ');
         ver('debe 1 mes: ofrece de 1 a 4 y dice cuáles son adelantados', (await p.locator('.rn-mes').count()) === 4 && dice.includes('Incluye 3 meses adelantados: no se devuelven') && dice.includes('Puede pagar hasta 3 meses adelantados'), dice);
+        ver('resalta la opción que deja el contrato al día', /Pagar 1 mes.*Queda al día/s.test(await p.innerText('.rn-mes-aldia')) && (await p.locator('.rn-mes-aldia').count()) === 1);
+        ver('muestra los datos con los nombres de siempre', /Meses transcurridos.*Renovaciones pagadas \$0 Renovaciones por pagar \$100\.000 Total si retira hoy \$1\.100\.000/.test(dice), dice);
+        ver('los meses se eligen de una sola manera a la vista', (await p.isHidden('#mesesRenovar')) && (await p.isHidden('#btnAgregar')));
         await foto(p, '1-opciones', '.rn-meses');
     } else {
         await elegir(5);
