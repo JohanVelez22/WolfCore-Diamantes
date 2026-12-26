@@ -36,6 +36,10 @@ class TiquetesService
     /**
      * getFacturaDetalles: líneas con la descripción de los artículos y los medios de pago de cada compra.
      *
+     * WCD-FIX-023: el programa original guarda en facturas_medios_pago.fk_compra_id el id del retiro, no el de la compra. Un pago
+     * es de esos si coincide con una venta de ese id y ese valor; entonces se une por el retiro de la línea (fk_numero). Las
+     * renovaciones y sobrecostos no tienen filas en esa tabla: antes salían con el pago de otra venta cuando los ids coincidían.
+     *
      * @return list<stdClass>
      */
     public function detallesFactura(mixed $idFactura): array
@@ -44,7 +48,11 @@ class TiquetesService
             detalle_factura_iva, globus_numero, globus_negocio, cod_compra, globus_clase, detalle_factura_importado, cod_numero, fk_numero, fk_tipo_compra,
             (select string_agg(deco_descrip, ', ') from dipei.deco d where d.fk_compra=fd.fk_compra group by fk_compra) AS detalle,
             string_agg(tp.tipo_pago || ':' || mp.valor, ', ') AS medios_pago
-            FROM dipei.factura_detalle fd LEFT JOIN dipei.facturas_medios_pago mp ON mp.fk_compra_id = fd.fk_compra
+            FROM dipei.factura_detalle fd LEFT JOIN dipei.facturas_medios_pago mp ON mp.fk_compra_id IN (fd.fk_compra, fd.fk_numero)
+                AND fd.detalle_factura_descripcion NOT IN ('PRORROGA', 'SOBRECOSTO')
+                AND mp.fk_compra_id = CASE WHEN EXISTS (SELECT 1 FROM dipei.retiro x WHERE x.retiro_id = mp.fk_compra_id AND x.retiro_tipo = 'V'
+                    AND (x.retiro_valor_total = mp.valor OR EXISTS (SELECT 1 FROM dipei.retiro_detalle rd WHERE rd.fk_retiro = x.retiro_id AND rd.retiro_detalle_valor = mp.valor)))
+                    THEN fd.fk_numero ELSE fd.fk_compra END
             LEFT JOIN dipei.tipo_pago tp ON tp.tipo_pago_id = mp.fk_tipo_pago
             WHERE fk_factura = ?
             GROUP BY factura_detalle_id, fk_factura, fk_compra, detalle_factura_descripcion, detalle_factura_meses, detalle_factura_valor, detalle_factura_iva,
