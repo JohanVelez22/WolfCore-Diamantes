@@ -22,7 +22,7 @@ Decisiones:
 * Dos sedes pueden tener el mismo número. La consulta, la venta y el separado avisan y dejan elegir; se trabaja con el id de la compra.
 * Solo viajan compras directas PARA VENTA, sin una baja por aprobar. Una sede de solo consulta no entrega ni recibe.
 * Fuera de su sede un artículo solo se vende o se separa. Para darlo de baja o mandarlo a oro en desuso primero se devuelve.
-* Registrar un traslado no mueve dinero de las cajas ni crea deuda entre sedes. **Pendiente, pregunta 065:** si la sede que vende le debe algo a la sede de origen.
+* Registrar un traslado no mueve dinero de las cajas ni crea deuda entre sedes. Decisión del dueño (065 A): la sede que vende no le debe nada a la de origen.
 * La base lo exige con disparadores en `dipei.compra` y `dipei.retiro_detalle`, así que CodeIgniter tampoco puede vender lo que está en otra sede. Lo recibido se vende desde Laravel: CodeIgniter no lo encuentra en la sede que lo recibió (D-22).
 
 ## 2. Artículos que faltan

@@ -33,7 +33,7 @@ En el Centro de Configuración, grupo Operaciones: `cierre_diferencia_aprueba` y
 ## 3. Activación
 
 1. `2026-12_peticiones.sql`, `2026-12_reglas_caja_bajas_permisos.sql` y `2026-12_dias_atras.sql`, en ese orden y como `postgres`. Se pueden repetir. Después, otra vez `rol_aplicacion.sql` de Proyectodiamantes.
-2. Revisar en Usuarios quiénes son administradores: todos ellos podrán descargar copias y ampliar los días. Ya no hay que nombrar a un dueño en la base.
+2. Revisar en Usuarios quiénes son administradores: todos ellos podrán descargar copias y ampliar los días. Regla del dueño (2026-12-26): solo la cuenta de administrador actual; contabilidad y consulta ven todas las sedes sin serlo. Ya no hay que nombrar a un dueño en la base.
 3. Volver a iniciar sesión: el menú y los permisos 153 (Peticiones), 154, 155 y 156 se cargan al entrar.
 4. En Nginx, a Laravel: `peticiones`, `peticiones/aprobar`, `peticiones/rechazar`, `sedes_consulta`, `sedes_consulta_cambiar`, `informe_bajas`, `informe_bajas_exportar`, `respaldos`, `respaldos_autorizar`, `respaldos_desautorizar`, `dias_atras`, `dias_atras_ampliar` y `dias_atras_quitar`. CodeIgniter no tiene esas pantallas nuevas.
 5. Publicar a la vez Proyectodiamantes: sus pantallas de cierre, baja y copias siguen las mismas reglas.
