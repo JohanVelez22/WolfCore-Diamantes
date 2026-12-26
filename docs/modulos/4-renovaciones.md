@@ -121,3 +121,5 @@ Con dos o más meses de deuda, repetir la renovación desde una pantalla abierta
 La ventana de confirmar muestra el cliente de los contratos de la lista, aunque después se haya consultado a otro. Al cambiar de sucursal se descartan las respuestas que venían en camino.
 
 Pruebas: `tests/Interfaz/fallas_reales.cjs`, `tests/Financiero/renovaciones.php` y `RenovacionesTest`.
+
+Vencimientos de fin de mes y pago en otra sucursal (WCD-QA-005, 2026-12-26): `tests/Interfaz/cierre_orden.cjs` renueva mes a mes un contrato del día 31 (31/01/2026, 28/02/2026, 31/03/2026; en el bisiesto, 29/02/2024 y, como el 31 de marzo fue domingo, 01/04/2024) y sigue una prórroga de $100.000 cobrada en otra sucursal hasta el cierre de caja de las dos.

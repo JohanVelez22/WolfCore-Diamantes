@@ -68,8 +68,17 @@ class AnularTest extends TestCase
     public function test_doble_envio_avisa_que_ya_estaba_anulada(): void
     {
         $this->falso('-998');
+        $this->anular(['movimiento|7' => ['clase' => 'EGRESO', 'negocio' => 13, 'hasta' => time() + 60]], 'movimiento', 'EGRESO')->assertStatus(303);
+        $this->assertSame('Esta operación ya estaba anulada. No se hizo ningún cambio.', $this->aviso('error'));
+    }
+
+    /** WCD-FIX-021: fn_compra_inactivar no distingue sus negativas como las demás; se explica antes de llamarla. */
+    public function test_compra_que_ya_no_se_puede_anular_se_explica_sin_llamar_la_base(): void
+    {
+        $anular = $this->falso('-999', compraNoAnulable: 'Esta operación ya estaba anulada. No se hizo ningún cambio.');
         $this->anular(['compra|7' => ['clase' => 'CONTRATO', 'negocio' => 13, 'hasta' => time() + 60]])->assertStatus(303);
         $this->assertSame('Esta operación ya estaba anulada. No se hizo ningún cambio.', $this->aviso('error'));
+        $this->assertSame([], $anular->llamadas);
     }
 
     public function test_motivo_de_la_base_vuelve_con_el_aviso(): void
@@ -139,18 +148,23 @@ class AnularTest extends TestCase
     }
 
     /** @param list<array{0: string, 1: string|null, 2: string}> $contratos tipo, meses y contrato de la factura */
-    private function falso(?string $respuesta, ?string $error = null, int $abonosActivos = 0, array $contratos = []): AnularService
+    private function falso(?string $respuesta, ?string $error = null, int $abonosActivos = 0, array $contratos = [], ?string $compraNoAnulable = null): AnularService
     {
-        $anular = new class($respuesta, $error, $abonosActivos, $contratos) extends AnularService
+        $anular = new class($respuesta, $error, $abonosActivos, $contratos, $compraNoAnulable) extends AnularService
         {
             /** @var list<array{0: string, 1: string, 2: string}> */
             public array $llamadas = [];
 
-            public function __construct(private ?string $respuesta, private ?string $error, private int $abonosActivos, private array $contratos) {}
+            public function __construct(private ?string $respuesta, private ?string $error, private int $abonosActivos, private array $contratos, private ?string $compraNoAnulable) {}
 
             public function contratosDe(string $operacion, mixed $id, bool $porFactura): array
             {
                 return array_map(fn (array $fila) => (object) ['tipo' => $fila[0], 'meses' => $fila[1], 'contrato' => $fila[2], 'cliente' => ''], $this->contratos);
+            }
+
+            public function compraNoAnulable(mixed $id): ?string
+            {
+                return $this->compraNoAnulable;
             }
 
             public function abonosActivosSeparado(mixed $separado): int

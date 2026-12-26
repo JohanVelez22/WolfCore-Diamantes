@@ -42,3 +42,4 @@
 
 * **2026-12-21, Diamantes, laboratorio:** 39/39 iguales.
 * Activación: agregar las rutas de §1 al bloque de Laravel en Nginx. Reversión: quitarlas.
+* WCD-UX-020 (2026-12-26): con el diseño nuevo, en el celular cada denominación va en su renglón y el conteo cabe sin deslizar la tabla. Las tablas «Movimiento del día por operación» y «Cierres anteriores» todavía se deslizan.

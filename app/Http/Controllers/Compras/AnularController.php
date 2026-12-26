@@ -191,7 +191,8 @@ class AnularController extends Controller
     {
         $filas = $this->consultas->compras($codigo, $negocio, $tipo);
         if ($filas === []) {
-            return ['error' => csp_script(' contrato_no_encontrado();')];
+            return ['error' => csp_script($this->anular->compraAnulada($codigo, $negocio, $tipo) // WCD-FIX-021
+                ? " swal('Ya está anulado', '".js_texto(AnularService::avisoCompraAnulada($codigo))."', 'info');" : ' contrato_no_encontrado();')];
         }
         $respuesta = [];
         foreach ($filas as $fila) {

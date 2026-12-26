@@ -138,9 +138,16 @@ return [
     'anular_sin_consultar' => $anulacion('anu_c1', ['operacionID' => '990205', 'operacionTipo' => 'compra', 'operacionClase' => 'COMPRA']),
     // Cada anulación con su consulta previa en la misma sesión
     'consulta_compra' => $consulta('anu_1', ['codigo' => '99020006', 'tipo' => '1', 'clase' => 'compra']),
-    'anular_compra_sin_motivo' => $anulacion('anu_1', ['operacionID' => '990205', 'operacionTipo' => 'compra', 'operacionClase' => 'CONTRATO', 'observacion' => ' ']),
+    'anular_compra_sin_motivo' => $anulacion('anu_1', ['operacionID' => '990205', 'operacionTipo' => 'compra', 'operacionClase' => 'COMPRA CON RESTRICCIÓN', 'observacion' => ' ']),
     'anular_compra_otra_clase' => $anulacion('anu_1', ['operacionID' => '990205', 'operacionTipo' => 'compra', 'operacionClase' => 'VENTA']),
-    'anular_compra' => $anulacion('anu_1', ['operacionID' => '990205', 'operacionTipo' => 'compra', 'operacionClase' => 'CONTRATO']),
+    'anular_compra' => $anulacion('anu_1', ['operacionID' => '990205', 'operacionTipo' => 'compra', 'operacionClase' => 'COMPRA CON RESTRICCIÓN']),
+    'consulta_compra_ya_anulada' => ['antes' => array_merge($preparar, ["SELECT dipei.fn_compra_inactivar(990205, 101, 13, 'PARIDAD ANU primera')"])]
+        + $consulta('anu_1b', ['codigo' => '99020006', 'tipo' => '1', 'clase' => 'compra']),
+    // WCD-FIX-021: lo que cambió entre consultar y anular se explica, sin llamar la base
+    'anular_compra_doble' => $anulacion('anu_1', ['operacionID' => '990205', 'operacionTipo' => 'compra', 'operacionClase' => 'COMPRA CON RESTRICCIÓN'],
+        ["SELECT dipei.fn_compra_inactivar(990205, 101, 13, 'PARIDAD ANU primera')"]),
+    'anular_compra_renovada' => $anulacion('anu_1', ['operacionID' => '990205', 'operacionTipo' => 'compra', 'operacionClase' => 'COMPRA CON RESTRICCIÓN'],
+        ['SELECT dipei.fn_prorroga_nueva(990205, 13, 101, current_date, 70000, 1, 0, 0, NULL, NULL)']),
     'consulta_retroventa_factura' => $consulta('anu_2', ['codigo' => $num['fac_ret'], 'tipo' => '1', 'clase' => 'retroventa', 'resolucion' => $num['res_ret']]),
     'anular_retroventa_factura' => $anulacion('anu_2', ['operacionID' => $num['id_fac_ret'], 'operacionTipo' => 'retroventa', 'operacionClase' => 'RETROVENTA']),
     // Renovación y retroventa comparten el número de factura (WCD-FIX-019): la otra se explica y no toca nada

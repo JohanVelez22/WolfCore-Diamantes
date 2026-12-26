@@ -49,7 +49,22 @@ En un negocio con facturación, las dos se buscan por el número de factura del 
 * Una factura que no es ni renovación ni retroventa tampoco se anula por estas dos opciones.
 * Las funciones de la base no cambian. En la copia hay facturas anuladas con su operación activa: 56 de renovaciones (2010 a 2019) y 192 de retroventas (2010 a 2025, 12 de 2025). Puede ser por esta causa, sin confirmar. No se tocó nada histórico.
 
+### Compra ya anulada o que cambió (WCD-FIX-021)
+
+`fn_compra_inactivar` no responde como las demás funciones: -999 si la compra ya no está vigente ni para venta (también si ya estaba anulada) y -998 si tiene renovaciones, aunque estén anuladas. La pantalla decía «Operación fállida» en el primer caso y «ya estaba anulada», sin serlo, en el segundo; en los dos quedaba una copia de más en el histórico.
+
+| Qué pasó entre consultar y anular | Aviso |
+|---|---|
+| Ya estaba anulada (otra pestaña, otro usuario) | «Esta operación ya estaba anulada. No se hizo ningún cambio.» |
+| Se retiró, se vendió o se separó | «Esta compra cambió después de consultarla…» |
+| Tiene renovaciones, aunque estén anuladas | «Este contrato tiene renovaciones registradas y no se puede anular…» |
+| Se busca una compra ya anulada | «La compra N ya fue anulada: su salida de caja quedó sin efecto…» (antes, «Contrato no encontrado») |
+
+La función de la base no cambia. Los artículos de una compra anulada conservan su marca activa en `dipei.deco`; los informes de inventario la dejan por fuera por el estado de la compra.
+
 ## 5. Pruebas
+
+* WCD-FIX-021: `tests/Interfaz/cierre_orden.cjs` (dos pestañas), 3 casos nuevos en `4-anular.php` y `AnularTest`.
 
 * WCD-FIX-019: `tests/Interfaz/anular_distingue.cjs` (los dos diseños, CodeIgniter y celular), 9 casos nuevos en `4-anular.php`, `AnularTest` y `PeticionesTest`.
 

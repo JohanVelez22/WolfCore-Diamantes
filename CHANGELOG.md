@@ -6,6 +6,9 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ### Interfaz
 
+* WCD-FIX-021 · Un contrato o una compra que ya estaba anulada se dice como tal: antes la pantalla respondía «Operación fállida» en la segunda anulación y «Contrato no encontrado» al buscarlo. Si cambió de estado o tiene renovaciones se explica, sin dejar rastro de más en el histórico (requiere actualizar también Proyectodiamantes).
+* WCD-UX-020 · En el celular, el conteo del Cierre de Caja cabe completo, con el nombre de cada billete a la vista. El aviso de un artículo quitado muestra su valor con puntos de miles.
+* WCD-QA-005 · Prueba de navegador de toda la orden de cierre de Contratos y Renovaciones: de la pantalla al comprobante, anulación, vencimientos de fin de mes y dinero entre dos sucursales hasta el cierre de caja.
 * WCD-UX-018 · Acabados en todas las pantallas de la vista previa: la barra de guardar es igual en todas, los informes muestran su encabezado ordenado, los botones de filtro dicen qué hacen, las fechas se leen completas, las tablas anchas avisan que se deslizan y Diamantes AI ya no tapa la paginación.
 * WCD-UX-019 · «Atrás» y «Número» llevan tilde y Gerencia ya no muestra los milisegundos de la consulta (requiere actualizar también Proyectodiamantes).
 * WCD-FIX-020 · En Avaluadores, el teléfono y la dirección salen debajo de su título (requiere actualizar también Proyectodiamantes).

@@ -676,7 +676,7 @@
 			event.preventDefault();
 			var fila = $(this).closest('tr'), indice = fila.index();
 			var valor = conteoArticulos.campo(fila, 'Valor').val();
-			var texto = 'el artículo ' + (indice + 1) + conteoArticulos.detalle(fila) + (valor ? ' ($ ' + valor.replace(/,/g, '.') + ')' : '');
+			var texto = 'el artículo ' + (indice + 1) + conteoArticulos.detalle(fila) + (valor ? ' ($ ' + Number(valor.replace(/\D/g, '')).toLocaleString('es-CO') + ')' : '');
 			function recontar() {
 				conteoArticulos.renumerar();
 				if ($('#venta').length) { recalcularValorTotal(); } // Compra directa: sus totales de costo y venta

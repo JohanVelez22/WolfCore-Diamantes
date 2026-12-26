@@ -92,3 +92,5 @@ Porcentajes con decimales (WCD-FIX-018, 2026-12-24):
 * Para permitir decimales de verdad hay una propuesta SIN APLICAR, `database/sql/2026-12_porcentaje_decimal.sql`. Espera la decisión del dueño (`BUSINESS-RULES.md`, Q-08).
 
 Pruebas: `tests/Interfaz/fallas_reales.cjs`, `aceptacion_30.cjs` (los 30 pasos del dueño), `mayores_vehiculos.cjs` y `secuencias_articulos.cjs` (1, 2, 3, 5, 10, 20 y 25 artículos).
+
+Recorrido completo de la orden del 2026-12-26 (WCD-QA-005): `tests/Interfaz/cierre_orden.cjs` registra tres artículos, quita el del medio, agrega otro, guarda, reabre en Modificar y en Consulta, revisa inventario, caja y comprobante, y anula desde dos pestañas.
