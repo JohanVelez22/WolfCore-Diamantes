@@ -51,6 +51,22 @@ Respondidas por Johan Velez en el hilo del plan maestro. Las que cambian el comp
 | A-1 | **Opción 3**: no se anula un separado que tenga abonos activos (el primer pago también es un abono). Para devolver lo abonado se **cancela** el separado en Separados (egreso de devolución); si los abonos fueron un error se anulan primero en Anular › Abono (eso reversa su caja) y después se anula el separado | WCD-FIN-005 en Laravel y en Proyectodiamantes (rama `claude/anular-separado-abonos`). Solo hacia adelante: no cambia separados, abonos ni cajas ya registrados, ni la base. Un separado cancelado ya queda cerrado: después de cancelarlo no hace falta anularlo |
 | Sesión | **Opción 2**: cerrar o iniciar sesión borra también los ids de sesión rotados | WCD-SEC-009, activa por defecto en las dos aplicaciones |
 
+## Respuestas del dueño (2026-12-26)
+
+Respondidas por Johan Velez con la numeración del texto maestro. Valen para el laboratorio: ninguna está implementada todavía salvo que se indique, y nada pasa a producción sin su autorización. La 005 está en aclaración con el dueño.
+
+| Id | Respuesta | Qué implica |
+|---|---|---|
+| R-001 | **A**: el cliente puede pagar hasta 3 meses adelantados, con aviso de que no se devuelven | Completa Q-01. `fn_prorroga_nueva` rechaza hoy los adelantos: hay que aceptar hasta 3 meses más de los que debe, avisar antes de confirmar y dejar el aviso en el recibo |
+| R-002 | **A**: si falta dinero en un traslado entre sedes, un administrador decide caso por caso según lo ocurrido | La diferencia queda pendiente hasta que un administrador la cierre con motivo y responsable. No se asigna a nadie automáticamente |
+| R-003 | **C**: el banco es una sola cuenta para todas las sedes; hace falta una etiqueta que diga de qué sede es cada pago | Una prórroga de otra sede pagada por banco no genera entrega de dinero entre cajas. Se registra la sede donde se pagó y la sede del contrato, y se muestran en consultas e informes. En un pago mixto solo se entrega la parte en efectivo |
+| R-004 | **B, con A disponible**: D14 queda activa para consultas y se puede habilitar para operar si hace falta | Se usa `negocio_solo_consulta` (BR-10), con un cambio reservado a administradores y registrado |
+| R-006 | **A**: toda diferencia de caja la aprueba un administrador; también se puede decidir desde la oficina | Sin valor mínimo. El cierre con diferencia queda pendiente de aprobación por un administrador de la sede o general |
+| R-007 | **B**: todo descuento en un retiro lo aprueba un administrador | El cajero lo solicita con motivo por Peticiones; el retiro no se guarda con descuento sin aprobación |
+| R-008 | **A**: se corrigen todos los errores heredados que se encontraron | Cada corrección se registra en `DIFERENCIAS_APROBADAS.md` |
+| R-009 | El dueño delega el diseño, con administrador, contabilidad e informe | Diseño elegido: solicitud con motivo, aprobación de un administrador, salida del inventario y constancia, e informe para el contador. El asiento contable queda para la etapa de Mekano |
+| R-010 | **A**: la descarga de la base queda para el dueño y una persona de respaldo por nombrar, con posibilidad de dársela a alguien más | Permiso por persona, no por perfil, que el dueño puede otorgar y retirar, con registro de cada descarga |
+
 ## Preguntas abiertas (necesitan al dueño o el código original)
 
 | Id | Pregunta | Por qué importa | Cómo se responde |

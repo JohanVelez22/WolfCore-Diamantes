@@ -4,6 +4,10 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ## [Sin publicar]
 
+### Documentación
+
+* WCD-DOC-014 · Respuestas del dueño del 26 de diciembre registradas en las reglas de negocio (adelantos, dinero entre sedes, caja, descuentos, bajas y descarga de respaldos). Todavía no cambian el programa.
+
 ### Interfaz
 
 * WCD-FIX-021 · Un contrato o una compra que ya estaba anulada se dice como tal: antes la pantalla respondía «Operación fállida» en la segunda anulación y «Contrato no encontrado» al buscarlo. Si cambió de estado o tiene renovaciones se explica, sin dejar rastro de más en el histórico (requiere actualizar también Proyectodiamantes).
