@@ -125,8 +125,8 @@ class ModificarComprasController extends Controller
         $articulos = $cantidadDetalles > 0 ? $this->compras->detalle($post->all(), $tipoCompra) : null;
         try {
             if (in_array((int) $tipoCompra, [1, 3, 4], true)
-                && ($noCabe = $this->compras->porcentajeQueNoCabe(str_replace(',', '.', (string) $post->get('Porcentaje_Compra')))) !== '') {
-                throw new ModificacionRechazada($noCabe);
+                && ($noPermitido = $this->compras->porcentajeNoPermitido(str_replace(',', '.', (string) $post->get('Porcentaje_Compra')), $idCompra)) !== '') {
+                throw new ModificacionRechazada($noPermitido);
             }
             if ($cantidadDetalles > 0 && $tipoCompra != 4) {
                 self::exigirValoresValidos($post->all());

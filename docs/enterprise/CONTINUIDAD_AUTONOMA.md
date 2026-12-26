@@ -8,7 +8,7 @@ Punto de retome para cualquier agente (Claude, Codex u otro). Se actualiza al te
 * Hecho: WCD-FIX-021, WCD-UX-020 y WCD-QA-005. La orden se repite con `tests/Interfaz/cierre_orden.cjs` (`ACTUAL=1` diseño de siempre, `MOVIL=1` celular).
 * Windows (equipo del dueño, copia aislada, versiones anteriores a este cierre: `19b1843` y `27346e1`): pasan las pruebas automáticas, las pantallas de artículos y de renovar en Edge, el botón Quitar en todos los tamaños, el 7,5 % y los vencimientos con las funciones reales. **No se probó guardar** (inventario, caja, comprobante, anulación, sucursales), porque ese equipo no tiene una base `_prueba` completa, ni el papel, porque no hay impresora de 80 mm.
 * La paridad `4-cierre-caja` supone que el contrato sintético 990410 no tiene fotos. Si una prueba del navegador dejó `public/imagen/13/compras/990410`, el cierre se guarda y el caso siguiente falla: quitar esa carpeta del laboratorio.
-* Siguen abiertas las decisiones del dueño: porcentaje decimal en contratos nuevos (`BUSINESS-RULES.md`, Q-08) y las de `docs/modulos/4-cuentas-entre-sedes.md` §6.
+* Johan respondió la pregunta 011: tasas enteras del 4 al 10 % (WCD-FIX-022, `BUSINESS-RULES.md`, Q-08). Siguen abiertas las decisiones de `docs/modulos/4-cuentas-entre-sedes.md` §6.
 
 ## Contratos y Renovaciones: orden de Alejandra (2026-12-24, 15:31, hora de Colombia)
 

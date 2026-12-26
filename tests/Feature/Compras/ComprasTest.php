@@ -79,37 +79,45 @@ class ComprasTest extends TestCase
         $this->assertDirectoryExists($this->fotos.'/public/imagen/13/compras/990500');
     }
 
-    /** WCD-FIX-018: la base guardaría 7,5 % como 8 %. Con coma, además, respondía 500. */
-    #[DataProvider('porcentajesConDecimales')]
-    public function test_un_porcentaje_que_la_base_redondearia_no_se_guarda(string $porcentaje, string $aviso): void
+    /** WCD-FIX-022: las tasas son enteras, del 4 al 10. */
+    #[DataProvider('porcentajesNoPermitidos')]
+    public function test_un_porcentaje_fuera_de_la_regla_no_se_guarda(string $porcentaje): void
     {
         $falso = $this->falso(resultado: 990500);
         $this->guardar(['Porcentaje_Compra' => $porcentaje])->assertRedirect();
         $this->assertSame([], $falso->llamadas);
-        $this->assertStringContainsString($aviso, (string) $this->aviso());
+        $this->assertStringContainsString('número entero del 4 al 10', (string) $this->aviso());
     }
 
-    /** @return array<string, array{string, string}> */
-    public static function porcentajesConDecimales(): array
+    /** @return array<string, array{string}> */
+    public static function porcentajesNoPermitidos(): array
     {
-        return ['punto' => ['7.5', '7,5 % quedaría en 8 %'], 'coma' => ['7,5', '7,5 % quedaría en 8 %'], 'baja' => ['7.25', '7,25 % quedaría en 7 %']];
+        return ['punto' => ['7.5'], 'coma' => ['5,4'], 'menor' => ['3'], 'mayor' => ['11'], 'cero' => ['0'], 'vacío' => [''], 'negativo' => ['-5'], 'texto' => ['1e1']];
     }
 
-    /** Si la columna llega a tener cuatro decimales (database/sql/2026-12_porcentaje_decimal.sql), 7,5 % se guarda exacto. */
-    #[DataProvider('porcentajesQueCaben')]
-    public function test_un_porcentaje_que_cabe_se_guarda_y_la_coma_llega_como_punto(int $decimales, string $escrito, string $llega): void
+    #[DataProvider('porcentajesPermitidos')]
+    public function test_un_porcentaje_entero_del_4_al_10_se_guarda(string $escrito, string $llega): void
     {
         $falso = $this->falso(resultado: 990500);
-        $falso->decimales = $decimales;
         $this->guardar(['Porcentaje_Compra' => $escrito]);
         $this->assertSame(['cliente', 'compra', 'precontrato'], $falso->llamadas);
         $this->assertSame($llega, $falso->parametros[9]);
     }
 
-    /** @return array<string, array{int, string, string}> */
-    public static function porcentajesQueCaben(): array
+    /** @return array<string, array{string, string}> */
+    public static function porcentajesPermitidos(): array
     {
-        return ['entero' => [2, '10', '10'], 'entero con punto' => [2, '7.0', '7.0'], 'coma' => [4, '7,5', '7.5'], 'dos decimales' => [4, '8.25', '8.25']];
+        return ['mínimo' => ['4', '4'], 'intermedio' => ['8', '8'], 'máximo' => ['10', '10'], 'con ceros' => ['7,0', '7.0']];
+    }
+
+    /** Un contrato antiguo al 3 % se puede corregir sin cambiarle el porcentaje, pero no pasar a otro fuera de la regla. */
+    public function test_al_modificar_se_acepta_el_porcentaje_que_el_contrato_ya_tenia(): void
+    {
+        $falso = $this->falso();
+        $falso->guardado = 3.0;
+        $this->assertSame('', $falso->porcentajeNoPermitido('3', '990150'));
+        $this->assertNotSame('', $falso->porcentajeNoPermitido('2', '990150'));
+        $this->assertNotSame('', $falso->porcentajeNoPermitido('3'));
     }
 
     public function test_no_crea_un_tipo_de_contrato_sin_el_permiso_de_su_pantalla(): void
@@ -248,7 +256,7 @@ class ComprasTest extends TestCase
             /** @var array<string, mixed> */
             public array $precontrato = [];
 
-            public ?int $decimales = 2;
+            public ?float $guardado = null;
 
             /** @var array<int, ?string> */
             public array $parametros = [];
@@ -258,9 +266,9 @@ class ComprasTest extends TestCase
 
             public function __construct(private ?string $error, private int|string $resultado) {}
 
-            protected function decimalesDelPorcentaje(): ?int
+            protected function porcentajeGuardado(int $idCompra): ?float
             {
-                return $this->decimales;
+                return $this->guardado;
             }
 
             public function guardarPrecontrato(array $datos): void
