@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Sistema;
 
 use App\Http\Controllers\Controller;
 use App\Services\Movimientos\CierreCajaService;
+use App\Services\Movimientos\CuentasSedesService;
 use App\Services\Peticiones\PeticionesService;
 use App\Services\Sistema\NotificacionesService;
 use App\Support\CodeIgniter\SesionCi;
@@ -46,7 +47,8 @@ class NotificacionesController extends Controller
     private const PERMISO_MEKANO = 131;
 
     public function __construct(private NotificacionesService $notificaciones, private CierreCajaService $cierres,
-        private SesionCi $sesion, private Permisos $permisos, private Configuracion $configuracion) {}
+        private SesionCi $sesion, private Permisos $permisos, private Configuracion $configuracion,
+        private CuentasSedesService $cuentas) {}
 
     public function index(Request $request): Response
     {
@@ -87,6 +89,14 @@ class NotificacionesController extends Controller
             $this->agregarGrupo($grupos, 'separados_vencen', 'Separados vencidos o por vencer', 'fa-solid fa-hand-holding-dollar', 'info',
                 $this->notificaciones->separadosPorVencer($negocio, array_keys($pantallas), $pronto, self::MAX_ITEMS), $pantallas,
                 fn (stdClass $f): string => ($f->separado_fecha_max < $fecha ? 'Venció ' : 'Vence ').$f->separado_fecha_max.' · saldo $'.$this->dinero($f->separado_saldo));
+        }
+
+        // WCD-NOT-002: solo hay avisos con prorroga_entre_sedes encendido
+        $sedes = $this->permisos->tiene(CuentasSedesService::PERMISO_VER) ? $this->cuentas->avisos($negocio) : [];
+        if ($sedes) {
+            $grupos[] = ['clave' => 'dinero_sedes', 'titulo' => 'Dinero pendiente entre sucursales', 'icono' => 'fa-solid fa-people-arrows', 'tono' => 'warning',
+                'cantidad' => count($sedes), 'url' => Vista::url('cuentas_sedes'),
+                'items' => array_map(fn (array $a): array => ['texto' => $a['texto'], 'detalle' => $a['detalle'], 'url' => $a['url']], array_slice($sedes, 0, self::MAX_ITEMS))];
         }
 
         if ($this->permisos->tiene(self::PERMISO_CIERRE)) {

@@ -110,9 +110,31 @@ class CuentasSedesService
     }
 
     /**
+     * WCD-NOT-002: quién le debe a quién, una fila por par de sedes y estado.
+     * 'PENDIENTE' = la cobró y no la ha entregado; 'TRANSITO' = va con el mensajero; 'DIFERENCIA' = llegó menos.
+     *
+     * @return list<stdClass> estado, debe_id, debe, recibe_id, recibe, cantidad, total, desde (fecha del más antiguo)
+     */
+    public function deudas(): array
+    {
+        if (! $this->activo() || ! $this->conTraslados()) {
+            return [];
+        }
+
+        return ConsultaCi::filas("SELECT q.estado, q.debe AS debe_id, dipei.fn_sede_nombre(q.debe) AS debe, q.recibe AS recibe_id, dipei.fn_sede_nombre(q.recibe) AS recibe,
+                count(*) AS cantidad, sum(q.valor) AS total, min(q.fecha) AS desde
+            FROM (
+                SELECT 'PENDIENTE' AS estado, fk_negocio_recibe AS debe, fk_negocio_dueno AS recibe, valor, fecha_pago AS fecha FROM dipei.prorroga_sede WHERE estado = 'PENDIENTE'
+                UNION ALL SELECT estado, fk_negocio_recibe, fk_negocio_dueno, valor - COALESCE(valor_recibido, 0), fecha_entrega
+                    FROM dipei.traslado_sede WHERE estado IN ('TRANSITO', 'DIFERENCIA')
+            ) q GROUP BY q.estado, q.debe, q.recibe
+            ORDER BY CASE q.estado WHEN 'PENDIENTE' THEN 0 WHEN 'DIFERENCIA' THEN 1 ELSE 2 END, min(q.fecha), 3, 5");
+    }
+
+    /**
      * Avisos del tablero.
      *
-     * @return list<array{texto: string, detalle: string, url: string, icono: string, urgente: bool}>
+     * @return list<array{clave: string, texto: string, detalle: string, url: string, icono: string, urgente: bool}>
      */
     public function avisos(int $negocio): array
     {
@@ -129,7 +151,7 @@ class CuentasSedesService
         foreach ($textos as $clave => [$texto, $detalle, $icono]) {
             foreach ($resumen[$clave] as $r) {
                 $datos = [$r->sede, pesos((float) $r->total), (int) $r->cantidad];
-                $avisos[] = ['texto' => vsprintf($texto, $datos), 'detalle' => vsprintf($detalle, $datos), 'url' => base_url('cuentas_sedes?ver='.$ver[$clave]),
+                $avisos[] = ['clave' => $clave, 'texto' => vsprintf($texto, $datos), 'detalle' => vsprintf($detalle, $datos), 'url' => base_url('cuentas_sedes?ver='.$ver[$clave]),
                     'icono' => $icono, 'urgente' => $clave !== 'sale'];
             }
         }

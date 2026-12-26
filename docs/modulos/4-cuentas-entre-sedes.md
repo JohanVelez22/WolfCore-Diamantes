@@ -30,6 +30,8 @@ El contrato se actualiza una sola vez, cuando se paga. Entregar o recibir no lo 
 * **Corregir un error:** la sede que entregó, mientras va en tránsito; la que recibió, después. Siempre con motivo.
 * **Anular la prórroga** (Anular): antes de entregarse, la devuelve la sede que la cobró; ya conciliada, la del contrato. En tránsito o con diferencia se rechaza: primero se cierra el traslado.
 * **Avisos** en Panel, Renovaciones y Cierre de Caja de las dos sedes. Se mantienen los días siguientes hasta conciliar.
+* **Ventana al iniciar sesión** (WCD-NOT-002): si la sede debe, le deben, le viene dinero en camino o hay una diferencia, el Panel abre una ventana con cada caso y su botón. Con el 152 muestra además las deudas entre las otras sucursales. Sale una vez por sede en cada sesión, no aparece si solo falta que la otra sede confirme, y no obliga a nada ("Lo veré después").
+* **Campana** (WCD-NOT-002): grupo "Dinero pendiente entre sucursales", con el permiso 150, hasta que se resuelva.
 * **Cierre de Caja:** separa dinero propio y de otras sucursales; aparte, lo que está en tránsito, lo que falta recibir y las diferencias.
 
 Pestañas (`cuentas_sedes?ver=`): `entregar`, `recibir`, `transito`, `diferencias`, `conciliadas`, `historial`, `reporte` (por sucursal y por empleado).

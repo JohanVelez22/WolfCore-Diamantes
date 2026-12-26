@@ -26,6 +26,8 @@ class SimuladorLocal implements Proveedor
             Intencion::Cartera->value => $this->cartera($datos['cartera'] ?? null),
             Intencion::Almacen->value => $this->almacen($datos['almacen'] ?? null),
             Intencion::Ayuda->value => $this->ayuda($datos['manuales'] ?? []),
+            Intencion::SinFuente->value => ['texto' => 'Eso no lo puedo responder: el programa no tiene una cifra confirmada de utilidades, ganancias ni proyecciones, y no voy a inventarla. '
+                .'Sí puedo darle los ingresos, los egresos, el saldo y las operaciones de cada periodo.', 'puntos' => []],
             default => $this->buscar($datos['grupos'] ?? [], $datos['manuales'] ?? []),
         };
     }
@@ -204,8 +206,8 @@ class SimuladorLocal implements Proveedor
             return $this->ayuda($manuales);
         }
 
-        return ['texto' => 'No encontré nada con eso. Puedo responder sobre la caja, los contratos que vencen, el almacén, '
-            .'buscar un cliente o un contrato por número, o explicar cómo se hace algo según los manuales.', 'puntos' => []];
+        return ['texto' => 'No encontré nada con eso. Puedo responder sobre la caja, los contratos y renovaciones de un periodo, los contratos que vencen, el almacén, '
+            .'el dinero entre sucursales, buscar un cliente o un contrato por número, o explicar cómo se hace algo según los manuales.', 'puntos' => []];
     }
 
     /**

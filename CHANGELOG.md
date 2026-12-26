@@ -6,6 +6,8 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ### Interfaz
 
+* WCD-NOT-002 · Si una sucursal le debe a otra, sale una ventana al iniciar sesión y un aviso en la campana, con el botón para registrar la entrega o confirmar que llegó. Quien ve el reporte general ve también las deudas entre las otras sucursales.
+* WCD-AI-004 · Diamantes AI responde la caja, los contratos y las renovaciones de cada sucursal por fechas, y entrega la respuesta en Excel, PDF o TXT. El administrador pregunta por todas las sucursales; los demás, solo por la suya. Si algo no lo puede responder con datos, lo dice. Sigue sin conexión externa.
 * WCD-FIX-021 · Un contrato o una compra que ya estaba anulada se dice como tal: antes la pantalla respondía «Operación fállida» en la segunda anulación y «Contrato no encontrado» al buscarlo. Si cambió de estado o tiene renovaciones se explica, sin dejar rastro de más en el histórico (requiere actualizar también Proyectodiamantes).
 * WCD-UX-020 · En el celular, el conteo del Cierre de Caja cabe completo, con el nombre de cada billete a la vista. El aviso de un artículo quitado muestra su valor con puntos de miles.
 * WCD-QA-005 · Prueba de navegador de toda la orden de cierre de Contratos y Renovaciones: de la pantalla al comprobante, anulación, vencimientos de fin de mes y dinero entre dos sucursales hasta el cierre de caja.
