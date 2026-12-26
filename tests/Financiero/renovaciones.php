@@ -11,7 +11,6 @@
  * Todo pasa en UNA transacción que se deshace; las secuencias vuelven a su valor. Solo datos sintéticos.
  * Uso (copia cuyo nombre termine en _prueba con las migraciones de database/sql; lee .env.paridad):
  *   php tests/Financiero/renovaciones.php
- * Con database/sql/2026-12_porcentaje_decimal.sql aplicado antes a la copia, prueba además 4,5, 7,5, 8,25 y 9,75 %.
  */
 
 use App\Services\Compras\ComprasService;
@@ -85,7 +84,6 @@ $servicio = app(LiquidacionRenovacionService::class);
 $secuencias = DB::select("SELECT format('%I.%I', schemaname, sequencename) AS s, COALESCE(last_value, start_value) AS valor, (last_value IS NOT NULL)::integer AS usada FROM pg_sequences WHERE schemaname = 'dipei'");
 DB::beginTransaction();
 try {
-    $decimales = (int) $uno("SELECT numeric_scale FROM information_schema.columns WHERE table_schema = 'dipei' AND table_name = 'compra' AND column_name = 'compra_sobre'") >= 4;
     DB::insert('INSERT INTO dipei.persona (persona_id, fk_ciudad, persona_cedula, persona_nombre, persona_apellido, persona_direccion, persona_telefono, persona_email, persona_fecha)
         VALUES ('.PERSONA.", 66001, 'PARIDAD301', 'CLIENTE', 'DE PARIDAD', 'CALLE 301', '3010000000', 'cliente@prueba.local', '2026-01-01') ON CONFLICT (persona_id) DO NOTHING");
     DB::insert('INSERT INTO dipei.avaluador (avaluador_id, avaluador_fecha_creacion, fk_negocio, avaluador_nombre, avaluador_direccion, avaluador_telefono, avaluador_estado)
@@ -194,16 +192,13 @@ try {
     $l = $servicio->liquidar($numero, DUENO, 1, '2026-02-28');
     verificar('un contrato retirado no se ofrece para renovar', [$l['renovable'], $l['opciones'], $numeros((string) $numero)], [false, [], []]);
 
-    // ---------------------------------------------------------------- 7. tasas enteras y decimales (WCD-FIX-018)
+    // ---------------------------------------------------------------- 7. tasas enteras del 4 al 10 (WCD-FIX-022) y un contrato antiguo al 3 %
     // Cuentas propias en enteros: capital × centésimas de porcentaje × meses, redondeado a pesos una sola vez
     $vale = fn (int $capital, int|float $tasa, int $meses): int => intdiv($capital * (int) round($tasa * 100) * $meses + 5000, 10000);
     $guardada = fn (int $id): float => (float) $uno('SELECT compra_sobre * 100 FROM dipei.compra WHERE compra_id = ?', [$id]);
-    if (! $decimales) {
-        verificar('hoy la base guardaría 7,5 % como 8 %: 80.000 al mes en vez de 75.000', [$guardada($id = $contrato(++$numero, '2026-01-31', 1, 1000000, 7.5)), $servicio->liquidar($numero, DUENO, 1, '2026-02-28')['opciones'][0]['valor']], [8, 80000]);
-        $aviso = app(ComprasService::class)->porcentajeQueNoCabe('7.5');
-        verificar('  por eso el programa lo rechaza con un aviso', str_contains($aviso, '7,5 % quedaría en 8 %'));
-    }
-    foreach ([4, 5, 7, 8, 10, ...($decimales ? [7.5, 4.5, 8.25, 9.75] : [])] as $tasa) {
+    $permite = fn (string $tasa): bool => app(ComprasService::class)->porcentajeNoPermitido($tasa) === '';
+    verificar('contratos nuevos: solo se aceptan enteros del 4 al 10', array_values(array_filter(['0', '3', '4', '5', '5.4', '6', '7', '7.5', '8', '9', '10', '10.5', '11'], $permite)), ['4', '5', '6', '7', '8', '9', '10']);
+    foreach ([4, 5, 6, 7, 8, 9, 10, 3] as $tasa) {
         $malos = [];
         foreach ([1000000, 580000, 1234567] as $capital) {
             $id = $contrato(++$numero, '2026-01-31', 1, $capital, $tasa);
@@ -231,22 +226,9 @@ try {
         }
         verificar(str_replace('.', ',', (string) $tasa).' %: 1, 2 y 1 meses de tres capitales; valor, corte, vencimiento, caja, factura y comprobante', $malos, []);
     }
-    if ($decimales) {
-        $id = $contrato(++$numero, '2026-01-31', 1, 1000000, 7.5);
-        $renovar($id, '2026-02-28', 75000, 1);
-        verificar('7,5 %: cobrar 75 % u 8 % se rechaza', [str_contains($rechazo(fn () => $renovar($id, '2026-03-31', 750000, 1)), 'vale 75000'), str_contains($rechazo(fn () => $renovar($id, '2026-03-31', 80000, 1)), 'vale 75000')], [true, true]);
-        $uno('SELECT dipei.fn_abono_capital_nuevo(?, ?, ?, ?, 400000)', [$id, DUENO, USUARIO, '2026-02-28']);
-        $o = $servicio->liquidar($numero, DUENO, 1, '2026-03-31')['opciones'];
-        verificar('7,5 % después de abonar 400.000: el mes vale 45.000 y conserva el día 31', [count($o), $o[0]['valor'], $o[0]['corte']], [1, 45000, '2026-07-31']);
-        $renovar($id, '2026-03-31', 45000, 1);
-        $uno('SELECT dipei.fn_retiro_nuevo(?::integer, ?::integer, ?::integer, ?::date, 600000, 1, 45000, NULL, 0)::text', [$id, DUENO, USUARIO, '2026-04-30']);
-        verificar('7,5 %: se retira pagando 600.000 y un mes de 45.000', (int) $uno('SELECT fk_estado_compra FROM dipei.compra WHERE compra_id = ?', [$id]) !== 1);
-        foreach ([3, 4] as $tipo) {
-            $id = $contrato(++$numero, '2026-01-30', $tipo, 2000000, 7.5);
-            $renovar($id, '2026-02-28', $servicio->liquidar($numero, DUENO, $tipo, '2026-02-28')['opciones'][0]['valor'], 1);
-            verificar(($tipo === 3 ? 'mayores' : 'vehículos').': 7,5 % de 2.000.000 son 150.000 en caja', $ultima($id)['caja'], 150000);
-        }
-    }
+    $id = $contrato(++$numero, '2026-01-31', 1, 1000000, 3);
+    $uno('SELECT dipei.fn_retiro_nuevo(?::integer, ?::integer, ?::integer, ?::date, 1000000, 1, 30000, NULL, 0)::text', [$id, DUENO, USUARIO, '2026-02-28']);
+    verificar('un contrato antiguo al 3 % se retira con su porcentaje: 1.000.000 y un mes de 30.000', (int) $uno('SELECT fk_estado_compra FROM dipei.compra WHERE compra_id = ?', [$id]) !== 1);
 } finally {
     DB::rollBack();
     foreach ($secuencias as $s) {

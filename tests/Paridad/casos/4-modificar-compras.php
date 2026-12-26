@@ -99,6 +99,10 @@ return [
         'Color_Vehiculo' => 'rojo', 'Servicio_Vehiculo' => 'particular', 'Marca_Vehiculo' => 'marca', 'Chasis_Vehiculo' => 'ch1', 'Motor_Vehiculo' => 'mo1',
         'Cilindraje_Vehiculo' => '150', 'Kilometraje_Vehiculo' => '1000', 'observacion' => 'cambio', 'Linea_Vehiculo' => 'LINEA 153']), 'mod_5'),
     'modificar_porcentaje_decimal' => $escritura('actualizar_compras', array_merge($contratoBase, ['cantidadDetalles' => '0', 'Porcentaje_Compra' => '7.5']), 'mod_4'),
+    'modificar_porcentaje_menor' => $escritura('actualizar_compras', array_merge($contratoBase, ['cantidadDetalles' => '0', 'Porcentaje_Compra' => '3']), 'mod_4'),
+    // WCD-FIX-022: un contrato antiguo al 3 % se corrige sin tener que cambiarle el porcentaje
+    'modificar_antiguo_con_su_porcentaje' => ['antes' => array_merge($preparar, ['UPDATE dipei.compra SET compra_sobre = 0.03 WHERE compra_id = 990150'])]
+        + $escritura('actualizar_compras', array_merge($contratoBase, ['cantidadDetalles' => '0', 'Valor_Compra' => '1.000.000', 'Porcentaje_Compra' => '3']), 'mod_4'),
     'modificar_sin_permiso' => $escritura('actualizar_compras', $contratoBase + ['cantidadDetalles' => '0'], 'cajero_modificar'),
     'datos_correccion_contrato' => $ajax('modificar_compras_datos', ['compra' => '99015001', 'tipo' => '1']),
     'datos_correccion_almacen' => $ajax('modificar_compras_datos', ['compra' => '99015002', 'tipo' => '2']),

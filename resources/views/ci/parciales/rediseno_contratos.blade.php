@@ -333,7 +333,7 @@ body.wc-nueva .dl-avisos { top: 6.5rem; bottom: auto; }
 				if (pesos(campos[i].value) <= 0) { return [campos[i], esVehiculo ? 'Escriba el valor del contrato: debe ser mayor que cero.' : 'Escriba el valor del artículo ' + (i + 1) + ': debe ser mayor que cero. Si no va en el contrato, quite la fila.']; }
 			}
 			var p = porcentaje.value.trim().replace(',', '.');
-			if (p === '' || !(Number(p) >= 0 && Number(p) <= 100)) { return [porcentaje, 'El porcentaje debe estar entre 0 y 100.']; }
+			if (!/^(0?[4-9]|10)(\.0+)?$/.test(p)) { return [porcentaje, 'El porcentaje debe ser un número entero del 4 al 10, sin decimales.']; }
 			if (!/^\d+$/.test(plazo.value.trim()) || Number(plazo.value) > 120) { return [plazo, 'El plazo debe ser un número de meses entre 0 y 120.']; }
 			return null;
 		}

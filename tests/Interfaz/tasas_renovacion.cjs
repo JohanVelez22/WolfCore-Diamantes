@@ -1,14 +1,14 @@
 /**
- * WCD-FIX-018: lo que la pantalla cobra al renovar es lo que liquida el servidor, con porcentajes enteros y decimales.
+ * WCD-FIX-018 y 022: lo que la pantalla cobra al renovar es lo que liquida el servidor, con cada tasa permitida (4 a 10 %) y con
+ * la de un contrato antiguo (3 %).
  * Por cada tasa renueva un contrato por 1 mes y después por 2, y al final dos contratos juntos. Compara la lista, el total,
- * la caja, la factura, el vencimiento y el comprobante. También un contrato nuevo con 7,5 %.
+ * la caja, la factura, el vencimiento y el comprobante. También que un contrato nuevo solo acepta enteros del 4 al 10.
  *
  *   node tests/Interfaz/tasas_renovacion.cjs            diseño nuevo
  *   ACTUAL=1 node tests/Interfaz/tasas_renovacion.cjs   diseño de siempre (BASE=http://127.0.0.1:8204/ para CodeIgniter)
  *   FOTOS=/carpeta
  *
- * 7,5, 8,25 y 4,5 % solo se prueban si la copia tiene database/sql/2026-12_porcentaje_decimal.sql: sin ese cambio la base no
- * puede guardar un contrato así. Crea un cliente y contratos ficticios: usar solo en una copia _prueba. Necesita pdftotext.
+ * Crea un cliente y contratos ficticios: usar solo en una copia _prueba. Necesita pdftotext.
  */
 const { abrir, B, sql } = require('./laboratorio.cjs');
 const { execFileSync } = require('child_process');
@@ -33,7 +33,6 @@ const comoTexto = (n) => String(n).replace('.', ',');
         await p.waitForTimeout(400);
         await p.screenshot({ path: `${dir}/${n}.png` });
     };
-    const decimales = +sql("select numeric_scale from information_schema.columns where table_schema='dipei' and table_name='compra' and column_name='compra_sobre'") >= 4;
     const [usuario, negocio] = sql("select usuario_id||'|'||fk_negocio_id from dipei.usuario where usuario_usuario='prueba.admin'").split('|');
     const ced = '99015' + String(Date.now()).slice(-6);
     const persona = sql(
@@ -124,14 +123,14 @@ const comoTexto = (n) => String(n).replace('.', ',');
         await cerrar();
     };
 
-    const tasas = [10, 7, 5, 4, ...(decimales ? [7.5, 8.25, 4.5] : [])];
+    const tasas = [10, 9, 8, 7, 6, 5, 4, 3];
     const contratos = tasas.map((t) => crear(t, 1000000));
-    for (const c of contratos) await renovar(`${comoTexto(c.tasa)} %, 1 mes`, [[c, 1]], c.tasa === 7.5 ? 'renovar-7-5' : c.tasa === 7 ? 'renovar-7' : '');
+    for (const c of contratos) await renovar(`${comoTexto(c.tasa)} %, 1 mes`, [[c, 1]], c.tasa === 8 ? 'renovar-8' : '');
     for (const c of contratos) await renovar(`${comoTexto(c.tasa)} %, 2 meses`, [[c, 2]]);
     // Una multiplicación en coma flotante puede dar 40599.99999: el total no puede perder un peso
-    await renovar('dos contratos juntos', [[crear(7, 580000), 1], [crear(decimales ? 7.5 : 5, 1234567), 2]], 'renovar-dos');
+    await renovar('dos contratos juntos', [[crear(7, 580000), 1], [crear(5, 1234567), 2]], 'renovar-dos');
 
-    // La cuenta del navegador con los formatos que puede traer el formulario, sin guardar (sirve sin decimales en la base)
+    // La cuenta del navegador con los formatos que puede traer el formulario, sin guardar
     await p.goto(B + 'renovacion_compras', { waitUntil: 'networkidle' });
     for (const [valor, tasa, meses, debe] of [
         ['1000000', '7.5', 1, 75000],
@@ -158,12 +157,16 @@ const comoTexto = (n) => String(n).replace('.', ',');
     }
     await p.evaluate(() => document.getElementById('btnLimpiar').click());
 
-    // Contrato nuevo con 7,5 %: el formulario solo acepta enteros
+    // Contrato nuevo: el campo solo acepta enteros del 4 al 10 (WCD-FIX-022)
     await p.goto(B + 'compras', { waitUntil: 'networkidle' });
-    await p.fill('#porcentaje', '7.5');
-    ver('contrato nuevo: el campo no acepta 7,5', !(await p.evaluate(() => document.querySelector('#porcentaje').checkValidity())));
+    const acepta = [];
+    for (const t of ['3', '4', '5', '5.4', '6', '7', '7.5', '8', '9', '10', '10.5', '11', '']) {
+        await p.fill('#porcentaje', t);
+        if (await p.evaluate(() => document.querySelector('#porcentaje').checkValidity())) acepta.push(t);
+    }
+    ver('contrato nuevo: el campo solo acepta 4, 5, 6, 7, 8, 9 y 10', acepta.join() === '4,5,6,7,8,9,10', acepta);
     const errores = s.err.filter((e) => !/Failed to load/.test(e));
-    console.log(malas ? malas + ' fallas' : 'TODO OK', decimales ? 'con decimales' : 'solo enteros', errores.slice(0, 5));
+    console.log(malas ? malas + ' fallas' : 'TODO OK', errores.slice(0, 5));
     await s.b.close();
     process.exit(malas || errores.length ? 1 : 0);
 })().catch((e) => {
