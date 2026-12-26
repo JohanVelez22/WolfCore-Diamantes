@@ -19,6 +19,25 @@ Un botón "Diamantes AI" abajo a la derecha abre un panel de conversación. Resp
 
 Si el perfil no tiene el permiso, responde que no puede mostrar esas cifras. No calcula nada nuevo: repite las cifras que ya muestra el tablero.
 
+## Cifras por sucursal, por fechas y en archivo (WCD-AI-004)
+
+| Pregunta (ejemplos) | Qué responde | Permiso |
+|---|---|---|
+| "Caja de hoy de todas las sucursales" | Ingresos, egresos y saldo de cada sede, con total | 58 |
+| "¿Cuántos contratos y renovaciones hizo cada sucursal este mes?" | Cantidad y valor por sede (también retroventas, ventas, abonos a separado y compras directas) | 58 |
+| "Contratos vigentes de D04", "almacén de cada sede" | Estado de este momento; no existe para una fecha pasada, y lo dice | Los de cartera y almacén |
+| "¿Quién le debe a quién?" | Dinero entre sucursales sin cerrar (ver [4-cuentas-entre-sedes](4-cuentas-entre-sedes.md)) | 150; de todas las sedes, 152 |
+| "Renovaciones de noviembre por sucursal en Excel" (o "en PDF", "en TXT") | Lo mismo, y descarga el archivo | Los del tema |
+
+* **Quién ve qué sede.** El administrador (`admin = 't'`), todas las de su lista. Cualquier otro usuario, solo la sede en la que está trabajando. Sin el permiso 5 se suman solo las compras de menores, y la respuesta lo dice.
+* **Fechas:** hoy, ayer, esta semana, la semana pasada, últimos N días, un mes, "de octubre a noviembre", "del 1 al 15 de diciembre", 05/12/2026, un año. Máximo un año por pregunta. Sin fecha: la caja es la de hoy y las operaciones, las del mes.
+* **No inventa.** Las cifras salen siempre de `CifrasTableroService` (las consultas del tablero). El intérprete solo decide qué consultar. Si la fecha no existe, la sede no se reconoce o no hay una fuente (utilidad, ganancia, proyección), lo dice. Si una palabra no cambió la consulta ("contratos de María"), avisa que no la tuvo en cuenta y no descarga el archivo solo.
+* **Archivos:** `GET diamantes_ai/archivo`. El enlace no se da por bueno: vuelve a validar temas, fechas, sedes y permisos, y consulta otra vez. Usa `XlsxSimple` y la FPDF del programa. Trae el detalle por contrato sin datos del cliente, hasta 5.000 registros; en el PDF, hasta 200. Si se corta, lo dice.
+* **"Todas las sucursales"** son las que tuvieron caja en el periodo o en los 60 días anteriores; las demás se nombran al final.
+* **Modelo de IA:** entraría como otro `App\Support\Asistente\Interprete`. Recibiría la pregunta, nunca las cifras, y lo que devuelva pasaría por las mismas validaciones. No está construido: espera autorización del dueño.
+
+Archivos: `ConsultaSedesService` (cifras y permisos), `InterpreteReglas`, `Periodo`, `ContextoConsulta`, `Consulta`, `RedactorSedes`, `ArchivoConsulta`. Pruebas: `tests/Unit/InterpreteReglasTest.php` y `tests/Feature/Asistente/ConsultaSedesTest.php`. En la copia anonimizada (2026-12-26), 168 cifras de contratos y renovaciones de 6 periodos contra `dipei.compra` y `dipei.prorroga`, y 21 de caja contra `dipei.caja`: 0 diferencias.
+
 ## Lo que no hace (límites del dueño)
 
 * No anula, no modifica saldos, no registra operaciones, no envía mensajes ni facturas. Si la pregunta pide una operación ("anula", "borra", "registra", "cambia el saldo", "envía"…) responde que solo consulta, sin consultar ningún dato.
@@ -44,4 +63,4 @@ Cada consulta queda en `storage/logs/asistente-AAAA-MM-DD.log` (canal `asistente
 ## Pendiente
 
 * Proveedor de IA real: espera autorización del dueño (proveedor, costo y qué datos puede recibir).
-* Preguntas con fechas o comparaciones entre periodos: se agregan cuando cada indicador tenga su fuente validada.
+* Cifras por empleado, por clase de artículo o de operaciones anuladas: hoy avisa que no las separa.

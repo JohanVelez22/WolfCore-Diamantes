@@ -18,6 +18,10 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ### Interfaz
 
+* WCD-FIN-011 · Una prórroga de otra sucursal pagada por banco ya no queda como dinero por entregar: la cuenta es la misma para todas. En un pago mixto se debe solo el efectivo. Dónde se pagó y de qué sucursal es el contrato se ve en «Pagadas por banco», en el historial del contrato y en los informes de caja (requiere correr otra vez `2026-12_prorrogas_entre_sedes.sql`).
+* WCD-FIN-012 · Si falta dinero en una entrega entre sucursales, un administrador puede cerrar la diferencia con quién responde y el motivo. No le cobra a nadie ni mueve dinero.
+* WCD-NOT-002 · Si una sucursal le debe a otra, sale una ventana al iniciar sesión y un aviso en la campana, con el botón para registrar la entrega o confirmar que llegó. Quien ve el reporte general ve también las deudas entre las otras sucursales.
+* WCD-AI-004 · Diamantes AI responde la caja, los contratos y las renovaciones de cada sucursal por fechas, y entrega la respuesta en Excel, PDF o TXT. El administrador pregunta por todas las sucursales; los demás, solo por la suya. Si algo no lo puede responder con datos, lo dice. Sigue sin conexión externa.
 * WCD-FIX-022 · El porcentaje de un contrato es un número entero del 4 al 10: al crear, modificar o pedir un cambio se rechaza cualquier otro sin guardar nada. Los contratos antiguos con otra tasa se renuevan y se retiran con la suya (requiere actualizar también Proyectodiamantes).
 * WCD-FIX-021 · Un contrato o una compra que ya estaba anulada se dice como tal: antes la pantalla respondía «Operación fállida» en la segunda anulación y «Contrato no encontrado» al buscarlo. Si cambió de estado o tiene renovaciones se explica, sin dejar rastro de más en el histórico (requiere actualizar también Proyectodiamantes).
 * WCD-UX-020 · En el celular, el conteo del Cierre de Caja cabe completo, con el nombre de cada billete a la vista. El aviso de un artículo quitado muestra su valor con puntos de miles.

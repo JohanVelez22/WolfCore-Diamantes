@@ -12,5 +12,7 @@ Route::middleware('ci.sesion')->group(function () {
     Route::post('traslado_entregar', [CuentasSedesController::class, 'entregar'])->middleware(['ci.permiso:151', 'ci.fecha_operacion:fechaTraslado']);
     Route::post('traslado_recibir', [CuentasSedesController::class, 'recibir'])->middleware(['ci.permiso:151', 'ci.fecha_operacion:fechaTraslado']);
     Route::post('traslado_completar', [CuentasSedesController::class, 'completar'])->middleware(['ci.permiso:151', 'ci.fecha_operacion:fechaTraslado']);
+    // Solo administradores: lo revisa el controlador y otra vez la base (dipei.fn_traslado_sede_resolver)
+    Route::post('traslado_resolver', [CuentasSedesController::class, 'resolver'])->middleware('ci.permiso:150');
     Route::post('traslado_deshacer', [CuentasSedesController::class, 'deshacer'])->middleware('ci.permiso:151');
 });

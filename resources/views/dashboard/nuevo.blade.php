@@ -207,5 +207,8 @@
 @endsection
 
 @section('scripts')
+@if ($ventanaSedes)
+@include('dashboard.aviso_sedes')
+@endif
 @include('dashboard.script')
 @endsection

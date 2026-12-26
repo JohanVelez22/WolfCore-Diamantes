@@ -62,6 +62,7 @@ class DashboardController extends Controller
         $fechaTrabajo = $this->fechaTrabajo();
 
         $nueva = Interfaz::nueva();
+        $sedes = $this->permisos->tiene(CuentasSedesService::PERMISO_VER) ? $this->cuentas->avisos($negocioId) : [];
 
         return response()->view($nueva ? 'dashboard.nuevo' : 'dashboard.panel', [
             'tittle' => 'Panel',
@@ -74,7 +75,8 @@ class DashboardController extends Controller
             'fechaTrabajo' => $fechaTrabajo,
             'linkActivo' => 999,
             'sinMasScripts' => false,
-            'avisos' => $this->avisos($negocioId, $fechaTrabajo),
+            'avisos' => $this->avisos($negocioId, $fechaTrabajo, $sedes),
+            'ventanaSedes' => $this->ventanaSedes($negocioId, $sedes),
             // Deudas entre negocios: solo si existen (con una sola sede la tabla queda vacía)
             'deudas' => $factura ? $this->panel->deudasPorGrupo($negocioId) : [],
             // WCD-UI-002: solo para el diseño nuevo (accesos según el menú del perfil)
@@ -264,9 +266,10 @@ class DashboardController extends Controller
      * Avisos destacados: lote de remate con contratos sin decidir (permisos 29 o 38) y pendientes de
      * Mekano (permiso 131), y la plata de prórrogas entre sedes (150, WCD-FIN-008). Cada aviso: texto, detalle, url, urgente, icono.
      *
+     * @param  list<array<string, mixed>>  $sedes  CuentasSedesService::avisos()
      * @return list<array<string, mixed>>
      */
-    private function avisos(int $negocio, string $fecha): array
+    private function avisos(int $negocio, string $fecha, array $sedes): array
     {
         $avisos = [];
         if ($this->permisos->tiene(29) || $this->permisos->tiene(38)) {
@@ -276,9 +279,7 @@ class DashboardController extends Controller
                     'detalle' => 'Decida SÍ, NO o Aplazar en el lote de remate antes de retirar.', 'url' => base_url('retirar_vencidos'), 'urgente' => true, 'icono' => 'fa-gavel'];
             }
         }
-        if ($this->permisos->tiene(CuentasSedesService::PERMISO_VER)) {
-            array_push($avisos, ...$this->cuentas->avisos($negocio));
-        }
+        array_push($avisos, ...$sedes);
         if ($this->permisos->tiene(131) && $this->panel->mekanoDisponible()) {
             foreach ($this->panel->recordatoriosMekano($negocio, $fecha, $this->configuracion->entero('recordatorio_mekano_dia', 25)) as $a) {
                 $avisos[] = $a + ['url' => base_url('pendientes_mekano'), 'icono' => 'fa-list-check'];
@@ -286,6 +287,37 @@ class DashboardController extends Controller
         }
 
         return $avisos;
+    }
+
+    /**
+     * WCD-NOT-002: ventana al entrar si una sede le debe a otra. Con el permiso 150 ve lo de su sede; con el 152, además lo
+     * de las otras. Sale una vez por sede en cada sesión; null si no hay nada que hacer (lo que solo va en camino a otra
+     * sede no la abre) o si ya se mostró.
+     *
+     * @param  list<array<string, mixed>>  $propios  CuentasSedesService::avisos()
+     * @return array{propios: list<array<string, mixed>>, otras: list<string>, opera: bool}|null
+     */
+    private function ventanaSedes(int $negocio, array $propios): ?array
+    {
+        $vistas = array_filter(explode(',', (string) $this->sesion->get('avisoSedes', '')));
+        if (! $this->permisos->tiene(CuentasSedesService::PERMISO_VER) || in_array((string) $negocio, $vistas, true)) {
+            return null;
+        }
+        $otras = [];
+        if ($this->permisos->tiene(CuentasSedesService::PERMISO_REPORTE)) {
+            $estados = ['PENDIENTE' => 'le debe $%s a %s', 'TRANSITO' => 'envió $%s a %s, falta confirmar', 'DIFERENCIA' => 'entregó $%s de menos a %s'];
+            foreach ($this->cuentas->deudas() as $d) {
+                if (! in_array($negocio, [(int) $d->debe_id, (int) $d->recibe_id], true)) {
+                    $otras[] = $d->debe.' '.sprintf($estados[$d->estado], pesos((float) $d->total), $d->recibe).' (desde el '.implode('/', array_reverse(explode('-', $d->desde))).')';
+                }
+            }
+        }
+        if ($otras === [] && array_filter(array_column($propios, 'urgente')) === []) {
+            return null;
+        }
+        $this->sesion->put('avisoSedes', implode(',', [...$vistas, $negocio]));
+
+        return ['propios' => $propios, 'otras' => $otras, 'opera' => $this->permisos->tiene(CuentasSedesService::PERMISO_CONFIRMAR)];
     }
 
     /**
