@@ -71,7 +71,9 @@ else {
     // El orden de las migraciones es el de la lista de despliegue; las de WolfCore van después
     const migraciones = [...fs.readFileSync(path.join(pd, 'DEPLOY_CHECKLIST.md'), 'utf8').matchAll(/^psql .*-d <base> -f (sql\/\S+\.sql)/gm)].map((m) => path.join(pd, m[1]));
     const propias = path.join(__dirname, '..', '..', 'database', 'sql');
-    migraciones.push(...fs.readdirSync(propias).filter((f) => f.endsWith('.sql')).sort().map((f) => path.join(propias, f)));
+    // El descuento con aprobación usa funciones de las reglas de caja: va después de todas
+    const alFinal = (f) => +f.includes('descuento_retiro');
+    migraciones.push(...fs.readdirSync(propias).filter((f) => f.endsWith('.sql')).sort((a, b) => alFinal(a) - alFinal(b) || a.localeCompare(b)).map((f) => path.join(propias, f)));
     if (migraciones.length < 10) throw new Error('No se encontró la lista de migraciones en DEPLOY_CHECKLIST.md de Proyectodiamantes');
     const [po, pn] = [plantilla(original), plantilla(nuevo)];
     crear(po);
@@ -84,7 +86,7 @@ else {
     console.log(`${contratos} contratos; datos personales cambiados`);
     crear(pn, po);
     for (const m of migraciones) sql(path.basename(m), pn, '-f', m);
-    // Con estas dos reglas encendidas el nuevo guarda a propósito otra cosa (D-08 y D-09)
+    // Con estas dos reglas encendidas el nuevo guarda a propósito otra cosa (D-08, D-09 y D-14)
     sql('Interruptores', pn, '-c', "update dipei.configuracion set valor='0' where clave in ('abono_capital_mismo_contrato','prorroga_entre_sedes','cierre_diferencia_aprueba','baja_con_aprobacion')");
     console.log(`${migraciones.length} migraciones aplicadas a la copia del programa nuevo`);
     LADOS.forEach(permisos);

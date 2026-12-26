@@ -22,10 +22,11 @@
 	.rn-debe { margin: 16px 0 0; padding: 12px 16px; border-left: 8px solid #b54708; border-radius: 10px; background: rgba(181, 71, 8, .1); }
 	.rn-debe.rn-aldia { border-left-color: #157347; background: rgba(21, 115, 71, .1); }
 	.rn-meses { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
-	.rn-mes { min-height: 104px; padding: 12px 16px; text-align: left; font-size: 1.125rem; border: 2px solid #175cd3; border-radius: 12px; background: transparent; color: inherit; }
+	.rn-mes { display: flex; flex-direction: column; min-height: 104px; padding: 12px 16px; text-align: left; font-size: 1.125rem; border: 2px solid #175cd3; border-radius: 12px; background: transparent; color: inherit; }
 	.rn-mes strong { display: block; font-size: 1.3125rem; }
 	.rn-mes:hover:not(:disabled) { background: rgba(23, 92, 211, .1); }
 	.rn-mes:disabled { border-color: var(--dl-borde, #c5d0dc); border-style: dashed; }
+	.rn-adelanto { margin-top: 6px; font-weight: 700; }
 	.rn select.form-control { min-height: 52px; font-size: 1.125rem; width: auto; }
 	.rn-otro .form-control { min-width: 0; max-width: 100%; }
 	.rn-otro { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
@@ -65,7 +66,7 @@
 <script nonce="{!! csp_nonce() !!}">
 	document.addEventListener('DOMContentLoaded', function () {
 		var porId = function (id) { return document.getElementById(id); };
-		var tipo = @json((int) $tipo_compra), actual = null, vuelta = 0;
+		var tipo = @json((int) $tipo_compra), actual = null, agregado = null, vuelta = 0;
 		var guia = document.querySelector('.content-heading small');
 		if (guia) { guia.textContent = 'Busque el contrato, elija los meses y revise antes de confirmar'; }
 		var aviso = porId('rnAviso'), resultados = porId('rnResultados'), panel = porId('rnContrato'), lista = porId('datosRenovacion'), sede = porId('negocio_id');
@@ -100,7 +101,7 @@
 		//Agrega con el botón de siempre: escribe los datos liquidados, pulsa Agregar y deja la pantalla como estaba
 		function agregar(contrato, n) {
 			var campos = { compra_id: contrato.id, compra_compra: contrato.numero, cedula: contrato.cedula, valor: contrato.capital, porcentaje: contrato.porcentaje,
-				vencimiento: contrato.vence, renova_debe: contrato.debe, mesesVencidos: contrato.meses_debe, mesesRenovar: n };
+				vencimiento: contrato.vence, renova_debe: contrato.debe_neto, mesesVencidos: contrato.meses_debe, mesesRenovar: n };
 			var antes = {}, vence = porId('vencimiento'), original = vence.getAttribute('data-fechaco');
 			Object.keys(campos).forEach(function (k) { antes[k] = porId(k).value; porId(k).value = campos[k]; });
 			vence.setAttribute('data-fechaco', contrato.fecha);
@@ -109,19 +110,24 @@
 			delete porId('btnAgregar').dataset.wcCliente;
 			Object.keys(campos).forEach(function (k) { porId(k).value = k === 'mesesRenovar' ? '' : antes[k]; });
 			vence.setAttribute('data-fechaco', original || contrato.fecha);
-			if (enLista(contrato.id)) {
-				aviso.textContent = 'Contrato ' + contrato.numero + ' agregado: ' + meses(n) + '. Revise el total y la forma de pago.';
-			}
+			//Con meses adelantados entra a la lista cuando se acepta el aviso (renovacionInfo.js)
+			agregado = { id: contrato.id, texto: 'Contrato ' + contrato.numero + ' agregado: ' + meses(n) + '. Revise el total y la forma de pago.' };
+			confirmarAgregado();
 		}
+		function confirmarAgregado() {
+			if (agregado && enLista(agregado.id)) { aviso.textContent = agregado.texto; agregado = null; }
+		}
+		function adelantados(n) { return n + (n === 1 ? ' mes adelantado' : ' meses adelantados'); }
 
 		function opcion(c, o) {
 			return crear('button', { type: 'button', class: 'rn-mes', disabled: enLista(c.id), click: function () { agregar(c, o.meses); } },
 				[crear('strong', {}, 'Pagar ' + meses(o.meses)), crear('strong', { class: 'rn-num' }, pesos(o.valor)), 'Queda hasta el ' + fecha(o.corte),
-					o.vence === o.corte ? '' : crear('span', { class: 'd-block' }, 'Es domingo o festivo: vence el ' + fecha(o.vence))]);
+					o.vence === o.corte ? '' : crear('span', { class: 'd-block' }, 'Es domingo o festivo: vence el ' + fecha(o.vence)),
+					o.adelanto ? crear('span', { class: 'd-block rn-adelanto' }, 'Incluye ' + adelantados(o.adelanto) + ': no se devuelve' + (o.adelanto === 1 ? '' : 'n')) : '']);
 		}
 		function otro(c) {
 			var cuantos = crear('select', { class: 'form-control', 'data-dl-nativo': '', 'aria-label': 'Meses del contrato ' + c.numero, disabled: enLista(c.id) },
-				Array.from({ length: c.meses_debe }, function (_, i) { return crear('option', { value: i + 1 }, meses(i + 1) + ' · ' + pesos(c.valores[i])); }));
+				Array.from({ length: c.meses_max }, function (_, i) { return crear('option', { value: i + 1 }, meses(i + 1) + ' · ' + pesos(c.valores[i]) + (i < c.meses_debe ? '' : ' (' + adelantados(i + 1 - c.meses_debe) + ')')); }));
 			return crear('li', { class: 'rn-fila' }, [
 				crear('div', {}, [crear('strong', {}, 'Contrato ' + c.numero), crear('div', {}, c.articulos || ''), 'Vence el ' + fecha(c.vence) + ' · debe ' + pesos(c.debe)]),
 				crear('div', { class: 'rn-otro' }, enLista(c.id) ? 'Ya está en la lista' : [cuantos,
@@ -148,11 +154,15 @@
 				datos('', [['Capital', pesos(c.capital)], ['Interés de un mes', pesos(c.valor_mes) + ' (' + c.porcentaje.toLocaleString('es-CO') + ' %)'], ['Fecha del contrato', fecha(c.fecha)], ['Vence', fecha(c.vence)]])];
 			if (!actual.renovable) {
 				hijos.push(crear('p', { class: 'rn-debe' }, 'Este contrato no se puede renovar porque su estado es ' + c.estado + '.'));
-			} else if (!c.meses_debe) {
-				hijos.push(crear('p', { class: 'rn-debe rn-aldia' }, [icono('fa-circle-check'), ' El contrato está al día. No tiene meses por pagar a esta fecha.']));
 			} else {
-				hijos.push(crear('p', { class: 'rn-debe' }, ['Debe ', crear('strong', {}, meses(c.meses_debe) + ': ' + pesos(c.debe)), ' a la fecha de pago.']),
-					crear('h3', {}, enLista(c.id) ? 'Este contrato ya está en la lista' : '¿Cuántos meses paga el cliente?'),
+				hijos.push(c.meses_debe
+					? crear('p', { class: 'rn-debe' }, ['Debe ', crear('strong', {}, meses(c.meses_debe) + ': ' + pesos(c.debe)), ' a la fecha de pago.'])
+					: crear('p', { class: 'rn-debe rn-aldia' }, [icono('fa-circle-check'), ' El contrato está al día. No tiene meses por pagar a esta fecha.' + (c.adelantados ? ' Ya tiene ' + adelantados(c.adelantados) + '.' : '')]));
+			}
+			if (actual.opciones.length) {
+				var tope = c.meses_max - c.meses_debe;
+				hijos.push(crear('h3', {}, enLista(c.id) ? 'Este contrato ya está en la lista' : '¿Cuántos meses paga el cliente?'),
+					tope > 0 ? crear('p', {}, 'Puede pagar hasta ' + adelantados(tope) + '. Ese dinero no se devuelve aunque retire la prenda antes.') : '',
 					crear('div', { class: 'rn-meses' }, actual.opciones.map(function (o) { return opcion(c, o); })));
 			}
 			if (lista.querySelector('input[name^="numContrato_"]')) {
@@ -265,7 +275,7 @@
 				porId('rnTexto').focus();
 			}, true);
 		}
-		new MutationObserver(pintar).observe(lista, { childList: true });
+		new MutationObserver(function () { pintar(); confirmarAgregado(); }).observe(lista, { childList: true });
 		if (porId('compra_compra').value) { liquidar(porId('compra_compra').value, false); }
 		else { window.addEventListener('load', function () { porId('rnTexto').focus(); }); }
 	});

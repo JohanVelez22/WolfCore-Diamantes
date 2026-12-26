@@ -5,17 +5,20 @@ namespace Tests\Feature\Peticiones;
 use App\Services\Anular\AnularService;
 use App\Services\Clientes\ClientesService;
 use App\Services\Compras\ComprasService;
+use App\Services\Compras\DescuentoRetiroService;
 use App\Services\Compras\ModificarComprasService;
 use App\Services\Imprimibles\DuplicadosService;
 use App\Services\Peticiones\PeticionesService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
 use App\Support\Peticiones\PeticionInvalida;
+use App\Support\Peticiones\ReglasAprobacion;
 use App\Support\Peticiones\TipoPeticion;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Mockery\MockInterface;
+use stdClass;
 use Tests\TestCase;
 
 /**
@@ -206,6 +209,50 @@ class PeticionesTest extends TestCase
         $this->valpro = 120000;
         $this->assertInvalida(fn () => $this->servicio()->crear(TipoPeticion::PorcentajeContrato, ['numero' => '58114', 'tipo_compra' => '1', 'porcentaje' => '4'],
             'Cliente frecuente de la sede', 25, 'cajera', 13), 'renovaciones');
+    }
+
+    public function test_descuento_de_un_retiro_queda_autorizado_solo_si_el_sobrecosto_no_cambio(): void
+    {
+        $descuentos = new class(app(ReglasAprobacion::class)) extends DescuentoRetiroService
+        {
+            public float $debe = 100000;
+
+            /** @var list<list<int|float>> */
+            public array $autorizados = [];
+
+            public function exigeAprobacion(): bool
+            {
+                return true;
+            }
+
+            public function contrato(int $compra, int $negocio, string $fecha): ?stdClass
+            {
+                return $compra === 901 && $negocio === 13 ? (object) ['id' => 901, 'numero' => 58114, 'debe' => $this->debe] : null;
+            }
+
+            public function autorizar(int $compra, int $valor, float $sobrecosto, int $administrador, int $peticion): void
+            {
+                $this->autorizados[] = func_get_args();
+            }
+        };
+        $this->app->instance(DescuentoRetiroService::class, $descuentos);
+        $pedir = fn (string $valor, int $negocio = 13): int => $this->servicio()->crear(TipoPeticion::DescuentoRetiro,
+            ['compra' => '901', 'valor' => $valor, 'fecha' => '2026-12-22'], 'Cliente de varios años', 25, 'cajera', $negocio);
+
+        $this->assertInvalida(fn () => $pedir('0'), 'mayor que cero');
+        $this->assertInvalida(fn () => $pedir('100.001'), 'no pasar del sobrecosto');
+        $this->assertInvalida(fn () => $pedir('20.000', 22), 'Consulte de nuevo');
+
+        $id = $pedir('20.000');
+        $this->assertSame([], $descuentos->autorizados);
+        $this->assertInvalida(fn () => $pedir('10.000'), 'ya tiene un descuento en revisión');
+        $this->assertSame('aprobada', $this->servicio()->aprobar($id, $this->admin())['estado']);
+        $this->assertSame([[901, 20000, 100000.0, 7, $id]], $descuentos->autorizados);
+
+        $otra = $pedir('30.000');
+        $descuentos->debe = 200000;
+        $this->assertNotSame('aprobada', $this->servicio()->aprobar($otra, $this->admin())['estado']);
+        $this->assertCount(1, $descuentos->autorizados);
     }
 
     public function test_rechazar_pide_motivo_y_no_cambia_nada(): void

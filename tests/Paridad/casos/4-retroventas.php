@@ -26,6 +26,8 @@ $limpiar = [
     'DELETE FROM dipei.factura WHERE fk_persona = 990301 AND NOT EXISTS (SELECT 1 FROM dipei.factura_detalle d WHERE d.fk_factura = factura_id)',
     'DELETE FROM dipei.movimiento WHERE fk_caja IN (SELECT caja_id FROM dipei.caja WHERE '.$rango('fk_compra').')',
     'DELETE FROM dipei.retiro_detalle WHERE '.$rango('fk_compra'),
+    // WCD-FIN-014: el descuento aprobado apunta al retiro
+    "DO \$\$ BEGIN IF to_regclass('dipei.retiro_descuento') IS NOT NULL THEN DELETE FROM dipei.retiro_descuento WHERE ".$rango('fk_compra').'; END IF; END $$',
     'DELETE FROM dipei.retiro WHERE '.$rango('fk_compra'),
     'DELETE FROM dipei.historico WHERE '.$rango('compra_id'),
     'DELETE FROM dipei.deco WHERE '.$rango('fk_compra'),
