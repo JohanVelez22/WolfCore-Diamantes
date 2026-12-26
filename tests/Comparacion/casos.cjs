@@ -137,6 +137,7 @@ const diaReal = () => {
 // ---- Reglas en las que los dos programas hacen algo distinto a propósito. Van al final: desde aquí los consecutivos y la caja ya no coinciden
 caso('reglas', 'retroventa de vehículo', 'retroventa', () => ({ tipo: 'vehiculo', contratos: [contrato(4)] }));
 caso('reglas', 'anular la retroventa de vehículo', 'anular', () => ({ clase: 'retroventa', tipo: 4, numero: caja(21) }), V.vehiculo);
-caso('reglas', 'más meses de los que debe', 'renovacion', () => { const c = contrato(1, 'debe=1'); return { contratos: [{ ...c, meses: 3 }] }; }, V.tope);
+caso('reglas', 'dos meses adelantados', 'renovacion', () => { const c = contrato(1, 'debe=1'); return { contratos: [{ ...c, meses: 3 }] }; }, V.adelanto);
+caso('reglas', 'más adelantos de los permitidos', 'renovacion', () => { const c = contrato(1, 'debe=1'); return { contratos: [{ ...c, meses: 5 }] }; }, V.tope);
 caso('reglas', 'abono a capital', 'retroventa', () => { const c = contrato(1, 'debe=0 and compra_valactual>=300000'); return { contratos: [{ ...c, abono: 100000 }] }; }, V.abono);
 module.exports = { casos, diaReal, iniciar };

@@ -41,7 +41,9 @@ const ir = async (s, ruta) => {
 const aviso = async (p) => limpio(await p.evaluate(() => [...document.querySelectorAll('.swal-overlay--show-modal .swal-modal, .swal2-popup')].map((e) => [...e.querySelectorAll('.swal-title,.swal-text,.swal2-title,.swal2-html-container')].map((x) => x.textContent).join(': ')).join(' | ')).catch(() => ''));
 const cerrar = async (p) => {
     for (let i = 0; i < 3 && (await p.$('.swal-overlay--show-modal .swal-button, .swal2-confirm')); i++) {
-        await p.locator('.swal-overlay--show-modal .swal-button, .swal2-confirm').first().click({ timeout: 800 }).catch(() => {});
+        // Con varias respuestas se acepta; un aviso de una sola también usa este botón
+        const si = p.locator('.swal-overlay--show-modal .swal-button--confirm, .swal2-confirm');
+        await ((await si.count()) ? si : p.locator('.swal-overlay--show-modal .swal-button')).first().click({ timeout: 800 }).catch(() => {});
         await p.waitForTimeout(350);
     }
 };
