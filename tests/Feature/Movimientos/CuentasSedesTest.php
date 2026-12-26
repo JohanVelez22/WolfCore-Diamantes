@@ -45,9 +45,41 @@ class CuentasSedesTest extends TestCase
     public function test_contrato_de_otra_sede_queda_por_entregar_y_avisa(): void
     {
         $this->renovacion(fn (MockInterface $m) => $m->shouldReceive('activo')->andReturn(true)->shouldReceive('esperar')->once()->with(22, 13)
-            ->shouldReceive('registrar')->once()->with(7, 13, 25)->andReturn(100000.0));
+            ->shouldReceive('registrar')->once()->with(7, 13, 25)->andReturn(['efectivo' => 100000.0, 'banco' => 0.0]));
         $this->renovar('22');
         $this->assertStringStartsWith('Recibió $100.000 que NO son de esta sucursal: son de D04- OTRA SEDE.', (string) $this->aviso('alerta'));
+    }
+
+    public function test_lo_pagado_por_banco_en_otra_sede_no_se_avisa_como_deuda(): void
+    {
+        $this->renovacion(fn (MockInterface $m) => $m->shouldReceive('activo')->andReturn(true)->shouldReceive('esperar')
+            ->shouldReceive('registrar')->once()->andReturn(['efectivo' => 0.0, 'banco' => 100000.0]));
+        $this->renovar('22');
+        $this->assertSame('Por banco entraron $100.000 de un contrato de D04- OTRA SEDE: no tiene que entregarlos.', $this->aviso('alerta'));
+    }
+
+    public function test_pago_mixto_en_otra_sede_solo_se_entrega_el_efectivo(): void
+    {
+        $this->renovacion(fn (MockInterface $m) => $m->shouldReceive('activo')->andReturn(true)->shouldReceive('esperar')
+            ->shouldReceive('registrar')->once()->andReturn(['efectivo' => 70000.0, 'banco' => 30000.0]));
+        $this->renovar('22');
+        $this->assertStringStartsWith('Recibió $70.000 que NO son de esta sucursal', (string) $this->aviso('alerta'));
+        $this->assertStringEndsWith('Por banco entraron $30.000 de un contrato de D04- OTRA SEDE: no tiene que entregarlos.', (string) $this->aviso('alerta'));
+    }
+
+    public function test_un_administrador_cierra_la_diferencia_con_responsable_y_motivo(): void
+    {
+        $this->mock(CuentasSedesService::class, fn (MockInterface $m) => $m->shouldReceive('resolver')->once()->with(9, 25, 'PEDRO', 'SE PERDIO EN EL CAMINO')->andReturn(20000.0));
+        $this->conSesion([150], 't')->post('/traslado_resolver', ['csrf_diamond' => 'ficha', 'traslado' => '9', 'responsable' => 'PEDRO', 'motivo' => 'SE PERDIO EN EL CAMINO'])
+            ->assertHeader('Location', 'http://wolfcore.test/cuentas_sedes?ver=historial');
+        $this->assertSame('Diferencia de $20.000 cerrada. No se le cobró a nadie ni se movió dinero de las cajas.', $this->aviso('ok'));
+    }
+
+    public function test_quien_no_es_administrador_no_cierra_la_diferencia(): void
+    {
+        $this->mock(CuentasSedesService::class, fn (MockInterface $m) => $m->shouldNotReceive('resolver'));
+        $this->conSesion([150, 151])->post('/traslado_resolver', ['csrf_diamond' => 'ficha', 'traslado' => '9', 'responsable' => 'PEDRO', 'motivo' => 'SE PERDIO EN EL CAMINO']);
+        $this->assertSame('Solo un administrador puede cerrar una diferencia.', $this->aviso('error'));
     }
 
     public function test_contrato_de_la_misma_sede_no_genera_cuenta(): void
@@ -123,7 +155,7 @@ class CuentasSedesTest extends TestCase
     {
         $this->mock(CuentasSedesService::class, $cuentas);
         $this->mock(RenovacionesService::class, fn (MockInterface $m) => $m->shouldReceive('puedeFacturar')->andReturn(true)->shouldReceive('contratoCambiado')->andReturn('')->shouldReceive('nueva')->andReturn('[0:1]={20,0}'));
-        $this->mock(MedioPago::class, fn (MockInterface $m) => $m->shouldReceive('preparar', 'cerrar')->andReturn('')->shouldReceive('apartar', 'retomar'));
+        $this->mock(MedioPago::class, fn (MockInterface $m) => $m->shouldReceive('preparar', 'cerrar')->andReturn(''));
         $this->mock(EnvioMekano::class);
     }
 
@@ -139,7 +171,7 @@ class CuentasSedesTest extends TestCase
     }
 
     /** @param list<int> $permisos */
-    private function conSesion(array $permisos): static
+    private function conSesion(array $permisos, string $admin = 'f'): static
     {
         $control = str_repeat('0', 160);
         foreach ($permisos as $permiso) {
@@ -147,7 +179,7 @@ class CuentasSedesTest extends TestCase
         }
         file_put_contents($this->carpeta.DIRECTORY_SEPARATOR.'ci_session_diamond'.str_repeat('7', 32), SesionCi::codificar([
             '__ci_last_regenerate' => time(), 'usuarioId' => '25', 'usuario' => 'prueba', 'negocioId' => '13', 'negocio' => 'NEGOCIO PRUEBA',
-            'negocioCodigo' => '01', 'admin' => 'f', 'mayor' => 0, 'control' => $control, 'fechaUsuario' => '2026-12-21',
+            'negocioCodigo' => '01', 'admin' => $admin, 'mayor' => 0, 'control' => $control, 'fechaUsuario' => '2026-12-21',
             'fechaMin' => '2026-12-21', 'fechaMax' => '2026-12-21', 'cajeroInvitado' => false, 'negocios' => [13 => 'NEGOCIO PRUEBA', 22 => 'D04- OTRA SEDE'],
             'menuNivel0' => [], 'menuNivel1' => [], 'menuNivel2' => [], 'menuNivel3' => [], 'key' => md5('25'.'230916'.'13'),
         ]));

@@ -6,3 +6,5 @@ use App\Http\Controllers\Asistente\DiamantesAiController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('ci.sesion')->get('diamantes_ai/consulta', [DiamantesAiController::class, 'consulta']);
+// WCD-AI-004: la respuesta en Excel, PDF o TXT
+Route::middleware('ci.sesion')->get('diamantes_ai/archivo', [DiamantesAiController::class, 'archivo']);

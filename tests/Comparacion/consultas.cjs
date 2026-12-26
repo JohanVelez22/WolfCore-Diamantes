@@ -1,5 +1,5 @@
 /**
- * WCD-QA-006: pide las mismas consultas e informes a los dos programas y compara las cifras, fila por fila. Solo lee (los archivos planos se
+ * WCD-QA-007: pide las mismas consultas e informes a los dos programas y compara las cifras, fila por fila. Solo lee (los archivos planos se
  * generan en public/planos de cada programa).
  *
  *   node tests/Comparacion/consultas.cjs                       todo

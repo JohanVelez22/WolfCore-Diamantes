@@ -1,5 +1,5 @@
 /**
- * WCD-QA-006: crea las dos copias de la base para comparar el original y el nuevo (docs/enterprise/LADO-A-LADO.md).
+ * WCD-QA-007: crea las dos copias de la base para comparar el original y el nuevo (docs/enterprise/LADO-A-LADO.md).
  *
  *   node tests/Comparacion/preparar.cjs           del respaldo: restaura, cambia los datos personales, crea los usuarios de prueba, aplica al
  *                                                 nuevo las migraciones y copia la carpeta del original con la conexión a su copia
@@ -85,7 +85,7 @@ else {
     crear(pn, po);
     for (const m of migraciones) sql(path.basename(m), pn, '-f', m);
     // Con estas dos reglas encendidas el nuevo guarda a propósito otra cosa (D-08 y D-09)
-    sql('Interruptores', pn, '-c', "update dipei.configuracion set valor='0' where clave in ('abono_capital_mismo_contrato','prorroga_entre_sedes')");
+    sql('Interruptores', pn, '-c', "update dipei.configuracion set valor='0' where clave in ('abono_capital_mismo_contrato','prorroga_entre_sedes','cierre_diferencia_aprueba','baja_con_aprobacion')");
     console.log(`${migraciones.length} migraciones aplicadas a la copia del programa nuevo`);
     LADOS.forEach(permisos);
     reponer();

@@ -27,8 +27,11 @@
 							<div class="col-sm-6 col-md-3"><small class="text-muted d-block">Punto</small><strong>{!! html_escape($baja->negocio_globus) !!}</strong></div>
 							<div class="col-sm-6 col-md-3"><small class="text-muted d-block">Fecha de la compra</small><strong>{!! html_escape($baja->compra_fechaco) !!}</strong></div>
 							<div class="col-sm-6 col-md-3"><small class="text-muted d-block">Fecha de la baja</small><strong id="constanciaFecha">{!! html_escape($baja->fecha_baja) !!}</strong></div>
-							<div class="col-sm-6 col-md-3"><small class="text-muted d-block">Dada de baja por</small><strong>{!! html_escape($baja->usuario_usuario ?: '—') !!}</strong> <small>{!! html_escape($baja->usuario_nombre) !!}</small></div>
+							<div class="col-sm-6 col-md-3"><small class="text-muted d-block">{{ empty($solicitud) ? 'Dada de baja por' : 'Aprobada por' }}</small><strong>{!! html_escape($baja->usuario_usuario ?: '—') !!}</strong> <small>{!! html_escape($baja->usuario_nombre) !!}</small></div>
 						</div>
+						@if (! empty($solicitud))
+						<p class="mb-3" id="constanciaSolicitud">Solicitud N.º {{ $solicitud->peticion_id }}, hecha por <strong>{{ $solicitud->solicita }}</strong> {{ $solicitud->solicita_nombre }} el {{ $solicitud->fecha }}.@if ($solicitud->peticion_respuesta) Nota del administrador: {{ $solicitud->peticion_respuesta }}@endif</p>
+						@endif
 						<div class="table-responsive">
 							<table class="table table-sm">
 								<thead>
@@ -55,7 +58,7 @@
 							<div class="col-sm-4"><small class="text-muted d-block">Origen</small><strong>{!! $baja->fk_compra_origen ? 'Rematado al almacén' : 'Compra directa' !!}</strong></div>
 						</div>
 						<small class="text-muted d-block">Motivo</small>
-						<p class="font-weight-bold" id="constanciaMotivo">{!! html_escape($baja->motivo ?: 'Sin motivo registrado (baja anterior a noviembre de 2026)') !!}</p>
+						<p class="font-weight-bold" id="constanciaMotivo">{!! html_escape((! empty($solicitud) ? $solicitud->peticion_motivo : $baja->motivo) ?: 'Sin motivo registrado (baja anterior a noviembre de 2026)') !!}</p>
 						<div class="row mt-5">
 							<div class="col-6 text-center"><hr class="mb-1">Responsable</div>
 							<div class="col-6 text-center"><hr class="mb-1">Administrador</div>

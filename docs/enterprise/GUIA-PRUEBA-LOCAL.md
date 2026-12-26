@@ -34,9 +34,9 @@ psql -d diamond_app_prueba -f C:\Proyectos\proyectodiamantes\sql\2026-12_anular_
 
 Las dos se pueden correr otra vez sin daño. Si `psql` pregunta la clave, es la del superusuario local de PostgreSQL.
 
-### Abono a capital y prórrogas entre sedes (WCD-FIN-007, 008 y 009)
+### Abono a capital y prórrogas entre sedes (WCD-FIN-007, 008, 009, 011 y 012)
 
-Desde `C:\Proyectos\WolfCore-Diamantes`, aplicar en `diamond_app_prueba` y volver a iniciar sesión para que salga el menú nuevo. **Si ya las corriste antes del 23 de diciembre, córrelas otra vez:** cambiaron y se pueden repetir.
+Desde `C:\Proyectos\WolfCore-Diamantes`, aplicar en `diamond_app_prueba` y volver a iniciar sesión para que salga el menú nuevo. **Si ya las corriste antes del 26 de diciembre, córrelas otra vez:** cambiaron y se pueden repetir.
 
 ```
 psql -U postgres -v ON_ERROR_STOP=1 -d diamond_app_prueba -f database/sql/2026-12_abono_capital_mismo_contrato.sql
@@ -47,7 +47,8 @@ Se prueba en Laravel (`http://127.0.0.1:8202/`), no en 8201:
 
 1. En D04, Renovaciones de un contrato de D01. El Panel de las dos sedes muestra el aviso.
 2. En D04, Movimientos de Caja › Dinero entre sucursales: registrar la entrega e imprimir el comprobante.
-3. En D01, la misma pantalla: contar y confirmar la recepción. Repetir con otra prórroga y "Llegó menos dinero" para ver la diferencia.
+3. En D01, la misma pantalla: contar y confirmar la recepción. Repetir con otra prórroga y "Llegó menos dinero" para ver la diferencia y, como administrador, "Cerrar la diferencia".
+4. En D04, pagar por banco una prórroga de D01: no queda nada por entregar y aparece en "Pagadas por banco".
 4. Cierre de Caja en las dos sedes: dinero propio, de otras sucursales, en tránsito y diferencias.
 5. Retroventa de un contrato al día, casilla Abono: revisar los cortes y el tiquete.
 
@@ -91,6 +92,7 @@ Desde `C:\Proyectos\WolfCore-Diamantes`:
 |---|---|---|---|
 | 0 | **Diseño nuevo del tablero y del menú** (vista previa) | Con sesión iniciada en Laravel (8202) abre `http://127.0.0.1:8202/interfaz_nueva`; para volver, el botón «Volver al diseño anterior» o `/interfaz_actual` | Tablero con saludo, «¿Qué vas a hacer?» con los accesos de tu perfil, caja de hoy, «Requiere atención» y gráficos a la vista; en el celular, barra inferior. Las cifras son las mismas del diseño actual. Solo cambia tu navegador |
 | 0b | **Inicio de sesión, barra superior y Diamantes AI** (misma vista previa) | Con la vista previa activa, cierra sesión: el inicio de sesión sale con el diseño nuevo. Ya dentro, el buscador ancho de arriba y el botón «Diamantes AI» abajo a la derecha | Pregunta «¿Cuál es el saldo en caja?», «¿Cómo renuevo un contrato?» o «buscar el contrato 123». Si pides una operación («anula el contrato 123») responde que solo consulta. Cada consulta queda en `storage/logs/asistente-*.log` |
+| 0b2 | **Reglas de caja, bajas, D14 y descargas** | Aplica `database/sql/2026-12_peticiones.sql` y `2026-12_reglas_caja_bajas_permisos.sql` en tu base `_prueba`, nombra al dueño con `SELECT dipei.fn_respaldo_fijar_dueno('<usuario>');` y vuelve a entrar. Cierra la caja con una diferencia y pide la baja de un artículo | El cierre y la baja quedan pendientes. Otro administrador los resuelve en **Peticiones**; la baja aprobada sale en **Informes › Bajas de Artículos**. En **Opciones › Sedes en Consulta** se habilita D14 y en **Copias de Seguridad** el dueño decide quién descarga |
 | 0c | **Peticiones, avisos y Diamantes AI por WhatsApp/Telegram** (simulados) | Aplica `database/sql/2026-12_peticiones.sql` en tu base `_prueba` y pon `WOLFCORE_PETICIONES=1` en el `.env`. Con la vista previa activa entra con un usuario sin permiso 86 y abre **Con aprobación › Actualizar datos de un cliente** | Cambia el teléfono de un cliente de prueba y pulsa **Enviar a revisión**; entra como administrador, aprueba en **Peticiones** y revisa que el dato cambió, que Eventos dice quién pidió y quién aprobó y que al usuario le aparece la respuesta en la campana. Para los mensajes simulados: `php artisan wolfcore:avisos --en-seco` y `php artisan wolfcore:ai-canal telegram <número de prueba> "caja"` (detalle en docs/modulos/7-avisos-peticiones.md §7) |
 | 0d | **Centro de Automatizaciones y más Diamantes AI** | Con la vista previa activa entra como administrador y abre **Automatizaciones** en el menú (`http://127.0.0.1:8202/automatizaciones`) | Ves cada tarea con su estado y su próxima ejecución; **Simular** muestra lo que haría sin cambiar nada y queda en el historial. En Diamantes AI pregunta «Compara las ventas de este mes con el anterior» o «Genera un informe gerencial del mes» |
 | 0e | **Login y diseño para personas mayores** | Con la vista previa activa cierra sesión y abre `http://127.0.0.1:8202/` (diamantes facetados, la elegida), luego `/?fondo=original` y `/?fondo=a` para comparar. Inicia sesión, pulsa **Aa Ver** en la barra y prueba letra Extragrande y Alto contraste; abre **Cierre de Caja** | El formulario es el mismo en las tres; en la B el botón «Activar movimiento suave» mueve los diamantes muy despacio y «Detener movimiento» los para. En la caja la letra crece, los importes quedan alineados a la derecha y todo se maneja con Tab |

@@ -5,7 +5,7 @@
 	@php /*
 		 * Herramientas > Copias de Seguridad (permiso 100). Datos: C_Respaldos::index
 		 * ($problemas de configuración, $estado del automático, $cfg retención, $espacio, $libre,
-		 * $pendientes bases de verificación sin borrar, $puedeDescargar permiso 102, $versionDump,
+		 * $pendientes bases de verificación sin borrar, $puedeDescargar permiso por persona (R-010), $puedeAdministrar permiso 102, $versionDump,
 		 * $raiz carpeta del sitio, $php ejecutable de PHP). La tabla la llena V_Script_Respaldos
 		 * con GET respaldos_lista. Componentes de la skin v4: dl-tablero, dl-seccion, dl-kpi, dl-info.
 		 */
@@ -95,6 +95,7 @@
 				</div>
 			</section>
 
+@include('sistema.parciales.respaldos_permiso')
 			<section class="dl-seccion" aria-labelledby="sec-res-ayuda">
 				<h2 class="dl-seccion-titulo" id="sec-res-ayuda"><i class="fa fa-circle-question" aria-hidden="true"></i> Respaldo automático y restauración</h2>
 				<div class="row">
@@ -138,7 +139,7 @@
 		</div>
 	</section>
 
-	<!-- Descarga por POST (con token CSRF y permiso 102) -->
+	<!-- Descarga por POST (con token CSRF y permiso por persona) -->
 	<form id="formDescarga" method="post" data-dl-reenviar action="{!! base_url('respaldos_descargar') !!}" class="d-none">
 		<input type="hidden" name="{!! csrf_nombre() !!}" value="{!! csrf_hash() !!}">
 		<input type="hidden" name="id" id="desId">
@@ -160,7 +161,7 @@
 			</div>
 		</div>
 	</div>
-	<script nonce="{!! csp_nonce() !!}">var resPuedeDescargar = {!! $puedeDescargar ? 'true' : 'false' !!};</script>
+	<script nonce="{!! csp_nonce() !!}">var resPuedeDescargar = {!! $puedeDescargar ? 'true' : 'false' !!}, resPuedeAdministrar = {!! $puedeAdministrar ? 'true' : 'false' !!};</script>
 
 @endsection
 

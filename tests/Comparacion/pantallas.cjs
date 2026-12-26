@@ -1,5 +1,5 @@
 /**
- * WCD-QA-006: las operaciones, hechas como las hace la persona en la pantalla. Los dos programas conservan los nombres de los campos, así que
+ * WCD-QA-007: las operaciones, hechas como las hace la persona en la pantalla. Los dos programas conservan los nombres de los campos, así que
  * la misma función sirve para el original y para el nuevo, y el dinero lo calcula el JavaScript propio de cada uno.
  * Cada función devuelve lo que mostró la pantalla antes de guardar y a dónde llegó después.
  */

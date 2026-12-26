@@ -1,7 +1,7 @@
 <?php
 
 /**
- * WCD-QA-006: enrutador para levantar el programa nuevo con el servidor de PHP. Los estilos y guiones que todavía están en Proyectodiamantes
+ * WCD-QA-007: enrutador para levantar el programa nuevo con el servidor de PHP. Los estilos y guiones que todavía están en Proyectodiamantes
  * se leen de su carpeta (variable PROYECTODIAMANTES). Lo usa servidores.cjs.
  */
 $ruta = urldecode((string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH));

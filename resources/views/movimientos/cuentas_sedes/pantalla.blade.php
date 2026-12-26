@@ -9,6 +9,7 @@
 		'TRANSITO' => ['transito', 'fa-truck', 'En tránsito'],
 		'CONCILIADO' => ['conciliado', 'fa-circle-check', 'Conciliado'],
 		'DIFERENCIA' => ['diferencia', 'fa-triangle-exclamation', 'Diferencia reportada'],
+		'RESUELTO' => ['devuelto', 'fa-user-check', 'Cerrado por un administrador'],
 		'DEVUELTO' => ['devuelto', 'fa-rotate-left', 'Entrega anulada'],
 	];
 	$secciones = [
@@ -16,6 +17,7 @@
 		'recibir' => ['fa-hand-holding-dollar', 'Dinero que debo recibir', $suma($resumen['cobrar']) + $suma($resumen['llega'])],
 		'transito' => ['fa-truck', 'Dinero en tránsito', $suma($resumen['sale']) + $suma($resumen['llega'])],
 		'diferencias' => ['fa-triangle-exclamation', 'Diferencias pendientes', $suma($resumen['faltante'])],
+		'banco' => ['fa-building-columns', 'Pagadas por banco', null],
 		'conciliadas' => ['fa-circle-check', 'Transferencias conciliadas', null],
 		'historial' => ['fa-clock-rotate-left', 'Historial y comprobantes', null],
 	] + ($verReporte ? ['reporte' => ['fa-table', 'Reporte por sucursal', null]] : []);
@@ -208,13 +210,11 @@
 				@if ($prorrogas !== [])@include('movimientos.cuentas_sedes.prorrogas', ['filas' => $prorrogas])@endif
 				@if ($traslados !== [])@include('movimientos.cuentas_sedes.lista_traslados', ['vacio' => '', 'puedeOperar' => false])@endif
 				@endif
-				<h2 class="mt-4">Por empleado</h2>
-				<form method="get" action="{{ base_url('cuentas_sedes') }}" class="ds-campos">
-					<input type="hidden" name="ver" value="reporte">
-					<div><label for="rDesde">Desde</label><input type="date" class="form-control" id="rDesde" name="desde" value="{{ $desde }}" required></div>
-					<div><label for="rHasta">Hasta</label><input type="date" class="form-control" id="rHasta" name="hasta" value="{{ $hasta }}" required></div>
-					<div class="d-flex align-items-end"><button type="submit" class="btn btn-primary ds-boton">Consultar</button></div>
-				</form>
+				<h2 class="mt-4">Por fechas</h2>
+				@include('movimientos.cuentas_sedes.fechas')
+				<h3 class="mb-2">Pagadas por banco{{ $elegida ? ' de '.$elegida->sede : '' }}</h3>
+				@include('movimientos.cuentas_sedes.banco')
+				<h3 class="mt-4 mb-2">Efectivo por empleado</h3>
 				<div class="table-responsive">
 					<table class="table table-hover ds-tabla">
 						<caption class="sr-only">Dinero de otras sucursales por empleado</caption>
@@ -228,6 +228,10 @@
 						</tbody>
 					</table>
 				</div>
+			@elseif ($ver === 'banco')
+				<p>La cuenta del banco es la misma para todas las sucursales: este dinero no se entrega ni se debe. La lista muestra dónde se pagó y de qué sucursal es el contrato.</p>
+				@include('movimientos.cuentas_sedes.fechas')
+				@include('movimientos.cuentas_sedes.banco')
 			@else
 				@include('movimientos.cuentas_sedes.lista_traslados', ['vacio' => ['transito' => 'No hay dinero en camino.', 'diferencias' => 'No hay diferencias por revisar.'][$ver] ?? 'Todavía no hay traslados.'])
 			@endif

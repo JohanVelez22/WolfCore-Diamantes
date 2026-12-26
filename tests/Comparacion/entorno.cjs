@@ -1,5 +1,5 @@
 /**
- * WCD-QA-006: entorno de la comparación lado a lado entre el programa original (CodeIgniter) y el nuevo (Laravel).
+ * WCD-QA-007: entorno de la comparación lado a lado entre el programa original (CodeIgniter) y el nuevo (Laravel).
  *
  * Cada programa trabaja sobre SU copia de la misma base. Los datos salen de .env.comparacion (no se versiona; ver docs/enterprise/LADO-A-LADO.md):
  *   ORIGINAL_URL, NUEVO_URL, PG_ORIGINAL, PG_NUEVO (conexiones postgresql://), USUARIO, CLAVE

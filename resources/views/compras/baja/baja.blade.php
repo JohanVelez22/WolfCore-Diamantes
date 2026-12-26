@@ -9,7 +9,7 @@
 		<div class="content-wrapper">
 			<div class="content-heading">
 				<div>
-					{!! html_escape($tittle) !!} <i class="fa fa-thumbs-down text-danger"></i> <small>Saca un artículo del inventario con motivo y constancia</small>
+					{!! html_escape($tittle) !!} <i class="fa fa-thumbs-down text-danger"></i> <small>{{ empty($bajaConAprobacion) ? 'Saca un artículo del inventario con motivo y constancia' : 'Solicite sacar un artículo del inventario: un administrador lo aprueba' }}</small>
 				</div>
 			</div>
 			<!-- START card-->
@@ -179,7 +179,7 @@
 				<div class="card-footer bg-{!! html_escape($cardColor) !!}">
 					<div class="dl-acciones">
 						<button type="button" class="btn btn-danger btn-lg" id="btnDarBaja"> 
-							<em class="fa fa-thumbs-down"></em> Dar de baja 
+							<em class="fa fa-thumbs-down"></em> {{ empty($bajaConAprobacion) ? 'Dar de baja' : 'Solicitar la baja' }} 
 						</button>
 						<button type="button" class="btn btn-secondary btn-lg" id="btnCancelarBaja"> 
 							<em class="fa fa-times-circle"></em> Cancelar 

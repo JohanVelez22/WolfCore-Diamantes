@@ -1,5 +1,5 @@
 /**
- * WCD-QA-006: para comparar operaciones hechas a mano. La persona hace lo mismo en los dos programas, en el mismo orden, y este guion dice si las
+ * WCD-QA-007: para comparar operaciones hechas a mano. La persona hace lo mismo en los dos programas, en el mismo orden, y este guion dice si las
  * dos bases quedaron iguales.
  *
  *   node tests/Comparacion/a_mano.cjs empezar     anota el punto de partida

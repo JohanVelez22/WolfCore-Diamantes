@@ -1,7 +1,7 @@
 <?php
 
 /**
- * WCD-QA-006: enrutador para levantar el programa original (CodeIgniter) con el servidor de PHP, sin tocar sus archivos y sin envíos.
+ * WCD-QA-007: enrutador para levantar el programa original (CodeIgniter) con el servidor de PHP, sin tocar sus archivos y sin envíos.
  *
  *   php -d disable_functions=mail -d allow_url_fopen=0 -S 127.0.0.1:8301 -t <carpeta del original> servidor_original.php
  *

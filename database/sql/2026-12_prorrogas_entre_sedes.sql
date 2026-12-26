@@ -6,7 +6,12 @@
 --                 DTE4: ingreso 128 +100.000 con el medio de pago real → la plata está en DTE4, pero es de DTE1.
 --   Al entregar   DTE4: egreso 127 −100.000. La plata va con el mensajero (en tránsito, WCD-FIN-009).
 --   Al recibir    DTE1: ingreso 129 +100.000. Conciliado: ya nadie debe. Si llega menos, solo entra lo contado y lo que
---                 falta queda como diferencia hasta que aparezca. Aquí no se decide quién asume una pérdida.
+--                 falta queda como diferencia hasta que aparezca o un administrador la cierre.
+--   Por banco     (WCD-FIN-011, R-003) La cuenta del banco es una sola para todas las sedes: lo pagado por banco queda en la
+--                 prórroga de DTE1, sin movimientos ni deuda, y solo se anota dónde se pagó. En un pago mixto se mueve y se
+--                 debe únicamente el efectivo.
+--   Si falta      (WCD-FIN-012, R-002) Un administrador puede cerrar la diferencia con motivo y responsable. No mueve plata
+--                 ni le cobra a nadie. Si después aparece el dinero, se recibe igual.
 -- Los cuatro conceptos (127 a 130) ya existían; aquí se registran solos y quedan amarrados en dipei.prorroga_sede.
 --
 -- Solo agrega objetos. Se puede ejecutar varias veces; si ya estaba la primera versión (un solo botón de confirmar), la
@@ -73,7 +78,32 @@ COMMENT ON TABLE dipei.traslado_sede IS 'Entregas de dinero entre sedes con mens
 ALTER TABLE dipei.prorroga_sede ADD COLUMN IF NOT EXISTS fk_traslado integer REFERENCES dipei.traslado_sede (traslado_sede_id);
 CREATE INDEX IF NOT EXISTS ix_prorroga_sede_traslado ON dipei.prorroga_sede (fk_traslado);
 ALTER TABLE dipei.prorroga_sede DROP CONSTRAINT IF EXISTS prorroga_sede_estado_check;
-ALTER TABLE dipei.prorroga_sede ADD CONSTRAINT prorroga_sede_estado_check CHECK (estado IN ('PENDIENTE', 'TRANSITO', 'DIFERENCIA', 'ENTREGADA', 'ANULADA'));
+ALTER TABLE dipei.prorroga_sede ADD CONSTRAINT prorroga_sede_estado_check CHECK (estado IN ('PENDIENTE', 'TRANSITO', 'DIFERENCIA', 'RESUELTA', 'ENTREGADA', 'BANCO', 'ANULADA'));
+
+-- WCD-FIN-011: 'valor' es el efectivo que se debe entregar; 'valor_banco', lo que entró a la cuenta común. Una prórroga pagada
+-- toda por banco queda en estado BANCO, con valor 0 y sin movimientos: solo dice dónde se pagó.
+ALTER TABLE dipei.prorroga_sede ADD COLUMN IF NOT EXISTS valor_banco numeric(16,2) NOT NULL DEFAULT 0;
+ALTER TABLE dipei.prorroga_sede ALTER COLUMN fk_movimiento_recibe DROP NOT NULL, ALTER COLUMN fk_movimiento_dueno DROP NOT NULL;
+ALTER TABLE dipei.prorroga_sede DROP CONSTRAINT IF EXISTS prorroga_sede_valor_check;
+ALTER TABLE dipei.prorroga_sede ADD CONSTRAINT prorroga_sede_valor_check CHECK (valor >= 0 AND valor_banco >= 0 AND valor + valor_banco > 0);
+ALTER TABLE dipei.prorroga_sede DROP CONSTRAINT IF EXISTS prorroga_sede_banco;
+ALTER TABLE dipei.prorroga_sede ADD CONSTRAINT prorroga_sede_banco CHECK (CASE WHEN valor = 0
+	THEN estado IN ('BANCO', 'ANULADA') AND fk_movimiento_recibe IS NULL AND fk_movimiento_dueno IS NULL
+	ELSE estado <> 'BANCO' AND fk_movimiento_recibe IS NOT NULL AND fk_movimiento_dueno IS NOT NULL END);
+
+-- WCD-FIN-012: diferencia cerrada por un administrador (estado RESUELTO)
+ALTER TABLE dipei.traslado_sede ADD COLUMN IF NOT EXISTS responsable varchar(80);
+ALTER TABLE dipei.traslado_sede ADD COLUMN IF NOT EXISTS motivo_cierre varchar(200);
+ALTER TABLE dipei.traslado_sede ADD COLUMN IF NOT EXISTS fk_usuario_resuelve integer REFERENCES dipei.usuario (usuario_id);
+ALTER TABLE dipei.traslado_sede ADD COLUMN IF NOT EXISTS resuelto timestamptz;
+ALTER TABLE dipei.traslado_sede DROP CONSTRAINT IF EXISTS traslado_sede_estado_check;
+ALTER TABLE dipei.traslado_sede ADD CONSTRAINT traslado_sede_estado_check CHECK (estado IN ('TRANSITO', 'CONCILIADO', 'DIFERENCIA', 'RESUELTO', 'DEVUELTO'));
+ALTER TABLE dipei.traslado_sede DROP CONSTRAINT IF EXISTS traslado_sede_recepcion;
+ALTER TABLE dipei.traslado_sede ADD CONSTRAINT traslado_sede_recepcion CHECK ((estado IN ('CONCILIADO', 'DIFERENCIA', 'RESUELTO')) = (valor_recibido IS NOT NULL)
+	AND (valor_recibido IS NULL OR (fecha_recibe IS NOT NULL AND fk_usuario_recibe IS NOT NULL)));
+ALTER TABLE dipei.traslado_sede DROP CONSTRAINT IF EXISTS traslado_sede_resuelto;
+ALTER TABLE dipei.traslado_sede ADD CONSTRAINT traslado_sede_resuelto CHECK (estado <> 'RESUELTO' OR (responsable IS NOT NULL AND motivo_cierre IS NOT NULL
+	AND fk_usuario_resuelve IS NOT NULL AND resuelto IS NOT NULL));
 
 -- Lo confirmado con la primera versión (sin mensajero) queda como un traslado conciliado por prórroga
 DO $$
@@ -93,7 +123,7 @@ COMMENT ON TABLE dipei.prorroga_sede IS 'Prórrogas pagadas en una sede distinta
 
 INSERT INTO dipei.configuracion (clave, grupo, orden, nombre, descripcion, tipo, valor, valor_defecto)
 VALUES ('prorroga_entre_sedes', 'operaciones', 7, 'Cuentas por prórrogas entre sedes',
-	'La plata de una prórroga de otra sede entra a la caja donde se pagó y queda pendiente hasta que se entregue al mensajero y la sede del contrato confirme que la recibió.',
+	'El efectivo de una prórroga de otra sede entra a la caja donde se pagó y queda pendiente hasta que se entregue al mensajero y la sede del contrato confirme que lo recibió. Lo pagado por banco no se entrega: solo se anota dónde se pagó.',
 	'booleano', '1', '1')
 ON CONFLICT (clave) DO UPDATE SET descripcion = EXCLUDED.descripcion;
 
@@ -124,6 +154,11 @@ DECLARE
 	ing    integer;
 	egr    integer;
 	id     integer;
+	banco  numeric;
+	debe   numeric;
+	medio  text := COALESCE(current_setting('dipei.medio_pago', true), '');
+	resta  text := COALESCE(current_setting('dipei.pago_banco_restante', true), '');
+	nota   varchar(50);
 BEGIN
 	SELECT * INTO p FROM dipei.prorroga WHERE prorroga_id = prorrogaid AND prorroga_activa FOR UPDATE;
 	IF NOT FOUND THEN
@@ -136,11 +171,22 @@ BEGIN
 	SELECT * INTO cx FROM dipei.compra WHERE compra_id = p.fk_compra;
 	tico = CASE WHEN cx.fk_tipo_compra = 1 THEN 1 ELSE 3 END;
 	texto = 'PRORROGA CONTRATO ' || cx.compra_compra || ' DE ' || dipei.fn_sede_nombre(p.fk_nego) || ', PAGADA EN ' || dipei.fn_sede_nombre(recibe);
-	egr = dipei.fn_movimiento_nuevo(p.fk_nego, tico, usuario, cx.fk_persona, 130, p.prorroga_valor, texto, p.prorroga_fecha, NULL, NULL, p.fk_compra, recibe, uuidx);
-	ing = dipei.fn_movimiento_nuevo(recibe, tico, usuario, cx.fk_persona, 128, p.prorroga_valor, texto, p.prorroga_fecha, NULL, NULL, p.fk_compra, p.fk_nego, uuidx);
-	INSERT INTO dipei.prorroga_sede (fk_prorroga, fk_compra, fk_negocio_dueno, fk_negocio_recibe, valor, grupo, fecha_pago, fk_usuario_pago,
+	--La prórroga quedó en la caja del contrato con el medio de pago real: lo de banco ya está en la cuenta de todas las sedes
+	SELECT COALESCE(k.caja_valor_banco, 0) INTO banco FROM dipei.caja k WHERE k.caja_id = p.fk_caja;
+	banco = COALESCE(banco, 0);
+	debe = p.prorroga_valor - banco;
+	--Etiqueta para los informes de caja y el flujo de caja de la sede del contrato
+	nota = ' - PAGADA EN ' || COALESCE((SELECT NULLIF(btrim(n.negocio_globus), '') FROM dipei.negocio n WHERE n.negocio_id = recibe), left(dipei.fn_sede_nombre(recibe), 20));
+	UPDATE dipei.caja SET caja_descripcion = left(btrim(COALESCE(caja_descripcion, '')), 50 - length(nota)) || nota WHERE caja_id = p.fk_caja;
+	IF debe > 0 THEN
+		PERFORM set_config('dipei.medio_pago', 'EFECTIVO', true), set_config('dipei.pago_banco_restante', '0', true);
+		egr = dipei.fn_movimiento_nuevo(p.fk_nego, tico, usuario, cx.fk_persona, 130, debe, texto, p.prorroga_fecha, NULL, NULL, p.fk_compra, recibe, uuidx);
+		ing = dipei.fn_movimiento_nuevo(recibe, tico, usuario, cx.fk_persona, 128, debe, texto, p.prorroga_fecha, NULL, NULL, p.fk_compra, p.fk_nego, uuidx);
+		PERFORM set_config('dipei.medio_pago', medio, true), set_config('dipei.pago_banco_restante', resta, true);
+	END IF;
+	INSERT INTO dipei.prorroga_sede (fk_prorroga, fk_compra, fk_negocio_dueno, fk_negocio_recibe, valor, valor_banco, estado, grupo, fecha_pago, fk_usuario_pago,
 		fk_movimiento_recibe, fk_movimiento_dueno)
-	VALUES (prorrogaid, p.fk_compra, p.fk_nego, recibe, p.prorroga_valor, uuidx, p.prorroga_fecha, usuario, ing, egr)
+	VALUES (prorrogaid, p.fk_compra, p.fk_nego, recibe, debe, banco, CASE WHEN debe > 0 THEN 'PENDIENTE' ELSE 'BANCO' END, uuidx, p.prorroga_fecha, usuario, ing, egr)
 	RETURNING prorroga_sede_id INTO id;
 	RETURN id;
 END;
@@ -188,6 +234,9 @@ BEGIN
 	IF EXISTS (SELECT 1 FROM dipei.prorroga_sede q WHERE q.prorroga_sede_id = ANY (ids) AND q.fk_negocio_recibe <> recibe) THEN
 		RAISE EXCEPTION 'DL: Solo entrega la plata la sucursal que la cobró.' USING ERRCODE = 'P0001';
 	END IF;
+	IF EXISTS (SELECT 1 FROM dipei.prorroga_sede q WHERE q.prorroga_sede_id = ANY (ids) AND q.estado = 'BANCO') THEN
+		RAISE EXCEPTION 'DL: Una de las prórrogas se pagó por banco: esa plata no se entrega.' USING ERRCODE = 'P0001';
+	END IF;
 	PERFORM dipei.fn_sedes_esperar(dueno, recibe);
 	SELECT sum(q.valor) INTO total FROM dipei.prorroga_sede q WHERE q.prorroga_sede_id = ANY (ids);
 	INSERT INTO dipei.traslado_sede (fk_negocio_recibe, fk_negocio_dueno, valor, mensajero, observacion, fecha_entrega, fk_usuario_entrega)
@@ -232,7 +281,7 @@ DECLARE
 	parte  numeric;
 	ing    integer;
 BEGIN
-	FOR s IN SELECT * FROM dipei.prorroga_sede WHERE fk_traslado = id AND estado IN ('TRANSITO', 'DIFERENCIA') ORDER BY prorroga_sede_id FOR UPDATE LOOP
+	FOR s IN SELECT * FROM dipei.prorroga_sede WHERE fk_traslado = id AND estado IN ('TRANSITO', 'DIFERENCIA', 'RESUELTA') ORDER BY prorroga_sede_id FOR UPDATE LOOP
 		falta = s.valor - (SELECT COALESCE(sum(m.movimiento_valor), 0) FROM dipei.movimiento m
 			WHERE m.movimiento_grupo_id = s.grupo AND m.fk_movimiento_tipo = 129 AND m.movimiento_activo);
 		parte = LEAST(resta, falta);
@@ -296,7 +345,7 @@ BEGIN
 END;
 $function$;
 
--- Apareció todo lo que faltaba. Devuelve cuánto entró.
+-- Apareció todo lo que faltaba, aunque un administrador ya hubiera cerrado la diferencia. Devuelve cuánto entró.
 CREATE OR REPLACE FUNCTION dipei.fn_traslado_sede_completar(id integer, dueno integer, usuario integer, fecha date, explica varchar)
  RETURNS numeric
  LANGUAGE plpgsql
@@ -309,7 +358,7 @@ BEGIN
 	END IF;
 	PERFORM dipei.fn_sedes_esperar(t.fk_negocio_dueno, t.fk_negocio_recibe);
 	SELECT * INTO t FROM dipei.traslado_sede WHERE traslado_sede_id = id FOR UPDATE;
-	IF t.estado <> 'DIFERENCIA' THEN
+	IF t.estado NOT IN ('DIFERENCIA', 'RESUELTO') THEN
 		RAISE EXCEPTION 'DL: El traslado % no tiene una diferencia pendiente. Actualice la pantalla.', id USING ERRCODE = 'P0001';
 	END IF;
 	IF fecha IS NULL OR fecha < t.fecha_recibe THEN
@@ -322,6 +371,35 @@ BEGIN
 	UPDATE dipei.traslado_sede SET estado = 'CONCILIADO', valor_recibido = valor, fecha_completa = fecha, fk_usuario_completa = usuario, completado = now(),
 		nota = left(concat_ws(' / ', nota, btrim(explica)), 200)
 	 WHERE traslado_sede_id = id;
+	RETURN t.valor - t.valor_recibido;
+END;
+$function$;
+
+-- WCD-FIN-012 (R-002): un administrador cierra la diferencia, caso por caso. Queda quién responde y por qué; no se mueve plata
+-- ni se le cobra a nadie. Devuelve cuánto quedó faltando.
+CREATE OR REPLACE FUNCTION dipei.fn_traslado_sede_resolver(id integer, usuario integer, responde varchar, motivo varchar)
+ RETURNS numeric
+ LANGUAGE plpgsql
+AS $function$
+DECLARE t dipei.traslado_sede;
+BEGIN
+	IF NOT EXISTS (SELECT 1 FROM dipei.usuario u WHERE u.usuario_id = usuario AND u.usuario_admin AND u.usuario_estado) THEN
+		RAISE EXCEPTION 'DL: Solo un administrador puede cerrar una diferencia.' USING ERRCODE = 'P0001';
+	END IF;
+	IF length(COALESCE(btrim(responde), '')) < 3 THEN
+		RAISE EXCEPTION 'DL: Escriba quién responde por lo que falta.' USING ERRCODE = 'P0001';
+	END IF;
+	IF length(COALESCE(btrim(motivo), '')) < 10 THEN
+		RAISE EXCEPTION 'DL: Explique la decisión (mínimo 10 caracteres).' USING ERRCODE = 'P0001';
+	END IF;
+	SELECT * INTO t FROM dipei.traslado_sede WHERE traslado_sede_id = id FOR UPDATE;
+	IF NOT FOUND OR t.estado <> 'DIFERENCIA' THEN
+		RAISE EXCEPTION 'DL: El traslado % no tiene una diferencia pendiente. Actualice la pantalla.', id USING ERRCODE = 'P0001';
+	END IF;
+	UPDATE dipei.traslado_sede SET estado = 'RESUELTO', responsable = left(upper(btrim(responde)), 80), motivo_cierre = left(btrim(motivo), 200),
+		fk_usuario_resuelve = usuario, resuelto = now()
+	 WHERE traslado_sede_id = id;
+	UPDATE dipei.prorroga_sede SET estado = 'RESUELTA' WHERE fk_traslado = id AND estado = 'DIFERENCIA';
 	RETURN t.valor - t.valor_recibido;
 END;
 $function$;
@@ -385,6 +463,9 @@ BEGIN
 	SELECT * INTO s FROM dipei.prorroga_sede WHERE fk_prorroga = NEW.prorroga_id FOR UPDATE;
 	IF FOUND AND s.estado IN ('TRANSITO', 'DIFERENCIA') THEN
 		RAISE EXCEPTION 'DL: La plata de esta prórroga va en el traslado % y aún no está conciliada. Primero recíbala o devuélvala en Dinero entre sucursales.', s.fk_traslado USING ERRCODE = 'P0001';
+	END IF;
+	IF FOUND AND s.estado = 'BANCO' THEN
+		UPDATE dipei.prorroga_sede SET estado = 'ANULADA' WHERE prorroga_sede_id = s.prorroga_sede_id;
 	END IF;
 	IF NOT FOUND OR s.estado <> 'PENDIENTE' THEN
 		RETURN NULL;
@@ -483,7 +564,7 @@ BEGIN
 	          WHERE table_schema = 'dipei' AND table_name = 'prorroga' AND privilege_type = 'INSERT' AND grantee NOT IN ('PUBLIC', current_user) LOOP
 		EXECUTE format('GRANT SELECT, INSERT, UPDATE ON dipei.prorroga_sede, dipei.traslado_sede TO %I', r.grantee);
 		EXECUTE format('GRANT USAGE, SELECT, UPDATE ON SEQUENCE dipei.prorroga_sede_prorroga_sede_id_seq, dipei.traslado_sede_traslado_sede_id_seq TO %I', r.grantee);
-		EXECUTE format('GRANT EXECUTE ON FUNCTION dipei.fn_sede_nombre(integer), dipei.fn_sedes_esperar(integer, integer), dipei.fn_prorroga_sede_nueva(integer, integer, integer), dipei.fn_traslado_sede_entregar(integer[], integer, integer, date, varchar, varchar), dipei.fn_traslado_sede_ingresar(integer, integer, date, numeric), dipei.fn_traslado_sede_recibir(integer, integer, integer, date, numeric, varchar), dipei.fn_traslado_sede_completar(integer, integer, integer, date, varchar), dipei.fn_traslado_sede_deshacer(integer, integer, integer, varchar) TO %I', r.grantee);
+		EXECUTE format('GRANT EXECUTE ON FUNCTION dipei.fn_sede_nombre(integer), dipei.fn_sedes_esperar(integer, integer), dipei.fn_prorroga_sede_nueva(integer, integer, integer), dipei.fn_traslado_sede_entregar(integer[], integer, integer, date, varchar, varchar), dipei.fn_traslado_sede_ingresar(integer, integer, date, numeric), dipei.fn_traslado_sede_recibir(integer, integer, integer, date, numeric, varchar), dipei.fn_traslado_sede_completar(integer, integer, integer, date, varchar), dipei.fn_traslado_sede_deshacer(integer, integer, integer, varchar), dipei.fn_traslado_sede_resolver(integer, integer, varchar, varchar) TO %I', r.grantee);
 	END LOOP;
 END
 $$;

@@ -1,6 +1,6 @@
 # Probar el programa original y el nuevo lado a lado
 
-WCD-QA-006. Sirve para comprobar que el programa nuevo da los mismos resultados que el que está en uso, con operaciones reales y sin tocar producción.
+WCD-QA-007. Sirve para comprobar que el programa nuevo da los mismos resultados que el que está en uso, con operaciones reales y sin tocar producción.
 
 Cada programa trabaja sobre **su propia copia** de la misma base. Se hacen las mismas operaciones en los dos y se compara todo lo que quedó escrito, tabla por tabla y columna por columna, además de las consultas y los informes. No se envía nada a Mekano, a la DIAN, por correo ni por WhatsApp.
 
@@ -96,11 +96,12 @@ Están en `tests/Comparacion/conocidas.cjs`, cada una limitada a sus campos: si 
 | Diferencia | Regla |
 |---|---|
 | El vencimiento cae de 1 a 4 días después | Día hábil y conservación del día 29, 30 o 31 (`FINANCIAL-FORMULAS.md` §2). El interés es el mismo |
-| Registro del medio de pago de una venta | D-14 |
-| Caja de menores con abonos de separados | D-15 |
-| Sobrecosto en una compra de almacén | D-16 |
-| Caja al anular el retiro de un vehículo | D-17 |
+| Registro del medio de pago de una venta | D-16 |
+| Caja de menores con abonos de separados | D-17 |
+| Sobrecosto en una compra de almacén | D-18 |
+| Caja al anular el retiro de un vehículo | D-19 |
 | Abono a capital en el mismo contrato y prórrogas entre sedes | D-08 y D-09. `preparar.cjs` las deja apagadas para comparar |
+| Aprobación de bajas y de cierres con diferencia | D-14. También quedan apagadas para comparar |
 | Meses adelantados | R-001: el original no tiene tope |
 
 No se comparan la hora de guardado, la bitácora `evento` (el nuevo anota más) ni `log_facte_fe` y `factura.estado_dian` (envío a Mekano, aplazado).

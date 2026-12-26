@@ -23,7 +23,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class CuentasSedesController extends Controller
 {
-    private const SECCIONES = ['entregar', 'recibir', 'transito', 'conciliadas', 'diferencias', 'historial', 'reporte'];
+    private const SECCIONES = ['entregar', 'recibir', 'transito', 'diferencias', 'banco', 'conciliadas', 'historial', 'reporte'];
 
     public function __construct(private CuentasSedesService $cuentas, private SesionCi $sesion, private Permisos $permisos) {}
 
@@ -50,6 +50,7 @@ class CuentasSedesController extends Controller
             'ver' => $ver,
             'resumen' => $resumen,
             'verReporte' => $verReporte,
+            'esAdmin' => $this->esAdmin(),
             'negocioId' => $negocio,
             'puedeOperar' => $this->permisos->tiene(CuentasSedesService::PERMISO_CONFIRMAR),
             'fecha' => $this->sesion->get('fechaUsuario'),
@@ -66,6 +67,7 @@ class CuentasSedesController extends Controller
             'conciliadas' => ['traslados' => $this->cuentas->traslados($negocio, ['CONCILIADO'])],
             'diferencias' => ['traslados' => $this->cuentas->traslados($negocio, ['DIFERENCIA'])],
             'historial' => ['traslados' => $this->cuentas->traslados($negocio)],
+            'banco' => $this->fechas($request) + ['pagos' => $this->cuentas->porBanco($negocio, ...array_values($this->fechas($request)))],
             'reporte' => $this->reporte($request),
         });
     }
@@ -120,6 +122,21 @@ class CuentasSedesController extends Controller
             $this->texto($request, 'fechaTraslado'), $this->texto($request, 'nota'))).' que faltaban. El traslado quedó conciliado.', 'No se pudo cerrar la diferencia. No se guardó ningún cambio.');
     }
 
+    /** POST traslado_resolver (administrador): traslado, responsable y motivo. Cierra la diferencia sin mover plata (WCD-FIN-012). */
+    public function resolver(Request $request): Response
+    {
+        if (! $this->esAdmin()) {
+            return $this->volver('diferencias', 'error', 'Solo un administrador puede cerrar una diferencia.');
+        }
+        $motivo = $this->texto($request, 'motivo');
+        if (mb_strlen($motivo) < 10) {
+            return $this->volver('diferencias', 'error', 'Explique la decisión (mínimo 10 caracteres).');
+        }
+
+        return $this->operar('diferencias', 'historial', fn (): string => 'Diferencia de $'.pesos($this->cuentas->resolver($this->traslado($request), $this->usuario(),
+            $this->texto($request, 'responsable'), $motivo)).' cerrada. No se le cobró a nadie ni se movió dinero de las cajas.', 'No se pudo cerrar la diferencia. No se guardó ningún cambio.');
+    }
+
     /** POST traslado_deshacer (151): traslado y motivo. La que entregó anula la entrega; la que recibió, su confirmación. */
     public function deshacer(Request $request): Response
     {
@@ -133,8 +150,8 @@ class CuentasSedesController extends Controller
             : 'Confirmación anulada: el traslado vuelve a quedar en tránsito.', 'No se pudo corregir el traslado. No se guardó ningún cambio.');
     }
 
-    /** @return array<string, mixed> */
-    private function reporte(Request $request): array
+    /** Rango pedido en la dirección; si falta o no es válido, los últimos 30 días. @return array{desde: string, hasta: string} */
+    private function fechas(Request $request): array
     {
         $dia = function (string $campo, string $defecto) use ($request): string {
             $valor = $request->query($campo);
@@ -143,12 +160,20 @@ class CuentasSedesController extends Controller
             return $fecha && $fecha->format('Y-m-d') === $valor ? $valor : $defecto;
         };
         $hasta = $dia('hasta', date('Y-m-d'));
-        $desde = $dia('desde', date('Y-m-d', (int) strtotime("$hasta -30 days")));
+
+        return ['desde' => $dia('desde', date('Y-m-d', (int) strtotime("$hasta -30 days"))), 'hasta' => $hasta];
+    }
+
+    /** @return array<string, mixed> */
+    private function reporte(Request $request): array
+    {
+        ['desde' => $desde, 'hasta' => $hasta] = $this->fechas($request);
         $consolidado = $this->cuentas->consolidado();
         $sede = AbonoCapitalService::pesosEnteros($request->query('sucursal'));
         $elegida = array_values(array_filter($consolidado, fn ($f) => (int) $f->id === $sede))[0] ?? null;
 
         return ['consolidado' => $consolidado, 'empleados' => $this->cuentas->porEmpleado($desde, $hasta), 'desde' => $desde, 'hasta' => $hasta, 'elegida' => $elegida,
+            'pagos' => $this->cuentas->porBanco($elegida ? $sede : null, $desde, $hasta),
             'prorrogas' => $elegida ? array_merge($this->cuentas->pendientes($sede, 'recibe'), $this->cuentas->pendientes($sede, 'dueno')) : [],
             'traslados' => $elegida ? $this->cuentas->traslados($sede, ['TRANSITO', 'DIFERENCIA']) : []];
     }
@@ -175,6 +200,11 @@ class CuentasSedesController extends Controller
     private function negocio(): int
     {
         return (int) $this->sesion->get('negocioId');
+    }
+
+    private function esAdmin(): bool
+    {
+        return $this->sesion->get('admin') === 't';
     }
 
     private function usuario(): int

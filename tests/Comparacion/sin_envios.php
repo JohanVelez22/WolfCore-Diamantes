@@ -1,7 +1,7 @@
 <?php
 
 /**
- * WCD-QA-006: evita que el programa original envíe algo fuera del equipo durante la comparación lado a lado.
+ * WCD-QA-007: evita que el programa original envíe algo fuera del equipo durante la comparación lado a lado.
  *
  * El original llama a Mekano, WhatsApp y Amazon con direcciones escritas en el código. Se levanta con un PHP SIN la extensión curl y estas
  * funciones ocupan su lugar: ninguna abre una conexión. A Mekano se le contesta lo que contestaría una factura nueva (el tercero y la referencia

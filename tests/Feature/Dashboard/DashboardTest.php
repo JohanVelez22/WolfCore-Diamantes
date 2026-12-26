@@ -4,9 +4,11 @@ namespace Tests\Feature\Dashboard;
 
 use App\Services\Dashboard\CifrasTableroService;
 use App\Services\Dashboard\PanelService;
+use App\Services\Movimientos\CuentasSedesService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
 use Illuminate\Testing\TestResponse;
+use Mockery\MockInterface;
 use stdClass;
 use Tests\TestCase;
 
@@ -138,6 +140,57 @@ class DashboardTest extends TestCase
             ->assertSee('3 contrato(s) en proceso de remate sin decisión')
             ->assertDontSee('Progreso de deudas entre negocios')
             ->assertSee('Punto 01 &lt;X&gt;', false);
+    }
+
+    /** WCD-NOT-002: la ventana sale al entrar, una sola vez por sede, y ofrece la operación solo a quien puede hacerla. */
+    public function test_ventana_de_deudas_entre_sedes_sale_una_vez(): void
+    {
+        $this->falsearPanel(factura: 'f', remates: 0);
+        $this->falsearSedes(urgente: true);
+
+        $this->conSesion([150, 151])->get('/dashboard')->assertOk()->assertSee('id="wc-sedes"', false)
+            ->assertSee('Tiene $80.000 que NO son de esta sucursal')->assertSee('Registrar entrega')->assertDontSee('Otras sucursales');
+        $this->get('/dashboard')->assertOk()->assertDontSee('id="wc-sedes"', false)->assertSee('Tiene $80.000 que NO son de esta sucursal');
+    }
+
+    public function test_ventana_de_deudas_segun_el_permiso(): void
+    {
+        $this->falsearPanel(factura: 'f', remates: 0);
+        $this->falsearSedes(urgente: true);
+
+        $this->conSesion([58])->get('/dashboard')->assertOk()->assertDontSee('id="wc-sedes"', false)->assertDontSee('$80.000');
+        $this->conSesion([150])->get('/dashboard')->assertSee('Ver detalle')->assertDontSee('Registrar entrega');
+        // El 152 ve además lo de otras sedes, sin repetir lo de la suya
+        $this->conSesion([150, 152])->get('/dashboard')->assertSee('Otras sucursales')
+            ->assertSee('D04 le debe $50.000 a D07 (desde el 15/12/2026)')->assertDontSee('D01 le debe');
+    }
+
+    public function test_ventana_no_sale_si_solo_falta_que_otra_sede_confirme(): void
+    {
+        $this->falsearPanel(factura: 'f', remates: 0);
+        $this->falsearSedes(urgente: false);
+
+        $this->conSesion([150])->get('/dashboard')->assertOk()->assertDontSee('id="wc-sedes"', false);
+    }
+
+    /** Los recordatorios de Mekano son otro aviso: no abren la ventana de sucursales. */
+    public function test_ventana_no_sale_por_avisos_de_mekano(): void
+    {
+        $this->falsearPanel(factura: 'f', remates: 0, mekano: true);
+
+        $this->conSesion([131, 150])->get('/dashboard')->assertOk()->assertSee('Nota pendiente en Mekano')->assertDontSee('id="wc-sedes"', false);
+    }
+
+    private function falsearSedes(bool $urgente): void
+    {
+        $this->mock(CuentasSedesService::class, function (MockInterface $m) use ($urgente): void {
+            $m->shouldReceive('avisos')->with(13)->andReturn([['clave' => $urgente ? 'entregar' : 'sale', 'texto' => 'Tiene $80.000 que NO son de esta sucursal', 'detalle' => '1 prórroga',
+                'url' => 'http://wolfcore.test/cuentas_sedes?ver=entregar', 'icono' => 'fa-truck', 'urgente' => $urgente]]);
+            $m->shouldReceive('deudas')->andReturn([
+                (object) ['estado' => 'PENDIENTE', 'debe_id' => '13', 'debe' => 'D01', 'recibe_id' => '22', 'recibe' => 'D04', 'cantidad' => '1', 'total' => '80000', 'desde' => '2026-12-15'],
+                (object) ['estado' => 'PENDIENTE', 'debe_id' => '22', 'debe' => 'D04', 'recibe_id' => '30', 'recibe' => 'D07', 'cantidad' => '1', 'total' => '50000', 'desde' => '2026-12-15'],
+            ]);
+        });
     }
 
     public function test_pagina_con_facturacion_muestra_resoluciones_y_deudas(): void
@@ -293,7 +346,7 @@ class DashboardTest extends TestCase
      */
     private function conSesion(array $permisos, array $cookies = [], array $extra = []): static
     {
-        $control = str_repeat('0', 140);
+        $control = str_repeat('0', 160);
         foreach ($permisos as $p) {
             $control[$p - 1] = '1';
         }
@@ -362,11 +415,11 @@ class DashboardTest extends TestCase
         });
     }
 
-    private function falsearPanel(string $factura, int $remates): void
+    private function falsearPanel(string $factura, int $remates, bool $mekano = false): void
     {
-        $this->app->instance(PanelService::class, new class($factura, $remates) extends PanelService
+        $this->app->instance(PanelService::class, new class($factura, $remates, $mekano) extends PanelService
         {
-            public function __construct(private string $factura, private int $remates) {}
+            public function __construct(private string $factura, private int $remates, private bool $mekano) {}
 
             public function datosNegocio(int $negocioId): ?stdClass
             {
@@ -391,7 +444,12 @@ class DashboardTest extends TestCase
 
             public function mekanoDisponible(): bool
             {
-                return false;
+                return $this->mekano;
+            }
+
+            public function recordatoriosMekano(int $negocioId, string $fecha, int $dia): array
+            {
+                return [['clave' => 'notas_credito', 'texto' => 'Nota pendiente en Mekano', 'detalle' => '1 nota', 'urgente' => true]];
             }
         });
     }

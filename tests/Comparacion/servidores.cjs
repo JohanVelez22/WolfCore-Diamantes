@@ -1,5 +1,5 @@
 /**
- * WCD-QA-006: levanta los dos programas, cada uno contra su copia y sin envíos (Mekano, DIAN, correo, WhatsApp).
+ * WCD-QA-007: levanta los dos programas, cada uno contra su copia y sin envíos (Mekano, DIAN, correo, WhatsApp).
  *
  *   node tests/Comparacion/servidores.cjs         quedan abiertos hasta cerrar la ventana o pulsar Ctrl+C
  */

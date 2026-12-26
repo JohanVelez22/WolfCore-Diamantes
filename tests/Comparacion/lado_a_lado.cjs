@@ -1,5 +1,5 @@
 /**
- * WCD-QA-006: hace las mismas operaciones en el programa original y en el nuevo, cada uno sobre su copia, y compara lo que mostró la pantalla
+ * WCD-QA-007: hace las mismas operaciones en el programa original y en el nuevo, cada uno sobre su copia, y compara lo que mostró la pantalla
  * y todo lo que quedó escrito en la base.
  *
  *   node tests/Comparacion/lado_a_lado.cjs                 todas

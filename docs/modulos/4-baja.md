@@ -34,3 +34,4 @@
 
 * **2026-12-22, Diamantes, laboratorio:** 27/27 iguales (14 casos); PHPUnit 3/3 del módulo.
 * Activación: agregar las rutas de §1 al bloque de Laravel en Nginx. Reversión: quitarlas.
+* 2026-12-26: la baja es una solicitud que aprueba un administrador; ver `7-reglas-caja-bajas-permisos.md`.

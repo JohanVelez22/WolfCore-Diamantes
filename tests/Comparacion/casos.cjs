@@ -1,5 +1,5 @@
 /**
- * WCD-QA-006: operaciones que se repiten en los dos programas. Los contratos y artículos se escogen de la copia con consultas, así que sirven en
+ * WCD-QA-007: operaciones que se repiten en los dos programas. Los contratos y artículos se escogen de la copia con consultas, así que sirven en
  * cualquier copia de la base. Cada caso: { grupo, nombre, hace, datos(ctx) , sabida? }. `sabida` nombra la regla por la que el resultado cambia a
  * propósito (conocidas.cjs) y los campos en que se admite: se ejecuta igual y se informa aparte, sin contarla como descuadre.
  */

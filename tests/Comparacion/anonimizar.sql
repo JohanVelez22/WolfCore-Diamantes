@@ -1,4 +1,4 @@
--- WCD-QA-006: cambia los datos personales y las claves de una copia recién restaurada del programa original y crea los usuarios de prueba.
+-- WCD-QA-007: cambia los datos personales y las claves de una copia recién restaurada del programa original y crea los usuarios de prueba.
 -- La ejecuta preparar.cjs: psql -v clave=… -v sede=… -v admin=… -v cajero=… -f anonimizar.sql. No toca valores, fechas ni consecutivos.
 \set ON_ERROR_STOP on
 

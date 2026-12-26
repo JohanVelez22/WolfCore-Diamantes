@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Peticiones;
 use App\Http\Controllers\Controller;
 use App\Services\Peticiones\PeticionesService;
 use App\Support\CodeIgniter\SesionCi;
+use App\Support\Permisos;
 use App\Support\Peticiones\PeticionInvalida;
+use App\Support\Peticiones\ReglasAprobacion;
 use App\Support\Respuestas;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -18,10 +20,13 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class PeticionesController extends Controller
 {
-    /** Opción del menú lateral que se marca activa (no existe en dipei.menu). */
+    /** Opción del menú lateral que se marca activa cuando dipei.menu no la tiene. */
     public const LINK_ACTIVO = 998;
 
-    public function __construct(private PeticionesService $peticiones, private SesionCi $sesion) {}
+    /** Opción de dipei.menu (2026-12_reglas_caja_bajas_permisos.sql). */
+    public const MENU = 153;
+
+    public function __construct(private PeticionesService $peticiones, private SesionCi $sesion, private Permisos $permisos, private ReglasAprobacion $reglas) {}
 
     public function pantalla(): Response
     {
@@ -34,10 +39,12 @@ class PeticionesController extends Controller
 
         return response()->view('peticiones.index', [
             'tittle' => 'Peticiones',
-            'linkActivo' => self::LINK_ACTIVO,
+            'linkActivo' => $this->permisos->tiene(self::MENU) ? self::MENU : self::LINK_ACTIVO,
             'sinMasScripts' => false,
             'esAdmin' => $esAdmin,
             'delNegocio' => $esAdmin ? $this->peticiones->delNegocio($negocio) : [],
+            'otrasSedes' => $esAdmin && $this->reglas->diferenciaCaja() ? $this->peticiones->diferenciasDeOtrasSedes($this->sedes(), $negocio) : [],
+            'usuarioId' => (int) $this->sesion->get('usuarioId'),
             'mias' => $mias,
         ]);
     }
@@ -66,12 +73,12 @@ class PeticionesController extends Controller
             return $this->volver('error', 'Solo un administrador puede rechazar peticiones.');
         }
         try {
-            $this->peticiones->rechazar((int) $request->post('peticion'), $this->administrador(), (string) $request->post('respuesta'));
+            $resultado = $this->peticiones->rechazar((int) $request->post('peticion'), $this->administrador(), (string) $request->post('respuesta'));
         } catch (PeticionInvalida $error) {
             return $this->volver('error', $error->getMessage());
         }
 
-        return $this->volver('ok', 'Petición rechazada. No se cambió nada.');
+        return $this->volver('ok', 'Petición rechazada. '.$resultado);
     }
 
     /** Administrador = usuario_admin 't' (en CodeIgniter userdata('admin') == true también acepta 'f'; aquí no). */
@@ -80,7 +87,7 @@ class PeticionesController extends Controller
         return $this->sesion->get('admin') === 't' || $this->sesion->get('admin') === true;
     }
 
-    /** @return array{id: int, usuario: string, negocio: int, fechaMin: string, fechaMax: string} */
+    /** @return array{id: int, usuario: string, negocio: int, fechaMin: string, fechaMax: string, sedes: list<int>} */
     private function administrador(): array
     {
         return [
@@ -89,12 +96,19 @@ class PeticionesController extends Controller
             'negocio' => (int) $this->sesion->get('negocioId'),
             'fechaMin' => (string) $this->sesion->get('fechaMin'),
             'fechaMax' => (string) $this->sesion->get('fechaMax'),
+            'sedes' => $this->sedes(),
         ];
+    }
+
+    /** @return list<int> sedes que el usuario tiene en su sesión */
+    private function sedes(): array
+    {
+        return array_map('intval', array_keys((array) $this->sesion->get('negocios', [])));
     }
 
     private function exigirActiva(): void
     {
-        if (! config('wolfcore.peticiones.activo')) {
+        if (! $this->reglas->bandeja()) {
             abort(404);
         }
     }
