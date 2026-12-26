@@ -2,9 +2,11 @@
 
 namespace Tests\Feature\Parametrizacion;
 
+use App\Services\Parametrizacion\DiasAtrasService;
 use App\Services\Parametrizacion\UsuariosService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
+use PHPUnit\Framework\Attributes\TestWith;
 use stdClass;
 use Tests\TestCase;
 
@@ -98,6 +100,18 @@ class UsuariosTest extends TestCase
             $this->assertSame('false', $this->post('/codificar_password', ['passwordUsuario' => 'mala'] + $datos)->getContent());
         }
         $this->assertSame('false', $this->post('/codificar_password', ['passwordUsuario' => 'Clave123'] + $datos)->getContent());
+    }
+
+    #[TestWith(['30', null, true, 'El máximo es 3 días'])]
+    #[TestWith(['30', 3, true, 'El máximo es 3 días'])]
+    #[TestWith(['2', 3, false, 'Solo un administrador'])]
+    #[TestWith(['2', 3, true, ''])]
+    #[TestWith(['10950', 10950, false, ''])]
+    #[TestWith(['3', null, false, ''])]
+    public function test_dias_hacia_atras_de_un_usuario(string $valor, ?int $actual, bool $esAdmin, string $error): void
+    {
+        $this->assertSame($error, substr(DiasAtrasService::errorDiasUsuario($valor, $actual, $esAdmin, 3), 0, strlen($error) ?: null));
+        $this->assertSame('', DiasAtrasService::errorDiasUsuario($valor, $actual, $esAdmin, null), 'Sin la migración no cambia nada');
     }
 
     public function test_regla_de_contrasena(): void

@@ -4,6 +4,7 @@ namespace App\Services\Sistema;
 
 use App\Support\CodeIgniter\ConsultaCi;
 use App\Support\Configuracion;
+use App\Support\ErrorOperacion;
 use Illuminate\Support\Facades\DB;
 use stdClass;
 use Throwable;
@@ -132,7 +133,7 @@ class ConfiguracionService
             report($e);
             $this->configuracion->olvidar();
 
-            return ['ok' => false, 'mensaje' => 'No se pudieron guardar los ajustes; no se cambió nada.', 'cambios' => [], 'errores' => []];
+            return ['ok' => false, 'mensaje' => ErrorOperacion::mensaje($e, 'No se pudieron guardar los ajustes; no se cambió nada.'), 'cambios' => [], 'errores' => []];
         }
         $this->configuracion->olvidar();
 

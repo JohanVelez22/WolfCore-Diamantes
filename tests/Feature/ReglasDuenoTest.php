@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Services\Informes\BajasService;
+use App\Services\Parametrizacion\DiasAtrasService;
 use App\Services\Parametrizacion\SedesConsultaService;
 use App\Services\Peticiones\PeticionesService;
 use App\Services\Sistema\RespaldosPermisoService;
@@ -15,9 +16,9 @@ use Tests\TestCase;
 use Throwable;
 
 /**
- * Reglas del dueño R-004, R-006, R-009 y R-010 (docs/modulos/7-reglas-caja-bajas-permisos.md): viven en la base para que
+ * Reglas del dueño R-004, R-006, R-009, R-010 y R-057 (docs/modulos/7-reglas-caja-bajas-permisos.md): viven en la base para que
  * valgan igual en CodeIgniter y en Laravel. Aplica database/sql/2026-12_peticiones.sql y
- * 2026-12_reglas_caja_bajas_permisos.sql sobre una base sintética propia; nunca toca una base con datos. Sin PostgreSQL se
+ * 2026-12_reglas_caja_bajas_permisos.sql y 2026-12_dias_atras.sql sobre una base sintética propia; nunca toca una base con datos. Sin PostgreSQL se
  * omite y lo dice (mismas variables WOLFCORE_PG_* de IntegridadTest).
  */
 class ReglasDuenoTest extends TestCase
@@ -29,6 +30,8 @@ class ReglasDuenoTest extends TestCase
     private const GERENTE = 7;
 
     private const OFICINA = 8;
+
+    private const JEFE = 9;
 
     protected function setUp(): void
     {
@@ -56,6 +59,7 @@ class ReglasDuenoTest extends TestCase
         $this->esquema();
         DB::unprepared((string) file_get_contents(database_path('sql/2026-12_peticiones.sql')));
         DB::unprepared((string) file_get_contents(database_path('sql/2026-12_reglas_caja_bajas_permisos.sql')));
+        DB::unprepared((string) file_get_contents(database_path('sql/2026-12_dias_atras.sql')));
     }
 
     protected function tearDown(): void
@@ -186,25 +190,89 @@ class ReglasDuenoTest extends TestCase
         $this->assertSame(0, DB::table('dipei.peticion')->count());
     }
 
-    public function test_solo_descarga_copias_quien_autorice_el_dueno_y_cada_intento_queda_anotado(): void
+    public function test_descargan_copias_los_administradores_y_a_quien_ellos_autoricen_y_cada_intento_queda_anotado(): void
     {
         $permiso = app(RespaldosPermisoService::class);
-        $this->assertFalse($permiso->registrarDescarga(self::GERENTE, 1, 'bd', '10.0.0.1'), 'Sin dueño nombrado nadie descarga, ni un administrador');
-
-        DB::select("SELECT dipei.fn_respaldo_fijar_dueno('GERENTE')");
         $this->assertTrue($permiso->registrarDescarga(self::GERENTE, 1, 'bd', '10.0.0.1'));
-        $this->assertRechaza('Solo el dueño', fn () => $permiso->autorizar(self::OFICINA, self::OFICINA, 'Me autorizo yo mismo'));
+        $this->assertFalse($permiso->registrarDescarga(self::JEFE, 1, 'bd', '10.0.0.2'));
+        $this->assertRechaza('Solo un administrador', fn () => $permiso->autorizar(self::JEFE, self::JEFE, 'Me autorizo yo mismo'));
         $this->assertRechaza('no entra a Copias', fn () => $permiso->autorizar(self::GERENTE, self::CAJERA, 'Respaldo de la oficina'));
+        $this->assertRechaza('ya puede descargar', fn () => $permiso->autorizar(self::GERENTE, self::OFICINA, 'Respaldo de la oficina'));
 
-        $permiso->autorizar(self::GERENTE, self::OFICINA, 'Respaldo de la oficina');
-        $this->assertTrue($permiso->autorizado(self::OFICINA));
-        $this->assertFalse($permiso->dueno(self::OFICINA));
-        $permiso->retirar(self::GERENTE, self::OFICINA, 'Ya no lo necesita');
-        $this->assertFalse($permiso->autorizado(self::OFICINA));
-        $this->assertRechaza('dueño no se quita', fn () => $permiso->retirar(self::GERENTE, self::GERENTE, 'Quitar al dueño'));
+        $permiso->autorizar(self::GERENTE, self::JEFE, 'Respaldo de la oficina');
+        $this->assertTrue($permiso->registrarDescarga(self::JEFE, 1, 'bd', '10.0.0.2'));
+        $this->assertFalse($permiso->administra(self::JEFE), 'Descargar no deja dar el permiso a otros');
+        $permiso->retirar(self::OFICINA, self::JEFE, 'Ya no lo necesita');
+        $this->assertFalse($permiso->autorizado(self::JEFE));
 
-        $this->assertSame([['gerente', 't'], ['gerente', 'f']], array_map(fn ($d) => [$d->usuario, $d->permitida], $permiso->descargas()));
-        $this->assertCount(2, $permiso->historial());
+        DB::table('dipei.usuario')->where('usuario_id', self::OFICINA)->update(['usuario_estado' => false]);
+        $this->assertFalse($permiso->autorizado(self::OFICINA), 'Un administrador desactivado no descarga');
+        $this->assertSame([['jefe', 't'], ['jefe', 'f'], ['gerente', 't']], array_map(fn ($d) => [$d->usuario, $d->permitida], $permiso->descargas()));
+    }
+
+    public function test_nadie_pasa_del_maximo_de_dias_y_quien_tiene_menos_conserva_los_suyos(): void
+    {
+        $this->assertSame([$this->dia(-3), $this->dia(-3), $this->dia(0)], array_map($this->minima(...), [self::GERENTE, self::JEFE, self::CAJERA]));
+
+        DB::table('dipei.configuracion')->where('clave', 'dias_atras_maximo')->update(['valor' => '5', 'fk_usuario' => self::GERENTE]);
+        $this->assertSame([$this->dia(-5), $this->dia(-3)], array_map($this->minima(...), [self::GERENTE, self::JEFE]));
+        $this->assertRechaza('Solo un administrador', fn () => DB::table('dipei.configuracion')->where('clave', 'dias_atras_maximo')->update(['valor' => '30', 'fk_usuario' => self::JEFE]));
+    }
+
+    public function test_la_ampliacion_vale_para_la_persona_la_sede_o_todas_y_se_puede_quitar(): void
+    {
+        $dias = app(DiasAtrasService::class);
+        $motivo = 'Una semana sin internet';
+
+        $dias->ampliar(self::GERENTE, null, 13, 7, $this->dia(1), $motivo);
+        $this->assertSame($this->dia(-7), $this->minima(self::CAJERA, 13));
+        $this->assertSame($this->dia(0), $this->minima(self::CAJERA, 14), 'Otra sede sigue igual');
+        $dias->ampliar(self::GERENTE, self::JEFE, null, 9, $this->dia(0), $motivo);
+        $this->assertSame([$this->dia(-9), $this->dia(-7)], [$this->minima(self::JEFE, 13), $this->minima(self::GERENTE, 13)]);
+        $dias->ampliar(self::OFICINA, null, null, 20, $this->dia(0), $motivo);
+        $this->assertSame($this->dia(-20), $this->minima(self::CAJERA, 14));
+
+        [$todas] = $dias->ampliaciones();
+        $this->assertSame(['Todas las sedes', 'oficina', $motivo, 't'], [$todas->para, $todas->otorgo, $todas->motivo, $todas->vigente]);
+        $this->assertRechaza('Solo un administrador', fn () => $dias->quitar(self::JEFE, (int) $todas->ampliacion_id));
+        $dias->quitar(self::GERENTE, (int) $todas->ampliacion_id);
+        $this->assertSame($this->dia(0), $this->minima(self::CAJERA, 14));
+        $this->assertRechaza('ya no está vigente', fn () => $dias->quitar(self::GERENTE, (int) $todas->ampliacion_id));
+    }
+
+    public function test_la_ampliacion_no_se_corre_con_los_dias_y_se_acaba_al_vencer(): void
+    {
+        app(DiasAtrasService::class)->ampliar(self::GERENTE, null, 13, 7, $this->dia(1), 'Una semana sin internet');
+        $pasa = fn (int $dias) => DB::statement('UPDATE dipei.dias_atras_ampliacion SET ampliacion_desde = ampliacion_desde - ?::integer, ampliacion_vence = ampliacion_vence - ?::integer', [$dias, $dias]);
+
+        $pasa(1);
+        $this->assertSame($this->dia(-8), $this->minima(self::CAJERA, 13), 'Al día siguiente sigue la misma fecha');
+        $pasa(1);
+        $this->assertSame($this->dia(0), $this->minima(self::CAJERA, 13), 'Vencida, vuelven los días normales');
+    }
+
+    #[TestWith([self::JEFE, 13, 7, 1, 'Una semana sin internet', 'Solo un administrador'])]
+    #[TestWith([self::GERENTE, 13, 3, 1, 'Una semana sin internet', 'más de 3 y hasta 365'])]
+    #[TestWith([self::GERENTE, 13, 366, 1, 'Una semana sin internet', 'más de 3 y hasta 365'])]
+    #[TestWith([self::GERENTE, 13, 7, -1, 'Una semana sin internet', 'hasta cuándo'])]
+    #[TestWith([self::GERENTE, 13, 7, 31, 'Una semana sin internet', 'hasta cuándo'])]
+    #[TestWith([self::GERENTE, 13, 7, 1, 'corto', 'Escriba el motivo'])]
+    #[TestWith([self::GERENTE, 99, 7, 1, 'Una semana sin internet', 'Elija una sede'])]
+    public function test_la_ampliacion_valida_quien_dias_vencimiento_motivo_y_sede(int $quien, int $sede, int $dias, int $vence, string $motivo, string $error): void
+    {
+        $this->assertRechaza($error, fn () => app(DiasAtrasService::class)->ampliar($quien, null, $sede, $dias, $this->dia($vence), $motivo));
+        $this->assertSame(0, DB::table('dipei.dias_atras_ampliacion')->count());
+    }
+
+    private function minima(int $usuario, int $sede = 13): ?string
+    {
+        return app(DiasAtrasService::class)->fechaMinima($usuario, $sede);
+    }
+
+    /** Fecha de hoy en Colombia más $dias, según la base. */
+    private function dia(int $dias): string
+    {
+        return (string) DB::scalar("SELECT ((now() AT TIME ZONE 'America/Bogota')::date + ?::integer)::text", [$dias]);
     }
 
     private function cierre(string $diferencia, int $usuario = self::CAJERA): int
@@ -275,11 +343,12 @@ class ReglasDuenoTest extends TestCase
             CREATE TABLE dipei.negocio (negocio_id int PRIMARY KEY, negocio_globus varchar, negocio_solo_consulta boolean NOT NULL DEFAULT false);
             CREATE TABLE dipei.perfil (perfil_id int PRIMARY KEY, perfil_control varchar);
             CREATE TABLE dipei.usuario (usuario_id int PRIMARY KEY, usuario_usuario varchar, usuario_nombre varchar, usuario_admin boolean,
-                usuario_estado boolean DEFAULT true, fk_perfil int);
+                usuario_estado boolean DEFAULT true, fk_perfil int, rango_fechas int);
             CREATE SEQUENCE dipei.menu_id_seq;
             CREATE TABLE dipei.menu (menu_id int PRIMARY KEY, menu_id_padre int, menu_orden int, menu_nombre varchar, menu_referencia varchar,
                 menu_icono varchar, menu_estado boolean, menu_nivel int, menu_nombre_largo varchar, menu_link boolean);
-            CREATE TABLE dipei.configuracion (clave varchar UNIQUE, grupo varchar, orden int, nombre varchar, descripcion text, tipo varchar, valor text, valor_defecto text);
+            CREATE TABLE dipei.configuracion (clave varchar UNIQUE, grupo varchar, orden int, nombre varchar, descripcion text, tipo varchar, valor text, valor_defecto text,
+                minimo int, maximo int, unidad varchar, fk_usuario int);
             CREATE TABLE dipei.respaldo (respaldo_id serial);
             CREATE TABLE dipei.caja_cierre (cierre_id serial PRIMARY KEY, fk_negocio int, cierre_fecha date, fk_usuario int, cierre_diferencia numeric(16,2),
                 cierre_observacion varchar(300), cierre_activo boolean NOT NULL DEFAULT true, fk_usuario_reabre int, cierre_reabierto timestamptz, cierre_motivo_reabre varchar(300));
@@ -303,7 +372,8 @@ class ReglasDuenoTest extends TestCase
 
             INSERT INTO dipei.negocio VALUES (13, 'D4', false), (14, 'D9', false), (18, 'D14', true);
             INSERT INTO dipei.perfil VALUES (1, repeat('1', 152)), (2, rpad(repeat('0', 39) || '1', 152, '0'));
-            INSERT INTO dipei.usuario VALUES (25, 'cajera', 'CAJERA', false, true, 2), (7, 'gerente', 'GERENTE', true, true, 1), (8, 'oficina', 'OFICINA', true, true, 1);
+            INSERT INTO dipei.usuario VALUES (25, 'cajera', 'CAJERA', false, true, 2, 0), (7, 'gerente', 'GERENTE', true, true, 1, 10950),
+                (8, 'oficina', 'OFICINA', true, true, 1, 3), (9, 'jefe', 'JEFE', false, true, 1, 3);
             INSERT INTO dipei.tipo_compra VALUES (2, 'COMPRA DIRECTA');
             INSERT INTO dipei.compra VALUES (77, 1234, 13, 2, 3, true, 100000, 180000);
             INSERT INTO dipei.deco (fk_compra, deco_descrip) VALUES (77, 'CADENA ROTA');

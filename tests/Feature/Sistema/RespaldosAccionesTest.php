@@ -105,14 +105,14 @@ class RespaldosAccionesTest extends TestCase
         $this->assertCount(1, $this->cambios);
     }
 
-    public function test_solo_el_dueno_da_el_permiso_de_descargar(): void
+    public function test_solo_un_administrador_da_el_permiso_de_descargar(): void
     {
         $permiso = $this->permisoDescarga(true);
         $datos = ['usuario' => '8', 'motivo' => 'Respaldo de la oficina'];
         $this->post_('respaldos_autorizar', $datos, [100, 102], false)->assertHeader('Refresh', '0;url=http://wolfcore.test/dashboard');
         $this->assertSame([], $permiso->otorgados);
 
-        $permiso->esDueno = true;
+        $permiso->esAdministrador = true;
         $this->post_('respaldos_autorizar', $datos, [100], false);
         $this->assertSame([[25, 8, 'Respaldo de la oficina']], $permiso->otorgados);
     }
@@ -127,7 +127,7 @@ class RespaldosAccionesTest extends TestCase
             /** @var list<array{0: int, 1: int, 2: string}> */
             public array $otorgados = [];
 
-            public bool $esDueno = false;
+            public bool $esAdministrador = false;
 
             public function __construct(public bool $si) {}
 
@@ -136,9 +136,9 @@ class RespaldosAccionesTest extends TestCase
                 return $this->si;
             }
 
-            public function dueno(int $usuario): bool
+            public function administra(int $usuario): bool
             {
-                return $this->esDueno;
+                return $this->esAdministrador;
             }
 
             public function registrarDescarga(int $usuario, ?int $respaldo, string $parte, ?string $ip): bool
@@ -148,9 +148,9 @@ class RespaldosAccionesTest extends TestCase
                 return $this->si;
             }
 
-            public function autorizar(int $dueno, int $usuario, string $motivo): void
+            public function autorizar(int $administrador, int $usuario, string $motivo): void
             {
-                $this->otorgados[] = [$dueno, $usuario, $motivo];
+                $this->otorgados[] = [$administrador, $usuario, $motivo];
             }
         };
         $this->app->instance(RespaldosPermisoService::class, $permiso);

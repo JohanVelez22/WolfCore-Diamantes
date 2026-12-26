@@ -21,7 +21,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * Herramientas › Copias de Seguridad (sistema/C_Respaldos de Proyectodiamantes 3.9.0, permiso 100): la pantalla
  * (respaldos), la lista AJAX (respaldos_lista), marcar «Conservar» (respaldos_conservar), la descarga del archivo
- * (respaldos_descargar, permiso por persona que da el dueño: R-010) y las acciones que escriben (WCD-FEAT-064): crear, verificar, eliminar, aplicar la
+ * (respaldos_descargar, administradores y personas que ellos autoricen: R-010) y las acciones que escriben (WCD-FEAT-064): crear, verificar, eliminar, aplicar la
  * retención, probar la restauración en una base nueva y borrar esa base (RespaldosOperaciones). Como en CodeIgniter,
  * las acciones AJAX primero exigen AJAX (si no, 404) y después el permiso 102 cuando aplica.
  */
@@ -35,7 +35,7 @@ class RespaldosController extends Controller
     {
         $dir = $this->respaldos->dir();
         $usuario = (int) $sesion->get('usuarioId');
-        $esDueno = $this->descargas->dueno($usuario);
+        $administra = $this->descargas->administra($usuario);
 
         return response()->view('sistema.respaldos', [
             'tittle' => 'Copias de Seguridad',
@@ -51,11 +51,11 @@ class RespaldosController extends Controller
             'pendientes' => $this->consultas->basesVerificacionPendientes(),
             'puedeDescargar' => $this->descargas->autorizado($usuario),
             'puedeAdministrar' => $this->permisos->tiene(102),
-            'esDueno' => $esDueno,
-            'hayDueno' => $esDueno || $this->descargas->hayDueno(),
-            'autorizados' => $esDueno ? $this->descargas->historial() : [],
-            'candidatos' => $esDueno ? $this->descargas->candidatos() : [],
-            'registroDescargas' => $esDueno ? $this->descargas->descargas() : [],
+            'administraDescargas' => $administra,
+            'administradores' => $administra ? $this->descargas->administradores() : [],
+            'autorizados' => $administra ? $this->descargas->historial() : [],
+            'candidatos' => $administra ? $this->descargas->candidatos() : [],
+            'registroDescargas' => $administra ? $this->descargas->descargas() : [],
             'versionDump' => $this->respaldos->versionBinario('pg_dump'),
             'raiz' => str_replace('/', DIRECTORY_SEPARATOR, rtrim((string) config('wolfcore.ruta_publica_ci'), '/\\')),
             'php' => PHP_BINARY,
@@ -127,7 +127,7 @@ class RespaldosController extends Controller
     }
 
     /**
-     * POST respaldos_descargar (formulario; solo personas autorizadas por el dueño, R-010): envía el archivo. Campos id y parte (bd = la base
+     * POST respaldos_descargar (formulario; solo administradores y personas autorizadas, R-010): envía el archivo. Campos id y parte (bd = la base
      * .dump, archivos = el .zip de fotos y planos). Solo archivos registrados en dipei.respaldo y dentro de BACKUP_DIR;
      * la descarga y el intento sin permiso quedan anotados en dipei.respaldo_descarga.
      */
@@ -181,28 +181,28 @@ class RespaldosController extends Controller
         ]);
     }
 
-    /** POST respaldos_autorizar (formulario, solo el dueño): da el permiso de descargar. Campos usuario y motivo. */
+    /** POST respaldos_autorizar (formulario, solo un administrador): da el permiso de descargar. Campos usuario y motivo. */
     public function autorizar(Request $request, SesionCi $sesion): Response
     {
         return $this->cambiarPermiso($request, $sesion, $this->descargas->autorizar(...), 'Permiso otorgado: ya puede descargar copias.');
     }
 
-    /** POST respaldos_desautorizar (formulario, solo el dueño): quita el permiso. Campos usuario y motivo. */
+    /** POST respaldos_desautorizar (formulario, solo un administrador): quita el permiso. Campos usuario y motivo. */
     public function desautorizar(Request $request, SesionCi $sesion): Response
     {
         return $this->cambiarPermiso($request, $sesion, $this->descargas->retirar(...), 'Permiso retirado: ya no puede descargar copias.');
     }
 
-    /** @param  Closure(int, int, string): void  $cambio  recibe dueño, persona y motivo; la base vuelve a revisar que sea el dueño */
+    /** @param  Closure(int, int, string): void  $cambio  recibe administrador, persona y motivo; la base vuelve a revisar que lo sea */
     private function cambiarPermiso(Request $request, SesionCi $sesion, Closure $cambio, string $hecho): Response
     {
-        $dueno = (int) $sesion->get('usuarioId');
-        if (! $this->descargas->dueno($dueno)) {
+        $administrador = (int) $sesion->get('usuarioId');
+        if (! $this->descargas->administra($administrador)) {
             return Respuestas::denegar($request, 'dashboard');
         }
         $motivo = $request->post('motivo');
         try {
-            $cambio($dueno, (int) $request->post('usuario'), is_string($motivo) ? $motivo : '');
+            $cambio($administrador, (int) $request->post('usuario'), is_string($motivo) ? $motivo : '');
             $sesion->flash('ok', $hecho);
         } catch (QueryException $error) {
             $sesion->flash('error', ErrorOperacion::mensaje($error, 'No se pudo cambiar el permiso.'));

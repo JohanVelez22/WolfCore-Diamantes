@@ -30,7 +30,7 @@ class AbonoCapitalTest extends TestCase
         mkdir($this->carpeta);
         config(['wolfcore.sesion.ruta' => $this->carpeta, 'wolfcore.url_base' => 'http://wolfcore.test/']);
         $this->mock(Configuracion::class, fn (MockInterface $m) => $m->shouldReceive('booleano')->with('abono_capital_mismo_contrato', false)->andReturn(true)
-            ->shouldReceive('todos')->andReturn([])->shouldReceive('valor')->andReturnUsing(fn ($clave, $defecto = null) => $defecto)
+            ->shouldReceive('todos')->andReturn([])->shouldReceive('fila')->andReturn(null)->shouldReceive('valor')->andReturnUsing(fn ($clave, $defecto = null) => $defecto)
             ->shouldReceive('entero')->andReturnUsing(fn ($clave, $defecto) => $defecto)->shouldReceive('booleano')->andReturnUsing(fn ($clave, $defecto) => $defecto));
         $this->mock(RetroventasService::class, fn (MockInterface $m) => $m->shouldNotReceive('nueva'));
         $this->mock(MedioPago::class, fn (MockInterface $m) => $m->shouldReceive('preparar')->andReturn('')->shouldReceive('cerrar')->andReturn(''));

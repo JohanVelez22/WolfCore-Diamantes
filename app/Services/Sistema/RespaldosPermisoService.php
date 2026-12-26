@@ -7,8 +7,8 @@ use Illuminate\Support\Facades\DB;
 use stdClass;
 
 /**
- * Quién puede descargar copias de la base (R-010, WCD-SEC-014): un permiso por persona, no por perfil. Lo da y lo quita
- * el dueño, y cada descarga queda anotada. Todo lo decide la base (database/sql/2026-12_reglas_caja_bajas_permisos.sql);
+ * Quién puede descargar copias de la base (R-010, WCD-SEC-014 y 015): los administradores y las personas a las que un
+ * administrador les dé el permiso. Lo puede quitar cuando quiera, y cada descarga queda anotada. Todo lo decide la base (database/sql/2026-12_reglas_caja_bajas_permisos.sql);
  * sin esa migración nadie descarga.
  */
 class RespaldosPermisoService
@@ -23,15 +23,10 @@ class RespaldosPermisoService
         return $this->disponible() && $this->si('SELECT dipei.fn_respaldo_autorizado(?) AS si', [$usuario]);
     }
 
-    public function dueno(int $usuario): bool
+    /** ¿Puede dar y quitar el permiso? Solo un administrador activo. */
+    public function administra(int $usuario): bool
     {
-        return $this->disponible() && $this->si('SELECT dipei.fn_respaldo_dueno(?) AS si', [$usuario]);
-    }
-
-    /** ¿Ya se nombró al dueño? */
-    public function hayDueno(): bool
-    {
-        return $this->disponible() && $this->si('SELECT EXISTS (SELECT 1 FROM dipei.respaldo_autorizado WHERE autorizado_activo AND es_dueno) AS si');
+        return $this->disponible() && $this->si('SELECT dipei.fn_usuario_administrador(?) AS si', [$usuario]);
     }
 
     /** Anota la descarga (o el intento sin permiso) y responde si se puede hacer. */
@@ -40,32 +35,39 @@ class RespaldosPermisoService
         return $this->disponible() && $this->si('SELECT dipei.fn_respaldo_descarga(?, ?, ?, ?) AS si', [$usuario, $respaldo, $parte, $ip]);
     }
 
-    public function autorizar(int $dueno, int $usuario, string $motivo): void
+    public function autorizar(int $administrador, int $usuario, string $motivo): void
     {
-        DB::select('SELECT dipei.fn_respaldo_autorizar(?, ?, ?)', [$dueno, $usuario, $motivo]);
+        DB::select('SELECT dipei.fn_respaldo_autorizar(?, ?, ?)', [$administrador, $usuario, $motivo]);
     }
 
-    public function retirar(int $dueno, int $usuario, string $motivo): void
+    public function retirar(int $administrador, int $usuario, string $motivo): void
     {
-        DB::select('SELECT dipei.fn_respaldo_retirar(?, ?, ?)', [$dueno, $usuario, $motivo]);
+        DB::select('SELECT dipei.fn_respaldo_retirar(?, ?, ?)', [$administrador, $usuario, $motivo]);
+    }
+
+    /** @return list<stdClass> administradores activos que entran a Copias de Seguridad: descargan sin que nadie les dé el permiso */
+    public function administradores(): array
+    {
+        return ConsultaCi::filas("SELECT u.usuario_usuario AS usuario, u.usuario_nombre AS nombre FROM dipei.usuario u JOIN dipei.perfil p ON p.perfil_id = u.fk_perfil
+            WHERE u.usuario_estado AND u.usuario_admin AND substr(p.perfil_control, 100, 1) = '1' ORDER BY u.usuario_usuario");
     }
 
     /** @return list<stdClass> permisos activos primero y luego los retirados */
     public function historial(int $limite = 50): array
     {
-        return ConsultaCi::filas("SELECT a.fk_usuario, u.usuario_usuario AS usuario, u.usuario_nombre AS nombre, a.es_dueno, a.autorizado_activo AS activo,
+        return ConsultaCi::filas("SELECT a.fk_usuario, u.usuario_usuario AS usuario, u.usuario_nombre AS nombre, a.autorizado_activo AS activo,
                 a.otorga_motivo, to_char(a.otorga_fecha AT TIME ZONE 'America/Bogota', 'YYYY-MM-DD HH24:MI') AS otorga_fecha,
                 a.retira_motivo, to_char(a.retira_fecha AT TIME ZONE 'America/Bogota', 'YYYY-MM-DD HH24:MI') AS retira_fecha
             FROM dipei.respaldo_autorizado a JOIN dipei.usuario u ON u.usuario_id = a.fk_usuario
-            ORDER BY a.autorizado_activo DESC, a.es_dueno DESC, a.autorizado_id DESC LIMIT ".$limite);
+            ORDER BY a.autorizado_activo DESC, a.autorizado_id DESC LIMIT ".$limite);
     }
 
-    /** @return list<stdClass> personas activas que entran a Copias de Seguridad (permiso 100) y no tienen el permiso */
+    /** @return list<stdClass> personas activas que entran a Copias de Seguridad (permiso 100), no son administradores y no tienen el permiso */
     public function candidatos(): array
     {
         return ConsultaCi::filas("SELECT u.usuario_id, u.usuario_usuario AS usuario, u.usuario_nombre AS nombre
             FROM dipei.usuario u JOIN dipei.perfil p ON p.perfil_id = u.fk_perfil
-            WHERE u.usuario_estado AND substr(p.perfil_control, 100, 1) = '1'
+            WHERE u.usuario_estado AND NOT u.usuario_admin AND substr(p.perfil_control, 100, 1) = '1'
               AND NOT EXISTS (SELECT 1 FROM dipei.respaldo_autorizado a WHERE a.fk_usuario = u.usuario_id AND a.autorizado_activo)
             ORDER BY u.usuario_usuario");
     }
