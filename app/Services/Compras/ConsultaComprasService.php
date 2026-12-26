@@ -160,13 +160,16 @@ class ConsultaComprasService
         return $original && isset($original->compra_compra) ? $original->compra_compra : 'No se encontró el contrato original.';
     }
 
-    /** Meses entre el contrato y su retiro activo (mismo conteo que meses_activa). */
+    /**
+     * Meses entre el contrato y su retiro activo (mismo conteo que meses_activa). Se une por fk_compra: el original usa
+     * retiro_compra, que es el número del contrato y no su id, y toma el retiro de otro (WCD-FIX-025).
+     */
     public function mesesHastaRetiro(mixed $compraId): int
     {
         $edad = 'AGE(retiro_fecha, compra_fechaco)';
         $fila = ConsultaCi::fila("SELECT COALESCE((CASE WHEN (DATE_PART('year', $edad) * 12 ) + DATE_PART('month', $edad) + CASE WHEN DATE_PART('days', $edad) > 0 THEN 1 ELSE 0 END > 0 THEN (DATE_PART('year', $edad) * 12 ) + DATE_PART('month', $edad) + CASE WHEN DATE_PART('days', $edad) > 0 THEN 1 ELSE 0 END ELSE 1 END), 0) AS meses_activa
-            FROM dipei.compra LEFT JOIN dipei.retiro ON retiro_compra = compra_id LEFT JOIN dipei.retiro_detalle ON fk_retiro = retiro_id
-            WHERE compra_id = ? AND retiro_estado = ?", [$compraId, 'true']);
+            FROM dipei.compra JOIN dipei.retiro ON fk_compra = compra_id
+            WHERE compra_id = ? AND retiro_estado = ? ORDER BY retiro_id DESC LIMIT 1", [$compraId, 'true']);
 
         return $fila ? (int) $fila->meses_activa : 0;
     }
