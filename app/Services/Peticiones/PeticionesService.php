@@ -288,11 +288,8 @@ class PeticionesService
         if (! ctype_digit($numero) || ! isset(self::TIPOS_CONTRATO[$tipoCompra])) {
             throw new PeticionInvalida('Escriba el número y el tipo del contrato.');
         }
-        if (! preg_match('/^\d{1,3}(\.\d{1,2})?$/', $porcentaje) || (float) $porcentaje <= 0 || (float) $porcentaje > 100) {
-            throw new PeticionInvalida('Escriba el porcentaje nuevo (por ejemplo 10, 5 o 4).');
-        }
-        if (($noCabe = $this->contratos->porcentajeQueNoCabe($porcentaje)) !== '') {
-            throw new PeticionInvalida($noCabe);
+        if (($noPermitido = $this->contratos->porcentajeNoPermitido($porcentaje)) !== '') {
+            throw new PeticionInvalida($noPermitido);
         }
         $compra = $this->compras->compra($numero, $negocio, $tipoCompra);
         if (! $compra) {
@@ -484,8 +481,8 @@ class PeticionesService
         if (abs($actual - (float) $datos['porcentaje_antiguo']) > 0.001) {
             return ['ok' => false, 'mensaje' => 'El porcentaje cambió desde que se pidió ('.self::porcentaje($actual).'). No se cambió nada.'];
         }
-        if (($noCabe = $this->contratos->porcentajeQueNoCabe((string) (float) $datos['porcentaje_nuevo'])) !== '') {
-            return ['ok' => false, 'mensaje' => $noCabe];
+        if (($noPermitido = $this->contratos->porcentajeNoPermitido((string) (float) $datos['porcentaje_nuevo'])) !== '') {
+            return ['ok' => false, 'mensaje' => $noPermitido];
         }
         $resultado = $this->compras->modificar([
             (int) $compra->compra_id, $admin['negocio'], $admin['id'], (int) $compra->avaluador_id, substr((string) $compra->compra_fechaco, 0, 10),

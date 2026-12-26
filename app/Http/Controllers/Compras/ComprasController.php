@@ -358,11 +358,8 @@ class ComprasController extends Controller
         if (! in_array((int) $tipoCompra, [2, 5], true)) {
             $porcentaje = str_replace(',', '.', (string) ($post['Porcentaje_Compra'] ?? ''));
             $plazo = (string) ($post['Meses_Plazo'] ?? '');
-            if (! is_numeric($porcentaje) || $porcentaje < 0 || $porcentaje > 100) {
-                return 'El porcentaje debe estar entre 0 y 100.';
-            }
-            if (($noCabe = $this->compras->porcentajeQueNoCabe($porcentaje)) !== '') {
-                return $noCabe;
+            if (($noPermitido = $this->compras->porcentajeNoPermitido($porcentaje)) !== '') {
+                return $noPermitido;
             }
             if (! ctype_digit($plazo) || (int) $plazo > 120) {
                 return 'El plazo debe ser un número de meses entre 0 y 120.';

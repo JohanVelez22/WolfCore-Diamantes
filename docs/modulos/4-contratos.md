@@ -84,12 +84,12 @@ Solo en el diseño nuevo. Al pulsar Confirmar, la pantalla llama `GET operacion_
 
 Si Nginx todavía no manda `operacion_lista` a Laravel, CodeIgniter responde 404 y la operación se envía como siempre, sin esas comprobaciones: activar la ruta junto con las de Contratos.
 
-Porcentajes con decimales (WCD-FIX-018, 2026-12-24):
+Porcentaje del contrato (WCD-FIX-022, 2026-12-26; reemplaza la parte de decimales de WCD-FIX-018):
 
-* `dipei.compra.compra_sobre` guarda la tasa con dos decimales de fracción: 0.075 queda en 0.08. Un contrato pedido al 7,5 % quedaría al 8 % ($80.000 al mes por $1.000.000 en vez de $75.000). Los formularios ya pedían enteros, pero el servidor y las peticiones de cambio de porcentaje aceptaban decimales.
-* Ahora guardar, modificar y pedir un cambio de porcentaje lo rechazan con un aviso, sin guardar nada (`ComprasService::porcentajeQueNoCabe`, `M_GuardarCompras::porcentajeQueNoCabe`). Lee la precisión de la columna: si algún día cabe, se guarda exacto.
-* Un precontrato con decimales ya no se redondea al retomarlo.
-* Para permitir decimales de verdad hay una propuesta SIN APLICAR, `database/sql/2026-12_porcentaje_decimal.sql`. Espera la decisión del dueño (`BUSINESS-RULES.md`, Q-08).
+* Regla del dueño: enteros del 4 al 10 (`BUSINESS-RULES.md`, Q-08). Los formularios ya lo pedían, pero el servidor aceptaba de 0 a 100.
+* Guardar, modificar y pedir un cambio de porcentaje rechazan cualquier otro valor con un aviso, sin guardar nada (`ComprasService::porcentajeNoPermitido`, `M_GuardarCompras::porcentajeNoPermitido`).
+* Un contrato antiguo con otra tasa se renueva, se retira y se corrige con la suya; solo se rechaza ponerle otra fuera de la regla.
+* Se quitó la excepción del formulario de Modificar que dejaba bajar a 3 % a un usuario.
 
 Pruebas: `tests/Interfaz/fallas_reales.cjs`, `aceptacion_30.cjs` (los 30 pasos del dueño), `mayores_vehiculos.cjs` y `secuencias_articulos.cjs` (1, 2, 3, 5, 10, 20 y 25 artículos).
 

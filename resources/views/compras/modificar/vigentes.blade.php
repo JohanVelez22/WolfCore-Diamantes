@@ -404,16 +404,12 @@
 											<i class="fa fa-percent"></i>
 										</div>
 									</div>
-									@php $minimo = 4;
-										if($sesion->get('usuarioId')=='48'){
-											$minimo = 3;
-										} @endphp
 										{!! form_input($Porcentaje_Compra = array(
 												'type'     => 'number',
 												'id'       => 'porcentaje',
 												'name'     => 'Porcentaje_Compra',
 												'class'    => 'form-control',
-												'min'      => $minimo,
+												'min'      => 4,
 												'max'      => $sesion->get('sobre'),
 												'required' => 'ok'
 											)) !!}
