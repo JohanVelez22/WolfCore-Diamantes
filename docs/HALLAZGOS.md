@@ -96,4 +96,4 @@ Durante la migración se copia el comportamiento de CodeIgniter tal cual, para q
 
 * **Dónde:** `compras/M_ConsultaCompras::consultarTiempoTranscurrido` (original y Proyectodiamantes) y `ConsultaComprasService::mesesHastaRetiro`. Une el retiro por `retiro_compra`, que es el número del contrato, con el identificador interno de la compra.
 * **Efecto:** en un contrato ya retirado, «Meses» sale en cero o con los meses de otro contrato. Es solo lo que se ve en la consulta: no cambia lo cobrado, la caja ni los informes.
-* **Estado:** igual en los dos programas. Por decidir con el dueño (pregunta 064): se propone contar desde la fecha del contrato hasta su propio retiro.
+* **Estado:** corregido en WCD-FIX-025 (D-20), por la regla R-008 del dueño. Se cuenta desde la fecha del contrato hasta su propio retiro, y «Meses Vencidos» queda en 0 porque ya no debe.

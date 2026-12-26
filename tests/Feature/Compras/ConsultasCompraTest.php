@@ -53,7 +53,7 @@ class ConsultasCompraTest extends TestCase
     public function test_contrato_retirado_cuenta_los_meses_hasta_el_retiro_y_no_debe(): void
     {
         $this->falso(['estado_compra_id' => '2', 'meses_activa' => '9']);
-        $this->consultar()->assertOk()->assertJson(['meses' => 5, 'mesesVencidos' => 5, 'sobrecosto' => '0', 'retroventa' => '0']);
+        $this->consultar()->assertOk()->assertJson(['meses' => 5, 'mesesVencidos' => 0, 'sobrecosto' => '0', 'retroventa' => '0']);
     }
 
     public function test_negocio_que_no_es_del_usuario_responde_sin_permiso(): void
