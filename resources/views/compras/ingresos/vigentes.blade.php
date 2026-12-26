@@ -15,7 +15,10 @@
 				</small>
 			</div>
 			<label class="col-sm-6 col-md-6 col-xl-6 col-form-label font-weight-bold"></label>
-			<div class="col-lg-3 col-md-3 col-sm-3">
+@if (! empty($listaGuiada))
+@include('compras.ingresos.precontratos')
+@endif
+			<div class="col-lg-3 col-md-3 col-sm-3"{!! empty($listaGuiada) ? '' : ' hidden' !!}>
 				<div class="input-group mb-1">
 					<div class="input-group-prepend">
 						<div class="input-group-text">
@@ -745,6 +748,9 @@
 							</div>
 							<!-- END card-body-->
 
+@if (! empty($contratoDesde))
+@include('compras.ingresos.aprobacion')
+@endif
 							<!-- START card-footer-->
 							<div class="card-footer bg-{!! html_escape($cardColor) !!}">
 								<div class="dl-acciones">

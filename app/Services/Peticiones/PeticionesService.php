@@ -7,6 +7,7 @@ use App\Services\Avisos\AvisosService;
 use App\Services\Clientes\ClientesService;
 use App\Services\Compras\BajaService;
 use App\Services\Compras\ComprasService;
+use App\Services\Compras\ContratoAltoService;
 use App\Services\Compras\DescuentoRetiroService;
 use App\Services\Compras\ModificarComprasService;
 use App\Services\Imprimibles\DuplicadosService;
@@ -66,6 +67,7 @@ class PeticionesService
         private AvisosService $avisos,
         private ComprasService $contratos,
         private DescuentoRetiroService $descuentos,
+        private ContratoAltoService $altos,
         private BajaService $bajas,
         private CierreCajaService $cierres,
     ) {}
@@ -92,6 +94,7 @@ class PeticionesService
             TipoPeticion::AnularOperacion => $this->prepararOperacion($entrada),
             TipoPeticion::ActualizarCliente => $this->prepararCliente($entrada),
             TipoPeticion::DescuentoRetiro => $this->prepararDescuento($entrada, $negocio),
+            TipoPeticion::ContratoAlto => $this->prepararContratoAlto($entrada, $negocio),
             // Las crea la base: el disparador del cierre de caja y dipei.fn_baja_solicitar
             TipoPeticion::DiferenciaCaja, TipoPeticion::BajaArticulo => throw new PeticionInvalida('Esa solicitud se hace desde su pantalla.'),
         };
@@ -171,6 +174,13 @@ class PeticionesService
     {
         return DB::table($this->tabla())->where('fk_negocio', $negocio)->where('peticion_tipo', TipoPeticion::DescuentoRetiro->value)
             ->where('peticion_datos', 'like', '{"compra_id":'.$compra.',%')->orderByDesc('peticion_id')->first();
+    }
+
+    /** La última petición de contrato de valor alto de un cliente, en cualquier estado (WCD-FIN-015); null si nunca se pidió. */
+    public function ultimaDeContratoAlto(int $persona, int $tipoCompra, int $negocio): ?stdClass
+    {
+        return DB::table($this->tabla())->where('fk_negocio', $negocio)->where('peticion_tipo', TipoPeticion::ContratoAlto->value)
+            ->where('peticion_datos', 'like', '{"persona_id":'.$persona.',"tipo_compra":'.$tipoCompra.',%')->orderByDesc('peticion_id')->first();
     }
 
     /**
@@ -484,6 +494,28 @@ class PeticionesService
         ];
     }
 
+    /** @param  array<string, mixed>  $entrada  persona (id), cedula, tipo_compra, valor, articulos (texto), plazo y porcentaje */
+    private function prepararContratoAlto(array $entrada, int $negocio): array
+    {
+        $persona = (int) ($entrada['persona'] ?? 0);
+        $tipo = (int) ($entrada['tipo_compra'] ?? 0);
+        $valor = (int) ($entrada['valor'] ?? 0);
+        if ($persona <= 0 || ! $this->altos->exigeAprobacion($tipo, $valor)) {
+            throw new PeticionInvalida('Este contrato no necesita aprobación: guárdelo directamente.');
+        }
+        if ($this->ultimaDeContratoAlto($persona, $tipo, $negocio)?->peticion_estado === self::PENDIENTE) {
+            throw new PeticionInvalida('Este cliente ya tiene un contrato en revisión. Espere la respuesta del administrador.');
+        }
+
+        return [
+            // persona_id y tipo_compra van primero: ultimaDeContratoAlto() busca por ellos
+            'datos' => ['persona_id' => $persona, 'tipo_compra' => $tipo, 'valor' => $valor],
+            // El documento no va completo: la bandeja no repite datos personales del cliente
+            'resumen' => ContratoAltoService::TIPOS[$tipo].' de $ '.self::pesos($valor).' al '.($entrada['porcentaje'] ?? '').' %, '.($entrada['plazo'] ?? '').' meses, para el cliente con documento terminado en '
+                .substr((string) ($entrada['cedula'] ?? ''), -3).'. '.($entrada['articulos'] ?? ''),
+        ];
+    }
+
     /**
      * Aplica el cambio aprobado. Cada tipo vuelve a revisar la base: si algo cambió desde que se pidió, no aplica.
      *
@@ -500,6 +532,7 @@ class PeticionesService
             TipoPeticion::AnularOperacion => $this->aplicarOperacion($datos, $admin, $observacion),
             TipoPeticion::ActualizarCliente => $this->aplicarCliente($datos, $admin, $observacion),
             TipoPeticion::DescuentoRetiro => $this->aplicarDescuento($datos, $admin, $id),
+            TipoPeticion::ContratoAlto => $this->aplicarContratoAlto($datos, $admin, $id),
             TipoPeticion::DiferenciaCaja => $this->aplicarDiferencia($datos, $admin),
             TipoPeticion::BajaArticulo => $this->aplicarBaja($datos, $admin, $observacion),
         };
@@ -639,6 +672,18 @@ class PeticionesService
         $this->descuentos->autorizar((int) $datos['compra_id'], (int) $datos['valor'], (float) $datos['sobrecosto'], $admin['id'], $id);
 
         return ['ok' => true, 'mensaje' => 'Descuento de $ '.self::pesos((int) $datos['valor']).' autorizado para el retiro del contrato N.º '.$datos['numero'].'.'];
+    }
+
+    /**
+     * Aprobar no crea el contrato: deja que el cajero lo guarde, una sola vez y sin pasar de ese valor (WCD-FIN-015).
+     *
+     * @param  array<string, mixed>  $datos
+     */
+    private function aplicarContratoAlto(array $datos, array $admin, int $id): array
+    {
+        $this->altos->autorizar((int) $datos['persona_id'], $admin['negocio'], (int) $datos['tipo_compra'], (int) $datos['valor'], $admin['id'], $id);
+
+        return ['ok' => true, 'mensaje' => 'Contrato autorizado hasta por $ '.self::pesos((int) $datos['valor']).'. El cajero ya lo puede guardar desde Precontratos.'];
     }
 
     /**

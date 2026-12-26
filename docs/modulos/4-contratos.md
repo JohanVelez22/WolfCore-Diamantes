@@ -94,3 +94,19 @@ Porcentaje del contrato (WCD-FIX-022, 2026-12-26; reemplaza la parte de decimale
 Pruebas: `tests/Interfaz/fallas_reales.cjs`, `aceptacion_30.cjs` (los 30 pasos del dueño), `mayores_vehiculos.cjs` y `secuencias_articulos.cjs` (1, 2, 3, 5, 10, 20 y 25 artículos).
 
 Recorrido completo de la orden del 2026-12-26 (WCD-QA-005): `tests/Interfaz/cierre_orden.cjs` registra tres artículos, quita el del medio, agrega otro, guarda, reabre en Modificar y en Consulta, revisa inventario, caja y comprobante, y anula desde dos pestañas.
+
+## 12. Contratos de valor alto y precontratos (WCD-FIN-015 y WCD-CON-002, 2026-12-26)
+
+Reglas R-013 y R-014 del dueño. Requieren `database/sql/2026-12_contrato_alto_y_precontratos.sql`.
+
+| Ajuste (Configuración) | Inicial | Qué hace |
+|---|---|---|
+| `contrato_valor_aprueba` | 5000000 | Total desde el que un contrato nuevo necesita aprobación. 0 la apaga |
+| `precontrato_dias_visible` | 8 | Días que un precontrato sigue en la lista. 0 los muestra siempre |
+
+* Al llegar a ese total, el formulario lo dice y ofrece pedir la aprobación. El contrato queda como precontrato mientras tanto. Un administrador guarda directamente y queda a su nombre.
+* La aprobación vale para ese cliente, esa sede, ese tipo y hasta ese total. Se usa una sola vez y no vence.
+* Lo exige la base, no solo la pantalla: `fn_compra_nueva` al guardar y `fn_compra_modificar` si se sube un contrato hasta ese valor (solo un administrador).
+* No aplica a compras directas ni al contrato que nace de un abono. No detecta un préstamo repartido en dos contratos.
+* Un precontrato oculto no se borra: «Ver los de 8 días o más» lo muestra. Eliminarlo pide confirmación y no toca `dipei` ni el consecutivo.
+* Pruebas: `tests/Financiero/contrato_alto.php` y `tests/Interfaz/contrato_alto_y_precontratos.cjs`.
