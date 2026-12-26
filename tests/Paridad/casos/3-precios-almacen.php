@@ -6,6 +6,9 @@
  * 'antes' y 'despues' devuelven los precios desde el detalle del ajuste, borran el historial (vacío en la copia)
  * y reinician las secuencias para que el número de ajuste sea el mismo en las dos aplicaciones. Los casos de
  * escritura usan el subgrupo 68 (ORO NAL 16 K: una sola compra en la copia); la firma es la de su vista previa.
+ * D-23 (WCD-REQ-010): la pantalla de Laravel cambió (sedes, rango de peso, artículos por fuera) y ya no se compara; la prueba
+ * tests/Interfaz/precios_sedes.cjs. Sin los campos nuevos, la vista previa, lo escrito y la reversa siguen iguales: la respuesta
+ * solo agrega la sede y si la compra tiene artículos de otra categoría.
  */
 $restaurar = [
     'UPDATE dipei.compra c SET compra_valsal = d.valsal_antes FROM dipei.ajuste_precio_detalle d
@@ -39,7 +42,7 @@ $conAjuste = array_merge($restaurar, [
     "SELECT setval('dipei.ajuste_precio_ajuste_id_seq', 2, false)",
     "UPDATE dipei.compra SET compra_valsal = compra_valsal + 1000 WHERE compra_id = $compra",
 ]);
-$ajax = fn (string $ruta, array $datos, string $sesion = 'admin') => ['ruta' => $ruta, 'metodo' => 'POST', 'ajax' => true, 'datos' => $datos, 'usuario' => $sesion];
+$ajax = fn (string $ruta, array $datos, string $sesion = 'admin') => ['normalizar' => ['/"negocio":\d+,"mixta":(true|false),/' => ''], 'ruta' => $ruta, 'metodo' => 'POST', 'ajax' => true, 'datos' => $datos, 'usuario' => $sesion];
 $escritura = fn (string $ruta, string $sesion, array $datos, array $antes) => ['ruta' => $ruta, 'metodo' => 'POST', 'ajax' => true, 'datos' => $datos,
     'usuario' => $sesion, 'antes' => $antes, 'efecto' => $efecto, 'despues' => $restaurar];
 $base = ['modo' => 'PORCENTAJE', 'valor' => '5', 'redondeo' => '1000', 'minimo' => '1', 'tipo' => '', 'origen' => '', 'grupo' => '', 'subgrupo' => '',
@@ -47,8 +50,6 @@ $base = ['modo' => 'PORCENTAJE', 'valor' => '5', 'redondeo' => '1000', 'minimo' 
 $sub68 = ['subgrupo' => '68', 'grupo' => '3'] + $base;
 
 return [
-    'pantalla' => ['ruta' => 'precios_almacen', 'antes' => $restaurar],
-    'pantalla_con_historial' => ['ruta' => 'precios_almacen', 'usuario' => 'pre_hist', 'antes' => $conAjuste, 'despues' => $restaurar],
     'pantalla_cajero' => ['ruta' => 'precios_almacen', 'usuario' => 'cajero_precios'],
     'vista_sin_ajax' => ['ruta' => 'precios_almacen_vista', 'metodo' => 'POST', 'datos' => $base],
     'vista_sin_modo' => $ajax('precios_almacen_vista', ['modo' => ''] + $base),
