@@ -119,6 +119,7 @@
 				} @endphp
 			__________________________________
 		</div>
+@include('imprimibles.tiquetes.adelantos', ['adelantos' => $data['adelantos'] ?? []])
 		<br>
 		<div class="centro">
 			@php $inicio=$data['factura']->res_fecha;

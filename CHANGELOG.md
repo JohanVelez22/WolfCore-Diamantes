@@ -20,6 +20,8 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ### Interfaz
 
+* WCD-FIN-013 · El cliente puede pagar hasta 3 meses por adelantado. La pantalla avisa antes de agregar y antes de confirmar que ese dinero no se devuelve, y el recibo lo dice (requiere `database/sql/2026-12_renovacion_adelantada.sql` y actualizar también Proyectodiamantes).
+* WCD-FIN-014 · Todo descuento en un retiro lo aprueba un administrador. El cajero lo pide con su motivo desde Retroventa, le llega aprobado a la pantalla y la base no guarda el retiro sin esa aprobación (requiere `database/sql/2026-12_peticiones.sql`, `2026-12_reglas_caja_bajas_permisos.sql` y `2026-12_descuento_retiro.sql`, en ese orden).
 * WCD-FIX-023 · El tiquete de una venta hecha en el programa anterior muestra su propio medio de pago. Antes salía el de otra venta o ninguno, y a veces aparecía uno ajeno en tiquetes de renovación o retiro. La base no cambia (requiere actualizar también Proyectodiamantes).
 * WCD-FIN-011 · Una prórroga de otra sucursal pagada por banco ya no queda como dinero por entregar: la cuenta es la misma para todas. En un pago mixto se debe solo el efectivo. Dónde se pagó y de qué sucursal es el contrato se ve en «Pagadas por banco», en el historial del contrato y en los informes de caja (requiere correr otra vez `2026-12_prorrogas_entre_sedes.sql`).
 * WCD-FIN-012 · Si falta dinero en una entrega entre sucursales, un administrador puede cerrar la diferencia con quién responde y el motivo. No le cobra a nadie ni mueve dinero.

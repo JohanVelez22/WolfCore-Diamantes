@@ -3,6 +3,7 @@
 namespace App\Services\Compras;
 
 use App\Support\CodeIgniter\ConsultaCi;
+use App\Support\Configuracion;
 use stdClass;
 
 /**
@@ -22,12 +23,21 @@ class LiquidacionRenovacionService
             COALESCE((SELECT string_agg(d.deco_descrip, ', ' ORDER BY d.deco_conse) FROM dipei.deco d WHERE d.fk_compra = c.compra_id AND d.deco_estado),
                 (SELECT string_agg(concat_ws(' ', v.vehiculo_clase, v.vehiculo_placa), ', ') FROM dipei.vehiculo v WHERE v.fk_compra = c.compra_id AND v.vehiculo_estado)) AS articulos,
             l.meses, l.valor_mes, l.pagado, l.debe,
-            CASE WHEN l.valor_mes > 0 THEN GREATEST(0, ceil(l.meses - l.pagado / l.valor_mes - 0.0001)) ELSE 0 END AS meses_debe
+            CASE WHEN l.valor_mes > 0 THEN GREATEST(0, ceil(l.meses - l.pagado / l.valor_mes - 0.0001)) ELSE 0 END AS meses_debe,
+            CASE WHEN l.valor_mes > 0 THEN l.meses - l.pagado / l.valor_mes ELSE 0 END AS debe_exacto
         FROM dipei.compra c
         JOIN dipei.persona p ON p.persona_id = c.fk_persona
         JOIN dipei.estado_compra e ON e.estado_compra_id = c.fk_estado_compra
         CROSS JOIN LATERAL dipei.fn_compra_liquidacion(c.compra_id, ?::date) l
         WHERE c.fk_negocio = ? AND c.fk_tipo_compra = ? AND c.compra_estado";
+
+    public function __construct(private Configuracion $configuracion) {}
+
+    /** Meses que el cliente puede pagar por adelantado, sin devolución (WCD-FIN-013). 0 = no se reciben. */
+    public function adelanto(): int
+    {
+        return $this->configuracion->entero('renovacion_meses_adelanto', 0);
+    }
 
     /**
      * Contratos por renovar (vigentes o en remate) por número, documento o nombre.
@@ -81,15 +91,15 @@ class LiquidacionRenovacionService
      * Por cada número de meses que se puede pagar: valor, corte (el día original del contrato) y vencimiento nuevo (el
      * corte, o el día hábil siguiente si cae en domingo o festivo).
      *
-     * @return list<array{meses: int, valor: float, corte: string, vence: string}>
+     * @return list<array{meses: int, adelanto: int, valor: float, corte: string, vence: string}>
      */
     private function opciones(stdClass $contrato): array
     {
-        return array_map(fn (stdClass $o): array => ['meses' => (int) $o->meses, 'valor' => (float) $o->valor, 'corte' => $o->corte, 'vence' => $o->vence],
+        return array_map(fn (stdClass $o): array => ['meses' => (int) $o->meses, 'adelanto' => max(0, (int) $o->meses - (int) $contrato->meses_debe), 'valor' => (float) $o->valor, 'corte' => $o->corte, 'vence' => $o->vence],
             ConsultaCi::filas("SELECT n AS meses, round(k.valor * n) AS valor, to_char(dipei.fn_vencimiento_mover(k.fecha, k.vence, n), 'YYYY-MM-DD') AS vence,
                     to_char(k.fecha + make_interval(months => round((k.vence - k.fecha) / 30.436875)::integer + n), 'YYYY-MM-DD') AS corte
                 FROM (SELECT ?::numeric AS valor, ?::date AS fecha, ?::date AS vence) k, generate_series(1, ?::integer) n ORDER BY n",
-                [$contrato->valor_mes, $contrato->fecha, $contrato->vence ?? $contrato->fecha, (int) $contrato->meses_debe]));
+                [$contrato->valor_mes, $contrato->fecha, $contrato->vence ?? $contrato->fecha, $this->maximo($contrato)]));
     }
 
     /**
@@ -124,6 +134,12 @@ class LiquidacionRenovacionService
             ORDER BY h.dia DESC, h.clase, h.id DESC LIMIT 200", $valores));
     }
 
+    /** Los meses que debe y los adelantados que todavía se reciben: la regla de dipei.fn_renovacion_maximo. */
+    private function maximo(stdClass $contrato): int
+    {
+        return (float) $contrato->valor_mes > 0 ? (int) max((int) $contrato->meses_debe, floor((float) $contrato->debe_exacto + $this->adelanto() + 0.0001)) : 0;
+    }
+
     /** @return array<string, mixed> */
     private function resumen(stdClass $c): array
     {
@@ -131,8 +147,11 @@ class LiquidacionRenovacionService
             'id' => (int) $c->id, 'numero' => (int) $c->numero, 'cedula' => $c->cedula, 'cliente' => $c->cliente, 'articulos' => $c->articulos, 'estado' => $c->estado_nombre,
             'fecha' => $c->fecha, 'vence' => $c->vence, 'capital' => (float) $c->capital, 'porcentaje' => (float) $c->porcentaje, 'valor_mes' => round((float) $c->valor_mes),
             'debe' => round((float) $c->debe), 'meses_debe' => (int) $c->meses_debe,
+            // Negativo si ya pagó por adelantado; meses_max suma los adelantados que se reciben hoy
+            'debe_neto' => round((float) $c->debe_exacto * (float) $c->valor_mes), 'meses_max' => $this->maximo($c),
+            'adelantados' => max(0, (int) round(-(float) $c->debe_exacto)),
             // Lo que vale pagar 1, 2, 3... meses, redondeado una sola vez como en dipei.fn_prorroga_nueva
-            'valores' => array_map(fn (int $n): float => round((float) $c->valor_mes * $n), range(1, max(1, (int) $c->meses_debe))),
+            'valores' => array_map(fn (int $n): float => round((float) $c->valor_mes * $n), range(1, max(1, $this->maximo($c)))),
         ];
     }
 }

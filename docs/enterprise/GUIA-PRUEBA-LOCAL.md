@@ -43,6 +43,15 @@ psql -U postgres -v ON_ERROR_STOP=1 -d diamond_app_prueba -f database/sql/2026-1
 psql -U postgres -v ON_ERROR_STOP=1 -d diamond_app_prueba -f database/sql/2026-12_prorrogas_entre_sedes.sql
 ```
 
+Meses adelantados y descuentos con aprobación (WCD-FIN-013 y 014), en este orden:
+
+```
+psql -U postgres -v ON_ERROR_STOP=1 -d diamond_app_prueba -f database/sql/2026-12_peticiones.sql
+psql -U postgres -v ON_ERROR_STOP=1 -d diamond_app_prueba -f database/sql/2026-12_reglas_caja_bajas_permisos.sql
+psql -U postgres -v ON_ERROR_STOP=1 -d diamond_app_prueba -f database/sql/2026-12_renovacion_adelantada.sql
+psql -U postgres -v ON_ERROR_STOP=1 -d diamond_app_prueba -f database/sql/2026-12_descuento_retiro.sql
+```
+
 Se prueba en Laravel (`http://127.0.0.1:8202/`), no en 8201:
 
 1. En D04, Renovaciones de un contrato de D01. El Panel de las dos sedes muestra el aviso.

@@ -114,7 +114,7 @@ class NotificacionesController extends Controller
             }
         }
 
-        if ((config('wolfcore.peticiones.activo') && Interfaz::nueva($request)) || $this->reglas->diferenciaCaja() || $this->reglas->bajas()) {
+        if ((config('wolfcore.peticiones.activo') && Interfaz::nueva($request)) || $this->reglas->diferenciaCaja() || $this->reglas->bajas() || $this->reglas->descuentoRetiro()) {
             $propias = [];
             $this->gruposPeticiones($propias, $negocio);
             $grupos = [...$propias, ...$grupos];
@@ -128,7 +128,7 @@ class NotificacionesController extends Controller
     }
 
     /**
-     * WCD-REQ-003 (en el diseño nuevo con la bandeja prendida, y siempre con las reglas R-006 o R-009): al administrador, las peticiones por aprobar de la
+     * WCD-REQ-003 (en el diseño nuevo con la bandeja prendida, y siempre con las reglas R-006, R-007 o R-009): al administrador, las peticiones por aprobar de la
      * sede; a quien pidió, la respuesta de las suyas hasta que abra Mis solicitudes. Van de primeras en la campana.
      *
      * @param  list<array<string, mixed>>  $grupos

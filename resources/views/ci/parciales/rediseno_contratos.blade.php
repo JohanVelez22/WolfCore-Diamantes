@@ -68,6 +68,7 @@
 .wc-resumen dt { font-size: .9rem; font-weight: 600; color: var(--dl-texto-suave); }
 .wc-resumen dd { margin: 0; font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .wc-resumen .wc-resumen-total dd { font-size: 1.6rem; color: #102c46; }
+.wc-resumen .wc-resumen-adelanto { padding: 10px 12px; border-left: 8px solid #b54708; border-radius: 10px; background: rgba(181, 71, 8, .12); }
 [data-tema="oscuro"] .wc-resumen { border-color: #8fb3e8; }
 [data-tema="oscuro"] .wc-resumen .wc-resumen-total dd { color: #ffdd50; }
 .wc-resumen-nota { margin: .75rem 0 0; font-size: .92rem; color: var(--dl-texto-suave); }
@@ -377,7 +378,7 @@ body.wc-nueva .dl-avisos { top: 6.5rem; bottom: auto; }
 		function renglones() {
 			var r = [];
 			lista.querySelectorAll('tr').forEach(function (tr) { var c = tr.children; if (c.length >= 5) {
-				r.push({ contrato: c[1].textContent.trim(), meses: parseInt(c[2].textContent, 10) || 0, vence: fecha(c[3].textContent), valor: c[4].textContent.trim() }); } });
+				r.push({ contrato: c[1].textContent.trim(), meses: parseInt(c[2].textContent, 10) || 0, vence: fecha(c[3].textContent), valor: c[4].textContent.trim(), adelanto: parseInt(tr.getAttribute('data-adelanto'), 10) || 0 }); } });
 			return r;
 		}
 		function datos() {
@@ -403,6 +404,8 @@ body.wc-nueva .dl-avisos { top: 6.5rem; bottom: auto; }
 				pares.push(
 					['Meses que renueva', x.meses ? String(x.meses) : ''], ['Nuevo vencimiento', x.vence || '']);
 			}
+			var adelanto = d.renglones.reduce(function (n, x) { return n + x.adelanto; }, 0); // no se devuelven (WCD-FIN-013)
+			if (adelanto) { pares.push(['Meses adelantados', adelanto + (adelanto === 1 ? ' mes. No se devuelve' : ' meses. No se devuelven'), 'wc-resumen-adelanto']); }
 			pares.push(['Total a pagar', d.total ? formato(d.total) : '', 'wc-resumen-total'], ['Cómo paga', d.medio]);
 			if (d.banco) { pares.push(['Por banco', formato(pesos(d.banco))], ['En efectivo', formato(d.total - pesos(d.banco))]); }
 			return filas(pares);
