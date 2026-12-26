@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Middleware\FechaOperacion;
 use App\Services\Compras\AbonoCapitalService;
 use App\Services\Compras\ComprasService;
+use App\Services\Compras\DescuentoRetiroService;
 use App\Services\Compras\RenovacionesService;
 use App\Services\Compras\RetroventasService;
 use App\Services\Imagenes\ImagenesService;
@@ -14,6 +15,7 @@ use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
 use App\Support\ErrorOperacion;
 use App\Support\Facturacion\EnvioMekano;
+use App\Support\Interfaz;
 use App\Support\Pagos\MedioPago;
 use App\Support\Permisos;
 use App\Support\Respuestas;
@@ -47,7 +49,7 @@ class RetroventasController extends Controller
         'vencidos_compras_vehiculos' => [4, 'Retroventa de Compras Vencidas Vehículos', 33, 'primary-dark', 'compras.vencidos.retroventa_vencidas'],
     ];
 
-    public function __construct(private RetroventasService $retroventas, private RenovacionesService $renovaciones, private SesionCi $sesion, private AbonoCapitalService $abonos) {}
+    public function __construct(private RetroventasService $retroventas, private RenovacionesService $renovaciones, private SesionCi $sesion, private AbonoCapitalService $abonos, private DescuentoRetiroService $descuentos) {}
 
     /** GET de las seis pantallas (13, 14, 15 y vencidos 31, 32, 33). El permiso lo revisa la ruta. */
     public function pantalla(string $ruta): Response
@@ -68,6 +70,7 @@ class RetroventasController extends Controller
         if ($ruta === 'retroventa_compras') {
             $datos['numero_factura'] = $this->renovaciones->numeroFactura($negocio, $tipo);
         }
+        $datos['descuentoAprobado'] = $this->pideDescuento();
         if (in_array($ruta, ['retroventa_compras', 'retroventa_compras_mayores'], true)) {
             $datos['tiposPago'] = [];
             $datos['abonoMismoContrato'] = $this->abonos->mismoContrato();
@@ -109,6 +112,7 @@ class RetroventasController extends Controller
             'cardColor' => $color,
             'sinMasScripts' => false,
             'abonoMismoContrato' => $tipo !== 4 && $this->abonos->mismoContrato(),
+            'descuentoAprobado' => $this->pideDescuento(),
         ]);
     }
 
@@ -474,6 +478,12 @@ class RetroventasController extends Controller
         }
 
         return '';
+    }
+
+    /** Diseño nuevo con la regla prendida: el cajero pide el descuento desde la pantalla (WCD-FIN-014). */
+    private function pideDescuento(): bool
+    {
+        return Interfaz::nueva() && $this->descuentos->exigeAprobacion();
     }
 
     private function volver(string $ruta, string $error): Response

@@ -2,6 +2,12 @@
 
 Punto de retome para cualquier agente (Claude, Codex u otro). Se actualiza al terminar cada etapa. Leer antes `STATE.md` y `REPORTE_AVANCES.md`.
 
+## Reglas R-001 y R-007 de Johan (2026-12-26, 10:01, hora de Colombia)
+
+* Hechas en laboratorio: hasta 3 meses adelantados sin devolución (WCD-FIN-013) y descuento de un retiro con aprobación (WCD-FIN-014). Fichas en `docs/modulos/4-renovaciones.md` y `4-retroventas.md`.
+* Cada una tiene su SQL, que se puede repetir, y su interruptor. Sin el SQL las dos aplicaciones siguen como antes.
+* El diseño de siempre no tiene cómo pedir el descuento: la base lo rechaza y explica que lo aprueba un administrador.
+
 ## Cierre de Contratos y Renovaciones: orden definitiva de Alejandra (2026-12-26, 8:51, hora de Colombia)
 
 * La orden es **de Alejandra**; la envió Johan. Pide el recorrido completo de los dos módulos en laboratorio, los 30 casos, Windows e impresora si hay acceso, y fusionar solo etapas verificadas. Sin producción, datos históricos, pagos ni envíos reales.
