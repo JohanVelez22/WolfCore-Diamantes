@@ -6,10 +6,17 @@ use App\Http\Controllers\Controller;
 use App\Http\Middleware\FechaOperacion;
 use App\Services\Clientes\ClientesService;
 use App\Services\Compras\ComprasService;
+use App\Services\Compras\ContratoAltoService;
+use App\Services\Compras\DescuentoRetiroService;
 use App\Services\Imagenes\ImagenesService;
+use App\Services\Peticiones\PeticionesService;
 use App\Support\CodeIgniter\SesionCi;
+use App\Support\Configuracion;
 use App\Support\ErrorOperacion;
+use App\Support\Interfaz;
 use App\Support\Permisos;
+use App\Support\Peticiones\PeticionInvalida;
+use App\Support\Peticiones\TipoPeticion;
 use App\Support\Respuestas;
 use App\Support\Vista;
 use Illuminate\Database\QueryException;
@@ -45,10 +52,17 @@ class ComprasController extends Controller
     /** Permisos que dejan crear cada tipo de compra: el de su pantalla y, en compra directa, el de vencidas (WCD-SEC-011). */
     private const PERMISOS_CREAR = [1 => [3], 2 => [6, 35], 3 => [4], 4 => [5], 5 => [7, 36]];
 
-    public function __construct(private ComprasService $compras, private ClientesService $clientes, private SesionCi $sesion) {}
+    public function __construct(
+        private ComprasService $compras,
+        private ClientesService $clientes,
+        private SesionCi $sesion,
+        private ContratoAltoService $altos,
+        private PeticionesService $peticiones,
+        private Configuracion $configuracion,
+    ) {}
 
     /** GET de las siete pantallas de compra (el permiso lo revisa la ruta). */
-    public function pantalla(string $ruta): Response
+    public function pantalla(string $ruta, DescuentoRetiroService $descuentos): Response
     {
         [$titulo, $tipoCompra, $color, $permiso, $vista, $conPrecontratos] = self::PANTALLAS[$ruta];
         $numeroCompra = $this->sesion->get('manual') == 'f' ? $this->compras->numeroContrato($tipoCompra, $this->sesion->get('negocioId')) : null;
@@ -61,6 +75,10 @@ class ComprasController extends Controller
         ];
         if ($conPrecontratos) {
             $datos['listaPreContratos'] = $this->compras->precontratos($tipoCompra);
+            if (Interfaz::nueva()) {
+                $datos += ['listaGuiada' => true, 'diasPrecontrato' => $this->configuracion->entero('precontrato_dias_visible', 8),
+                    'contratoDesde' => $this->altos->desde(), 'esAdministrador' => $descuentos->esAdministrador((int) $this->sesion->get('usuarioId'))];
+            }
         }
 
         return response()->view($vista, $datos + [
@@ -160,6 +178,83 @@ class ComprasController extends Controller
         return response((string) json_encode($this->compras->precontratos($request->post('tipoCompra'))));
     }
 
+    /** GET precontratos_lista?tipo= (AJAX): la lista del diseño nuevo, con lo que respondió el administrador (WCD-CON-002). No existe en CodeIgniter. */
+    public function listaPrecontratos(Request $request): Response
+    {
+        $tipo = (int) $request->query('tipo');
+        $negocio = (int) $this->sesion->get('negocioId');
+        $filas = $this->compras->listaPrecontratos($tipo, $negocio, $this->configuracion->entero('precontrato_dias_visible', 8));
+        foreach ($filas as &$fila) {
+            $pedida = $this->altos->exigeAprobacion($tipo, $fila['valor']) ? $this->peticiones->ultimaDeContratoAlto($fila['persona'], $tipo, $negocio) : null;
+            $fila['aprobacion'] = $pedida === null ? '' : ($this->altos->aprobado($fila['persona'], $negocio, $tipo) >= $fila['valor'] ? 'aprobado'
+                : ($pedida->peticion_estado === PeticionesService::APROBADA ? '' : $pedida->peticion_estado));
+            unset($fila['persona']);
+        }
+
+        return Respuestas::json(['ok' => true, 'precontratos' => $filas]);
+    }
+
+    /** GET contrato_alto?tipo=&cedula= (AJAX): qué hay aprobado o pedido para ese cliente (WCD-FIN-015). No existe en CodeIgniter. */
+    public function estadoAprobacion(Request $request): Response
+    {
+        $tipo = (int) $request->query('tipo');
+        $negocio = (int) $this->sesion->get('negocioId');
+        $cedula = is_scalar($request->query('cedula')) ? trim((string) $request->query('cedula')) : '';
+        $persona = $cedula === '' ? 0 : (int) $this->compras->idCliente($cedula);
+        $ultima = $persona > 0 ? $this->peticiones->ultimaDeContratoAlto($persona, $tipo, $negocio) : null;
+
+        return Respuestas::json([
+            'ok' => true,
+            'aprobado' => $persona > 0 ? $this->altos->aprobado($persona, $negocio, $tipo) : 0,
+            'peticion' => $ultima === null ? null : ['id' => (int) $ultima->peticion_id, 'estado' => $ultima->peticion_estado,
+                'valor' => (int) (json_decode((string) $ultima->peticion_datos, true)['valor'] ?? 0), 'respuesta' => $ultima->peticion_respuesta],
+        ]);
+    }
+
+    /**
+     * POST contrato_alto_pedir (AJAX): el formulario del contrato y su motivo. Crea la petición y deja lo escrito como
+     * precontrato, todo o nada. No guarda ningún contrato ni toma número (WCD-FIN-015).
+     */
+    public function pedirAprobacion(Request $request, Permisos $permisos): Response
+    {
+        $post = $request->request->all();
+        $tipo = (int) ($post['tipo_compra'] ?? 0);
+        if (array_filter(self::PERMISOS_CREAR[$tipo] ?? [], fn (int $permiso): bool => $permisos->tiene($permiso)) === []) {
+            return Respuestas::json(['ok' => false, 'mensaje' => 'Su usuario no puede hacer ese tipo de contrato.']);
+        }
+        try {
+            $id = DB::transaction(function () use ($post, $tipo): int {
+                [$error, $articulos, $valor] = $this->revisar($post, $tipo);
+                if ($error !== '') {
+                    throw new PeticionInvalida($error);
+                }
+                $persona = (int) $this->cliente($post);
+                $id = $this->peticiones->crear(TipoPeticion::ContratoAlto, [
+                    'persona' => $persona, 'cedula' => $post['Cedula_Cliente'] ?? '', 'tipo_compra' => $tipo, 'valor' => $valor,
+                    'plazo' => $post['Meses_Plazo'] ?? '', 'porcentaje' => $post['Porcentaje_Compra'] ?? '',
+                    'articulos' => $tipo === 4 ? 'Vehículo '.$articulos['vehiculo_marca'].' '.$articulos['vehiculo_placa']
+                        : count($articulos).(count($articulos) === 1 ? ' artículo: ' : ' artículos: ').implode(', ', array_column($articulos, 'deco_descrip')),
+                ], is_string($post['motivo'] ?? null) ? $post['motivo'] : '', (int) $this->sesion->get('usuarioId'), (string) $this->sesion->get('usuario'),
+                    (int) $this->sesion->get('negocioId'), 'contratos');
+                if ((int) ($post['PreContratoId'] ?? 0) > 0) {
+                    $this->compras->eliminarPrecontrato((int) $post['PreContratoId'], $tipo);
+                }
+                $this->compras->guardarPrecontrato($this->compras->precontratoDelFormulario($post, $tipo, $persona, $valor));
+
+                return $id;
+            });
+        } catch (PeticionInvalida $error) {
+            return Respuestas::json(['ok' => false, 'mensaje' => $error->getMessage()]);
+        } catch (QueryException $error) {
+            report($error);
+
+            return Respuestas::json(['ok' => false, 'mensaje' => ErrorOperacion::mensaje($error, 'No se pudo enviar la petición. Lo escrito sigue en la pantalla; intente de nuevo.')]);
+        }
+        $this->sesion->flash('ok', "Petición N.º {$id} enviada al administrador. El contrato quedó guardado en Precontratos: cuando esté aprobado, ábralo, ponga las fotos y pulse Revisar y crear contrato.");
+
+        return Respuestas::json(['ok' => true, 'id' => $id]);
+    }
+
     /** AJAX eliminarPreContrato: {resultado: 'true'} salvo con el id "0". */
     public function eliminarPrecontrato(Request $request): Response
     {
@@ -234,23 +329,7 @@ class ComprasController extends Controller
         $url = Vista::url().$post->get('rutaCompras');
         DB::beginTransaction();
         try {
-            $error = $this->validar($post->all(), $tipoCompra);
-            $articulos = $error === '' ? $this->compras->detalle($post->all(), $tipoCompra) : null;
-            $valorTotal = $tipoCompra == 4 ? ComprasService::valorPesos($post->get('Valor_Articulo1')) : 0;
-            if ($tipoCompra != 4 && is_array($articulos)) {
-                foreach ($articulos as $articulo) {
-                    $valorTotal += (int) $articulo['deco_valor'];
-                }
-            }
-            if ($error === '' && $valorTotal <= 0) {
-                $error = 'La compra debe tener al menos un artículo con valor mayor que cero.';
-            }
-            if ($error === '' && $tipoCompra != 4) {
-                $error = ComprasService::articuloSinValor($post->all(), $articulos);
-            }
-            if ($error === '' && $tipoCompra != 4) {
-                $error = ComprasService::conteoDistinto($post->all(), $valorTotal);
-            }
+            [$error, $articulos, $valorTotal] = $this->revisar($post->all(), $tipoCompra);
             $resultado = $error === '' ? $this->compras->guardarCompra($this->cabecera($post->all(), $tipoCompra, $valorTotal), $articulos, $tipoCompra) : 'Error';
             if ($resultado === 'Error') {
                 DB::rollBack();
@@ -336,6 +415,35 @@ class ComprasController extends Controller
     }
 
     /**
+     * Revisa todo el formulario antes de guardar: mensaje de error (vacío si está bien), artículos o vehículo y valor total.
+     *
+     * @param  array<string, mixed>  $post
+     * @return array{0: string, 1: array<int|string, mixed>|null, 2: int}
+     */
+    private function revisar(array $post, mixed $tipoCompra): array
+    {
+        $error = $this->validar($post, $tipoCompra);
+        $articulos = $error === '' ? $this->compras->detalle($post, $tipoCompra) : null;
+        $valorTotal = $tipoCompra == 4 ? ComprasService::valorPesos($post['Valor_Articulo1'] ?? null) : 0;
+        if ($tipoCompra != 4 && is_array($articulos)) {
+            foreach ($articulos as $articulo) {
+                $valorTotal += (int) $articulo['deco_valor'];
+            }
+        }
+        if ($error === '' && $valorTotal <= 0) {
+            $error = 'La compra debe tener al menos un artículo con valor mayor que cero.';
+        }
+        if ($error === '' && $tipoCompra != 4) {
+            $error = ComprasService::articuloSinValor($post, $articulos);
+        }
+        if ($error === '' && $tipoCompra != 4) {
+            $error = ComprasService::conteoDistinto($post, $valorTotal);
+        }
+
+        return [$error, $articulos, $valorTotal];
+    }
+
+    /**
      * C_GuardarCompras::validarCompra(): tipo 1–5, fecha dentro del rango (salvo contratos vencidos), valores
      * enteros no negativos, porcentaje 0–100 y plazo 0–120.
      *
@@ -393,28 +501,7 @@ class ComprasController extends Controller
             $porcentaje = 0;
             $estado = 3;
         } else {
-            $idPersona = empty($campo('idCliente')) ? 0 : $campo('idCliente');
-            $cedula = $campo('Cedula_Cliente');
-            $datosPersona = [
-                'persona_cedula' => $cedula,
-                'persona_nombre' => strtoupper((string) $campo('Nombres_Cliente')),
-                'persona_apellido' => strtoupper((string) $campo('Apellidos_Cliente')),
-                'fk_ciudad' => $campo('Municipio_Cliente'),
-                'persona_direccion' => strtoupper(empty($campo('Direccion_Cliente')) ? '' : (string) $campo('Direccion_Cliente')),
-                'persona_telefono' => empty($campo('Telefono_Cliente')) ? '' : $campo('Telefono_Cliente'),
-                'persona_email' => empty($campo('Email_Cliente')) ? '' : $campo('Email_Cliente'),
-                'documento_tipo' => strpos((string) $cedula, '-') ? '2' : '1',
-            ];
-            if (isset($idPersona) && ! empty($idPersona) && $idPersona > 0) {
-                $this->compras->actualizarCliente($idPersona, $datosPersona);
-            } else {
-                $idPersona = $this->compras->idCliente($cedula);
-                if ($idPersona == null) {
-                    $idPersona = $this->compras->crearCliente($datosPersona);
-                } else {
-                    $this->compras->actualizarCliente($idPersona, $datosPersona);
-                }
-            }
+            $idPersona = $this->cliente($post);
             $plazo = $campo('Meses_Plazo');
             $porcentaje = str_replace(',', '.', (string) $campo('Porcentaje_Compra'));
             $estado = 1;
@@ -429,5 +516,39 @@ class ComprasController extends Controller
             $observacion, $descripcionCaja, ComprasService::numero($estado), ComprasService::numero($compraOrigen),
             $vencida, ComprasService::numero($valorVenta, false),
         ];
+    }
+
+    /**
+     * Crea el cliente del contrato o actualiza sus datos con lo escrito en el formulario; devuelve su id.
+     *
+     * @param  array<string, mixed>  $post
+     */
+    private function cliente(array $post): mixed
+    {
+        $campo = fn (string $nombre): mixed => $post[$nombre] ?? null;
+        $idPersona = empty($campo('idCliente')) ? 0 : $campo('idCliente');
+        $cedula = $campo('Cedula_Cliente');
+        $datosPersona = [
+            'persona_cedula' => $cedula,
+            'persona_nombre' => strtoupper((string) $campo('Nombres_Cliente')),
+            'persona_apellido' => strtoupper((string) $campo('Apellidos_Cliente')),
+            'fk_ciudad' => $campo('Municipio_Cliente'),
+            'persona_direccion' => strtoupper(empty($campo('Direccion_Cliente')) ? '' : (string) $campo('Direccion_Cliente')),
+            'persona_telefono' => empty($campo('Telefono_Cliente')) ? '' : $campo('Telefono_Cliente'),
+            'persona_email' => empty($campo('Email_Cliente')) ? '' : $campo('Email_Cliente'),
+            'documento_tipo' => strpos((string) $cedula, '-') ? '2' : '1',
+        ];
+        if (isset($idPersona) && ! empty($idPersona) && $idPersona > 0) {
+            $this->compras->actualizarCliente($idPersona, $datosPersona);
+        } else {
+            $idPersona = $this->compras->idCliente($cedula);
+            if ($idPersona == null) {
+                $idPersona = $this->compras->crearCliente($datosPersona);
+            } else {
+                $this->compras->actualizarCliente($idPersona, $datosPersona);
+            }
+        }
+
+        return $idPersona;
     }
 }

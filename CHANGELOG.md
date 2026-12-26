@@ -20,6 +20,14 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 * WCD-REQ-006 · Nadie registra ni anula con más de 3 días hacia atrás. Un administrador amplía el plazo desde Opciones › Días hacia Atrás, para una sede, una persona o todas, con motivo y fecha de fin; antes había que tocar la base (requiere actualizar también Proyectodiamantes y correr `2026-12_dias_atras.sql`).
 * WCD-QA-006 · Prueba de navegador de esas cuatro reglas.
 
+### Contratos
+
+* WCD-FIN-017 · El cliente paga los meses que debe y abona a capital en una sola operación. El cajero escribe cuánto dinero trae y la pantalla lo reparte: primero los intereses y el resto a capital. Antes había que renovar primero.
+* WCD-FIN-016 · Abono mínimo y capital mínimo que debe quedar, $10.000 cada uno para empezar. Se cambian en Configuración; con 0 no hay mínimo.
+* WCD-UX-021 · Las fotos del contrato van en tres recuadros que dicen qué debe salir en cada una: todos los artículos, en la gramera y otra opcional. Con una basta.
+* WCD-FIN-015 · Un contrato desde $5.000.000 necesita la aprobación de un administrador. El cajero la pide desde el mismo formulario, que queda guardado como precontrato, y lo termina cuando la aprueban. El valor se cambia en Configuración.
+* WCD-CON-002 · Lista de precontratos con cliente, artículos, total y estado. Los de 8 días o más se ocultan, se pueden volver a ver y se eliminan sin tocar el consecutivo.
+
 ### Interfaz
 
 * WCD-FIX-025 · Al consultar un contrato ya retirado, «Meses» muestra los de ese contrato hasta su retiro. Antes salían los de otro o 0 (requiere actualizar también Proyectodiamantes).

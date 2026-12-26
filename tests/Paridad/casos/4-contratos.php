@@ -29,6 +29,8 @@ $limpiar = [
     'DELETE FROM dipei.vehiculo WHERE fk_compra >= 990500',
     'UPDATE dipei.compra SET fk_caja = NULL WHERE compra_id >= 990500',
     'DELETE FROM dipei.caja WHERE fk_compra >= 990500',
+    // WCD-FIN-015: la aprobación de un contrato de valor alto apunta al contrato
+    "DO \$\$ BEGIN IF to_regclass('dipei.contrato_alto') IS NOT NULL THEN DELETE FROM dipei.contrato_alto WHERE fk_compra >= 990500; END IF; END \$\$",
     'DELETE FROM dipei.compra WHERE compra_id >= 990500',
     "DELETE FROM dipei.compra_tmp WHERE compra_tmp_id >= 990600 OR compra_obser LIKE 'PARIDAD%'",
     "DELETE FROM dipei.persona WHERE persona_cedula IN ('PARIDAD420', 'PARIDAD421')",

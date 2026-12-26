@@ -29,9 +29,16 @@
 .wc-contrato #valor1 { font-size: 1.3rem; font-weight: 800; }
 
 /* ---------- Fotos del contrato ---------- */
-.wc-contrato #btnAbrirCamara, .wc-contrato #btnCerrarCamara, .wc-contrato #btnCapturar, .wc-contrato .wc-adjuntar { min-height: 3.25rem; font-weight: 700; }
+.wc-contrato #btnAbrirCamara, .wc-contrato #btnCerrarCamara, .wc-contrato #btnCapturar, .wc-contrato .wc-cupo .btn { min-height: 3.25rem; font-weight: 700; }
 .wc-contrato .btn.dl-oculto-inicial:not([style*="block"]) { display: none !important; }
 .wc-contrato #video { max-width: 100%; border-radius: 12px; }
+.wc-cupos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1rem; }
+.wc-cupo { display: flex; flex-direction: column; gap: .5rem; padding: .9rem; border: 2px dashed var(--dl-borde); border-radius: 14px; background: var(--dl-superficie-solida); color: var(--dl-texto); }
+.wc-cupo strong { font-size: 1.1rem; } .wc-cupo-lista { border: 2px solid #1e7b34; }
+.wc-cupo-marco { height: 9rem; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: rgba(27, 90, 155, .08); font-size: 2.2rem; overflow: hidden; }
+.wc-cupo-marco img { width: 100%; height: 100%; object-fit: contain; }
+.wc-contrato .wc-cupo .btn { margin: auto 0 0 !important; } .wc-contrato .wc-cupo .btn + .btn { margin-top: 0 !important; } .wc-contrato #btnCerrarCamara { margin-left: 0 !important; }
+.wc-cupo-rotulo { font-size: 1.15rem; font-weight: 800; margin: 1rem 0 .5rem; }
 
 /* La tarjeta fijaba su alto al cargar y cortaba los campos con letra grande o con el aviso del historial del cliente */
 .wc-contrato .card-wrapper:not([style*="max-height: 0"]) { max-height: none !important; }
@@ -261,22 +268,79 @@ body.wc-nueva .dl-avisos { top: 6.5rem; bottom: auto; }
 		});
 	}
 
-	/** Fotos: además de la cámara se pueden adjuntar archivos. Se achican aquí para que suban rápido y las valida el servidor. */
-	function fotosDelContrato(form) {
+	/**
+	 * Fotos: un recuadro por foto dice qué debe salir en cada una (WCD-UX-021, regla R-016). Basta con una. Se toman con la cámara
+	 * o se adjuntan; se achican aquí para que suban rápido y las valida el servidor.
+	 */
+	function fotosDelContrato(form, esVehiculo) {
 		var abrir = document.getElementById('btnAbrirCamara'), video = document.getElementById('video'), lienzo = document.getElementById('canvas');
 		if (!abrir || !video || !lienzo || typeof fotos === 'undefined') { return; }
+		var CUPOS = esVehiculo
+			? [['El vehículo completo', 'Que se vea entero.'], ['Otra foto', 'Opcional.'], ['Otra foto', 'Opcional.']]
+			: [['Todos los artículos', 'Juntos, que se vean completos.'], ['En la gramera', 'Que se lea el peso.'], ['Otra foto', 'Opcional: un detalle o una marca.']];
+		var activo = 0, hayCamara = !!navigator.mediaDevices, abrirOriginal = window.abrirCamara, urls = [];
 		var archivos = document.createElement('input'); archivos.type = 'file'; archivos.accept = 'image/jpeg,image/png'; archivos.multiple = true; archivos.hidden = true;
-		var adjuntar = document.createElement('button'); adjuntar.type = 'button'; adjuntar.className = 'btn btn-outline-primary wc-adjuntar';
-		adjuntar.innerHTML = '<i class="fa fa-paperclip" aria-hidden="true"></i> Adjuntar fotos';
-		var aviso = document.createElement('p'); aviso.className = 'wc-resumen-nota'; aviso.setAttribute('role', 'status'); aviso.textContent = 'Hasta 3 fotos.';
-		abrir.parentNode.append(adjuntar, archivos, aviso);
+		var aviso = document.createElement('p'); aviso.className = 'wc-resumen-nota'; aviso.setAttribute('role', 'status'); aviso.textContent = 'Hasta 3 fotos. Con una basta.';
+		var rotulo = document.createElement('p'); rotulo.className = 'wc-cupo-rotulo'; rotulo.hidden = true; rotulo.setAttribute('role', 'status');
+		var cupos = document.createElement('div'); cupos.className = 'wc-cupos';
+		var etiqueta = abrir.closest('.form-inline').querySelector('label'); etiqueta.textContent = 'Fotos';
+		abrir.hidden = true;
+		abrir.parentNode.append(cupos, archivos, aviso);
+		video.before(rotulo);
+		document.getElementById('btnCapturar').after(document.getElementById('btnCerrarCamara'));
+		document.getElementById('btnCerrarCamara').classList.add('mt-2');
+		document.getElementById('contenedorFotos').hidden = true;
 		document.getElementById('btnCapturar').innerHTML = '<i class="fa fa-camera" aria-hidden="true"></i> Tomar la foto';
-		adjuntar.addEventListener('click', function () { archivos.click(); });
+		function en(cupo) { return fotos.find(function (f) { return f.wcCupo === cupo; }); }
+		function libre() { return [0, 1, 2].find(function (n) { return !en(n); }); }
+		function boton(texto, icono, clase, accion) {
+			var b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + clase;
+			b.innerHTML = '<i class="fa ' + icono + '" aria-hidden="true"></i> ' + esc(texto);
+			b.addEventListener('click', accion);
+			return b;
+		}
+		function poner(archivo, cupo) {
+			archivo.wcCupo = cupo; fotos.push(archivo);
+			fotos.sort(function (a, b) { return a.wcCupo - b.wcCupo; });
+		}
+		function pintar() {
+			urls.splice(0).forEach(function (u) { URL.revokeObjectURL(u); });
+			cupos.replaceChildren.apply(cupos, CUPOS.map(function (c, n) {
+				var caja = document.createElement('div'), foto = en(n), titulo = document.createElement('strong'), ayuda = document.createElement('span'), marco = document.createElement('div'), nombre = 'foto ' + (n + 1) + ', ' + c[0].toLowerCase();
+				caja.className = 'wc-cupo' + (foto ? ' wc-cupo-lista' : ''); caja.setAttribute('role', 'group'); caja.setAttribute('aria-label', 'Foto ' + (n + 1) + ': ' + c[0]);
+				titulo.textContent = (n + 1) + '. ' + c[0]; ayuda.textContent = foto ? 'Lista' : c[1]; marco.className = 'wc-cupo-marco';
+				caja.append(titulo, ayuda, marco);
+				if (foto) {
+					var img = document.createElement('img'); urls.push(img.src = URL.createObjectURL(foto)); img.alt = 'Vista de la ' + nombre; marco.append(img);
+					caja.append(boton('Quitar', 'fa-times-circle', 'btn-outline-danger', function () { window.borrarFoto(fotos.indexOf(foto)); aviso.textContent = 'Se quitó la foto ' + (n + 1) + '.'; }));
+				} else {
+					marco.innerHTML = '<i class="fa fa-camera" aria-hidden="true"></i>';
+					if (hayCamara) { caja.append(boton('Tomar foto', 'fa-camera', 'btn-primary', function () { activo = n; abrirOriginal(); rotular(); })); }
+					caja.append(boton('Adjuntar', 'fa-paperclip', 'btn-outline-primary', function () { activo = n; archivos.click(); }));
+				}
+				return caja;
+			}));
+		}
+		function rotular() {
+			rotulo.textContent = 'Foto ' + (activo + 1) + ': ' + CUPOS[activo][0] + '. ' + CUPOS[activo][1]; rotulo.hidden = false;
+			video.addEventListener('playing', function () { document.getElementById('btnCapturar').scrollIntoView({ block: 'center' }); }, { once: true });
+			navigator.mediaDevices.enumerateDevices().then(function (d) {
+				if (!d.some(function (x) { return x.kind === 'videoinput'; })) { rotulo.hidden = true; hayCamara = false; pintar(); aviso.textContent = 'No se encontró una cámara en este equipo. Puede adjuntar las fotos.'; }
+			});
+		}
+		// La pregunta «La compra no tiene foto» abre la cámara sin decir cuál: es la primera que falte
+		window.abrirCamara = function () { if (libre() === undefined) { return; } activo = libre(); if (!hayCamara) { archivos.click(); return; } abrirOriginal(); rotular(); };
+		var cerrarOriginal = window.cerrarCamara;
+		window.cerrarCamara = function () { cerrarOriginal(); rotulo.hidden = true; };
+		window.actualizarVistaFotos = function () {
+			fotos.forEach(function (f) { if (f.wcCupo === undefined) { f.wcCupo = en(activo) ? libre() : activo; } });
+			fotos.sort(function (a, b) { return a.wcCupo - b.wcCupo; });
+			pintar();
+			if (fotos.length) { aviso.textContent = 'Fotos listas: ' + fotos.length + ' de 3.' + (libre() === undefined ? '' : ' Puede agregar otra o seguir.'); }
+		};
 		// La cámara guardaba a 320 × 240: se usa el tamaño que entregue
 		video.addEventListener('loadedmetadata', function () { if (video.videoWidth) { lienzo.width = video.videoWidth; lienzo.height = video.videoHeight; } });
-		if (!navigator.mediaDevices) { abrir.hidden = true; aviso.textContent = 'Este navegador no permite abrir la cámara aquí. Adjunte hasta 3 fotos.'; }
-		else { abrir.addEventListener('click', function () { navigator.mediaDevices.enumerateDevices().then(function (d) {
-			if (!d.some(function (x) { return x.kind === 'videoinput'; })) { aviso.textContent = 'No se encontró una cámara en este equipo. Puede adjuntar las fotos.'; } }); }); }
+		if (!hayCamara) { aviso.textContent = 'Este navegador no permite abrir la cámara aquí. Adjunte hasta 3 fotos; con una basta.'; }
 		function achicar(archivo) {
 			return createImageBitmap(archivo).then(function (imagen) {
 				var escala = Math.min(1, 1600 / Math.max(imagen.width, imagen.height)), c = document.createElement('canvas');
@@ -288,12 +352,15 @@ body.wc-nueva .dl-avisos { top: 6.5rem; bottom: auto; }
 		archivos.addEventListener('change', function () {
 			var elegidos = Array.prototype.slice.call(archivos.files), caben = elegidos.slice(0, 3 - fotos.length); archivos.value = '';
 			Promise.all(caben.map(function (a) { return achicar(a).catch(function () { return null; }); })).then(function (listas) {
-				var buenas = listas.filter(Boolean); buenas.slice(0, 3 - fotos.length).forEach(function (f) { fotos.push(f); });
-				actualizarVistaFotos(); actualizarInputs();
-				aviso.textContent = buenas.length < caben.length ? 'Un archivo no es una imagen y no se adjuntó.' : (elegidos.length > caben.length ? 'Solo caben 3 fotos: las demás no se adjuntaron.' : 'Fotos listas: ' + fotos.length + ' de 3.');
+				var buenas = listas.filter(Boolean);
+				buenas.slice(0, 3 - fotos.length).forEach(function (f) { poner(f, en(activo) ? libre() : activo); });
+				window.actualizarVistaFotos(); actualizarInputs();
+				if (buenas.length < caben.length) { aviso.textContent = 'Un archivo no es una imagen y no se adjuntó.'; }
+				else if (elegidos.length > caben.length) { aviso.textContent = 'Solo caben 3 fotos: las demás no se adjuntaron.'; }
 			});
 		});
-		form.addEventListener('reset', function () { fotos.length = 0; actualizarVistaFotos(); setTimeout(actualizarInputs); });
+		form.addEventListener('reset', function () { fotos.length = 0; pintar(); aviso.textContent = 'Hasta 3 fotos. Con una basta.'; setTimeout(actualizarInputs); });
+		pintar();
 	}
 
 	/* ---------------- Pantalla de contratos (compras, compras_mayores, compras_vehiculos) ---------------- */
@@ -305,7 +372,7 @@ body.wc-nueva .dl-avisos { top: 6.5rem; bottom: auto; }
 		var marcas = pasos(tarjeta ? tarjeta.closest('.card') : boton.form, ['Cliente', 'Artículos y valores', 'Revisar y crear el contrato']);
 		var tabla = document.getElementById('tablaArticulos'), esVehiculo = !tabla;
 		if (esVehiculo) { marcas[1].textContent = 'Vehículo y valor'; vehiculo(); }
-		fotosDelContrato(boton.form);
+		fotosDelContrato(boton.form, esVehiculo);
 		var guia = document.querySelector('.content-heading small'); if (guia) { guia.textContent = 'Complete los tres pasos y revise el resumen antes de crear el contrato'; }
 		function etiquetar() {
 			if (!tabla) { return; }

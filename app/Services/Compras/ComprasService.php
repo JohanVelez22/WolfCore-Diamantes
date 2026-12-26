@@ -126,6 +126,64 @@ class ComprasService
         DB::table('dipei.compra_tmp')->insert($datos);
     }
 
+    /**
+     * Precontratos de la sede para la lista del diseño nuevo, los más recientes primero (WCD-CON-002). "anterior" es el que ya
+     * pasó los días de precontrato_dias_visible: se oculta, pero no se borra. Un precontrato no tiene número de contrato: el
+     * consecutivo se toma al guardar el contrato.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function listaPrecontratos(int $tipoCompra, int $negocio, int $diasVisible): array
+    {
+        $filas = ConsultaCi::filas("SELECT ct.compra_tmp_id AS id, to_char(ct.fecha_creacion_compra AT TIME ZONE 'America/Bogota', 'DD/MM/YYYY') AS fecha,
+            (now() AT TIME ZONE 'America/Bogota')::date - (ct.fecha_creacion_compra AT TIME ZONE 'America/Bogota')::date AS dias,
+            round(ct.compra_valactual) AS valor, ct.deco_tmp, ct.fk_persona, u.usuario_usuario AS usuario, p.persona_cedula AS cedula,
+            btrim(regexp_replace(concat_ws(' ', p.persona_nombre, p.persona_apellido), '\s+', ' ', 'g')) AS cliente
+            FROM dipei.compra_tmp ct JOIN dipei.persona p ON p.persona_id = ct.fk_persona LEFT JOIN dipei.usuario u ON u.usuario_id = ct.fk_usuario
+            WHERE ct.fk_negocio = ? AND ct.fk_tipo_compra = ? ORDER BY ct.fecha_creacion_compra DESC, ct.compra_tmp_id DESC", [$negocio, $tipoCompra]);
+
+        return array_map(function (stdClass $fila) use ($diasVisible): array {
+            $detalle = json_decode((string) $fila->deco_tmp, true) ?: [];
+            $articulos = isset($detalle['Vehiculo'])
+                ? [trim(($detalle['Vehiculo'][0]['marca'] ?? '').' '.($detalle['Vehiculo'][0]['placa'] ?? ''))]
+                : array_column($detalle['Articulos'] ?? [], 'detalle');
+
+            return ['id' => (int) $fila->id, 'fecha' => $fila->fecha, 'dias' => (int) $fila->dias, 'cliente' => $fila->cliente, 'cedula' => $fila->cedula, 'persona' => (int) $fila->fk_persona,
+                'articulos' => array_map(strval(...), $articulos), 'valor' => (int) $fila->valor, 'usuario' => (string) $fila->usuario, 'anterior' => $diasVisible > 0 && (int) $fila->dias >= $diasVisible];
+        }, $filas);
+    }
+
+    /**
+     * Datos de dipei.compra_tmp con lo que se escribió en el formulario del contrato, con la misma forma que arma la pantalla
+     * al pulsar Guardar (compraTemporal).
+     *
+     * @param  array<string, mixed>  $post
+     * @return array<string, mixed>
+     */
+    public function precontratoDelFormulario(array $post, int $tipoCompra, int $persona, int $valor): array
+    {
+        if ($tipoCompra === 4) {
+            $vehiculo = ['item' => 1];
+            foreach (['placa', 'clase', 'marca', 'servicio', 'modelo', 'color', 'linea', 'ciudad', 'cilindraje', 'motor', 'chasis', 'kilometraje'] as $campo) {
+                $vehiculo[$campo] = mb_strtoupper((string) ($post[ucfirst($campo).'_Vehiculo'] ?? ''));
+            }
+            $detalle = ['Vehiculo' => [$vehiculo]];
+        } else {
+            $oVacio = fn (mixed $peso): string => (string) $peso === '' ? 'n/a' : (string) $peso;
+            $detalle = ['Articulos' => array_map(fn (int $i, int $orden): array => [
+                'item' => $orden + 1, 'grupo' => $post['Grupo_Articulo'.$i] ?? '', 'subgrupo' => $post['Subgrupo_Articulo'.$i] ?? '', 'detalle' => $post['Detalle_Articulo'.$i] ?? '',
+                'precioso' => $oVacio($post['Precioso_Oro'.$i] ?? ''), 'peso' => $oVacio($post['Peso_Articulo'.$i] ?? ''), 'valor' => $post['Valor_Articulo'.$i] ?? '',
+            ], $filas = self::filasArticulos($post), array_keys($filas))];
+        }
+
+        return [
+            'fk_negocio' => $this->sesion->get('negocioId'), 'fk_usuario' => $this->sesion->get('usuarioId'), 'fk_avaluador' => $post['Avaluador_Articulo'] ?? null,
+            'fk_persona' => $persona, 'compra_fechaco' => self::fecha($post['Fecha_Compra'] ?? ''), 'compra_plazo' => $post['Meses_Plazo'] ?? null, 'compra_valactual' => $valor,
+            'compra_obser' => $post['Observacion_Compra'] ?? null, 'fk_tipo_compra' => $tipoCompra, 'deco_tmp' => json_encode($detalle),
+            'compra_sobre_tmp' => str_replace(',', '.', (string) ($post['Porcentaje_Compra'] ?? '')),
+        ];
+    }
+
     /** M_GlobalMisc::eliminarPreContrato(): solo del negocio de la sesión. */
     public function eliminarPrecontrato(mixed $idTemporal, mixed $tipoCompra): void
     {

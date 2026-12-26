@@ -17,6 +17,7 @@ enum TipoPeticion: string
     case DescuentoRetiro = 'descuento_retiro';
     case DiferenciaCaja = 'diferencia_caja';
     case BajaArticulo = 'baja_articulo';
+    case ContratoAlto = 'contrato_alto';
 
     public function titulo(): string
     {
@@ -29,6 +30,7 @@ enum TipoPeticion: string
             self::DescuentoRetiro => 'Descuento en un retiro',
             self::DiferenciaCaja => 'Diferencia en el cierre de caja',
             self::BajaArticulo => 'Dar de baja un artículo',
+            self::ContratoAlto => 'Hacer un contrato de valor alto',
         };
     }
 
@@ -49,6 +51,7 @@ enum TipoPeticion: string
             self::DescuentoRetiro => 'fa fa-tags',
             self::DiferenciaCaja => 'fa fa-scale-unbalanced',
             self::BajaArticulo => 'fa fa-thumbs-down',
+            self::ContratoAlto => 'fa fa-file-signature',
         };
     }
 }

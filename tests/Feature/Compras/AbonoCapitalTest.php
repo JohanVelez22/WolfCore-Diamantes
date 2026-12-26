@@ -66,6 +66,19 @@ class AbonoCapitalTest extends TestCase
         $this->assertStringStartsWith('Debe haber pasado al menos 1 mes.', (string) $this->aviso());
     }
 
+    public function test_sin_abono_dice_lo_que_debe_y_no_calcula(): void
+    {
+        $this->partialMock(AbonoCapitalService::class, fn (MockInterface $m) => $m->shouldNotReceive('calcular')
+            ->shouldReceive('deuda')->once()->with(7, 13, '2026-12-21')->andReturn((object) ['capital' => 200000, 'meses_cobrar' => 1, 'interes' => 20000]));
+        $this->conSesion([13])->get('/abono_capital_previo?compra=7&fecha=2026-12-21')->assertOk()->assertJson(['ok' => true, 'interes' => 20000]);
+    }
+
+    public function test_contrato_de_otra_sede_no_muestra_su_deuda(): void
+    {
+        $this->partialMock(AbonoCapitalService::class, fn (MockInterface $m) => $m->shouldReceive('deuda')->andReturn(null));
+        $this->conSesion([13])->get('/abono_capital_previo?compra=7&fecha=2026-12-21')->assertOk()->assertExactJson(['ok' => false, 'mensaje' => 'El contrato no existe en esta sede.']);
+    }
+
     public function test_anular_exige_su_permiso(): void
     {
         $this->partialMock(AbonoCapitalService::class, fn (MockInterface $m) => $m->shouldNotReceive('anular'));

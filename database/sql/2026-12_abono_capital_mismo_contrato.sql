@@ -9,6 +9,7 @@
 --     (dipei.fn_prorroga_nueva: factura, caja y vencimiento). El capital nuevo rige desde el corte siguiente.
 --   * El abono es un ingreso a caja por capital (caja_operacion 0, como la retroventa: cancela cuenta por cobrar).
 --   * Meses mínimos entre abonos: dipei.configuracion abono_capital_meses_min.
+--   * Abono mínimo y capital que debe quedar (WCD-FIN-016, R-022): abono_capital_minimo y abono_capital_restante_min; 0 = sin mínimo.
 --   * Lo pagado de más (interés adelantado, Q-01 B) se conserva en pesos.
 --
 -- Solo agrega objetos; no cambia ni una fila de contratos existentes. Se puede ejecutar varias veces.
@@ -60,8 +61,35 @@ VALUES ('abono_capital_mismo_contrato', 'operaciones', 6, 'Abono a capital en el
 	'El abono baja el capital y el contrato sigue con su número y su día. Apagado: se retira el contrato y se crea otro por el saldo.',
 	'booleano', '1', '1')
 ON CONFLICT (clave) DO NOTHING;
+INSERT INTO dipei.configuracion (clave, grupo, orden, nombre, descripcion, tipo, valor, valor_defecto, minimo, maximo, unidad)
+VALUES ('abono_capital_minimo', 'operaciones', 13, 'Abono a capital mínimo',
+	'No se recibe un abono a capital menor que este valor. Con 0 se recibe cualquiera.',
+	'entero', '10000', '10000', 0, 2000000000, 'pesos'),
+	('abono_capital_restante_min', 'operaciones', 14, 'Capital mínimo que queda después de un abono',
+	'Un abono no puede dejar el contrato con menos capital que este valor. Con 0 puede quedar cualquiera.',
+	'entero', '10000', '10000', 0, 2000000000, 'pesos')
+ON CONFLICT (clave) DO UPDATE SET nombre = EXCLUDED.nombre, descripcion = EXCLUDED.descripcion;
 
 -- ------------------------------------------------------------------ 1. cálculo (solo lee)
+-- Los meses que debe el contrato (el empezado cuenta completo) y su interés sobre el capital de hoy. Con esto la pantalla reparte
+-- lo que trae el cliente: primero el interés y el resto a capital (R-021).
+CREATE OR REPLACE FUNCTION dipei.fn_abono_capital_interes(comprax integer, fecha date, OUT meses_cobrar integer, OUT interes numeric)
+ RETURNS record
+ LANGUAGE plpgsql
+ STABLE
+AS $function$
+DECLARE
+	l record;
+BEGIN
+	SELECT * INTO l FROM dipei.fn_compra_liquidacion(comprax, fecha);
+	meses_cobrar = 0;
+	IF l.valor_mes > 0 THEN
+		meses_cobrar = GREATEST(0, ceil(l.meses - l.pagado / l.valor_mes - 0.0001))::integer;
+	END IF;
+	interes = round(COALESCE(l.valor_mes, 0) * meses_cobrar);
+END;
+$function$;
+
 -- Lo que pasaría con un abono: lo usan la vista previa y el guardado, para que siempre den lo mismo.
 CREATE OR REPLACE FUNCTION dipei.fn_abono_capital_calcular(comprax integer, negocio integer, fecha date, abono numeric,
 	OUT capital numeric, OUT capital_nuevo numeric, OUT valor_mes numeric, OUT valor_mes_nuevo numeric,
@@ -76,7 +104,7 @@ DECLARE
 	minimos integer;
 	desde   date;
 	cortes    integer;
-	debe    numeric;
+	minimo  numeric;
 BEGIN
 	SELECT * INTO cx FROM dipei.compra WHERE compra_id = comprax AND fk_negocio = negocio;
 	IF NOT FOUND THEN
@@ -94,6 +122,16 @@ BEGIN
 	IF abono IS NULL OR abono <= 0 OR abono >= cx.compra_valactual OR abono <> trunc(abono) THEN
 		RAISE EXCEPTION 'DL: El abono a capital debe ser en pesos enteros, mayor que cero y menor que el capital del contrato (%).',
 			replace(to_char(cx.compra_valactual, 'FM999,999,999,990'), ',', '.') USING ERRCODE = 'P0001';
+	END IF;
+	--Mínimos que configura el dueño (R-022)
+	minimo = COALESCE((SELECT c.valor::numeric FROM dipei.configuracion c WHERE c.clave = 'abono_capital_minimo' AND c.valor ~ '^\d+$'), 0);
+	IF abono < minimo THEN
+		RAISE EXCEPTION 'DL: El abono a capital mínimo es de $%.', replace(to_char(minimo, 'FM999,999,999,990'), ',', '.') USING ERRCODE = 'P0001';
+	END IF;
+	minimo = COALESCE((SELECT c.valor::numeric FROM dipei.configuracion c WHERE c.clave = 'abono_capital_restante_min' AND c.valor ~ '^\d+$'), 0);
+	IF cx.compra_valactual - abono < minimo THEN
+		RAISE EXCEPTION 'DL: Después del abono deben quedar al menos $% de capital. Baje el abono o haga la retroventa completa.',
+			replace(to_char(minimo, 'FM999,999,999,990'), ',', '.') USING ERRCODE = 'P0001';
 	END IF;
 	--Meses mínimos desde que rige el abono anterior (o desde la fecha del contrato si nació de un abono con el flujo anterior)
 	SELECT a.vigente_desde INTO desde FROM dipei.abono_capital a
@@ -116,12 +154,7 @@ BEGIN
 	valor_mes       = l.valor_mes;
 	valor_mes_nuevo = capital_nuevo * cx.compra_sobre;
 	meses           = l.meses;
-	meses_cobrar    = 0;
-	IF l.valor_mes > 0 THEN
-		debe = l.meses - l.pagado / l.valor_mes;
-		meses_cobrar = GREATEST(0, ceil(debe - 0.0001))::integer;
-	END IF;
-	interes       = round(l.valor_mes * meses_cobrar);
+	SELECT i.meses_cobrar, i.interes INTO meses_cobrar, interes FROM dipei.fn_abono_capital_interes(comprax, fecha) i;
 	total         = interes + abono;
 	vigente_desde = (cx.compra_fechaco + make_interval(months => l.meses))::date;
 END;

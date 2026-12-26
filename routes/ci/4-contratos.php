@@ -19,6 +19,10 @@ Route::middleware('ci.sesion')->group(function () {
         Route::match(['GET', 'HEAD', 'POST'], 'compras/C_Compras/compraTemporal', [ComprasController::class, 'compraTemporal']);
         Route::match(['GET', 'HEAD', 'POST'], 'compras/C_Compras/listarPreContrato', [ComprasController::class, 'listarPrecontrato']);
         Route::match(['GET', 'HEAD', 'POST'], 'compras/C_Compras/listadoPreContratos', [ComprasController::class, 'listadoPrecontratos']);
+        // Solo de WolfCore: lista de precontratos y aprobación de contratos de valor alto (WCD-CON-002, WCD-FIN-015)
+        Route::get('precontratos_lista', [ComprasController::class, 'listaPrecontratos']);
+        Route::get('contrato_alto', [ComprasController::class, 'estadoAprobacion']);
+        Route::post('contrato_alto_pedir', [ComprasController::class, 'pedirAprobacion']);
         Route::match(['GET', 'HEAD', 'POST'], 'compras/C_Compras/eliminarPreContrato', [ComprasController::class, 'eliminarPrecontrato']);
         Route::match(['GET', 'HEAD', 'POST'], 'compras/C_GuardarCompras/crearPersonaPreContrato', [ComprasController::class, 'crearPersona']);
         Route::match(['GET', 'HEAD', 'POST'], 'compras/C_GuardarCompras/actualizarDatosCliente', [ComprasController::class, 'actualizarCliente']);

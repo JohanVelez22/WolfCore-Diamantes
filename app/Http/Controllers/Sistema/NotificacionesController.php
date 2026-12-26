@@ -126,7 +126,7 @@ class NotificacionesController extends Controller
             }
         }
 
-        if ((config('wolfcore.peticiones.activo') && Interfaz::nueva($request)) || $this->reglas->diferenciaCaja() || $this->reglas->bajas() || $this->reglas->descuentoRetiro()) {
+        if ((config('wolfcore.peticiones.activo') && Interfaz::nueva($request)) || $this->reglas->bandeja(false)) {
             $propias = [];
             $this->gruposPeticiones($propias, $negocio);
             $grupos = [...$propias, ...$grupos];
