@@ -150,7 +150,7 @@
 					chip.find('[data-cantidad]').text(Ger.num(de.length));
 					chip.find('[data-valor]').text(Ger.pesos(de.reduce(function(s, f){ return s + Number(f.capital); }, 0)));
 				});
-				$('#pvInfo').text('Consulta: ' + r.ms + ' ms · a la fecha de trabajo ' + r.fecha);
+				$('#pvInfo').text('A la fecha de trabajo ' + r.fecha);
 				pintar();
 				$('body').attr('data-prevencimientos', 'listo');
 			}).fail(function(){ swal('Error', 'No se pudo cargar la lista.', 'error'); });

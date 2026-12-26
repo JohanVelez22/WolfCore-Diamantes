@@ -66,6 +66,15 @@ class AvaluadoresTest extends TestCase
         $this->assertSame([], $falso->actualizados);
     }
 
+    public function test_el_listado_muestra_telefono_y_direccion_bajo_su_titulo(): void
+    {
+        $this->falso();
+        config(['funciones.funciones.negocio_solo_consulta' => false]);
+        $html = $this->conSesion([77])->get('/avaluadores')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#<th>Teléfono</th>\s*<th>Dirección</th>#u', $html);
+        $this->assertMatchesRegularExpression('#>3001112233</td>\s*<td[^>]*>CALLE 9</td>#', $html);
+    }
+
     public function test_habilitar_y_deshabilitar_solo_por_post_con_id_numerico(): void
     {
         $falso = $this->falso();
@@ -112,6 +121,12 @@ class AvaluadoresTest extends TestCase
 
             /** @var list<array<string, mixed>> */
             public array $actualizados = [];
+
+            public function avaluadores(mixed $negocio): ?array
+            {
+                return [(object) ['avaluador_id' => '5', 'avaluador_fecha_creacion' => '2026-01-02', 'avaluador_nombre' => 'ANA ROJAS', 'avaluador_direccion' => 'CALLE 9',
+                    'avaluador_telefono' => '3001112233', 'avaluador_estado' => 't', 'negocio_globus' => '01']];
+            }
 
             public function crear(array $datos): int
             {

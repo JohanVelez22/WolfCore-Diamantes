@@ -54,6 +54,58 @@ class VentasService
         ])?->retiro;
     }
 
+    /**
+     * Revisión de la venta con lo que dice la base, no con lo que manda el navegador (WCD-SEC-013). Los artículos quedan
+     * bloqueados hasta el final de la transacción: dos cajas no pueden vender el mismo a la vez.
+     *
+     * Mínimo de cada artículo: deco_valor_min_admin (el que cambia un administrador) y, si no tiene, su precio de venta.
+     * El total de la venta no puede ser menor que la suma de los mínimos.
+     *
+     * @param  array<int, int>  $valores  compra_id => valor de venta
+     * @return string|null null si se puede vender, 'minimo' si el total no alcanza, o el aviso para el usuario
+     */
+    public function revisar(array $valores, int $cantidad, int $total, mixed $negocio): ?string
+    {
+        if ($valores === [] || count($valores) !== $cantidad) {
+            return 'La lista de artículos de la venta no es válida o tiene un artículo repetido. No se registró ningún cambio.';
+        }
+        if (array_sum($valores) !== $total || min($valores) < 0) {
+            return 'El total no es igual a la suma de los artículos. No se registró ningún cambio; revise la venta.';
+        }
+        $minimos = [];
+        foreach ($this->articulosParaVender(array_keys($valores), (int) $negocio) as $articulo) {
+            $minimos[(int) $articulo->compra_id] = (int) round((float) $articulo->minimo);
+        }
+        if (count($minimos) !== $cantidad) {
+            return 'Uno de los artículos ya no está para la venta en esta sucursal. No se registró ningún cambio; consúltelo de nuevo.';
+        }
+
+        return $total < array_sum($minimos) ? 'minimo' : null;
+    }
+
+    /**
+     * Artículos en estado PARA VENTA (3) de la sucursal, bloqueados, con su mínimo.
+     *
+     * @param  list<int>  $compras
+     * @return list<object>
+     */
+    protected function articulosParaVender(array $compras, int $negocio): array
+    {
+        return DB::select('SELECT c.compra_id, COALESCE((SELECT NULLIF(max(d.deco_valor_min_admin), 0) FROM dipei.deco d
+                WHERE d.fk_compra = c.compra_id AND d.deco_estado), c.compra_valsal, 0) AS minimo
+            FROM dipei.compra c
+            WHERE c.compra_id IN ('.implode(', ', array_fill(0, count($compras), '?')).') AND c.fk_negocio = ? AND c.fk_tipo_compra IN (2, 5)
+                AND c.fk_estado_compra = 3 AND c.compra_estado
+            ORDER BY c.compra_id FOR UPDATE OF c', [...$compras, $negocio]);
+    }
+
+    /** IVA del grupo del artículo (subgrupo_iva); null si no tiene artículos. No se toma del formulario (WCD-SEC-013). */
+    public function iva(int $compra): ?string
+    {
+        return DB::selectOne('SELECT s.subgrupo_iva AS iva FROM dipei.deco d JOIN dipei.subgrupo s ON s.subgrupo_id = d.fk_subgrupo
+            WHERE d.fk_compra = ? AND d.deco_estado ORDER BY d.deco_id DESC LIMIT 1', [$compra])?->iva;
+    }
+
     /** Medio de pago de la venta (dipei.facturas_medios_pago). */
     public function relacionarMedioPago(int $compra, int $medio, int $valor): void
     {

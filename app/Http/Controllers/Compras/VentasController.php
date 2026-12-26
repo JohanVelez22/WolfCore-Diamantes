@@ -99,8 +99,8 @@ class VentasController extends Controller
     }
 
     /**
-     * POST guardar_venta, en una transacción: cliente, medio de pago, valor mínimo de venta, una venta por compra y sus
-     * medios de pago. Después de confirmar, la factura queda por enviar a Mekano. La fecha la valida antes
+     * POST guardar_venta, en una transacción: cliente, medio de pago, revisión contra la base (sucursal, estado, suma y
+     * valor mínimo), una venta por compra y sus medios de pago. Después de confirmar, la factura queda por enviar a Mekano. La fecha la valida antes
      * ci.fecha_operacion:fechaVenta.
      */
     public function guardar(Request $request, ComprasService $compras, MedioPago $medioPago, EnvioMekano $mekano): Response
@@ -133,18 +133,26 @@ class VentasController extends Controller
             // Medio de pago en caja: todo lo que no es efectivo entra por banco
             $banco = $tipoPago === '7' ? array_sum($mediosPago) - ($mediosPago[1] ?? 0) : ($tipoPago === '1' ? 0 : $total);
             $medioPago->fijar($banco <= 0 ? 'EFECTIVO' : ($banco >= $total ? 'BANCO' : 'MIXTO'), $banco);
-            if ($total < $this->valorMinimo($request)) {
-                // CodeIgniter deja la transacción sin cerrar: al terminar la petición se deshace (también el cliente)
-                DB::rollBack();
-
-                return Respuestas::redirigir($ruta.'?estado=null');
-            }
+            $cantidad = (int) $post->get('numeroCompras');
             $porCompra = [];
-            for ($i = 1; $i <= (int) $post->get('numeroCompras'); $i++) {
+            for ($i = 1; $i <= $cantidad; $i++) {
+                $porCompra[(int) $post->get('numCompra_'.$i)] = intval(str_replace(',', '', (string) $post->get('valorVenta_'.$i)));
+            }
+            // El mínimo, la sucursal y el estado salen de la base, no del formulario (WCD-SEC-013)
+            $rechazo = $this->ventas->revisar($porCompra, $cantidad, $total, $negocio);
+            if ($rechazo !== null) {
+                DB::rollBack(); // También se deshace el cliente
+                if ($rechazo === 'minimo') {
+                    return Respuestas::redirigir($ruta.'?estado=null');
+                }
+                $this->sesion->flash('error', $rechazo);
+
+                return Respuestas::redirigir($ruta);
+            }
+            for ($i = 1; $i <= $cantidad; $i++) {
                 $compra = $post->get('numCompra_'.$i);
-                $porCompra[(int) $compra] = intval(str_replace(',', '', (string) $post->get('valorVenta_'.$i)));
                 $resultado = (string) $this->ventas->nueva($idPersona, $compra, $negocio, $usuario, $post->get('fechaVenta'), $post->get('valorVenta_'.$i), 0,
-                    $factura, $venta, $post->get('IVA_Compra'), $tipoPago);
+                    $factura, $venta, $this->ventas->iva((int) $compra), $tipoPago);
                 // "{venta,factura}"
                 $partes = explode(',', str_replace('}', '', substr($resultado, strpos($resultado, '{') + 1)));
                 $venta = $partes[0];
@@ -244,17 +252,6 @@ class VentasController extends Controller
         }
 
         return $medios;
-    }
-
-    /** valorOculto (valor mínimo configurado) o, si no viene o es cero, Venta_Compra. */
-    private function valorMinimo(Request $request): int
-    {
-        $minimo = $request->request->has('valorOculto') ? intval(str_replace(',', '', (string) $request->request->get('valorOculto'))) : 0;
-        if ($minimo == 0) {
-            $minimo = intval(str_replace(',', '', (string) $request->request->get('Venta_Compra')));
-        }
-
-        return $minimo;
     }
 
     private function informarMekano(EnvioMekano $mekano, mixed $factura): string

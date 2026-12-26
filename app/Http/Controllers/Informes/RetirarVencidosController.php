@@ -93,9 +93,13 @@ class RetirarVencidosController extends Controller
     /**
      * AJAX "Dar prórroga" (.../actualizarEstadoCompra/<número>): el contrato normal en remate vuelve a vigente con la
      * observación y, si hay lote abierto, queda la decisión APLAZAR de origen PRORROGA. Todo o nada.
+     * Solo por POST, con la protección de formularios (WCD-SEC-012).
      */
     public function prorroga(Request $request, string $numero): Response
     {
+        if ($request->getRealMethod() !== 'POST') {
+            return self::texto(false)->setStatusCode(405);
+        }
         $observacion = $request->request->get('observacion');
         $negocio = $this->sesion->get('negocioId');
         $usuario = $this->sesion->get('usuarioId');

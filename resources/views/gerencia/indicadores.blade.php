@@ -119,7 +119,7 @@
 		}
 		function cargar() {
 			Ger.json('indicadores_datos', { mes: $('#indMes').val() }).done(function(r){
-				$('#indCorte').text('Medido hasta ' + r.corte + (r.en_curso ? ' (mes en curso; el mes anterior hasta ' + r.corte_anterior + ')' : '') + ' · ' + r.ms + ' ms');
+				$('#indCorte').text('Medido hasta ' + r.corte + (r.en_curso ? ' (mes en curso; el mes anterior hasta ' + r.corte_anterior + ')' : ''));
 				$('#indTarjetas').html(r.indicadores.map(tarjeta).join('')
 					+ Ger.kpi('warning', 'fa fa-calendar-day', 'Vencimientos pendientes del mes', Ger.num(r.vencimientos.pendientes), Ger.pesos(r.vencimientos.capital) + ' en contratos que aún vencen este mes', 'col-12 col-md-6 col-xl-4', 'indVencimientos'));
 				//Ancho de cada barra por el DOM (no con estilos en el HTML armado)

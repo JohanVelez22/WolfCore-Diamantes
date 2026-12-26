@@ -16,7 +16,7 @@
 
 * Pantalla de normales con la fecha (mal escrita: hoy y aviso) y la barra de decisión; mayores y vehículos sin ella.
 * Consulta AJAX: contratos en estado 8 del tipo, con lo que debe a la fecha. Fecha mal escrita: `{"error": ...}`.
-* Prórroga: el contrato normal en remate vuelve a vigente con la observación agregada; si hay lote, queda APLAZAR de origen PRORROGA. Si no está en remate, `false`.
+* Prórroga: el contrato normal en remate vuelve a vigente con la observación agregada; si hay lote, queda APLAZAR de origen PRORROGA. Si no está en remate, `false`. Solo por POST: con GET responde 405 y `false` sin tocar nada (WCD-SEC-012, en las dos aplicaciones).
 * Remate: contratos con su decisión y aplazamientos anteriores (solo POST; crea el lote si falta), conceptos, decidir (validaciones de decisión, concepto, motivo, fecha y lote vigente; errores de la base como texto), retiro final, historial (decisiones y cambios de estado) y listado de decisión en PDF (sin lote, vuelve a `retirar_vencidos?respuesta=0`).
 
 ## 3. Implementación (Laravel)
@@ -30,7 +30,7 @@
 ## 5. Pruebas
 
 * PHPUnit `tests/Feature/Informes/RematesTest.php` (5): contratos por GET, aplazar sin motivo, lote cambiado, aviso de la base, contratos limpios.
-* Paridad `tests/Paridad/casos/4-remates.php` (42 casos): pantallas, consulta, prórroga, contratos, conceptos, 13 de decidir, 3 de retiro final, historial, PDF y cajero sin permiso. Negocio 24 con los contratos sintéticos fijos 990100–990103; compara estados, observación, fecha de retiro, lotes, decisiones, retiros y caja.
+* Paridad `tests/Paridad/casos/4-remates.php` (43 casos): pantallas, consulta, prórroga, contratos, conceptos, 13 de decidir, 3 de retiro final, historial, PDF y cajero sin permiso. Negocio 24 con los contratos sintéticos fijos 990100–990103; compara estados, observación, fecha de retiro, lotes, decisiones, retiros y caja.
 
 ## 6. Verificación y activación
 

@@ -43,7 +43,7 @@ Durante la migración se copia el comportamiento de CodeIgniter tal cual, para q
 ## H-05 · Compras vencidas: caracteres de control junto a "Parámetros"
 
 * `informes/vencidos/V_Compras_Vencidas.php` (línea 133) tiene los bytes de control `\x01` y `\x02` alrededor de la palabra "Parámetros". El navegador los dibuja como cuadritos.
-* **Estado:** conservado para tener paridad (la vista Blade los copia). Quitarlos es solo visual; se propone hacerlo en el rediseño de la pantalla (ADR-003), en los dos sistemas a la vez.
+* **Estado:** corregido en los dos sistemas (WCD-FIX-020, 2026-12-26), también en Avaluadores y en tres informes de caja.
 
 ## H-06 · Inventario de compra directa por contrato: la vista lee columnas que no existen
 
@@ -75,3 +75,19 @@ Durante la migración se copia el comportamiento de CodeIgniter tal cual, para q
 * **Dónde:** Proyectodiamantes 3.9.0 (y `diamond_nuevo`): los controladores cargan `$this->load->library('FPDF')` y `library('PDF_HTML')`, pero los archivos se llaman `libraries/fpdf.php` y `libraries/pdf_html.php`; además `pdf_html.php` hace `require('FPDF.php')`. CodeIgniter 3.1 busca `FPDF.php` / `PDF_HTML.php` con esas mayúsculas.
 * **Efecto:** en un servidor con sistema de archivos que distingue mayúsculas (Linux) todos los PDF (contratos, movimientos, etiquetas, contratos vencidos, remates, cierre de caja) responden "Unable to load the requested class: FPDF". En Windows funcionan. Importa si el sistema se lleva a un servidor Linux.
 * **Estado:** Laravel no tiene el problema (carga los archivos por ruta). En el laboratorio de CodeIgniter se agregaron enlaces `FPDF.php → fpdf.php` y `PDF_HTML.php → pdf_html.php` (sin versionar) para poder comparar. La corrección en CodeIgniter (renombrar los archivos) queda propuesta, no aplicada: un cambio solo de mayúsculas en Git sobre Windows es delicado y hoy no hace falta.
+
+## H-11 · Avaluadores: teléfono y dirección cruzados
+
+* **Dónde:** Proyectodiamantes 3.9.0, `avaluadores/V_Avaluadores.php`: los títulos dicen Teléfono y Dirección, y las celdas iban al revés.
+* **Estado:** corregido en los dos sistemas (WCD-FIX-020).
+
+## H-12 · Ventas: comprobaciones que dependían del formulario
+
+* **Dónde:** Proyectodiamantes 3.9.0, `compras/C_VentaCompras::guardarVenta`. Con varios artículos, el total solo se comparaba con el mínimo del último que se consultó.
+* **Estado:** corregido en los dos sistemas (WCD-SEC-013): el mínimo, la sucursal, el estado y el IVA salen de la base. Renovaciones, retroventas y abonos ya se comprobaban en la base.
+
+## H-13 · Identificadores HTML repetidos
+
+* **Dónde:** vistas heredadas: `tipoInventario`, `anularOperaciones`, `duplicarOperaciones`, `tipo`, `negocio` (resoluciones) y `dl-tab-vtPanel`.
+* **Efecto:** ninguno visible; los guiones los buscan dentro de su formulario.
+* **Estado:** conservado; cambiarlos exige tocar también los guiones compartidos.

@@ -326,7 +326,7 @@
 						</div>
 
 						<div class="form-inline">
-							<label for="operacionNumero" class="col-sm-4 col-md-4 col-lg-4 col-form-label font-weight-bold text-right"> Numero </label>
+							<label for="operacionNumero" class="col-sm-4 col-md-4 col-lg-4 col-form-label font-weight-bold text-right"> Número </label>
 							<div class="col-sm-8 col-md-8 col-lg-8">
 								<div class="input-group mb-1">
 									<div class="input-group-prepend">

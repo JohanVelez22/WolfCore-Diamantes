@@ -469,7 +469,7 @@ body.wc-nueva .dl-avisos { top: 6.5rem; bottom: auto; }
 
 	function asistenteEnLaBarra() {
 		var boton = document.getElementById('wc-ai-abrir'), barra = document.querySelector('.dl-barra-der');
-		if (!boton || !barra || !document.querySelector('.wc-nueva .card-footer.bg-primary, #datosRenovacion, #datosRetroventa, .ds, .ac-buscar')) { return; }
+		if (!boton || !barra) { return; } // WCD-UX-018: en todas las pantallas; flotando tapaba la paginación y los botones de las tablas
 		var lugar = document.createElement('li'); lugar.className = 'nav-item d-flex align-items-center'; lugar.appendChild(boton);
 		barra.insertBefore(lugar, barra.firstChild);
 	}

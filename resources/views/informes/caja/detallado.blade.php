@@ -4,7 +4,7 @@
 		<thead>
 			<tr class="text-center">
 				<th> Mto </th>
-				<th>Número</th>
+				<th>Número</th>
 				<th> Operación </th>
 				<th> Descripción </th>
 				<th> Valor Inicial </th>

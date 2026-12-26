@@ -48,16 +48,17 @@ class ConfiguracionService
     {
         $dia = date('Y-m-d', (int) strtotime($fecha.' -1 day'));
         $corte = date('Y-m-17', (int) strtotime($dia.' -1 month'));
-        $r = [];
-        foreach ($this->parametrosVencidos() as $f) {
-            if ($f->parametro_activo !== 't' || $f->parametro_hasta === null) {
-                continue;
-            }
-            $r[(int) $f->parametro_id] = (int) ConsultaCi::fila('SELECT count(DISTINCT compra) AS n FROM dipei.fn_compras_vencidas(?::date, ?::integer, ?::integer, ?::integer, ?::integer, ?::integer, 3, ?::date, false)',
-                [$dia, $negocio, (int) $f->tipo_compra, (int) $f->parametro_meses, (int) $f->parametro_desde, (int) $f->parametro_hasta, $corte])->n;
+        if (! $this->configuracion->todos()) {
+            return [];
         }
+        // Una sola consulta para todas las reglas (WCD-PERF-002): antes se pedían las reglas otra vez y se hacía una por regla.
+        $filas = ConsultaCi::filas('SELECT p.parametro_id, (SELECT count(DISTINCT v.compra) FROM dipei.fn_compras_vencidas(?::date, ?::integer, p.tipo_compra::integer,
+                p.parametro_meses::integer, p.parametro_desde::integer, p.parametro_hasta::integer, 3, ?::date, false) v) AS n
+            FROM dipei.parametros_vencidos p
+            WHERE p.tipo_compra IN (1, 3, 4) AND p.parametro_activo AND p.parametro_hasta IS NOT NULL
+            ORDER BY p.tipo_compra, p.parametro_id', [$dia, $negocio, $corte]);
 
-        return $r;
+        return array_map(intval(...), array_column($filas, 'n', 'parametro_id'));
     }
 
     /**
