@@ -3,9 +3,11 @@
 namespace Tests\Feature\Sistema;
 
 use App\Services\Movimientos\CierreCajaService;
+use App\Services\Movimientos\CuentasSedesService;
 use App\Services\Sistema\NotificacionesService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
+use Mockery\MockInterface;
 use Tests\TestCase;
 
 /**
@@ -86,6 +88,17 @@ class NotificacionesTest extends TestCase
             ->assertJsonPath('grupos.1.items.0.detalle', '3 registros · neto $-25.000');
     }
 
+    /** WCD-NOT-002 */
+    public function test_dinero_pendiente_entre_sedes_solo_con_el_permiso_150(): void
+    {
+        $this->mock(CuentasSedesService::class, fn (MockInterface $m) => $m->shouldReceive('avisos')->once()->with(13)->andReturn([
+            ['clave' => 'entregar', 'texto' => 'Tiene $80.000 de D04', 'detalle' => '1 prórroga', 'url' => 'http://wolfcore.test/cuentas_sedes?ver=entregar', 'icono' => 'fa-truck', 'urgente' => true]]));
+
+        $this->conSesion([150])->get('/notificaciones', ['Accept' => 'application/json'])->assertJsonPath('total', 1)->assertJsonPath('grupos.0.clave', 'dinero_sedes')
+            ->assertJsonPath('grupos.0.items.0', ['texto' => 'Tiene $80.000 de D04', 'detalle' => '1 prórroga', 'url' => 'http://wolfcore.test/cuentas_sedes?ver=entregar']);
+        $this->conSesion([])->get('/notificaciones', ['Accept' => 'application/json'])->assertJsonPath('grupos', []);
+    }
+
     public function test_sin_permisos_no_hay_grupos(): void
     {
         $this->conSesion([])->get('/notificaciones', ['X-Requested-With' => 'XMLHttpRequest'])->assertExactJson(['ok' => true, 'total' => 0, 'grupos' => []]);
@@ -94,7 +107,7 @@ class NotificacionesTest extends TestCase
     /** @param list<int> $permisos */
     private function conSesion(array $permisos): static
     {
-        $control = str_repeat('0', 140);
+        $control = str_repeat('0', 160);
         foreach ($permisos as $p) {
             $control[$p - 1] = '1';
         }

@@ -41,9 +41,9 @@
 * **2026-12-22, Diamantes, laboratorio:** 52/52 iguales (26 casos); regresión completa 1304/1304, PHPUnit 205/205.
 * Activación: agregar las rutas de §1 al bloque de Laravel en Nginx (ver §4 Mekano). Reversión: quitarlas.
 
-## Contratos de otra sede (WCD-FIN-008 y 009)
+## Contratos de otra sede (WCD-FIN-008, 009 y 011)
 
-Si el negocio elegido no es el de la sesión, la plata y su medio de pago entran a la caja de la sesión y quedan por entregar. Ver [`4-cuentas-entre-sedes.md`](4-cuentas-entre-sedes.md).
+Si el negocio elegido no es el de la sesión, el efectivo entra a la caja de la sesión y queda por entregar; lo pagado por banco queda en la sede del contrato y no se entrega. Ver [`4-cuentas-entre-sedes.md`](4-cuentas-entre-sedes.md).
 
 ## Renovar con el diseño nuevo (WCD-REN-001)
 

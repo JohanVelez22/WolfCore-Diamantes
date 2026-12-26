@@ -179,9 +179,9 @@ try {
 
     // ---------------------------------------------------------------- 6. pagada en otra sede y anulada
     $id = $contrato(++$numero, '2026-01-31');
+    DB::select("SELECT set_config('dipei.medio_pago', 'MIXTO', true), set_config('dipei.pago_banco_restante', '60000', true)");
     $renovar($id, '2026-02-28', 100000, 1);
     $prorroga = (int) $uno('SELECT max(prorroga_id) FROM dipei.prorroga WHERE fk_compra = ?', [$id]);
-    DB::select("SELECT set_config('dipei.medio_pago', 'MIXTO', true), set_config('dipei.pago_banco_restante', '60000', true)");
     $uno('SELECT dipei.fn_prorroga_sede_nueva(?, ?, ?)', [$prorroga, RECIBE, USUARIO]);
     DB::select("SELECT set_config('dipei.medio_pago', '', true), set_config('dipei.pago_banco_restante', '', true)");
     $pago = app(TiquetesService::class)->pagoRenovacion($uno('SELECT fk_factura FROM dipei.prorroga WHERE prorroga_id = ?', [$prorroga]));

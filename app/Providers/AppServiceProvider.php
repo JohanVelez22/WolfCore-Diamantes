@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Support\Asistente\Interprete;
+use App\Support\Asistente\InterpreteReglas;
 use App\Support\Asistente\Proveedor;
 use App\Support\Asistente\SimuladorLocal;
 use App\Support\Avisos\Canal;
@@ -32,6 +34,8 @@ class AppServiceProvider extends ServiceProvider
 
             return new CanalSimulado;
         });
+        // WCD-AI-004: qué consulta pide la pregunta. Un modelo de IA entraría aquí, con autorización del dueño
+        $this->app->bind(Interprete::class, InterpreteReglas::class);
         // WCD-AI-001: solo existe el simulador local; otro valor de wolfcore.asistente.proveedor no arranca nada externo
         $this->app->bind(Proveedor::class, function (): Proveedor {
             if (config('wolfcore.asistente.proveedor') !== 'simulador') {

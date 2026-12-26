@@ -189,10 +189,10 @@ class RenovacionesController extends Controller
             }
             $factura = 'null';
             $prorroga = 'null';
-            // WCD-FIN-008: contrato de otra sede → la plata (y su medio de pago) entra a la caja de esta y queda por entregar
+            // WCD-FIN-008 y 011: contrato de otra sede → el efectivo entra a la caja de esta y queda por entregar; lo de banco no
             $recibe = (int) $this->sesion->get('negocioId');
             $otraSede = (int) $negocio !== $recibe && $this->cuentas->activo();
-            $recibido = 0.0;
+            $recibido = ['efectivo' => 0.0, 'banco' => 0.0];
             if ($otraSede) {
                 $this->cuentas->esperar((int) $negocio, $recibe);
             }
@@ -203,9 +203,6 @@ class RenovacionesController extends Controller
                 return Respuestas::redirigir($ruta);
             }
             for ($i = 1; $i <= $tope; $i++) {
-                if ($otraSede) {
-                    $medioPago->apartar();
-                }
                 $resultado = (string) $this->renovaciones->nueva($negocio, $usuario, $post->get('numContrato_'.$i), $fecha,
                     $post->get('valor_'.$i), $post->get('numMeses_'.$i), $factura, $prorroga);
                 // fn_prorroga_nueva devuelve "[0:1]={llave,factura}": la factura de la primera la usan las demás
@@ -215,8 +212,8 @@ class RenovacionesController extends Controller
                     $factura = $partes[1];
                 }
                 if ($otraSede) {
-                    $medioPago->retomar();
-                    $recibido += $this->cuentas->registrar((int) $post->get('numContrato_'.$i), $recibe, (int) $usuario);
+                    $parte = $this->cuentas->registrar((int) $post->get('numContrato_'.$i), $recibe, (int) $usuario);
+                    $recibido = ['efectivo' => $recibido['efectivo'] + $parte['efectivo'], 'banco' => $recibido['banco'] + $parte['banco']];
                 }
             }
             if (($errorPago = $medioPago->cerrar($request)) !== '') {
@@ -238,9 +235,15 @@ class RenovacionesController extends Controller
         }
         $cuerpo = '';
         if ($otraSede) {
-            $this->sesion->flash('alerta', 'Recibió $'.number_format($recibido, 0, ',', '.').' que NO son de esta sucursal: son de '
-                .(isset($permitidos[(int) $negocio]) ? html_entity_decode($permitidos[(int) $negocio], ENT_QUOTES) : 'la sucursal del contrato')
-                .'. Apártelos y registre la entrega cuando se los lleve el mensajero.');
+            $sede = isset($permitidos[(int) $negocio]) ? html_entity_decode($permitidos[(int) $negocio], ENT_QUOTES) : 'la sucursal del contrato';
+            $avisos = [];
+            if ($recibido['efectivo'] > 0) {
+                $avisos[] = 'Recibió $'.number_format($recibido['efectivo'], 0, ',', '.')." que NO son de esta sucursal: son de $sede. Apártelos y registre la entrega cuando se los lleve el mensajero.";
+            }
+            if ($recibido['banco'] > 0) {
+                $avisos[] = 'Por banco entraron $'.number_format($recibido['banco'], 0, ',', '.')." de un contrato de $sede: no tiene que entregarlos.";
+            }
+            $this->sesion->flash('alerta', implode(' ', $avisos));
         }
         // La factura se informa después de confirmar (en WolfCore queda por enviar: EnvioMekano)
         if ($factura != 'null' && $factura > 0) {

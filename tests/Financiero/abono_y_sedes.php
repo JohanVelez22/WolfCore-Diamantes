@@ -8,6 +8,9 @@
  * 2. Abono: interés, capital, artículos, caja, vencimiento, anulación y protecciones.
  * 3. Sedes (WCD-FIN-009): las dos cajas y el dinero en tránsito al pagar, entregar, recibir, reportar diferencia, corregir y anular.
  *
+ * 4. Banco (WCD-FIN-011): lo pagado por banco no crea deuda ni movimientos; en un pago mixto se debe solo el efectivo.
+ * 5. Diferencia cerrada por un administrador, con motivo y responsable (WCD-FIN-012).
+ *
  * Todo pasa en UNA transacción que se deshace; las secuencias vuelven a su valor. Solo datos sintéticos.
  * Uso (copia cuyo nombre termine en _prueba con las dos migraciones de database/sql; lee .env.paridad):
  *   php tests/Financiero/abono_y_sedes.php
@@ -208,19 +211,19 @@ try {
     $s2 = $contrato(9907904, $hoy, 1, 1000000, 10, [1000000]);
     $pagar = function (string $medio, ?int $c = null) use ($pdo, $uno, $s, $hoy): array {
         $c ??= $s;
-        $pdo->exec("SELECT set_config('dipei.medio_pago', 'EFECTIVO', true)");
+        $pdo->exec("SELECT set_config('dipei.medio_pago', '$medio', true)");
         $uno("SELECT dipei.fn_prorroga_nueva($c, ".DUENO.', '.USUARIO.", '$hoy', 100000, 1)");
         $prorroga = (int) $uno("SELECT max(prorroga_id) FROM dipei.prorroga WHERE fk_compra = $c");
-        $pdo->exec("SELECT set_config('dipei.medio_pago', '$medio', true)");
         $cuenta = (int) $uno("SELECT dipei.fn_prorroga_sede_nueva($prorroga, ".RECIBE.', '.USUARIO.')');
         $pdo->exec("SELECT set_config('dipei.medio_pago', '', true)");
 
         return [$prorroga, $cuenta];
     };
     [$d0, $r0, $b0, $bd0] = [$saldo(DUENO), $saldo(RECIBE), $banco(RECIBE), $banco(DUENO)];
-    [$prorroga, $cuenta] = $pagar('BANCO');
+    [$prorroga, $cuenta] = $pagar('EFECTIVO');
     verificar('al pagar: la plata queda en la sede que recibe', [$saldo(DUENO) - $d0, $saldo(RECIBE) - $r0], [0.0, 100000.0]);
-    verificar('el medio de pago queda en la sede que recibe', [$banco(DUENO) - $bd0, $banco(RECIBE) - $b0], [0.0, 100000.0]);
+    verificar('en efectivo no hay nada de banco en ninguna de las dos', [$banco(DUENO) - $bd0, $banco(RECIBE) - $b0], [0.0, 0.0]);
+    verificar('la caja de la sede del contrato dice dónde se pagó', str_ends_with((string) $uno("SELECT caja_descripcion FROM dipei.caja k JOIN dipei.prorroga p ON p.fk_caja = k.caja_id WHERE prorroga_id = $prorroga"), 'PAGADA EN D05'));
     verificar('la factura sigue siendo de la sede del contrato', (int) $uno("SELECT f.fk_negocio FROM dipei.prorroga p JOIN dipei.factura f ON f.factura_id = p.fk_factura WHERE prorroga_id = $prorroga"), DUENO);
     verificar('queda pendiente', $uno("SELECT estado FROM dipei.prorroga_sede WHERE prorroga_sede_id = $cuenta"), 'PENDIENTE');
     $movimiento = (int) $uno("SELECT fk_movimiento_recibe FROM dipei.prorroga_sede WHERE prorroga_sede_id = $cuenta");
@@ -281,29 +284,61 @@ try {
     $pdo->exec("SELECT set_config('dipei.pago_banco_restante', '30000', true)");
     [$b0, $bd0] = [$banco(RECIBE), $banco(DUENO)];
     [$prorroga, $cuenta] = $pagar('MIXTO', $s2);
-    verificar('pago mixto: lo de banco queda en la sede que recibe', [$banco(DUENO) - $bd0, $banco(RECIBE) - $b0, (float) $uno("SELECT current_setting('dipei.pago_banco_restante')")], [0.0, 30000.0, 0.0]);
+    verificar('pago mixto: lo de banco queda en el contrato y se gasta una sola vez', [$banco(DUENO) - $bd0, $banco(RECIBE) - $b0, (float) $uno("SELECT current_setting('dipei.pago_banco_restante')")], [30000.0, 0.0, 0.0]);
+    verificar('pago mixto: a la otra sede solo entra el efectivo', $donde(), [30000.0, 0.0, 70000.0]);
+    verificar('pago mixto: se debe solo el efectivo', $fila("SELECT estado, valor::float v, valor_banco::float b FROM dipei.prorroga_sede WHERE prorroga_sede_id = $cuenta"), ['estado' => 'PENDIENTE', 'v' => 70000.0, 'b' => 30000.0]);
     $cerrar = fn (int $sede): string => "INSERT INTO dipei.caja_cierre (fk_negocio, cierre_fecha, cierre_saldo_inicial, cierre_ingresos, cierre_egresos, cierre_saldo_sistema, cierre_efectivo_esperado, cierre_efectivo_contado, cierre_diferencia, fk_usuario) VALUES ($sede, '$hoy', 0, 0, 0, 0, 0, 0, 0, ".USUARIO.')';
     $pdo->exec('SAVEPOINT cierre');
     $pdo->exec($cerrar(RECIBE));
     verificar('caja cerrada donde se cobró: no deja entregar ese día', $rechazo($entregar([$cuenta])) !== '');
     $manana = str_replace("'$hoy'", "date '$hoy' + 1", $entregar([$cuenta]));
     $traslado = (int) $uno($manana);
-    verificar('al día siguiente sí: la plata cruzó el cierre', $donde(), [0.0, 100000.0, 0.0]);
-    verificar('recibir con fecha anterior a la entrega: rechazado', str_contains($rechazo($recibir($traslado, 100000)), 'anterior a la entrega'));
+    verificar('al día siguiente sí: la plata cruzó el cierre', $donde(), [30000.0, 70000.0, 0.0]);
+    verificar('recibir con fecha anterior a la entrega: rechazado', str_contains($rechazo($recibir($traslado, 70000)), 'anterior a la entrega'));
     $pdo->exec('ROLLBACK TO SAVEPOINT cierre');
     $traslado = (int) $uno($entregar([$cuenta]));
     $pdo->exec('SAVEPOINT cierre');
     $pdo->exec($cerrar(DUENO));
-    verificar('caja cerrada en la sede del contrato: no deja recibir ese día', $rechazo($recibir($traslado, 100000)) !== '');
+    verificar('caja cerrada en la sede del contrato: no deja recibir ese día', str_contains($rechazo($recibir($traslado, 70000)), 'cerr'));
     $pdo->exec('ROLLBACK TO SAVEPOINT cierre');
     $pdo->exec('SAVEPOINT cierre');
     $pdo->exec($cerrar(RECIBE));
-    verificar('la caja cerrada de la que entregó no impide recibir', $uno($recibir($traslado, 100000)), 'CONCILIADO');
+    verificar('la caja cerrada de la que entregó no impide recibir', $uno($recibir($traslado, 70000)), 'CONCILIADO');
     $pdo->exec('ROLLBACK TO SAVEPOINT cierre');
-    $uno($recibir($traslado, 100000));
+    $uno($recibir($traslado, 70000));
     verificar('saldo consolidado: entre las dos sedes solo hay los 100.000 que pagó el cliente', array_sum($donde()), 100000.0);
     verificar('trazabilidad: cada paso del traslado queda en Eventos', (int) $uno("SELECT count(*) FROM dipei.evento WHERE evento_tabla = 'traslado_sede' AND evento_key = $traslado") >= 2);
     verificar('una prórroga de la misma sede no genera cuenta', str_contains($rechazo('SELECT dipei.fn_prorroga_sede_nueva((SELECT max(prorroga_id) FROM dipei.prorroga WHERE fk_nego = ? AND prorroga_activa), ?, ?)', [DUENO, DUENO, USUARIO]), 'misma sede'));
+
+    // ---------------------------------------------------------------- 4. pagada toda por banco
+    $s3 = $contrato(9907905, $hoy, 1, 1000000, 10, [1000000]);
+    [$d0, $r0, $b0, $bd0] = [$saldo(DUENO), $saldo(RECIBE), $banco(RECIBE), $banco(DUENO)];
+    [$prorroga, $cuenta] = $pagar('BANCO', $s3);
+    $queda = fn (): array => $fila("SELECT s.estado, s.valor::float v, s.valor_banco::float b, s.fk_negocio_recibe r, s.fk_negocio_dueno d, (SELECT count(*) FROM dipei.movimiento m WHERE m.movimiento_grupo_id = s.grupo) m
+        FROM dipei.prorroga_sede s WHERE prorroga_sede_id = $cuenta");
+    verificar('banco: sin deuda ni movimientos, con las dos sedes anotadas', $queda(), ['estado' => 'BANCO', 'v' => 0.0, 'b' => 100000.0, 'r' => RECIBE, 'd' => DUENO, 'm' => 0]);
+    verificar('banco: la caja que atendió no cambia y el efectivo de la del contrato tampoco', [$saldo(RECIBE) - $r0, $banco(RECIBE) - $b0, $saldo(DUENO) - $d0, $banco(DUENO) - $bd0], [0.0, 0.0, 100000.0, 100000.0]);
+    verificar('banco: no se puede entregar', str_contains($rechazo($entregar([$cuenta])), 'se pagó por banco'));
+    $anular($prorroga);
+    verificar('banco: al anular la prórroga todo vuelve al principio', [$queda()['estado'], $saldo(DUENO) - $d0, $banco(DUENO) - $bd0], ['ANULADA', 0.0, 0.0]);
+
+    // ---------------------------------------------------------------- 5. diferencia cerrada por un administrador
+    [$prorroga, $cuenta] = $pagar('EFECTIVO', $s3);
+    $traslado = (int) $uno($entregar([$cuenta]));
+    $uno($recibir($traslado, 60000, DUENO, 'FALTARON 40.000 AL CONTAR'));
+    $cajero = (int) $uno('SELECT min(usuario_id) FROM dipei.usuario WHERE NOT usuario_admin AND usuario_estado');
+    $resolver = fn (int $quien, string $responde, string $motivo): string => "SELECT dipei.fn_traslado_sede_resolver($traslado, $quien, '$responde', '$motivo')";
+    verificar('un cajero no cierra la diferencia', str_contains($rechazo($resolver($cajero, 'MENSAJERO', 'SE PERDIO EN EL CAMINO')), 'Solo un administrador'));
+    verificar('sin responsable: rechazado', str_contains($rechazo($resolver(USUARIO, ' ', 'SE PERDIO EN EL CAMINO')), 'quién responde'));
+    verificar('sin motivo: rechazado', str_contains($rechazo($resolver(USUARIO, 'MENSAJERO', 'NO SE')), 'Explique'));
+    $cajas = [$saldo(DUENO), $saldo(RECIBE)];
+    verificar('el administrador la cierra y dice cuánto faltó', (float) $uno($resolver(USUARIO, 'Mensajero', 'SE PERDIO EN EL CAMINO')), 40000.0);
+    verificar('cerrar no mueve plata de ninguna caja', [$saldo(DUENO), $saldo(RECIBE)], $cajas);
+    verificar('queda quién responde, el motivo y quién la cerró', $fila("SELECT estado, responsable, motivo_cierre, fk_usuario_resuelve u, valor_recibido::float v FROM dipei.traslado_sede WHERE traslado_sede_id = $traslado"),
+        ['estado' => 'RESUELTO', 'responsable' => 'MENSAJERO', 'motivo_cierre' => 'SE PERDIO EN EL CAMINO', 'u' => USUARIO, 'v' => 60000.0]);
+    verificar('cerrar dos veces: rechazado', str_contains($rechazo($resolver(USUARIO, 'OTRA PERSONA', 'OTRA EXPLICACION LARGA')), 'no tiene una diferencia'));
+    verificar('si después aparece el dinero, entra a la caja', (float) $uno("SELECT dipei.fn_traslado_sede_completar($traslado, ".DUENO.', '.USUARIO.", '$hoy', 'APARECIO EL DINERO')"), 40000.0);
+    verificar('y queda conciliado', [$saldo(DUENO) - $cajas[0], $uno("SELECT estado FROM dipei.traslado_sede WHERE traslado_sede_id = $traslado"), $uno("SELECT estado FROM dipei.prorroga_sede WHERE prorroga_sede_id = $cuenta")], [40000.0, 'CONCILIADO', 'ENTREGADA']);
 } finally {
     $pdo->rollBack();
     foreach ($secuencias as $s) {

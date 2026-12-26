@@ -154,6 +154,44 @@ class CifrasTableroService
     }
 
     /**
+     * WCD-AI-004: sedes de la lista con movimientos de caja en los 60 días anteriores a $hasta o en el periodo. Las cerradas
+     * hace años no ensucian una respuesta de "todas las sucursales".
+     *
+     * @param  list<int>  $negocios
+     * @return list<int>
+     */
+    public function conMovimientoReciente(array $negocios, string $desde, string $hasta): array
+    {
+        $sql = 'SELECT n.negocio_id FROM dipei.negocio n WHERE n.negocio_id IN ('.self::listaEnteros($negocios).')
+				   AND EXISTS (SELECT 1 FROM dipei.caja c WHERE c.fk_negocio = n.negocio_id AND c.caja_activa
+				                  AND c.caja_fecha BETWEEN LEAST(?::date, ?::date - 60) AND ?::date)';
+        $h = self::fechaSql($hasta);
+
+        return array_map(fn (stdClass $f): int => (int) $f->negocio_id, ConsultaCi::filas($sql, [self::fechaSql($desde), $h, $h]));
+    }
+
+    /**
+     * WCD-AI-004: los registros que suman las cifras de cajaMes(), uno por uno y con las mismas condiciones, sin datos del cliente.
+     *
+     * @param  list<int>  $operaciones  dipei.caja_tipo.caja_operacion
+     * @return list<stdClass> fecha, tipo, operacion, contrato, numero, ingreso, egreso, usuario
+     */
+    public function detalleCaja(int $negocio, string $desde, string $hasta, bool $soloNormales, array $operaciones, int $limite): array
+    {
+        $sql = 'SELECT c.caja_fecha AS fecha, ct.caja_tipo AS tipo, ct.caja_operacion AS operacion, c.cod_compra AS contrato, c.cod_numero AS numero,
+				       coalesce(c.caja_ingreso, 0) AS ingreso, coalesce(c.caja_egreso, 0) AS egreso, u.usuario_usuario AS usuario
+				  FROM dipei.caja c
+				  JOIN dipei.caja_tipo ct ON ct.caja_tipo_id = c.fk_caja_tipo
+				  LEFT JOIN dipei.usuario u ON u.usuario_id = c.fk_usuario
+				 WHERE c.caja_activa AND c.fk_negocio = ? AND c.caja_fecha BETWEEN ? AND ?
+				   AND ct.caja_operacion IN ('.self::listaEnteros($operaciones).')
+				   AND (?::boolean OR c.fk_tipo_compra IN ('.self::listaEnteros(self::TIPOS_COMPRA_MENOR).'))
+				 ORDER BY c.caja_fecha, ct.caja_operacion, c.caja_id LIMIT ?';
+
+        return ConsultaCi::filas($sql, [$negocio, self::fechaSql($desde), self::fechaSql($hasta), $soloNormales ? 'f' : 't', $limite]);
+    }
+
+    /**
      * fecha_sql() de CodeIgniter: AAAA-MM-DD (o con /) válida o excepción.
      */
     public static function fechaSql(string $valor): string

@@ -34,9 +34,9 @@ psql -d diamond_app_prueba -f C:\Proyectos\proyectodiamantes\sql\2026-12_anular_
 
 Las dos se pueden correr otra vez sin daño. Si `psql` pregunta la clave, es la del superusuario local de PostgreSQL.
 
-### Abono a capital y prórrogas entre sedes (WCD-FIN-007, 008 y 009)
+### Abono a capital y prórrogas entre sedes (WCD-FIN-007, 008, 009, 011 y 012)
 
-Desde `C:\Proyectos\WolfCore-Diamantes`, aplicar en `diamond_app_prueba` y volver a iniciar sesión para que salga el menú nuevo. **Si ya las corriste antes del 23 de diciembre, córrelas otra vez:** cambiaron y se pueden repetir.
+Desde `C:\Proyectos\WolfCore-Diamantes`, aplicar en `diamond_app_prueba` y volver a iniciar sesión para que salga el menú nuevo. **Si ya las corriste antes del 26 de diciembre, córrelas otra vez:** cambiaron y se pueden repetir.
 
 ```
 psql -U postgres -v ON_ERROR_STOP=1 -d diamond_app_prueba -f database/sql/2026-12_abono_capital_mismo_contrato.sql
@@ -56,7 +56,8 @@ Se prueba en Laravel (`http://127.0.0.1:8202/`), no en 8201:
 
 1. En D04, Renovaciones de un contrato de D01. El Panel de las dos sedes muestra el aviso.
 2. En D04, Movimientos de Caja › Dinero entre sucursales: registrar la entrega e imprimir el comprobante.
-3. En D01, la misma pantalla: contar y confirmar la recepción. Repetir con otra prórroga y "Llegó menos dinero" para ver la diferencia.
+3. En D01, la misma pantalla: contar y confirmar la recepción. Repetir con otra prórroga y "Llegó menos dinero" para ver la diferencia y, como administrador, "Cerrar la diferencia".
+4. En D04, pagar por banco una prórroga de D01: no queda nada por entregar y aparece en "Pagadas por banco".
 4. Cierre de Caja en las dos sedes: dinero propio, de otras sucursales, en tránsito y diferencias.
 5. Retroventa de un contrato al día, casilla Abono: revisar los cortes y el tiquete.
 
