@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Parametrizacion;
 
 use App\Http\Controllers\Controller;
+use App\Services\Parametrizacion\DiasAtrasService;
 use App\Services\Parametrizacion\UsuariosService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\LimiteIntentos;
@@ -29,6 +30,7 @@ class UsuariosController extends Controller
         private SesionCi $sesion,
         private Permisos $permisos,
         private UsuariosService $usuarios,
+        private DiasAtrasService $dias,
         private LimiteIntentos $limite,
     ) {}
 
@@ -40,6 +42,7 @@ class UsuariosController extends Controller
             'usuarios' => $this->usuarios->usuarios(),
             'perfilesAsignables' => $this->usuarios->perfilesAsignables((string) $this->sesion->get('control')),
             'permisosPerfiles' => $this->usuarios->permisosPerfiles(),
+            'diasMaximo' => $this->dias->maximo(),
             'linkActivo' => 71,
             'conDatatables' => true,
             'sinMasScripts' => false,
@@ -59,6 +62,7 @@ class UsuariosController extends Controller
             'usuario' => $usuario,
             'perfilesAsignables' => $this->usuarios->perfilesAsignables((string) $this->sesion->get('control')),
             'esPropio' => (int) $usuario->id === (int) $this->sesion->get('usuarioId'),
+            'diasMaximo' => $this->dias->maximo(),
             'linkActivo' => 71,
             'sinMasScripts' => false,
         ]);
@@ -75,6 +79,7 @@ class UsuariosController extends Controller
         return response()->view('usuarios.password', [
             'tittle' => 'Cambiar Contraseña',
             'usuario' => $usuario,
+            'diasMaximo' => $this->dias->maximo(),
             'linkActivo' => 71,
             'sinMasScripts' => false,
         ]);
@@ -106,7 +111,7 @@ class UsuariosController extends Controller
             $error = 'Solo un administrador puede crear usuarios con perfil de administrador.';
         } elseif (! ctype_digit((string) $negocio) || (! $this->esAdmin() && ! $this->permisos->negocioPermitido($negocio))) {
             $error = 'Elija un negocio válido para el usuario.';
-        } elseif (($e = $this->usuarios->errorRangoFechas($request->post('fechasUsuario'), $this->esAdmin(), (int) $this->sesion->get('usuarioId'))) !== '') {
+        } elseif (($e = $this->errorDiasAtras($request->post('fechasUsuario'))) !== '') {
             $error = $e;
         } elseif (($e = UsuariosService::errorPassword($password)) !== '') {
             $error = $e;
@@ -310,10 +315,20 @@ class UsuariosController extends Controller
         return $usuario;
     }
 
+    /** Error de los días hacia atrás, en el mismo orden que CodeIgniter: número válido, máximo general (WCD-REQ-006) y rango propio. */
+    private function errorDiasAtras(mixed $valor, ?int $actual = null): string
+    {
+        $usuarioId = (int) $this->sesion->get('usuarioId');
+
+        return $this->usuarios->errorRangoFechas($valor, true, $usuarioId, $actual)
+            ?: DiasAtrasService::errorDiasUsuario($valor, $actual, $this->esAdmin(), $this->dias->maximo())
+            ?: $this->usuarios->errorRangoFechas($valor, $this->esAdmin(), $usuarioId, $actual);
+    }
+
     /** Rango de fechas validado (ver UsuariosService::errorRangoFechas); si no es válido, corta con el aviso. */
     private function rangoFechasValido(mixed $valor, ?int $actual = null): int
     {
-        $error = $this->usuarios->errorRangoFechas($valor, $this->esAdmin(), (int) $this->sesion->get('usuarioId'), $actual);
+        $error = $this->errorDiasAtras($valor, $actual);
         if ($error !== '') {
             $this->cortar('error', $error);
         }

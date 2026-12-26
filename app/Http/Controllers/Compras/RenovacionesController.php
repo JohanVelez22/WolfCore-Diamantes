@@ -175,7 +175,7 @@ class RenovacionesController extends Controller
             if ($fecha === null || $tope < 1) {
                 DB::commit();
                 $this->sesion->flash('error', $fecha === null
-                    ? 'La fecha de la operación no es válida o está fuera de su rango de trabajo ('.$this->sesion->get('fechaMin', '').' a '.$this->sesion->get('fechaMax', '').').'
+                    ? FechaOperacion::aviso($this->sesion)
                     : 'No hay contratos para renovar.');
 
                 return Respuestas::redirigir($ruta);

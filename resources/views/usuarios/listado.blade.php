@@ -65,7 +65,7 @@
 											<td>{!! html_escape($row->usuario_identificacion) !!}</td>
 											<td><small>{!! html_escape($row->usuario_email) !!}<br>{!! html_escape($row->usuario_telefono) !!} · {!! html_escape($row->usuario_direccion) !!}</small></td>
 											<td><span class="font-weight-bold">{!! html_escape($row->negocio_globus) !!}</span><br><small class="text-muted">{!! html_escape($row->negocio_nombre) !!}</small></td>
-											<td>{!! (int) $row->rango_fechas !!} días</td>
+											<td>{!! min((int) $row->rango_fechas, $diasMaximo ?? PHP_INT_MAX) !!} días</td>
 											<td>
 												@if ($row->bloqueado == 't')
 													<span class="badge badge-danger" title="Bloqueado hasta {!! html_escape($row->bloqueo_hasta) !!}">Bloqueado hasta {!! html_escape(substr($row->bloqueo_hasta, 11)) !!}</span>
@@ -192,6 +192,7 @@
 						<div class="col-md-6 mb-3">
 							<label for="fechas">Días de fecha de trabajo</label>
 							<input type="number" id="fechas" name="fechasUsuario" class="form-control" min="0" placeholder="Días hacia atrás que puede usar" required>
+							@if ($diasMaximo !== null)<small class="form-text text-muted">Máximo {!! $diasMaximo !!}. Para ampliarlos por unos días: Opciones › Días hacia Atrás.</small>@endif
 						</div>
 						<div class="col-md-6 mb-3">
 							<label for="passwordUsuario">Contraseña</label>

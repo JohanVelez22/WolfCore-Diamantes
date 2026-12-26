@@ -347,8 +347,7 @@ class ComprasController extends Controller
             return 'Tipo de compra no válido.';
         }
         if (($post['compraVencida'] ?? null) == '' && FechaOperacion::validar($post['Fecha_Compra'] ?? '', $this->sesion->get('fechaMin'), $this->sesion->get('fechaMax')) === null) {
-            return 'La fecha de la operación no es válida o está fuera de su rango de trabajo ('
-                .$this->sesion->get('fechaMin', '').' a '.$this->sesion->get('fechaMax', '').').';
+            return FechaOperacion::aviso($this->sesion);
         }
         foreach (ComprasService::filasArticulos($post) as $i) {
             if (ComprasService::valorPesos($post['Valor_Articulo'.$i] ?? null) < 0 || ComprasService::valorPesos($post['ValorMinimo_Articulo'.$i] ?? null) < 0) {

@@ -3,16 +3,13 @@
 --   R-004  La sede cerrada queda en solo consulta y un administrador la puede habilitar para operar, con registro.
 --   R-006  Toda diferencia del cierre de caja la aprueba un administrador, sin valor mínimo.
 --   R-009  Dar de baja un artículo es una solicitud con motivo que aprueba un administrador.
---   R-010  Descargar una copia de la base es un permiso por persona que otorga y retira el dueño, con registro.
+--   R-010  Una copia de la base la descarga un administrador, o la persona a la que un administrador le dé el permiso; con registro.
 --
 -- Solo agrega tablas, funciones, disparadores, dos ajustes y tres opciones de menú: no cambia ninguna función existente de
 -- dipei (ADR-002). Las reglas de caja y bajas viven en la base para que valgan igual en CodeIgniter y en Laravel.
 -- Requiere 2026-12_peticiones.sql y las migraciones de Proyectodiamantes. Idempotente. Como postgres. sql/rol_aplicacion.sql
 -- de Proyectodiamantes conserva estos privilegios desde el 2026-12-26; con una copia anterior, repetir este archivo.
 -- Aplicada solo en la base de laboratorio. Producción: requiere autorización del dueño.
---
--- DESPUÉS de aplicarla nadie puede descargar copias hasta nombrar al dueño, una sola vez y como postgres:
---   SELECT dipei.fn_respaldo_fijar_dueno('<usuario del dueño>');
 
 SET client_encoding TO 'UTF8';
 BEGIN;
@@ -209,23 +206,27 @@ END;
 $function$;
 
 -- ---------------------------------------------------------------------------------------------------------------
--- R-010 · Descarga de la base por persona. La aplicación solo lee estas tablas: escriben las funciones.
+-- R-010 · Descarga de la base: administradores y personas autorizadas por ellos. La aplicación solo lee estas tablas: escriben las funciones.
 -- ---------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS dipei.respaldo_autorizado (
 	autorizado_id      serial PRIMARY KEY,
 	fk_usuario         integer NOT NULL REFERENCES dipei.usuario (usuario_id),
-	es_dueno           boolean NOT NULL DEFAULT false,
 	autorizado_activo  boolean NOT NULL DEFAULT true,
 	otorga_motivo      varchar(300) NOT NULL,
-	fk_usuario_otorga  integer REFERENCES dipei.usuario (usuario_id),   -- vacío: lo nombró quien administra la base
+	fk_usuario_otorga  integer REFERENCES dipei.usuario (usuario_id),
 	otorga_fecha       timestamptz NOT NULL DEFAULT now(),
 	retira_motivo      varchar(300),
 	fk_usuario_retira  integer REFERENCES dipei.usuario (usuario_id),
 	retira_fecha       timestamptz
 );
 CREATE UNIQUE INDEX IF NOT EXISTS ux_respaldo_autorizado_activo ON dipei.respaldo_autorizado (fk_usuario) WHERE autorizado_activo;
-CREATE UNIQUE INDEX IF NOT EXISTS ux_respaldo_autorizado_dueno ON dipei.respaldo_autorizado (es_dueno) WHERE autorizado_activo AND es_dueno;
-COMMENT ON TABLE dipei.respaldo_autorizado IS 'Personas que pueden descargar copias de la base (R-010) y quién les dio o quitó el permiso.';
+-- La primera versión de este archivo (solo laboratorio) nombraba un dueño a mano en la base
+ALTER TABLE dipei.respaldo_autorizado DROP COLUMN IF EXISTS es_dueno;
+DROP FUNCTION IF EXISTS dipei.fn_respaldo_fijar_dueno(varchar);
+DROP FUNCTION IF EXISTS dipei.fn_respaldo_dueno(integer);
+DROP FUNCTION IF EXISTS dipei.fn_respaldo_autorizar(integer, integer, varchar);
+DROP FUNCTION IF EXISTS dipei.fn_respaldo_retirar(integer, integer, varchar);
+COMMENT ON TABLE dipei.respaldo_autorizado IS 'Personas que no son administradores y pueden descargar copias de la base (R-010), y quién les dio o quitó el permiso.';
 
 CREATE TABLE IF NOT EXISTS dipei.respaldo_descarga (
 	descarga_id        bigserial PRIMARY KEY,
@@ -258,20 +259,12 @@ CREATE OR REPLACE FUNCTION dipei.fn_respaldo_autorizado(usuario integer)
  LANGUAGE sql
  STABLE
 AS $function$
-	SELECT EXISTS (SELECT 1 FROM dipei.respaldo_autorizado a JOIN dipei.usuario u ON u.usuario_id = a.fk_usuario
+	SELECT dipei.fn_usuario_administrador(usuario)
+	    OR EXISTS (SELECT 1 FROM dipei.respaldo_autorizado a JOIN dipei.usuario u ON u.usuario_id = a.fk_usuario
 	                WHERE a.fk_usuario = usuario AND a.autorizado_activo AND u.usuario_estado);
 $function$;
 
-CREATE OR REPLACE FUNCTION dipei.fn_respaldo_dueno(usuario integer)
- RETURNS boolean
- LANGUAGE sql
- STABLE
-AS $function$
-	SELECT EXISTS (SELECT 1 FROM dipei.respaldo_autorizado a JOIN dipei.usuario u ON u.usuario_id = a.fk_usuario
-	                WHERE a.fk_usuario = usuario AND a.autorizado_activo AND a.es_dueno AND u.usuario_estado);
-$function$;
-
-CREATE OR REPLACE FUNCTION dipei.fn_respaldo_autorizar(dueno integer, usuario integer, motivo varchar)
+CREATE OR REPLACE FUNCTION dipei.fn_respaldo_autorizar(administrador integer, usuario integer, motivo varchar)
  RETURNS integer
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -279,8 +272,8 @@ CREATE OR REPLACE FUNCTION dipei.fn_respaldo_autorizar(dueno integer, usuario in
 AS $function$
 DECLARE id integer;
 BEGIN
-	IF NOT dipei.fn_respaldo_dueno(dueno) THEN
-		RAISE EXCEPTION 'DL: Solo el dueño puede dar este permiso.' USING ERRCODE = 'P0001';
+	IF NOT dipei.fn_usuario_administrador(administrador) THEN
+		RAISE EXCEPTION 'DL: Solo un administrador puede dar este permiso.' USING ERRCODE = 'P0001';
 	END IF;
 	IF length(btrim(COALESCE(motivo, ''))) < 10 THEN
 		RAISE EXCEPTION 'DL: Escriba el motivo (mínimo 10 caracteres).' USING ERRCODE = 'P0001';
@@ -290,16 +283,19 @@ BEGIN
 	                WHERE u.usuario_id = usuario AND u.usuario_estado AND substr(p.perfil_control, 100, 1) = '1') THEN
 		RAISE EXCEPTION 'DL: Esa persona no está activa o su perfil no entra a Copias de Seguridad.' USING ERRCODE = 'P0001';
 	END IF;
+	IF dipei.fn_usuario_administrador(usuario) THEN
+		RAISE EXCEPTION 'DL: Esa persona es administrador y ya puede descargar.' USING ERRCODE = 'P0001';
+	END IF;
 	IF EXISTS (SELECT 1 FROM dipei.respaldo_autorizado a WHERE a.fk_usuario = usuario AND a.autorizado_activo) THEN
 		RAISE EXCEPTION 'DL: Esa persona ya tiene el permiso.' USING ERRCODE = 'P0001';
 	END IF;
 	INSERT INTO dipei.respaldo_autorizado (fk_usuario, otorga_motivo, fk_usuario_otorga)
-	VALUES (usuario, left(btrim(motivo), 300), dueno) RETURNING autorizado_id INTO id;
+	VALUES (usuario, left(btrim(motivo), 300), administrador) RETURNING autorizado_id INTO id;
 	RETURN id;
 END;
 $function$;
 
-CREATE OR REPLACE FUNCTION dipei.fn_respaldo_retirar(dueno integer, usuario integer, motivo varchar)
+CREATE OR REPLACE FUNCTION dipei.fn_respaldo_retirar(administrador integer, usuario integer, motivo varchar)
  RETURNS integer
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -307,8 +303,8 @@ CREATE OR REPLACE FUNCTION dipei.fn_respaldo_retirar(dueno integer, usuario inte
 AS $function$
 DECLARE a dipei.respaldo_autorizado;
 BEGIN
-	IF NOT dipei.fn_respaldo_dueno(dueno) THEN
-		RAISE EXCEPTION 'DL: Solo el dueño puede quitar este permiso.' USING ERRCODE = 'P0001';
+	IF NOT dipei.fn_usuario_administrador(administrador) THEN
+		RAISE EXCEPTION 'DL: Solo un administrador puede quitar este permiso.' USING ERRCODE = 'P0001';
 	END IF;
 	IF length(btrim(COALESCE(motivo, ''))) < 10 THEN
 		RAISE EXCEPTION 'DL: Escriba el motivo (mínimo 10 caracteres).' USING ERRCODE = 'P0001';
@@ -317,10 +313,7 @@ BEGIN
 	IF NOT FOUND THEN
 		RAISE EXCEPTION 'DL: Esa persona no tiene el permiso.' USING ERRCODE = 'P0001';
 	END IF;
-	IF a.es_dueno THEN
-		RAISE EXCEPTION 'DL: El permiso del dueño no se quita desde aquí.' USING ERRCODE = 'P0001';
-	END IF;
-	UPDATE dipei.respaldo_autorizado x SET autorizado_activo = false, retira_motivo = left(btrim(motivo), 300), fk_usuario_retira = dueno, retira_fecha = now()
+	UPDATE dipei.respaldo_autorizado x SET autorizado_activo = false, retira_motivo = left(btrim(motivo), 300), fk_usuario_retira = administrador, retira_fecha = now()
 	 WHERE x.autorizado_id = a.autorizado_id;
 	RETURN a.autorizado_id;
 END;
@@ -338,26 +331,6 @@ BEGIN
 	INSERT INTO dipei.respaldo_descarga (fk_respaldo, fk_usuario, descarga_parte, descarga_permitida, descarga_ip)
 	VALUES (respaldo, usuario, CASE WHEN parte = 'archivos' THEN 'archivos' ELSE 'bd' END, puede, left(ip, 45));
 	RETURN puede;
-END;
-$function$;
-
--- Nombra (o cambia) al dueño. Solo quien administra la base: la aplicación no puede ejecutarla.
-CREATE OR REPLACE FUNCTION dipei.fn_respaldo_fijar_dueno(nombre_usuario varchar)
- RETURNS integer
- LANGUAGE plpgsql
-AS $function$
-DECLARE
-	persona integer;
-	id      integer;
-BEGIN
-	SELECT u.usuario_id INTO persona FROM dipei.usuario u WHERE lower(u.usuario_usuario) = lower(btrim(nombre_usuario)) AND u.usuario_estado;
-	IF persona IS NULL THEN
-		RAISE EXCEPTION 'DL: No hay un usuario activo con ese nombre.' USING ERRCODE = 'P0001';
-	END IF;
-	UPDATE dipei.respaldo_autorizado SET autorizado_activo = false, retira_motivo = 'CAMBIO DE DUEÑO', retira_fecha = now()
-	 WHERE autorizado_activo AND (es_dueno OR fk_usuario = persona);
-	INSERT INTO dipei.respaldo_autorizado (fk_usuario, es_dueno, otorga_motivo) VALUES (persona, true, 'DUEÑO DE LA EMPRESA') RETURNING autorizado_id INTO id;
-	RETURN id;
 END;
 $function$;
 
@@ -387,8 +360,7 @@ SELECT pg_temp.dar_permiso(ARRAY(SELECT perfil_id FROM dipei.perfil WHERE substr
 -- Privilegios de la aplicación (los roles que ya escriben en dipei.prorroga): leer; escribir, solo por las funciones
 -- ---------------------------------------------------------------------------------------------------------------
 REVOKE EXECUTE ON FUNCTION dipei.fn_negocio_cambiar_consulta(integer, integer, boolean, varchar), dipei.fn_respaldo_autorizar(integer, integer, varchar),
-	dipei.fn_respaldo_retirar(integer, integer, varchar), dipei.fn_respaldo_descarga(integer, integer, varchar, varchar),
-	dipei.fn_respaldo_fijar_dueno(varchar) FROM PUBLIC;
+	dipei.fn_respaldo_retirar(integer, integer, varchar), dipei.fn_respaldo_descarga(integer, integer, varchar, varchar) FROM PUBLIC;
 DO $$
 DECLARE r record;
 BEGIN
@@ -397,8 +369,7 @@ BEGIN
 	            AND grantee NOT LIKE '%\_dueno' LOOP
 		EXECUTE format('REVOKE ALL ON dipei.negocio_consulta_cambio, dipei.respaldo_autorizado, dipei.respaldo_descarga FROM %I', r.grantee);
 		EXECUTE format('GRANT SELECT ON dipei.negocio_consulta_cambio, dipei.respaldo_autorizado, dipei.respaldo_descarga TO %I', r.grantee);
-		EXECUTE format('REVOKE EXECUTE ON FUNCTION dipei.fn_respaldo_fijar_dueno(varchar) FROM %I', r.grantee);
-		EXECUTE format('GRANT EXECUTE ON FUNCTION dipei.fn_usuario_administrador(integer), dipei.fn_regla_activa(varchar), dipei.fn_cierre_pide_aprobacion(), dipei.fn_cierre_reabierto(), dipei.fn_peticion_resuelve_admin(), dipei.fn_baja_solicitar(integer, integer, integer, varchar), dipei.fn_negocio_cambiar_consulta(integer, integer, boolean, varchar), dipei.fn_respaldo_autorizado(integer), dipei.fn_respaldo_dueno(integer), dipei.fn_respaldo_autorizar(integer, integer, varchar), dipei.fn_respaldo_retirar(integer, integer, varchar), dipei.fn_respaldo_descarga(integer, integer, varchar, varchar) TO %I', r.grantee);
+		EXECUTE format('GRANT EXECUTE ON FUNCTION dipei.fn_usuario_administrador(integer), dipei.fn_regla_activa(varchar), dipei.fn_cierre_pide_aprobacion(), dipei.fn_cierre_reabierto(), dipei.fn_peticion_resuelve_admin(), dipei.fn_baja_solicitar(integer, integer, integer, varchar), dipei.fn_negocio_cambiar_consulta(integer, integer, boolean, varchar), dipei.fn_respaldo_autorizado(integer), dipei.fn_respaldo_autorizar(integer, integer, varchar), dipei.fn_respaldo_retirar(integer, integer, varchar), dipei.fn_respaldo_descarga(integer, integer, varchar, varchar) TO %I', r.grantee);
 	END LOOP;
 END
 $$;
