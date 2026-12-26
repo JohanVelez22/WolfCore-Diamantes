@@ -26,6 +26,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ### Contratos
 
+* WCD-UX-022 · Contratos, Renovaciones y Retroventa: los nombres de los campos tienen la misma letra grande que los datos. Los pesos conservan las palabras del programa anterior. Renovaciones muestra meses transcurridos, renovaciones pagadas y por pagar, y resalta la opción que deja el contrato al día.
 * WCD-FIN-017 · El cliente paga los meses que debe y abona a capital en una sola operación. El cajero escribe cuánto dinero trae y la pantalla lo reparte: primero los intereses y el resto a capital. Antes había que renovar primero.
 * WCD-FIN-016 · Abono mínimo y capital mínimo que debe quedar, $10.000 cada uno para empezar. Se cambian en Configuración; con 0 no hay mínimo.
 * WCD-UX-021 · Las fotos del contrato van en tres recuadros que dicen qué debe salir en cada una: todos los artículos, en la gramera y otra opcional. Con una basta.

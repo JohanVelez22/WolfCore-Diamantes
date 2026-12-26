@@ -28,6 +28,14 @@
 .wc-contrato .wc-vehiculo input { min-height: 3.25rem; text-transform: uppercase; }
 .wc-contrato #valor1 { font-size: 1.3rem; font-weight: 800; }
 
+/* ---------- Letra y nombres conocidos (WCD-UX-022) ----------
+   Los nombres de los campos medían 15 px junto a datos de 18: se igualan para leerlos sin esfuerzo. Los pesos llevan también la
+   palabra del programa anterior: Peso Oro y Peso Total */
+.wc-letra .content-wrapper label.col-form-label, .wc-letra .content-wrapper .form-inline label:not(.sr-only), .wc-letra #tablaArticulos > tbody > tr > td::before { font-size: 1rem !important; }
+.wc-letra .content-wrapper table thead th { font-size: .95rem !important; }
+.wc-letra #tablaArticulos > tbody > tr > td:has([name^="Precioso_Oro"])::before { content: "Peso estimado (oro)"; }
+.wc-letra #tablaArticulos > tbody > tr > td:has([name^="Peso_Articulo"])::before { content: "Peso real (total)"; }
+
 /* ---------- Fotos del contrato ---------- */
 .wc-contrato #btnAbrirCamara, .wc-contrato #btnCerrarCamara, .wc-contrato #btnCapturar, .wc-contrato .wc-cupo .btn { min-height: 3.25rem; font-weight: 700; }
 .wc-contrato .btn.dl-oculto-inicial:not([style*="block"]) { display: none !important; }
@@ -544,6 +552,8 @@ body.wc-nueva .dl-avisos { top: 6.5rem; bottom: auto; }
 		barra.insertBefore(lugar, barra.firstChild);
 	}
 
-	document.addEventListener('DOMContentLoaded', function () { contrato(); renovacion(); avisoGuardado(); asistenteEnLaBarra(); });
+	document.addEventListener('DOMContentLoaded', function () {
+		document.body.classList.toggle('wc-letra', !!document.querySelector('#guardarContrato, #datosRenovacion, #datosRetroventa'));
+		contrato(); renovacion(); avisoGuardado(); asistenteEnLaBarra(); });
 })();
 </script>
