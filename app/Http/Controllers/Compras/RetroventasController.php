@@ -15,9 +15,9 @@ use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
 use App\Support\ErrorOperacion;
 use App\Support\Facturacion\EnvioMekano;
+use App\Support\Interfaz;
 use App\Support\Pagos\MedioPago;
 use App\Support\Permisos;
-use App\Support\Peticiones\Revision;
 use App\Support\Respuestas;
 use DateTime;
 use DateTimeImmutable;
@@ -480,10 +480,10 @@ class RetroventasController extends Controller
         return '';
     }
 
-    /** Diseño nuevo con la bandeja de peticiones prendida: el cajero pide el descuento desde la pantalla (WCD-FIN-014). */
+    /** Diseño nuevo con la regla prendida: el cajero pide el descuento desde la pantalla (WCD-FIN-014). */
     private function pideDescuento(): bool
     {
-        return Revision::disponible() && $this->descuentos->exigeAprobacion();
+        return Interfaz::nueva() && $this->descuentos->exigeAprobacion();
     }
 
     private function volver(string $ruta, string $error): Response

@@ -5,10 +5,12 @@ namespace App\Services\Peticiones;
 use App\Services\Anular\AnularService;
 use App\Services\Avisos\AvisosService;
 use App\Services\Clientes\ClientesService;
+use App\Services\Compras\BajaService;
 use App\Services\Compras\ComprasService;
 use App\Services\Compras\DescuentoRetiroService;
 use App\Services\Compras\ModificarComprasService;
 use App\Services\Imprimibles\DuplicadosService;
+use App\Services\Movimientos\CierreCajaService;
 use App\Support\ErrorOperacion;
 use App\Support\Peticiones\PeticionInvalida;
 use App\Support\Peticiones\TipoPeticion;
@@ -64,6 +66,8 @@ class PeticionesService
         private AvisosService $avisos,
         private ComprasService $contratos,
         private DescuentoRetiroService $descuentos,
+        private BajaService $bajas,
+        private CierreCajaService $cierres,
     ) {}
 
     private function tabla(): string
@@ -88,6 +92,8 @@ class PeticionesService
             TipoPeticion::AnularOperacion => $this->prepararOperacion($entrada),
             TipoPeticion::ActualizarCliente => $this->prepararCliente($entrada),
             TipoPeticion::DescuentoRetiro => $this->prepararDescuento($entrada, $negocio),
+            // Las crea la base: el disparador del cierre de caja y dipei.fn_baja_solicitar
+            TipoPeticion::DiferenciaCaja, TipoPeticion::BajaArticulo => throw new PeticionInvalida('Esa solicitud se hace desde su pantalla.'),
         };
     }
 
@@ -167,6 +173,25 @@ class PeticionesService
             ->where('peticion_datos', 'like', '{"compra_id":'.$compra.',%')->orderByDesc('peticion_id')->first();
     }
 
+    /**
+     * Diferencias de caja por aprobar en otras sedes del administrador (R-006: también se decide desde la oficina).
+     *
+     * @param  list<int>  $sedes
+     * @return list<stdClass>
+     */
+    public function diferenciasDeOtrasSedes(array $sedes, int $negocio): array
+    {
+        $sedes = array_values(array_diff($sedes, [$negocio]));
+        if ($sedes === []) {
+            return [];
+        }
+        $negocios = str_contains($this->tabla(), '.') ? 'dipei.negocio' : 'negocio';
+
+        return $this->consulta()->leftJoin($negocios.' as n', 'n.negocio_id', '=', 'p.fk_negocio')->addSelect('n.negocio_globus as sede')
+            ->where('p.peticion_tipo', TipoPeticion::DiferenciaCaja->value)->where('p.peticion_estado', self::PENDIENTE)->whereIn('p.fk_negocio', $sedes)
+            ->orderBy('p.peticion_id')->get()->all();
+    }
+
     public function enRevision(int $usuario): int
     {
         return DB::table($this->tabla())->where('fk_usuario_solicita', $usuario)->where('peticion_estado', self::PENDIENTE)->count();
@@ -187,12 +212,13 @@ class PeticionesService
     /**
      * Aprueba la petición y aplica el cambio en nombre del administrador. Devuelve el estado final y el mensaje.
      *
-     * @param  array{id: int, usuario: string, negocio: int, fechaMin: string, fechaMax: string}  $admin
+     * @param  array{id: int, usuario: string, negocio: int, fechaMin: string, fechaMax: string, sedes?: list<int>}  $admin
      * @return array{estado: string, mensaje: string}
      */
     public function aprobar(int $id, array $admin, string $nota = ''): array
     {
-        $peticion = $this->buscar($id, $admin['negocio']);
+        $peticion = $this->buscar($id, $admin);
+        $admin['negocio'] = (int) $peticion->fk_negocio;
         if ((int) $peticion->fk_usuario_solicita === $admin['id']) {
             throw new PeticionInvalida('No puede aprobar una petición suya: debe hacerlo otro administrador.');
         }
@@ -227,22 +253,35 @@ class PeticionesService
     }
 
     /**
-     * Rechaza la petición con su motivo; no cambia nada más.
+     * Rechaza la petición con su motivo; no cambia nada más. La excepción es la diferencia de caja (R-006): el cierre se
+     * reabre con ese motivo para volver a contar.
      *
-     * @param  array{id: int, usuario: string, negocio: int}  $admin
+     * @param  array{id: int, usuario: string, negocio: int, sedes?: list<int>}  $admin
      */
-    public function rechazar(int $id, array $admin, string $respuesta): void
+    public function rechazar(int $id, array $admin, string $respuesta): string
     {
         $respuesta = trim($respuesta);
         if (mb_strlen($respuesta) < 5) {
             throw new PeticionInvalida('Escriba por qué rechaza la petición.');
         }
-        $peticion = $this->buscar($id, $admin['negocio']);
-        DB::transaction(function () use ($id, $admin, $respuesta): void {
+        $peticion = $this->buscar($id, $admin);
+        $esDiferencia = $peticion->peticion_tipo === TipoPeticion::DiferenciaCaja->value;
+        $resultado = $esDiferencia ? 'El cierre se reabrió para volver a contar.' : 'Sin cambios.';
+        DB::transaction(function () use ($id, $admin, $respuesta, $peticion, $esDiferencia, $resultado): void {
             $this->bloquearPendiente($id);
-            $this->resolver($id, self::RECHAZADA, $admin['id'], $respuesta, 'Sin cambios.');
+            $this->resolver($id, self::RECHAZADA, $admin['id'], $respuesta, $resultado);
+            if ($esDiferencia) {
+                $datos = json_decode((string) $peticion->peticion_datos, true) ?: [];
+                $reapertura = $this->cierres->reabrir((int) $peticion->fk_negocio, (int) ($datos['cierre_id'] ?? 0), $admin['id'],
+                    mb_substr(mb_strtoupper("Petición N.º {$id} rechazada: {$respuesta}"), 0, self::LARGO));
+                if (! $reapertura['ok']) {
+                    throw new PeticionInvalida($reapertura['mensaje']);
+                }
+            }
         });
         $this->avisar("❌ Petición N.º {$id} rechazada\nPidió: {$peticion->solicita_usuario} · Rechazó: {$admin['usuario']}\nMotivo: ".mb_substr($respuesta, 0, 120));
+
+        return $resultado;
     }
 
     /** Fecha y hora guardada (UTC o con zona) en hora de Colombia: "23/12/2026 7:41 p. m.". */
@@ -461,6 +500,8 @@ class PeticionesService
             TipoPeticion::AnularOperacion => $this->aplicarOperacion($datos, $admin, $observacion),
             TipoPeticion::ActualizarCliente => $this->aplicarCliente($datos, $admin, $observacion),
             TipoPeticion::DescuentoRetiro => $this->aplicarDescuento($datos, $admin, $id),
+            TipoPeticion::DiferenciaCaja => $this->aplicarDiferencia($datos, $admin),
+            TipoPeticion::BajaArticulo => $this->aplicarBaja($datos, $admin, $observacion),
         };
     }
 
@@ -600,6 +641,36 @@ class PeticionesService
         return ['ok' => true, 'mensaje' => 'Descuento de $ '.self::pesos((int) $datos['valor']).' autorizado para el retiro del contrato N.º '.$datos['numero'].'.'];
     }
 
+    /**
+     * Aprobar la diferencia no mueve dinero: deja el cierre en firme, con quién lo aprobó (R-006).
+     *
+     * @param  array<string, mixed>  $datos
+     */
+    private function aplicarDiferencia(array $datos, array $admin): array
+    {
+        $cierre = $this->cierres->obtener($admin['negocio'], (int) $datos['cierre_id']);
+        if (! $cierre || ! in_array($cierre->cierre_activo, ['t', true], true)) {
+            return ['ok' => false, 'mensaje' => 'El cierre ya no está vigente: se reabrió.'];
+        }
+
+        return ['ok' => true, 'mensaje' => 'El cierre del '.$datos['fecha'].' queda aprobado con su diferencia de $ '.self::pesos((float) $cierre->cierre_diferencia).'.'];
+    }
+
+    /**
+     * Da de baja el artículo con dipei.fn_compra_baja, que vuelve a revisar que siga para la venta (R-009).
+     *
+     * @param  array<string, mixed>  $datos
+     */
+    private function aplicarBaja(array $datos, array $admin, string $observacion): array
+    {
+        $respuesta = $this->bajas->darBaja($datos['compra_id'], $admin['negocio'], $admin['id'], mb_substr(mb_strtoupper($observacion), 0, 200));
+        if ($respuesta <= 0) {
+            return ['ok' => false, 'mensaje' => (BajaService::CODIGOS[$respuesta] ?? 'La base no dio de baja la compra').'. No se cambió nada.'];
+        }
+
+        return ['ok' => true, 'mensaje' => 'La compra '.$datos['numero'].' fue dada de baja.'];
+    }
+
     /** @param  array<string, mixed>  $datos */
     private function aplicarCliente(array $datos, array $admin, string $observacion): array
     {
@@ -650,10 +721,18 @@ class PeticionesService
         return ['ok' => true, 'mensaje' => 'Datos del cliente actualizados ('.implode(', ', array_keys($datos['cambios'])).').'];
     }
 
-    /** Petición pendiente del negocio con el usuario que la pidió. */
-    private function buscar(int $id, int $negocio): stdClass
+    /**
+     * Petición pendiente de la sede con el usuario que la pidió. Una diferencia de caja también se resuelve desde la
+     * oficina (R-006): vale cualquiera de las sedes del administrador.
+     *
+     * @param  array{negocio: int, sedes?: list<int>}  $admin
+     */
+    private function buscar(int $id, array $admin): stdClass
     {
-        $peticion = $this->consulta()->where('p.peticion_id', $id)->where('p.fk_negocio', $negocio)->first();
+        $peticion = $this->consulta()->where('p.peticion_id', $id)
+            ->where(fn (Builder $q) => $q->where('p.fk_negocio', $admin['negocio'])
+                ->orWhere(fn (Builder $o) => $o->where('p.peticion_tipo', TipoPeticion::DiferenciaCaja->value)->whereIn('p.fk_negocio', $admin['sedes'] ?? [])))
+            ->first();
         if (! $peticion) {
             throw new PeticionInvalida('No existe esa petición en esta sede.');
         }

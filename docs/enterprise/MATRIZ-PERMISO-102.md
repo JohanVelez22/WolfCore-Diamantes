@@ -2,6 +2,8 @@
 
 El permiso 102 deja **descargar la copia completa de la base** (todos los clientes, contratos y movimientos) y también eliminar respaldos, aplicar la retención y probar restauraciones. Es el permiso más sensible del sistema. Este documento dice quién lo tiene, cómo se comprobó y qué debe revisar el dueño en producción. **No se cambió ningún permiso.**
 
+> **2026-12-26 (R-010, WCD-SEC-014):** el permiso 102 ya no deja descargar. Descarga solo quien autoriza el dueño (`docs/modulos/7-reglas-caja-bajas-permisos.md`). El 102 sigue para eliminar, retención y restaurar. Lo de abajo describe el estado anterior.
+
 ## 1. Cómo funciona
 
 * Los permisos no son por usuario sino **por perfil**: cada perfil tiene una cadena `perfil_control` y el permiso N es la posición N (`1` = permitido). Al iniciar sesión, CodeIgniter y Laravel copian a la sesión la cadena del perfil (`M_Login.php`, `App\Support\Permisos`).

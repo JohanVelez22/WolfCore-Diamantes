@@ -6,12 +6,20 @@
 -- el sobrecosto. Si el retiro lo hace un administrador, él mismo lo está aprobando y queda anotado a su nombre.
 -- La base lo exige: vale igual para CodeIgniter y Laravel. Un retiro sin descuento no cambia.
 --
--- Necesita 2026-12_peticiones.sql. Solo agrega objetos y se puede ejecutar varias veces.
+-- Necesita 2026-12_peticiones.sql y 2026-12_reglas_caja_bajas_permisos.sql, en ese orden. Solo agrega objetos y se puede ejecutar varias veces.
 -- Se apaga con dipei.configuracion descuento_retiro_aprobado = 0.
 -- Uso: psql -v ON_ERROR_STOP=1 -d <base> -f database/sql/2026-12_descuento_retiro.sql
 -- El archivo está en UTF-8; en Windows psql asume otra codificación y dañaría las tildes.
 SET client_encoding TO 'UTF8';
 BEGIN;
+
+DO $$
+BEGIN
+	IF to_regclass('dipei.peticion') IS NULL OR to_regprocedure('dipei.fn_peticion_resuelve_admin()') IS NULL THEN
+		RAISE EXCEPTION 'Aplique primero 2026-12_peticiones.sql y 2026-12_reglas_caja_bajas_permisos.sql.';
+	END IF;
+END
+$$;
 
 CREATE TABLE IF NOT EXISTS dipei.retiro_descuento (
 	retiro_descuento_id  serial PRIMARY KEY,
@@ -28,10 +36,16 @@ CREATE TABLE IF NOT EXISTS dipei.retiro_descuento (
 CREATE INDEX IF NOT EXISTS ix_retiro_descuento_compra ON dipei.retiro_descuento (fk_compra) WHERE fk_retiro IS NULL;
 
 INSERT INTO dipei.configuracion (clave, grupo, orden, nombre, descripcion, tipo, valor, valor_defecto)
-VALUES ('descuento_retiro_aprobado', 'operaciones', 9, 'Descuento en retiros con aprobación',
+VALUES ('descuento_retiro_aprobado', 'operaciones', 10, 'Descuento en retiros con aprobación',
 	'Un retiro con descuento solo se guarda si un administrador lo aprobó. El cajero lo pide con el motivo por Peticiones.',
 	'booleano', '1', '1')
 ON CONFLICT (clave) DO UPDATE SET descripcion = EXCLUDED.descripcion;
+
+-- Como las diferencias de caja y las bajas: la petición solo la resuelve un administrador activo, y no la suya.
+DROP TRIGGER IF EXISTS tr_peticion_descuento_admin ON dipei.peticion;
+CREATE TRIGGER tr_peticion_descuento_admin BEFORE UPDATE OF peticion_estado ON dipei.peticion
+	FOR EACH ROW WHEN (OLD.peticion_tipo = 'descuento_retiro' AND OLD.peticion_estado IS DISTINCT FROM NEW.peticion_estado)
+	EXECUTE FUNCTION dipei.fn_peticion_resuelve_admin();
 
 -- La llama fn_retiro_nuevo dentro de la misma transacción: comprueba la aprobación y la gasta, o rechaza el retiro.
 CREATE OR REPLACE FUNCTION dipei.fn_retiro_descuento_usar(retirox integer, comprax integer, usuariox integer, descuentox numeric, sobrecostox numeric)

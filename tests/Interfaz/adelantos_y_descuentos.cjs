@@ -6,7 +6,7 @@
  *   ACTUAL=1 node tests/Interfaz/adelantos_y_descuentos.cjs   diseño de siempre (BASE=http://127.0.0.1:8204/ para CodeIgniter)
  *   FOTOS=/carpeta
  *
- * Crea un cliente y contratos ficticios: usar solo en una copia _prueba, con WOLFCORE_PETICIONES=1 y los usuarios prueba.admin
+ * Crea un cliente y contratos ficticios: usar solo en una copia _prueba con las migraciones de 2026-12 y los usuarios prueba.admin
  * y prueba.cajero en la misma sede.
  */
 const { abrir, B, sql } = require('./laboratorio.cjs');

@@ -72,7 +72,7 @@ Con la vista previa, Terminar abre un resumen del abono (capital y valor del mes
 
 ## Descuento con aprobación (WCD-FIN-014, 2026-12-26)
 
-Regla R-007 del dueño: todo descuento en un retiro lo aprueba un administrador. Necesita `2026-12_peticiones.sql` y `2026-12_descuento_retiro.sql`; se apaga con `descuento_retiro_aprobado` en 0.
+Regla R-007 del dueño: todo descuento en un retiro lo aprueba un administrador. Necesita `2026-12_peticiones.sql`, `2026-12_reglas_caja_bajas_permisos.sql` y `2026-12_descuento_retiro.sql`, en ese orden; se apaga con `descuento_retiro_aprobado` en 0.
 
 | Paso | Qué pasa |
 |---|---|

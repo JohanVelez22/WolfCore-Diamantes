@@ -3,7 +3,7 @@
 namespace App\Services\Compras;
 
 use App\Support\CodeIgniter\ConsultaCi;
-use App\Support\Configuracion;
+use App\Support\Peticiones\ReglasAprobacion;
 use Illuminate\Support\Facades\DB;
 use stdClass;
 
@@ -14,11 +14,11 @@ use stdClass;
  */
 class DescuentoRetiroService
 {
-    public function __construct(private Configuracion $configuracion) {}
+    public function __construct(private ReglasAprobacion $reglas) {}
 
     public function exigeAprobacion(): bool
     {
-        return $this->configuracion->booleano('descuento_retiro_aprobado', false);
+        return $this->reglas->descuentoRetiro();
     }
 
     /** Como en la base: un retiro con descuento de un administrador activo queda aprobado por él mismo. */

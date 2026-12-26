@@ -12,6 +12,7 @@ use App\Services\Peticiones\PeticionesService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
 use App\Support\Peticiones\PeticionInvalida;
+use App\Support\Peticiones\ReglasAprobacion;
 use App\Support\Peticiones\TipoPeticion;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -212,7 +213,7 @@ class PeticionesTest extends TestCase
 
     public function test_descuento_de_un_retiro_queda_autorizado_solo_si_el_sobrecosto_no_cambio(): void
     {
-        $descuentos = new class(app(Configuracion::class)) extends DescuentoRetiroService
+        $descuentos = new class(app(ReglasAprobacion::class)) extends DescuentoRetiroService
         {
             public float $debe = 100000;
 

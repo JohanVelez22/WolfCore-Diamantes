@@ -13,7 +13,10 @@ Route::middleware(['ci.sesion', 'ci.permiso:100'])->group(function () use ($meto
     Route::match($metodos, 'respaldos', [RespaldosController::class, 'index']);
     Route::match($metodos, 'respaldos_lista', [RespaldosController::class, 'lista']);
     Route::match($metodos, 'respaldos_conservar', [RespaldosController::class, 'conservar']);
-    Route::match($metodos, 'respaldos_descargar', [RespaldosController::class, 'descargar'])->middleware('ci.permiso:102');
+    Route::match($metodos, 'respaldos_descargar', [RespaldosController::class, 'descargar']);
+    // R-010 (no existen en CodeIgniter): el dueño da y quita el permiso de descargar
+    Route::post('respaldos_autorizar', [RespaldosController::class, 'autorizar']);
+    Route::post('respaldos_desautorizar', [RespaldosController::class, 'desautorizar']);
     Route::match($metodos, 'respaldos_crear', [RespaldosController::class, 'crear']);
     Route::match($metodos, 'respaldos_verificar', [RespaldosController::class, 'verificar']);
     Route::match($metodos, 'respaldos_eliminar', [RespaldosController::class, 'eliminar']);
