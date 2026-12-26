@@ -15,7 +15,8 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 * WCD-NEG-001 · Una sede en solo consulta la puede habilitar para operar un administrador, con motivo, y devolverla a consulta. Queda el historial de quién y cuándo.
 * WCD-REQ-004 · Todo cierre de caja con diferencia queda pendiente hasta que lo aprueba un administrador, de la sede o de la oficina. Si lo rechaza, el cierre se reabre (requiere actualizar también Proyectodiamantes).
 * WCD-REQ-005 · Dar de baja un artículo es una solicitud con motivo: sale del inventario cuando un administrador la aprueba, con constancia. Informe de bajas para el contador, con Excel (requiere actualizar también Proyectodiamantes).
-* WCD-SEC-014 · Descargar una copia de la base es un permiso por persona que da y quita el dueño, con registro de cada descarga y cada intento (requiere actualizar también Proyectodiamantes).
+* WCD-SEC-014, WCD-SEC-015 · Las copias de la base las descargan los administradores. Ellos le dan el permiso a otra persona y se lo quitan desde Copias de Seguridad, con motivo. Queda registro de cada descarga y cada intento. Ya no hay que nombrar a nadie en la base (requiere actualizar también Proyectodiamantes).
+* WCD-REQ-006 · Nadie registra ni anula con más de 3 días hacia atrás. Un administrador amplía el plazo desde Opciones › Días hacia Atrás, para una sede, una persona o todas, con motivo y fecha de fin; antes había que tocar la base (requiere actualizar también Proyectodiamantes y correr `2026-12_dias_atras.sql`).
 * WCD-QA-006 · Prueba de navegador de esas cuatro reglas.
 
 ### Interfaz

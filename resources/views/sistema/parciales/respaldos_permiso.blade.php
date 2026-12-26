@@ -70,14 +70,14 @@
 							<div class="card-header"><strong>Registro de descargas</strong></div>
 							<div class="card-body wc-registro">
 								<table class="table table-sm mb-0" id="tblDescargas">
-									<thead><tr><th scope="col">Fecha</th><th scope="col">Persona</th><th scope="col">Copia</th><th scope="col">Resultado</th></tr></thead>
+									<thead><tr><th scope="col">Fecha</th><th scope="col">Persona</th><th scope="col">Resultado</th><th scope="col">Copia</th></tr></thead>
 									<tbody>
 										@forelse ($registroDescargas as $d)
 											<tr>
-												<td class="text-nowrap">{{ $d->fecha }}</td>
+												<td class="text-nowrap">{{ date('d/m/Y', strtotime($d->fecha)) }}<br><small class="text-muted">{{ date('H:i', strtotime($d->fecha)) }}</small></td>
 												<td>{{ $d->usuario }}<br><small class="text-muted">{{ $d->ip }}</small></td>
-												<td>{{ $d->fk_respaldo ? '#'.$d->fk_respaldo : 'No existe' }} · {{ $d->parte === 'archivos' ? 'fotos y planos' : 'base' }}</td>
 												<td><span class="badge badge-{{ $d->permitida === 't' ? 'success' : 'danger' }}">{{ $d->permitida === 't' ? 'Descargada' : 'Sin permiso' }}</span></td>
+												<td>{{ $d->fk_respaldo ? '#'.$d->fk_respaldo : 'No existe' }} · {{ $d->parte === 'archivos' ? 'fotos y planos' : 'base' }}</td>
 											</tr>
 										@empty
 											<tr><td colspan="4" class="text-muted">Todavía no hay descargas.</td></tr>
