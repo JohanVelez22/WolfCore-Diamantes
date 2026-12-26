@@ -85,6 +85,8 @@ Regla R-007 del dueño: todo descuento en un retiro lo aprueba un administrador.
 * La base es la que manda: `fn_retiro_descuento_usar`, llamada por `fn_retiro_nuevo`, rechaza un descuento sin aprobación, mayor al aprobado, ya usado o con otro sobrecosto. Vale igual para CodeIgniter y Laravel.
 * Si el retiro lo hace un administrador, su descuento queda registrado a su nombre, sin petición.
 * `dipei.retiro_descuento` guarda quién aprobó, la petición, el retiro y lo descontado.
+* Con el motivo «días de gracia» el administrador da los días y la aprobación vence (WCD-FIN-019, ver `4-renovaciones.md`).
+* Pagado por banco, al banco entra el valor ya descontado (WCD-FIX-027).
 * Con un abono a capital no hay descuento.
 * El diseño de siempre no tiene cómo pedirlo: muestra por qué no se guardó y conserva la lista.
 

@@ -31,7 +31,7 @@ class LiquidacionRenovacionService
         CROSS JOIN LATERAL dipei.fn_compra_liquidacion(c.compra_id, ?::date) l
         WHERE c.fk_negocio = ? AND c.fk_tipo_compra = ? AND c.compra_estado";
 
-    public function __construct(private Configuracion $configuracion) {}
+    public function __construct(private Configuracion $configuracion, private DescuentoGraciaService $gracia) {}
 
     /** Meses que el cliente puede pagar por adelantado, sin devolución (WCD-FIN-013). 0 = no se reciben. */
     public function adelanto(): int
@@ -125,13 +125,17 @@ class LiquidacionRenovacionService
             $valores[] = $compra;
         }
 
-        return array_map(fn (stdClass $h): array => [
-            'clase' => $h->clase, 'numero' => (int) $h->numero, 'fecha' => $h->fecha, 'meses' => $h->meses === null ? null : (int) $h->meses, 'valor' => (float) $h->valor,
-            'vence' => $h->vence, 'activo' => $h->activo === 't', 'usuario' => $h->usuario, 'sede' => $h->sede, 'capital' => $h->capital === null ? null : (float) $h->capital,
-        ], ConsultaCi::filas("SELECT h.clase, h.numero, to_char(h.dia, 'YYYY-MM-DD') AS fecha, h.meses, h.valor, to_char(h.vence, 'YYYY-MM-DD') AS vence, h.activo, h.capital,
+        $filas = ConsultaCi::filas("SELECT h.clase, h.id, h.numero, to_char(h.dia, 'YYYY-MM-DD') AS fecha, h.meses, h.valor, to_char(h.vence, 'YYYY-MM-DD') AS vence, h.activo, h.capital,
                 u.usuario_usuario AS usuario, $nombre AS sede
             FROM ($sql) h LEFT JOIN dipei.usuario u ON u.usuario_id = h.usuario
-            ORDER BY h.dia DESC, h.clase, h.id DESC LIMIT 200", $valores));
+            ORDER BY h.dia DESC, h.clase, h.id DESC LIMIT 200", $valores);
+        $descuentos = $this->gracia->dados(array_map(fn (stdClass $h): int => (int) $h->id, array_values(array_filter($filas, fn (stdClass $h): bool => $h->clase === 'RENOVACION'))));
+
+        return array_map(fn (stdClass $h): array => [
+            'descuento' => $h->clase === 'RENOVACION' ? $descuentos[(int) $h->id] ?? null : null,
+            'clase' => $h->clase, 'numero' => (int) $h->numero, 'fecha' => $h->fecha, 'meses' => $h->meses === null ? null : (int) $h->meses, 'valor' => (float) $h->valor,
+            'vence' => $h->vence, 'activo' => $h->activo === 't', 'usuario' => $h->usuario, 'sede' => $h->sede, 'capital' => $h->capital === null ? null : (float) $h->capital,
+        ], $filas);
     }
 
     /** Los meses que debe y los adelantados que todavía se reciben: la regla de dipei.fn_renovacion_maximo. */

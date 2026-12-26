@@ -97,8 +97,11 @@ class NotificacionesController extends Controller
 
         // WCD-NOT-002: solo hay avisos con prorroga_entre_sedes encendido
         $sedes = $this->permisos->tiene(CuentasSedesService::PERMISO_VER) ? $this->cuentas->avisos($negocio) : [];
+        if ($this->permisos->tiene(CuentasSedesService::PERMISO_REPORTE)) {
+            array_push($sedes, ...$this->cuentas->demorados($negocio)); // R-024: lo que otras sedes no han entregado a tiempo
+        }
         if ($sedes) {
-            $grupos[] = ['clave' => 'dinero_sedes', 'titulo' => 'Dinero pendiente entre sucursales', 'icono' => 'fa-solid fa-people-arrows', 'tono' => 'warning',
+            $grupos[] = ['clave' => 'dinero_sedes', 'titulo' => 'Dinero pendiente entre sucursales', 'icono' => 'fa-solid fa-people-arrows', 'tono' => array_filter(array_column($sedes, 'atrasado')) ? 'danger' : 'warning',
                 'cantidad' => count($sedes), 'url' => Vista::url('cuentas_sedes'),
                 'items' => array_map(fn (array $a): array => ['texto' => $a['texto'], 'detalle' => $a['detalle'], 'url' => $a['url']], array_slice($sedes, 0, self::MAX_ITEMS))];
         }

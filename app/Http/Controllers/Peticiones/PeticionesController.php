@@ -56,7 +56,7 @@ class PeticionesController extends Controller
             return $this->volver('error', 'Solo un administrador puede aprobar peticiones.');
         }
         try {
-            $resultado = $this->peticiones->aprobar((int) $request->post('peticion'), $this->administrador(), (string) $request->post('nota'));
+            $resultado = $this->peticiones->aprobar((int) $request->post('peticion'), $this->administrador(), (string) $request->post('nota'), (string) $request->post('dias'));
         } catch (PeticionInvalida $error) {
             return $this->volver('error', $error->getMessage());
         }

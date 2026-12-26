@@ -5,6 +5,7 @@
 -- aprobó. La aprobación es de un contrato, sirve una sola vez, no se puede pasar de su valor y deja de servir si cambia
 -- el sobrecosto. Si el retiro lo hace un administrador, él mismo lo está aprobando y queda anotado a su nombre.
 -- La base lo exige: vale igual para CodeIgniter y Laravel. Un retiro sin descuento no cambia.
+-- WCD-FIN-019 · Si el motivo es «días de gracia», el administrador dice cuántos días da y la aprobación vence (R-019).
 --
 -- Necesita 2026-12_peticiones.sql y 2026-12_reglas_caja_bajas_permisos.sql, en ese orden. Solo agrega objetos y se puede ejecutar varias veces.
 -- Se apaga con dipei.configuracion descuento_retiro_aprobado = 0.
@@ -33,6 +34,8 @@ CREATE TABLE IF NOT EXISTS dipei.retiro_descuento (
 	descontado           numeric(16,2),
 	usado                timestamptz
 );
+ALTER TABLE dipei.retiro_descuento ADD COLUMN IF NOT EXISTS dias_gracia integer CHECK (dias_gracia > 0);  -- los que dio el administrador
+ALTER TABLE dipei.retiro_descuento ADD COLUMN IF NOT EXISTS vence date;                                 -- último día para retirar con el descuento
 CREATE INDEX IF NOT EXISTS ix_retiro_descuento_compra ON dipei.retiro_descuento (fk_compra) WHERE fk_retiro IS NULL;
 
 INSERT INTO dipei.configuracion (clave, grupo, orden, nombre, descripcion, tipo, valor, valor_defecto)
@@ -55,12 +58,13 @@ AS $function$
 DECLARE
 	a      dipei.retiro_descuento;
 	numero integer = (SELECT compra_compra FROM dipei.compra WHERE compra_id = comprax);
+	fecha  date = (SELECT retiro_fecha FROM dipei.retiro WHERE retiro_id = retirox);
 BEGIN
 	IF COALESCE((SELECT valor FROM dipei.configuracion WHERE clave = 'descuento_retiro_aprobado'), '0') <> '1' THEN
 		RETURN;
 	END IF;
 	SELECT * INTO a FROM dipei.retiro_descuento WHERE fk_compra = comprax AND fk_retiro IS NULL ORDER BY retiro_descuento_id DESC LIMIT 1 FOR UPDATE;
-	IF FOUND AND abs(a.sobrecosto - sobrecostox) <= 1 AND descuentox <= a.valor THEN
+	IF FOUND AND abs(a.sobrecosto - sobrecostox) <= 1 AND descuentox <= a.valor AND (a.vence IS NULL OR fecha <= a.vence) THEN
 		UPDATE dipei.retiro_descuento SET fk_retiro = retirox, descontado = descuentox, usado = now() WHERE retiro_descuento_id = a.retiro_descuento_id;
 	ELSIF EXISTS (SELECT 1 FROM dipei.usuario WHERE usuario_id = usuariox AND usuario_admin AND usuario_estado) THEN
 		INSERT INTO dipei.retiro_descuento (fk_compra, valor, sobrecosto, fk_usuario_aprueba, fk_retiro, descontado, usado)
@@ -70,6 +74,8 @@ BEGIN
 	ELSIF abs(a.sobrecosto - sobrecostox) > 1 THEN
 		RAISE EXCEPTION 'DL: El sobrecosto del contrato % cambió desde que se aprobó el descuento (era % y ahora es %). Pida la aprobación de nuevo.',
 			numero, round(a.sobrecosto), round(sobrecostox) USING ERRCODE = 'P0001';
+	ELSIF fecha > a.vence THEN
+		RAISE EXCEPTION 'DL: El descuento por días de gracia del contrato % servía hasta el %. Pida la aprobación de nuevo.', numero, to_char(a.vence, 'DD/MM/YYYY') USING ERRCODE = 'P0001';
 	ELSE
 		RAISE EXCEPTION 'DL: El administrador aprobó un descuento de % para el contrato %, no de %.', round(a.valor), numero, round(descuentox) USING ERRCODE = 'P0001';
 	END IF;

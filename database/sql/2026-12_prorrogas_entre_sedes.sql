@@ -127,6 +127,16 @@ VALUES ('prorroga_entre_sedes', 'operaciones', 7, 'Cuentas por prórrogas entre 
 	'booleano', '1', '1')
 ON CONFLICT (clave) DO UPDATE SET descripcion = EXCLUDED.descripcion;
 
+-- WCD-NOT-003 (R-024): cuándo avisar a los administradores y, si se quiere, los días del mes en que pasa el mensajero
+INSERT INTO dipei.configuracion (clave, grupo, orden, nombre, descripcion, tipo, valor, valor_defecto, minimo, maximo, unidad)
+VALUES ('traslado_sede_dias_aviso', 'operaciones', 15, 'Dinero de otra sede: aviso a los administradores',
+	'Días que puede pasar sin entregarse el dinero que una sede cobró para otra. Al cumplirse, sale el aviso a los administradores. Sin días fijos de entrega, también es el plazo para entregarlo.',
+	'entero', '2', '2', 0, 60, 'días'),
+('traslado_sede_dias_entrega', 'operaciones', 16, 'Dinero de otra sede: días fijos de entrega',
+	'Días del mes en que el mensajero recoge el dinero, separados por coma. Por ejemplo 15 o 15,30. Si el mes no tiene ese día, vale el último. Vacío: no hay día fijo.',
+	'lista_enteros', '', '', 1, 31, NULL)
+ON CONFLICT (clave) DO UPDATE SET nombre = EXCLUDED.nombre, descripcion = EXCLUDED.descripcion;
+
 -- ------------------------------------------------------------------ 0. turnos de las dos sedes
 -- Se llama antes de la primera fn_prorroga_nueva: los turnos de consecutivos se toman siempre en el mismo orden, así un
 -- cobro de A para B y otro de B para A al mismo tiempo se esperan en vez de bloquearse entre sí.

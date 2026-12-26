@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Imprimibles;
 
+use App\Services\Compras\DescuentoGraciaService;
 use App\Services\Imprimibles\TiquetesService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
@@ -69,7 +70,7 @@ class TiquetesTest extends TestCase
 
     public function test_el_comprobante_de_una_renovacion_dice_como_se_pago_solo_en_el_diseno_nuevo(): void
     {
-        $this->app->instance(TiquetesService::class, new class extends TiquetesService
+        $this->app->instance(TiquetesService::class, new class(app(DescuentoGraciaService::class)) extends TiquetesService
         {
             public function prorroga(mixed $llave, mixed $tipoCompra, int $negocio): ?stdClass
             {
@@ -83,7 +84,7 @@ class TiquetesTest extends TestCase
 
             public function pagoRenovacion(mixed $idFactura, mixed $llave = null, mixed $tipoCompra = null, ?int $negocio = null): ?array
             {
-                return ['efectivo' => 300000.0, 'banco' => 200000.0, 'contratos' => []];
+                return ['descuento' => 0.0, 'efectivo' => 300000.0, 'banco' => 200000.0, 'contratos' => []];
             }
 
             public function adelantos(mixed $idFactura, mixed $llave = null, mixed $tipoCompra = null, ?int $negocio = null): array
@@ -111,7 +112,7 @@ class TiquetesTest extends TestCase
 
     private function falso(): TiquetesService
     {
-        $falso = new class extends TiquetesService
+        $falso = new class(app(DescuentoGraciaService::class)) extends TiquetesService
         {
             /** @var list<list<int>> */
             public array $negociosConsultados = [];

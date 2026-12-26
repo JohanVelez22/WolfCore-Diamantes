@@ -137,3 +137,29 @@ Regla R-001 del dueño: el cliente puede pagar hasta 3 meses por adelantado y es
 * **Abono a capital:** conserva en pesos lo ya pagado (ver `4-retroventas.md`).
 
 Pruebas: `tests/Financiero/adelantos_y_descuentos.php` y `tests/Interfaz/adelantos_y_descuentos.cjs` (los dos diseños y celular).
+
+## Descuento por días de gracia (WCD-FIN-019, 2026-12-26)
+
+Regla R-019 del dueño. Un contrato que pasa su corte, aunque sea un día, debe completo el mes que empieza. El descuento por esos días lo aprueba un administrador, caso por caso. Necesita `2026-12_descuento_retiro.sql` (volver a aplicar) y después `2026-12_descuento_dias_gracia.sql`. Se apaga con `descuento_dias_gracia` en 0. Solo en el diseño nuevo.
+
+| Paso | Qué pasa |
+|---|---|
+| Pedir | Si el contrato ya pasó un corte y debe, Renovaciones dice cuándo empezó el último mes y cuántos días lleva. El cajero escribe el descuento y ve cuánto pagaría el cliente. |
+| Aprobar | En Peticiones, el administrador escribe cuántos días de gracia da y ve hasta qué día sirve. No puede dar menos de los que ya lleva. Un administrador también lo da directamente en Renovaciones. |
+| Usar | El cajero lo ve aprobado sin recargar. Al elegir los meses que debe se descuenta solo, y sale en la lista, la confirmación, el recibo y el historial. |
+
+* Los días se cuentan desde el corte en que empezó el último mes que se debe. La aprobación es de un contrato, sirve una vez, vence al terminar los días y deja de servir si cambia lo que debe.
+* Solo para la renovación que deja el contrato al día, y solo en la sede del contrato.
+* La renovación y la factura quedan por el valor completo. El descuento es un egreso tipo 68, igual que en los retiros.
+* Anular la renovación anula el descuento. Ese egreso no se anula solo.
+* En Retroventa el motivo «días de gracia» funciona igual: el administrador da los días y la aprobación vence.
+* La base es la que manda: `fn_prorroga_descontar` y `fn_retiro_descuento_usar`.
+
+**Corrección WCD-FIX-027.** Con un pago por banco, un descuento dejaba el valor completo en banco y se restaba del efectivo: la caja quedaba corta por ese valor. Ahora al banco entra lo que pagó el cliente. Aplica a retiros y renovaciones nuevos; no cambia los cierres guardados.
+
+| Ruta | Para qué |
+|---|---|
+| `GET renovacion_gracia` | Días, deuda y estado del descuento de un contrato |
+| `POST renovacion_gracia_pedir` | Crear la petición, o darlo si es administrador |
+
+Pruebas: `tests/Financiero/dias_gracia.php` y `tests/Interfaz/dias_gracia.cjs`.

@@ -36,17 +36,17 @@ class DescuentoRetiroService
             [ComprasService::fecha($fecha), $compra, $negocio]);
     }
 
-    /** Descuento aprobado y sin usar que sirve para el sobrecosto actual; 0 si no hay. */
-    public function aprobado(int $compra, float $sobrecosto): float
+    /** Descuento aprobado y sin usar que sirve para el sobrecosto y la fecha del retiro; 0 si no hay. */
+    public function aprobado(int $compra, float $sobrecosto, string $fecha): float
     {
-        $fila = ConsultaCi::fila('SELECT valor, sobrecosto FROM dipei.retiro_descuento WHERE fk_compra = ? AND fk_retiro IS NULL ORDER BY retiro_descuento_id DESC LIMIT 1', [$compra]);
+        $fila = ConsultaCi::fila('SELECT valor, sobrecosto, vence IS NULL OR vence >= ?::date AS sirve FROM dipei.retiro_descuento WHERE fk_compra = ? AND fk_retiro IS NULL ORDER BY retiro_descuento_id DESC LIMIT 1', [ComprasService::fecha($fecha), $compra]);
 
-        return $fila && abs((float) $fila->sobrecosto - $sobrecosto) <= 1 ? (float) $fila->valor : 0.0;
+        return $fila && $fila->sirve === 't' && abs((float) $fila->sobrecosto - $sobrecosto) <= 1 ? (float) $fila->valor : 0.0;
     }
 
-    public function autorizar(int $compra, int $valor, float $sobrecosto, int $administrador, int $peticion): void
+    public function autorizar(int $compra, int $valor, float $sobrecosto, int $administrador, int $peticion, ?int $diasGracia = null, ?string $vence = null): void
     {
-        DB::insert('INSERT INTO dipei.retiro_descuento (fk_compra, valor, sobrecosto, fk_usuario_aprueba, fk_peticion) VALUES (?, ?, ?, ?, ?)',
-            [$compra, $valor, $sobrecosto, $administrador, $peticion]);
+        DB::insert('INSERT INTO dipei.retiro_descuento (fk_compra, valor, sobrecosto, fk_usuario_aprueba, fk_peticion, dias_gracia, vence) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [$compra, $valor, $sobrecosto, $administrador, $peticion, $diasGracia, $vence]);
     }
 }

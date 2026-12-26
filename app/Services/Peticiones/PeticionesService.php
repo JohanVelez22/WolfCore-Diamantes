@@ -8,6 +8,7 @@ use App\Services\Clientes\ClientesService;
 use App\Services\Compras\BajaService;
 use App\Services\Compras\ComprasService;
 use App\Services\Compras\ContratoAltoService;
+use App\Services\Compras\DescuentoGraciaService;
 use App\Services\Compras\DescuentoRetiroService;
 use App\Services\Compras\ModificarComprasService;
 use App\Services\Imprimibles\DuplicadosService;
@@ -70,6 +71,7 @@ class PeticionesService
         private ContratoAltoService $altos,
         private BajaService $bajas,
         private CierreCajaService $cierres,
+        private DescuentoGraciaService $gracia,
     ) {}
 
     private function tabla(): string
@@ -94,6 +96,7 @@ class PeticionesService
             TipoPeticion::AnularOperacion => $this->prepararOperacion($entrada),
             TipoPeticion::ActualizarCliente => $this->prepararCliente($entrada),
             TipoPeticion::DescuentoRetiro => $this->prepararDescuento($entrada, $negocio),
+            TipoPeticion::DescuentoGracia => $this->prepararGracia($entrada, $negocio),
             TipoPeticion::ContratoAlto => $this->prepararContratoAlto($entrada, $negocio),
             // Las crea la base: el disparador del cierre de caja y dipei.fn_baja_solicitar
             TipoPeticion::DiferenciaCaja, TipoPeticion::BajaArticulo => throw new PeticionInvalida('Esa solicitud se hace desde su pantalla.'),
@@ -176,6 +179,13 @@ class PeticionesService
             ->where('peticion_datos', 'like', '{"compra_id":'.$compra.',%')->orderByDesc('peticion_id')->first();
     }
 
+    /** La última petición de descuento por días de gracia de un contrato (WCD-FIN-019); null si nunca se pidió. */
+    public function ultimaDeGracia(int $compra, int $negocio): ?stdClass
+    {
+        return DB::table($this->tabla())->where('fk_negocio', $negocio)->where('peticion_tipo', TipoPeticion::DescuentoGracia->value)
+            ->where('peticion_datos', 'like', '{"compra_id":'.$compra.',%')->orderByDesc('peticion_id')->first();
+    }
+
     /** La última petición de contrato de valor alto de un cliente, en cualquier estado (WCD-FIN-015); null si nunca se pidió. */
     public function ultimaDeContratoAlto(int $persona, int $tipoCompra, int $negocio): ?stdClass
     {
@@ -223,9 +233,12 @@ class PeticionesService
      * Aprueba la petición y aplica el cambio en nombre del administrador. Devuelve el estado final y el mensaje.
      *
      * @param  array{id: int, usuario: string, negocio: int, fechaMin: string, fechaMax: string, sedes?: list<int>}  $admin
+     * @param  string  $dias  días de gracia que da el administrador, solo en los descuentos con ese motivo
      * @return array{estado: string, mensaje: string}
+     *
+     * @throws PeticionInvalida si falta un dato del administrador: la petición sigue pendiente
      */
-    public function aprobar(int $id, array $admin, string $nota = ''): array
+    public function aprobar(int $id, array $admin, string $nota = '', string $dias = ''): array
     {
         $peticion = $this->buscar($id, $admin);
         $admin['negocio'] = (int) $peticion->fk_negocio;
@@ -233,7 +246,7 @@ class PeticionesService
             throw new PeticionInvalida('No puede aprobar una petición suya: debe hacerlo otro administrador.');
         }
         $tipo = TipoPeticion::from((string) $peticion->peticion_tipo);
-        $datos = json_decode((string) $peticion->peticion_datos, true) ?: [];
+        $datos = (json_decode((string) $peticion->peticion_datos, true) ?: []) + ['dias' => $dias];
         $observacion = mb_substr("Petición N.º {$id} de {$peticion->solicita_usuario}, aprobada por {$admin['usuario']}: {$peticion->peticion_motivo}", 0, 250);
         try {
             $resultado = DB::transaction(function () use ($id, $tipo, $datos, $admin, $observacion, $nota): array {
@@ -486,12 +499,49 @@ class PeticionesService
         if ($this->ultimaDeDescuento($compra, $negocio)?->peticion_estado === self::PENDIENTE) {
             throw new PeticionInvalida('Ese contrato ya tiene un descuento en revisión.');
         }
+        // Con el motivo «días de gracia» el administrador dice cuántos da y la aprobación vence (R-019)
+        $gracia = ($entrada['gracia'] ?? '') === '1' ? $this->gracia->contrato($compra, $negocio, (string) $entrada['fecha']) : null;
+        if (($entrada['gracia'] ?? '') === '1' && $gracia === null) {
+            throw new PeticionInvalida('Ese contrato no se ha pasado de un corte: no tiene días de gracia. Pida el descuento con otro motivo.');
+        }
 
         return [
             // compra_id va primero: ultimaDeDescuento() busca por él
-            'datos' => ['compra_id' => $compra, 'numero' => (int) $contrato->numero, 'valor' => $valor, 'sobrecosto' => (float) $contrato->debe, 'fecha' => (string) $entrada['fecha']],
-            'resumen' => "Contrato N.º {$contrato->numero}: descuento de $ ".self::pesos($valor).' en el retiro. Debe $ '.self::pesos((float) $contrato->debe).' de sobrecosto; pagaría $ '.self::pesos((float) $contrato->debe - $valor),
+            'datos' => ['compra_id' => $compra, 'numero' => (int) $contrato->numero, 'valor' => $valor, 'sobrecosto' => (float) $contrato->debe, 'fecha' => (string) $entrada['fecha']]
+                + ($gracia === null ? [] : ['corte' => $gracia->corte, 'lleva' => (int) $gracia->dias]),
+            'resumen' => "Contrato N.º {$contrato->numero}: descuento de $ ".self::pesos($valor).' en el retiro. Debe $ '.self::pesos((float) $contrato->debe).' de sobrecosto; pagaría $ '.self::pesos((float) $contrato->debe - $valor)
+                .($gracia === null ? '' : '. '.self::pasados((string) $gracia->corte, (int) $gracia->dias)),
         ];
+    }
+
+    /** @param  array<string, mixed>  $entrada  compra (id), valor y fecha de pago */
+    private function prepararGracia(array $entrada, int $negocio): array
+    {
+        $compra = ctype_digit((string) ($entrada['compra'] ?? '')) && strlen((string) $entrada['compra']) < 10 ? (int) $entrada['compra'] : 0;
+        $valor = (int) preg_replace('/\D/', '', (string) ($entrada['valor'] ?? ''));
+        $contrato = $this->gracia->contrato($compra, $negocio, (string) ($entrada['fecha'] ?? ''));
+        if ($contrato === null) {
+            throw new PeticionInvalida('Ese contrato no tiene días de gracia que descontar. Consúltelo de nuevo.');
+        }
+        if ($valor <= 0 || $valor > (float) $contrato->debe) {
+            throw new PeticionInvalida('El descuento debe ser mayor que cero y no pasar de lo que debe ($ '.self::pesos((float) $contrato->debe).').');
+        }
+        if ($this->ultimaDeGracia($compra, $negocio)?->peticion_estado === self::PENDIENTE) {
+            throw new PeticionInvalida('Ese contrato ya tiene un descuento por días de gracia en revisión.');
+        }
+
+        return [
+            // compra_id va primero: ultimaDeGracia() busca por él
+            'datos' => ['compra_id' => $compra, 'numero' => (int) $contrato->numero, 'valor' => $valor, 'debe' => (float) $contrato->debe, 'fecha' => (string) $entrada['fecha'],
+                'corte' => $contrato->corte, 'lleva' => (int) $contrato->dias],
+            'resumen' => "Contrato N.º {$contrato->numero}: descuento de $ ".self::pesos($valor).' en la renovación. Debe $ '.self::pesos((float) $contrato->debe).'; pagaría $ '
+                .self::pesos((float) $contrato->debe - $valor).'. '.self::pasados((string) $contrato->corte, (int) $contrato->dias),
+        ];
+    }
+
+    private static function pasados(string $corte, int $dias): string
+    {
+        return 'El corte fue el '.date('d/m/Y', (int) strtotime($corte)).': lleva '.$dias.($dias === 1 ? ' día.' : ' días.');
     }
 
     /** @param  array<string, mixed>  $entrada  persona (id), cedula, tipo_compra, valor, articulos (texto), detalle (artículos), plazo y porcentaje */
@@ -535,6 +585,7 @@ class PeticionesService
             TipoPeticion::AnularOperacion => $this->aplicarOperacion($datos, $admin, $observacion),
             TipoPeticion::ActualizarCliente => $this->aplicarCliente($datos, $admin, $observacion),
             TipoPeticion::DescuentoRetiro => $this->aplicarDescuento($datos, $admin, $id),
+            TipoPeticion::DescuentoGracia => $this->aplicarGracia($datos, $admin, $id),
             TipoPeticion::ContratoAlto => $this->aplicarContratoAlto($datos, $admin, $id),
             TipoPeticion::DiferenciaCaja => $this->aplicarDiferencia($datos, $admin),
             TipoPeticion::BajaArticulo => $this->aplicarBaja($datos, $admin, $observacion),
@@ -672,9 +723,31 @@ class PeticionesService
         if (abs((float) $contrato->debe - (float) $datos['sobrecosto']) > 1) {
             return ['ok' => false, 'mensaje' => 'El sobrecosto del contrato cambió desde que se pidió ($ '.self::pesos((float) $contrato->debe).'). No se aprobó ningún descuento.'];
         }
-        $this->descuentos->autorizar((int) $datos['compra_id'], (int) $datos['valor'], (float) $datos['sobrecosto'], $admin['id'], $id);
+        $dias = isset($datos['corte']) ? DescuentoGraciaService::dias($datos['dias'], DescuentoGraciaService::lleva((string) $datos['corte'], (int) $datos['lleva'])) : null;
+        $vence = $dias === null ? null : DescuentoGraciaService::vence((string) $datos['corte'], $dias);
+        $this->descuentos->autorizar((int) $datos['compra_id'], (int) $datos['valor'], (float) $datos['sobrecosto'], $admin['id'], $id, $dias, $vence);
 
-        return ['ok' => true, 'mensaje' => 'Descuento de $ '.self::pesos((int) $datos['valor']).' autorizado para el retiro del contrato N.º '.$datos['numero'].'.'];
+        return ['ok' => true, 'mensaje' => 'Descuento de $ '.self::pesos((int) $datos['valor']).' autorizado para el retiro del contrato N.º '.$datos['numero']
+            .($vence === null ? '.' : ', hasta el '.date('d/m/Y', (int) strtotime($vence)).'.')];
+    }
+
+    /**
+     * Aprobar no mueve dinero: deja el descuento listo para que el cajero renueve, hasta el día que resulte de los días de
+     * gracia que dio el administrador (WCD-FIN-019).
+     *
+     * @param  array<string, mixed>  $datos
+     *
+     * @throws PeticionInvalida
+     */
+    private function aplicarGracia(array $datos, array $admin, int $id): array
+    {
+        $contrato = $this->gracia->contrato((int) $datos['compra_id'], $admin['negocio'], (string) $datos['fecha']);
+        if ($contrato === null || abs((float) $contrato->debe - (float) $datos['debe']) > 1) {
+            return ['ok' => false, 'mensaje' => 'Lo que debe el contrato cambió desde que se pidió. No se aprobó ningún descuento.'];
+        }
+        $vence = $this->gracia->autorizar($contrato, (int) $datos['valor'], DescuentoGraciaService::dias($datos['dias'], DescuentoGraciaService::lleva((string) $contrato->corte, (int) $contrato->dias)), $admin['id'], $id);
+
+        return ['ok' => true, 'mensaje' => 'Descuento de $ '.self::pesos((int) $datos['valor']).' autorizado para renovar el contrato N.º '.$datos['numero'].' hasta el '.date('d/m/Y', (int) strtotime($vence)).'.'];
     }
 
     /**

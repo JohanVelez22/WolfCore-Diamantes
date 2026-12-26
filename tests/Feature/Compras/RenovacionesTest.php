@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Compras;
 
+use App\Services\Compras\DescuentoGraciaService;
 use App\Services\Compras\LiquidacionRenovacionService;
 use App\Services\Compras\RenovacionesService;
 use App\Support\CodeIgniter\SesionCi;
@@ -107,8 +108,12 @@ class RenovacionesTest extends TestCase
 
     public function test_liquida_en_la_sede_y_fecha_pedidas(): void
     {
-        $this->mock(LiquidacionRenovacionService::class, fn (MockInterface $m) => $m->shouldReceive('liquidar')->once()->with(181730, 13, 1, '2026-12-21')->andReturn(['renovable' => true]));
-        $this->conSesion()->get('/renovacion_liquidar?numero=181730&tipo=1&fecha=2026-12-21')->assertOk()->assertExactJson(['renovable' => true]);
+        $contrato = ['id' => 7, 'debe' => 200000.0];
+        $descuento = ['valor' => 20000, 'vence' => '2026-12-24', 'dias' => 8];
+        $this->mock(LiquidacionRenovacionService::class, fn (MockInterface $m) => $m->shouldReceive('liquidar')->once()->with(181730, 13, 1, '2026-12-21')->andReturn(['contrato' => $contrato, 'otros' => []]));
+        $this->mock(DescuentoGraciaService::class, fn (MockInterface $m) => $m->shouldReceive('aprobado')->once()->with(7, 200000.0, '2026-12-21')->andReturn($descuento));
+        $this->conSesion()->get('/renovacion_liquidar?numero=181730&tipo=1&fecha=2026-12-21')->assertOk()
+            ->assertExactJson(['contrato' => $contrato + ['descuento' => $descuento], 'otros' => []]);
     }
 
     public function test_una_fecha_fuera_de_rango_liquida_a_la_fecha_de_trabajo(): void

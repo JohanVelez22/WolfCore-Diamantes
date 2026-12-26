@@ -9,6 +9,7 @@ use App\Support\Configuracion;
 use App\Support\Facturacion\EnvioMekano;
 use App\Support\Pagos\MedioPago;
 use Illuminate\Support\Facades\File;
+use Mockery;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
@@ -141,6 +142,35 @@ class CuentasSedesTest extends TestCase
         $this->mock(CuentasSedesService::class, fn (MockInterface $m) => $m->shouldReceive('activo', 'conTraslados')->andReturn(true)->shouldReceive('resumen')->andReturn($vacio)
             ->shouldReceive('pendientes')->with(13, 'recibe')->once()->andReturn([])->shouldNotReceive('consolidado'));
         $this->conSesion([150])->get('/cuentas_sedes?ver=reporte')->assertOk()->assertSee('No tiene dinero de otras sucursales.')->assertDontSee('Reporte por sucursal');
+    }
+
+    /** WCD-NOT-003 (R-024): hasta cuándo hay plazo para entregar lo que se cobró. */
+    #[TestWith(['2026-12-10', [], '2026-12-12'])]
+    #[TestWith(['2026-12-10', [20, 15], '2026-12-15'])]
+    #[TestWith(['2026-12-15', [15], '2027-01-15'])]
+    #[TestWith(['2027-02-10', [31], '2027-02-28'])]
+    #[TestWith(['2027-01-31', [31], '2027-02-28'])]
+    public function test_plazo_de_entrega(string $cobro, array $diasFijos, string $limite): void
+    {
+        $this->assertSame($limite, CuentasSedesService::limite($cobro, 2, $diasFijos));
+    }
+
+    public function test_aviso_a_administradores_desde_los_dias_configurados(): void
+    {
+        $this->travelTo('2026-12-26 10:00');
+        $deuda = fn (string $estado, int $debe, string $desde): object => (object) ['estado' => $estado, 'debe_id' => $debe, 'debe' => "S$debe", 'recibe_id' => 40, 'recibe' => 'S40', 'cantidad' => 1, 'total' => 50000, 'desde' => $desde];
+        $cuentas = Mockery::mock(CuentasSedesService::class, [app(Configuracion::class)])->makePartial();
+        $cuentas->shouldReceive('deudas')->andReturn([
+            $deuda('PENDIENTE', 13, '2026-12-01'), $deuda('PENDIENTE', 21, '2026-12-25'), $deuda('PENDIENTE', 22, '2026-12-24'), $deuda('PENDIENTE', 23, '2026-12-20'),
+            $deuda('TRANSITO', 24, '2026-12-25'), $deuda('TRANSITO', 25, '2026-12-23'), $deuda('DIFERENCIA', 26, '2026-12-26')]);
+
+        // La 13 es la propia y va en sus avisos; la 21 y la 24 llevan un día
+        $this->assertSame([
+            ['S22 tiene $50.000 de S40', 'Lleva 2 días sin entregarlo. Se debe entregar HOY.', false],
+            ['S23 tiene $50.000 de S40', 'Lleva 6 días sin entregarlo. ATRASADO: debió entregarse el 22/12/2026.', true],
+            ['S25 envió $50.000 a S40', 'Va con el mensajero desde el 23/12/2026 y S40 no ha confirmado que llegó.', false],
+            ['Faltan $50.000 de S26 a S40', 'Diferencia sin cerrar desde el 26/12/2026.', false],
+        ], array_map(fn (array $a): array => [$a['texto'], $a['detalle'], $a['atrasado']], $cuentas->demorados(13)));
     }
 
     /** @param array<string, mixed> $datos */

@@ -5,6 +5,7 @@ namespace Tests\Feature\Peticiones;
 use App\Services\Anular\AnularService;
 use App\Services\Clientes\ClientesService;
 use App\Services\Compras\ComprasService;
+use App\Services\Compras\DescuentoGraciaService;
 use App\Services\Compras\DescuentoRetiroService;
 use App\Services\Compras\ModificarComprasService;
 use App\Services\Imprimibles\DuplicadosService;
@@ -230,7 +231,7 @@ class PeticionesTest extends TestCase
                 return $compra === 901 && $negocio === 13 ? (object) ['id' => 901, 'numero' => 58114, 'debe' => $this->debe] : null;
             }
 
-            public function autorizar(int $compra, int $valor, float $sobrecosto, int $administrador, int $peticion): void
+            public function autorizar(int $compra, int $valor, float $sobrecosto, int $administrador, int $peticion, ?int $diasGracia = null, ?string $vence = null): void
             {
                 $this->autorizados[] = func_get_args();
             }
@@ -247,12 +248,23 @@ class PeticionesTest extends TestCase
         $this->assertSame([], $descuentos->autorizados);
         $this->assertInvalida(fn () => $pedir('10.000'), 'ya tiene un descuento en revisión');
         $this->assertSame('aprobada', $this->servicio()->aprobar($id, $this->admin())['estado']);
-        $this->assertSame([[901, 20000, 100000.0, 7, $id]], $descuentos->autorizados);
+        $this->assertSame([[901, 20000, 100000.0, 7, $id, null, null]], $descuentos->autorizados);
 
         $otra = $pedir('30.000');
         $descuentos->debe = 200000;
         $this->assertNotSame('aprobada', $this->servicio()->aprobar($otra, $this->admin())['estado']);
         $this->assertCount(1, $descuentos->autorizados);
+    }
+
+    /** WCD-FIN-019 (R-019): los días los escribe el administrador y nunca son menos de los que el cliente ya lleva. */
+    public function test_los_dias_de_gracia_los_decide_el_administrador(): void
+    {
+        $this->assertSame(8, DescuentoGraciaService::dias('8', 5));
+        $this->assertSame('2026-12-29', DescuentoGraciaService::vence('2026-12-21', 8));
+        foreach (['', '0', '-3', '2,5', '366', null] as $escrito) {
+            $this->assertInvalida(fn () => DescuentoGraciaService::dias($escrito, 0), 'Escriba cuántos días');
+        }
+        $this->assertInvalida(fn () => DescuentoGraciaService::dias('4', 5), 'ya lleva 5 días');
     }
 
     public function test_rechazar_pide_motivo_y_no_cambia_nada(): void

@@ -304,23 +304,18 @@ class DashboardController extends Controller
      */
     private function ventanaSedes(int $negocio, array $propios): ?array
     {
+        // Lo visto se guarda por día: con la sesión abierta de ayer vuelve a salir. Si algo está atrasado sale cada vez que se abre el Panel
+        $hoy = date('Y-m-d').':'.$negocio;
         $vistas = array_filter(explode(',', (string) $this->sesion->get('avisoSedes', '')));
-        if (! $this->permisos->tiene(CuentasSedesService::PERMISO_VER) || in_array((string) $negocio, $vistas, true)) {
+        $atrasado = array_filter(array_column($propios, 'atrasado')) !== [];
+        if (! $this->permisos->tiene(CuentasSedesService::PERMISO_VER) || (in_array($hoy, $vistas, true) && ! $atrasado)) {
             return null;
         }
-        $otras = [];
-        if ($this->permisos->tiene(CuentasSedesService::PERMISO_REPORTE)) {
-            $estados = ['PENDIENTE' => 'le debe $%s a %s', 'TRANSITO' => 'envió $%s a %s, falta confirmar', 'DIFERENCIA' => 'entregó $%s de menos a %s'];
-            foreach ($this->cuentas->deudas() as $d) {
-                if (! in_array($negocio, [(int) $d->debe_id, (int) $d->recibe_id], true)) {
-                    $otras[] = $d->debe.' '.sprintf($estados[$d->estado], pesos((float) $d->total), $d->recibe).' (desde el '.implode('/', array_reverse(explode('-', $d->desde))).')';
-                }
-            }
-        }
+        $otras = $this->permisos->tiene(CuentasSedesService::PERMISO_REPORTE) || $this->sesion->get('admin') === 't' ? $this->cuentas->demorados($negocio) : [];
         if ($otras === [] && array_filter(array_column($propios, 'urgente')) === []) {
             return null;
         }
-        $this->sesion->put('avisoSedes', implode(',', [...$vistas, $negocio]));
+        $this->sesion->put('avisoSedes', implode(',', array_unique([...$vistas, $hoy])));
 
         return ['propios' => $propios, 'otras' => $otras, 'opera' => $this->permisos->tiene(CuentasSedesService::PERMISO_CONFIRMAR)];
     }
