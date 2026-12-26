@@ -9,7 +9,7 @@
  * El punto de partida se guarda en .env.comparacion.inicio, que no se versiona.
  */
 const { LADOS, marcar, cambios, comparar, archivo } = require('./entorno.cjs');
-const { CONOCIDAS } = require('./conocidas.cjs');
+const { conocida } = require('./conocidas.cjs');
 const fs = require('fs');
 const inicio = archivo + '.inicio';
 const orden = process.argv[2];
@@ -21,7 +21,7 @@ if (orden === 'empezar') {
     const { bases, marcas } = JSON.parse(fs.readFileSync(inicio, 'utf8'));
     if (bases.join() !== LADOS.map((l) => l.base).join()) throw new Error('El punto de partida es de otras bases: ejecute de nuevo "empezar"');
     const [a, b] = LADOS.map((l, i) => cambios(l, marcas[i]));
-    const dif = comparar(a, b).map((d) => [d, Object.values(CONOCIDAS).find((c) => c.siempre && c.campos.test(d.split(': ')[0]))]);
+    const dif = comparar(a, b).map((d) => [d, conocida(d)]);
     for (const [t, x] of Object.entries(a)) if (x.filas.length || b[t].filas.length) console.log(`${t}: ${x.filas.length} filas en el original, ${b[t].filas.length} en el nuevo`);
     const nuevas = dif.filter(([, c]) => !c);
     for (const [d, c] of dif) console.log(`${c ? 'SABIDA   ' : 'DISTINTO '} ${d}${c ? ` · ${c.regla}` : ''}`);

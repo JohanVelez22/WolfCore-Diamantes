@@ -11,6 +11,7 @@
  */
 const { env, LADOS, marcar, cambios, comparar } = require('./entorno.cjs');
 const pantallas = require('./pantallas.cjs');
+const { conocida } = require('./conocidas.cjs');
 const { casos, diaReal, iniciar } = require('./casos.cjs');
 const fs = require('fs');
 /** {a: {b: 1}} pasa a {'a.b': '1'}: así cada diferencia nombra el campo exacto de la pantalla. */
@@ -46,10 +47,11 @@ const hojas = (o, antes = '') => Object.assign({}, ...Object.entries(o).map(([k,
         const errores = S.flatMap((s, i) => s.p.errores.splice(0).map((e) => `${LADOS[i].nombre}: ${e}`));
         const escritas = Object.entries(despues[0]).filter(([, x]) => x.filas.length).map(([t, x]) => `${t} ${x.filas.length}`).join(', ');
         const nada = !escritas && !r[0].rechazo && !r[0].aviso && !/estado=null/.test(r[0].url || '');
-        const estado = nada || r.some((x) => x.falla || x.excepcion) ? 'distinto' : !dif.length ? 'igual' : c.sabida && dif.every((d) => c.sabida.campos.test(d.split(': ')[0])) ? 'sabida' : 'distinto';
+        const estado = nada || r.some((x) => x.falla || x.excepcion) ? 'distinto' : !dif.length ? 'igual' : dif.every((d) => conocida(d, c.sabida)) ? 'sabida' : 'distinto';
+        const reglas = [...new Set(dif.map((d) => conocida(d, c.sabida)?.regla).filter(Boolean))].join('; ');
         cuenta[estado]++;
         const linea = { igual: 'IGUAL    ', sabida: 'SABIDA   ', distinto: 'DISTINTO ' }[estado] + ` ${c.grupo}: ${c.nombre}`;
-        console.log(linea + (estado === 'igual' ? '' : `${c.sabida ? ` · ${c.sabida.regla}` : ''}${nada ? ' · no se escribió nada' : ''}\n    ${[...dif, ...errores].map((x) => x.slice(0, 420)).join('\n    ')}`));
+        console.log(linea + (estado === 'igual' ? '' : `${reglas ? ` · ${reglas}` : ''}${nada ? ' · no se escribió nada' : ''}\n    ${[...dif, ...errores].map((x) => x.slice(0, 420)).join('\n    ')}`));
         informe.push(`## ${linea}`, '', `Datos: \`${JSON.stringify(datos)}\``, '', `Escribió: ${escritas || 'nada'}. ${r[0].rechazo || r[0].aviso ? `El original avisó: «${r[0].rechazo || r[0].aviso}». El nuevo: «${r[1].rechazo || r[1].aviso || 'nada'}».` : ''}`, '', ...[...dif, ...errores].map((x) => `* ${x}`), '');
     }
     const resumen = `${cuenta.igual} iguales, ${cuenta.sabida} con diferencia ya conocida, ${cuenta.distinto} distintas, ${cuenta['sin datos']} sin datos para probar`;

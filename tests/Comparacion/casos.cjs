@@ -50,19 +50,19 @@ const caso = (grupo, nombre, hace, datos, sabida) => casos.push({ grupo, nombre,
 caso('contratos', 'menor, un artículo, cliente nuevo, 10 %', 'contrato', () => ({ cedula: CLIENTE, articulos: [oro('CADENA', 500000)], plazo: 4, porcentaje: 10 }));
 caso('contratos', 'menor, tres artículos, cliente conocido, 5 %', 'contrato', () => ({ cedula: contrato(1).cedula, articulos: [oro('CADENA', 300000), oro('ANILLO', 251000, 3), { grupo: 1, subgrupo: 9, detalle: 'TELEVISOR', valor: 149999 }], plazo: 4, porcentaje: 5 }));
 caso('contratos', 'menor, fecha de ayer, un mes, 7 %', 'contrato', () => ({ cedula: CLIENTE, fecha: dia(-1), articulos: [oro('PULSERA', 333333)], plazo: 1, porcentaje: 7 }));
-caso('contratos', 'menor que vence en domingo', 'contrato', () => ({ cedula: CLIENTE, fecha: uno(`select max(d)::date::text d from generate_series(current_date-3,current_date,'1 day') d where extract(dow from d + interval '1 month')=0`).d || dia(0), articulos: [oro('ARETES', 80000)], plazo: 1, porcentaje: 10 }), V.contrato);
+caso('contratos', 'menor que vence en domingo', 'contrato', () => ({ cedula: CLIENTE, fecha: uno(`select max(d)::date::text d from generate_series(current_date-3,current_date,'1 day') d where extract(dow from d + interval '1 month')=0`).d || dia(0), articulos: [oro('ARETES', 80000)], plazo: 1, porcentaje: 10 }));
 caso('contratos', 'mayor, dos artículos', 'contrato', () => ({ tipo: 'mayor', cedula: CLIENTE, articulos: [oro('LOTE', 5000000, 40), oro('LOTE DOS', 2500000, 20)], plazo: 4, porcentaje: 4 }));
 caso('contratos', 'vehículo', 'contrato', () => ({ tipo: 'vehiculo', cedula: CLIENTE, valor: 3000000, plazo: 4, porcentaje: 5 }));
 // ---- Renovaciones
-for (const t of [4, 5, 7, 10]) caso('renovaciones', `un mes al ${t} %`, 'renovacion', () => ({ contratos: [{ ...contrato(1, `compra_sobre=${t / 100} and debe>=1`), meses: 1 }] }), V.contrato);
-caso('renovaciones', 'todos los meses que debe', 'renovacion', () => { const c = contrato(1, 'debe>=3'); return { contratos: [{ ...c, meses: c.debe }] }; }, V.contrato);
-caso('renovaciones', 'contrato con renovaciones anteriores', 'renovacion', () => ({ contratos: [{ ...contrato(1, 'debe>=2 and pagado>0'), meses: 2 }] }), V.contrato);
-caso('renovaciones', 'dos contratos del mismo cliente en una factura', 'renovacion', () => ({ contratos: pareja(1, 'debe>=1').map((c) => ({ ...c, meses: Math.max(1, Math.min(2, c.debe)) })) }), V.contrato);
-caso('renovaciones', 'hecho el 29, 30 o 31', 'renovacion', () => ({ contratos: [{ ...contrato(1, 'debe>=1 and extract(day from compra_fechaco)>=29'), meses: 1 }] }), V.contrato);
-caso('renovaciones', 'valor que no es redondo', 'renovacion', () => ({ contratos: [{ ...contrato(1, 'debe>=1 and mod(compra_valactual,10000)<>0'), meses: 1 }] }), V.contrato);
-caso('renovaciones', 'fecha de ayer', 'renovacion', () => ({ fecha: dia(-1), contratos: [{ ...contrato(1, 'debe>=2'), meses: 1 }] }), V.contrato);
-caso('renovaciones', 'mayor', 'renovacion', () => ({ tipo: 'mayor', contratos: [{ ...contrato(3, 'debe>=1'), meses: 1 }] }), V.contrato);
-caso('renovaciones', 'vehículo', 'renovacion', () => ({ tipo: 'vehiculo', contratos: [{ ...contrato(4, 'debe>=1'), meses: 1 }] }), V.contrato);
+for (const t of [4, 5, 7, 10]) caso('renovaciones', `un mes al ${t} %`, 'renovacion', () => ({ contratos: [{ ...contrato(1, `compra_sobre=${t / 100} and debe>=1`), meses: 1 }] }));
+caso('renovaciones', 'todos los meses que debe', 'renovacion', () => { const c = contrato(1, 'debe>=3'); return { contratos: [{ ...c, meses: c.debe }] }; });
+caso('renovaciones', 'contrato con renovaciones anteriores', 'renovacion', () => ({ contratos: [{ ...contrato(1, 'debe>=2 and pagado>0'), meses: 2 }] }));
+caso('renovaciones', 'dos contratos del mismo cliente en una factura', 'renovacion', () => ({ contratos: pareja(1, 'debe>=1').map((c) => ({ ...c, meses: Math.max(1, Math.min(2, c.debe)) })) }));
+caso('renovaciones', 'hecho el 29, 30 o 31', 'renovacion', () => ({ contratos: [{ ...contrato(1, 'debe>=1 and extract(day from compra_fechaco)>=29'), meses: 1 }] }));
+caso('renovaciones', 'valor que no es redondo', 'renovacion', () => ({ contratos: [{ ...contrato(1, 'debe>=1 and mod(compra_valactual,10000)<>0'), meses: 1 }] }));
+caso('renovaciones', 'fecha de ayer', 'renovacion', () => ({ fecha: dia(-1), contratos: [{ ...contrato(1, 'debe>=2'), meses: 1 }] }));
+caso('renovaciones', 'mayor', 'renovacion', () => ({ tipo: 'mayor', contratos: [{ ...contrato(3, 'debe>=1'), meses: 1 }] }));
+caso('renovaciones', 'vehículo', 'renovacion', () => ({ tipo: 'vehiculo', contratos: [{ ...contrato(4, 'debe>=1'), meses: 1 }] }));
 // ---- Retroventas
 caso('retroventas', 'debe varios meses', 'retroventa', () => ({ contratos: [contrato(1, 'debe>=3')] }));
 caso('retroventas', 'con descuento', 'retroventa', () => { const c = contrato(1, 'debe>=2 and compra_valactual>=200000'); return { contratos: [{ ...c, descuento: 5000 }] }; });
@@ -77,11 +77,11 @@ caso('almacen', 'compra directa, un artículo', 'almacen', () => ({ articulos: [
 caso('almacen', 'compra directa, dos artículos', 'almacen', () => ({ articulos: [{ ...oro('CADENA ALMACEN', 200000), minimo: 350000 }, { ...oro('PULSERA ALMACEN', 123456), minimo: 234567 }] }));
 caso('almacen', 'compra directa mayor', 'almacen', () => ({ tipo: 'mayor', articulos: [{ ...oro('LOTE ALMACEN', 2000000, 20), minimo: 2500000 }] }));
 // ---- Ventas
-caso('ventas', 'un artículo por su valor', 'venta', () => { const c = articulo(2, 'compra_valsal>=100000'); return { cedula: CLIENTE, compras: [{ ...c, valor: Math.max(c.venta, c.minimo) }] }; }, V.pago);
-caso('ventas', 'un artículo por más de su valor', 'venta', () => { const c = articulo(2); return { cedula: contrato(1).cedula, compras: [{ ...c, valor: Math.max(c.venta, c.minimo) + 33333 }] }; }, V.pago);
-caso('ventas', 'dos artículos en una factura', 'venta', () => ({ cedula: CLIENTE, compras: [articulo(2), articulo(2)].map((c) => ({ ...c, valor: Math.max(c.venta, c.minimo) })) }), V.pago);
+caso('ventas', 'un artículo por su valor', 'venta', () => { const c = articulo(2, 'compra_valsal>=100000'); return { cedula: CLIENTE, compras: [{ ...c, valor: Math.max(c.venta, c.minimo) }] }; });
+caso('ventas', 'un artículo por más de su valor', 'venta', () => { const c = articulo(2); return { cedula: contrato(1).cedula, compras: [{ ...c, valor: Math.max(c.venta, c.minimo) + 33333 }] }; });
+caso('ventas', 'dos artículos en una factura', 'venta', () => ({ cedula: CLIENTE, compras: [articulo(2), articulo(2)].map((c) => ({ ...c, valor: Math.max(c.venta, c.minimo) })) }));
 caso('ventas', 'por debajo del mínimo (los dos la rechazan)', 'venta', () => { const c = articulo(2, 'compra_valsal>compra_valactual*1.5'); return { cedula: CLIENTE, compras: [{ ...c, valor: Math.round(c.valor * 1.25) }] }; });
-caso('ventas', 'mayor', 'venta', () => { const c = articulo(5); return { tipo: 'mayor', cedula: CLIENTE, compras: [{ ...c, valor: Math.max(c.venta, c.minimo) }] }; }, V.pago);
+caso('ventas', 'mayor', 'venta', () => { const c = articulo(5); return { tipo: 'mayor', cedula: CLIENTE, compras: [{ ...c, valor: Math.max(c.venta, c.minimo) }] }; });
 // ---- Separados
 let sep, sep2, sep3;
 caso('separados', 'separar con abono inicial', 'separado', () => { sep = articulo(2, 'compra_valsal>=100000'); sep.v = Math.max(sep.venta, sep.minimo) + 1000; return { numero: sep.numero, cedula: CLIENTE, valor: sep.v, abono: 30000, limite: dia(30) }; });
@@ -102,12 +102,12 @@ const hacerYAnular = (nombre, hace, datos, tipo, codigo, sabida) => {
     caso('anulaciones', `anular ${nombre}`, 'anular', () => ({ clase: 'compra', tipo, numero: caja(codigo) }));
 };
 caso('anulaciones', 'contrato con renovación o retiro (los dos lo rechazan)', 'anular', () => ({ clase: 'compra', tipo: 1, numero: contrato(1, 'pagado>0').numero }));
-hacerYAnular('un contrato menor', 'contrato', () => ({ cedula: CLIENTE, articulos: [oro('ANULAR', 90000)], plazo: 4, porcentaje: 10 }), 1, 12, V.contrato);
-hacerYAnular('un contrato mayor', 'contrato', () => ({ tipo: 'mayor', cedula: CLIENTE, articulos: [oro('ANULAR', 1900000, 20)], plazo: 4, porcentaje: 4 }), 3, 13, V.contrato);
-hacerYAnular('un contrato de vehículo', 'contrato', () => ({ tipo: 'vehiculo', cedula: CLIENTE, valor: 1000000, plazo: 4, porcentaje: 5 }), 4, 14, V.contrato);
+hacerYAnular('un contrato menor', 'contrato', () => ({ cedula: CLIENTE, articulos: [oro('ANULAR', 90000)], plazo: 4, porcentaje: 10 }), 1, 12);
+hacerYAnular('un contrato mayor', 'contrato', () => ({ tipo: 'mayor', cedula: CLIENTE, articulos: [oro('ANULAR', 1900000, 20)], plazo: 4, porcentaje: 4 }), 3, 13);
+hacerYAnular('un contrato de vehículo', 'contrato', () => ({ tipo: 'vehiculo', cedula: CLIENTE, valor: 1000000, plazo: 4, porcentaje: 5 }), 4, 14);
 hacerYAnular('una compra de almacén', 'almacen', () => ({ articulos: [{ ...oro('ANULAR', 70000), minimo: 90000 }] }), 2, 4);
-caso('anulaciones', 'renovación menor', 'anular', () => ({ clase: 'renovacion', tipo: 1, numero: caja(15), resolucion: resolucion('S') }), V.contrato);
-caso('anulaciones', 'renovación mayor', 'anular', () => ({ clase: 'renovacion', tipo: 3, numero: caja(16) }), V.contrato);
+caso('anulaciones', 'renovación menor', 'anular', () => ({ clase: 'renovacion', tipo: 1, numero: caja(15), resolucion: resolucion('S') }));
+caso('anulaciones', 'renovación mayor', 'anular', () => ({ clase: 'renovacion', tipo: 3, numero: caja(16) }));
 caso('anulaciones', 'retroventa menor', 'anular', () => ({ clase: 'retroventa', tipo: 1, numero: caja(19), resolucion: resolucion('S') }));
 caso('anulaciones', 'retroventa mayor', 'anular', () => ({ clase: 'retroventa', tipo: 3, numero: caja(20) }));
 caso('anulaciones', 'venta', 'anular', () => ({ clase: 'venta', tipo: 2, numero: ultimo('factura', 'factura_factura', "fk_tipo_compra=2 and factura_estado"), resolucion: resolucion('V') }));
@@ -125,12 +125,12 @@ const diaReal = () => {
         from dipei.compra left join dipei.persona on persona_id=fk_persona where fk_negocio=${sede} and compra_fechaco='${hecho}' and fk_tipo_compra in (1,2,3,5) and compra_estado and fk_compra_origen is null order by compra_id`)) {
         const articulos = c.articulos.map((a) => Object.fromEntries(Object.entries(a).filter(([k, v]) => v !== null && (k !== 'minimo' || c.tipo % 3 === 2))));
         if (c.tipo % 3 === 2) agregar(`compra de almacén ${c.numero}`, 'almacen', () => ({ tipo: NOMBRE[c.tipo], articulos }));
-        else agregar(`contrato ${c.numero}`, 'contrato', () => ({ tipo: NOMBRE[c.tipo], cedula: c.cedula, articulos, plazo: c.plazo, porcentaje: c.porcentaje }), V.contrato);
+        else agregar(`contrato ${c.numero}`, 'contrato', () => ({ tipo: NOMBRE[c.tipo], cedula: c.cedula, articulos, plazo: c.plazo, porcentaje: c.porcentaje }));
     }
     for (const m of filas(LADOS[0], `select m.fk_movimiento_tipo concepto, movimiento_descripcion obs, persona_cedula cedula, (caja_ingreso+caja_egreso)::int valor, fk_caja_tipo tipo from dipei.movimiento m join dipei.caja k on m.fk_caja=k.caja_id left join dipei.persona on persona_id=m.fk_persona where m.fk_negocio=${sede} and k.caja_fecha='${hecho}' and k.caja_activa and fk_caja_tipo in (8,9,10,11) order by m.movimiento_id`))
         agregar(`${m.tipo < 10 ? 'egreso' : 'ingreso'} de ${m.valor}`, 'movimiento', () => ({ clase: { 8: 'egresos', 9: 'movimientos_m', 10: 'ingresos', 11: 'movimientos_m' }[m.tipo], ...(m.tipo % 2 ? { tipo: m.tipo === 9 ? -1 : 1 } : {}), cedula: m.cedula || CLIENTE, concepto: m.concepto, valor: m.valor, obs: m.obs }));
     const cuantos = Object.fromEntries(filas(LADOS[0], `select fk_caja_tipo t, count(*)::int n from dipei.caja where fk_negocio=${sede} and caja_fecha='${hecho}' and caja_activa group by 1`).map((r) => [r.t, r.n]));
-    for (let i = 1; i <= (cuantos[15] || 0); i++) agregar(`renovación ${i} de ${cuantos[15]}`, 'renovacion', () => { const c = contrato(1, 'debe>=1', 'md5(compra_id::text)'); return { contratos: [{ ...c, meses: Math.ceil(c.debe / 2) }] }; }, V.contrato);
+    for (let i = 1; i <= (cuantos[15] || 0); i++) agregar(`renovación ${i} de ${cuantos[15]}`, 'renovacion', () => { const c = contrato(1, 'debe>=1', 'md5(compra_id::text)'); return { contratos: [{ ...c, meses: Math.ceil(c.debe / 2) }] }; });
     for (let i = 1; i <= (cuantos[19] || 0); i++) agregar(`retroventa ${i} de ${cuantos[19]}`, 'retroventa', () => ({ contratos: [contrato(1, 'true', 'md5(compra_id::text)')] }));
     return lista;
 };
