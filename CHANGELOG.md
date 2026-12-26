@@ -7,6 +7,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 ### Documentación
 
 * WCD-QA-007 · Procedimiento para probar el programa original y el nuevo lado a lado, con operaciones reales en copias de prueba: `docs/enterprise/LADO-A-LADO.md` y `tests/Comparacion`.
+* WCD-DOC-015 · Segunda tanda de respuestas del dueño en las reglas de negocio: artículos quitados, aprobación por valor, precontratos y días hacia atrás.
 * WCD-DOC-014 · Respuestas del dueño del 26 de diciembre registradas en las reglas de negocio (adelantos, dinero entre sedes, caja, descuentos, bajas y descarga de respaldos). Todavía no cambian el programa.
 
 ### Reglas del dueño

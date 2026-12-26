@@ -54,7 +54,7 @@ Respondidas por Johan Velez en el hilo del plan maestro. Las que cambian el comp
 
 ## Respuestas del dueño (2026-12-26)
 
-Respondidas por Johan Velez con la numeración del texto maestro. Valen para el laboratorio: ninguna está implementada todavía salvo que se indique, y nada pasa a producción sin su autorización. La 005 está en aclaración con el dueño.
+Respondidas por Johan Velez con la numeración del texto maestro. Valen para el laboratorio: ninguna está implementada todavía salvo que se indique, y nada pasa a producción sin su autorización.
 
 | Id | Respuesta | Qué implica |
 |---|---|---|
@@ -66,7 +66,12 @@ Respondidas por Johan Velez con la numeración del texto maestro. Valen para el 
 | R-007 | **B**: todo descuento en un retiro lo aprueba un administrador | El cajero lo solicita con motivo por Peticiones; el retiro no se guarda con descuento sin aprobación |
 | R-008 | **A**: se corrigen todos los errores heredados que se encontraron | Cada corrección se registra en `DIFERENCIAS_APROBADAS.md` |
 | R-009 | El dueño delega el diseño, con administrador, contabilidad e informe | Diseño elegido: solicitud con motivo, aprobación de un administrador, salida del inventario y constancia, e informe para el contador. El asiento contable queda para la etapa de Mekano **Implementada en laboratorio 2026-12-26: WCD-REQ-005** (`docs/modulos/7-reglas-caja-bajas-permisos.md`) |
-| R-010 | **A**: la descarga de la base queda para el dueño y una persona de respaldo por nombrar, con posibilidad de dársela a alguien más | Permiso por persona, no por perfil, que el dueño puede otorgar y retirar, con registro de cada descarga **Implementada en laboratorio 2026-12-26: WCD-SEC-014** (`docs/modulos/7-reglas-caja-bajas-permisos.md`) |
+| R-010 | **A**: la descarga de la base queda solo para el administrador, que puede autorizar a otro usuario y retirarle esa autorización | Permiso por persona, no por perfil, que el administrador puede otorgar y retirar, con registro de cada descarga **Implementada en laboratorio 2026-12-26: WCD-SEC-014** (`docs/modulos/7-reglas-caja-bajas-permisos.md`) |
+| R-005 | Al quitar un artículo antes de guardar, el contrato conserva los demás y el total es la suma de los que quedan (ejemplo del dueño: 400 menos uno de 50 da 350) | En el programa nuevo ya se cumple (WCD-FIX-012 y WCD-FIX-015). Para el programa en uso se prepara el arreglo y se le muestra la prueba; instalarlo requiere su autorización |
+| R-012 | **A**: el teléfono de pagos del contrato impreso queda como está | Sin cambios por ahora |
+| R-013 | **B**: un contrato necesita aprobación de un administrador desde cierto valor | Se empieza con $5.000.000, el ejemplo de la pregunta, como valor configurable; el dueño puede cambiarlo |
+| R-014 | **A**: los precontratos sin terminar se ocultan a los 8 días; se pueden volver a ver y eliminar si no se usaron | Nada se borra solo. Eliminar uno no toca ni reserva el consecutivo de los contratos reales |
+| R-057 | El límite hacia atrás es de 3 días; solo el administrador puede ampliarlo, desde la interfaz, para una situación concreta (por ejemplo, una semana sin sistema) | Ampliación por persona o sede, con motivo, fecha de fin y registro. No hace falta tocar la base |
 
 ## Preguntas abiertas (necesitan al dueño o el código original)
 
