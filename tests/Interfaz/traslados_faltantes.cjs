@@ -74,7 +74,7 @@ const compra = (descripcion, sede = 13, numero = null) => {
         .split('|');
     sql(`insert into dipei.deco (deco_conse,fk_compra,fk_subgrupo,deco_descrip,deco_valor,deco_peso) select 1,${id},min(subgrupo_id),'${descripcion}',350000,4.6 from dipei.subgrupo`);
     // Los ids se repiten cuando se limpia la base: una solicitud de otra prueba no debe detener esta
-    sql(`update dipei.peticion set peticion_estado='rechazada' where peticion_tipo='baja_articulo' and peticion_estado='pendiente' and peticion_datos::json->>'compra_id'='${id}'`);
+    sql(`update dipei.peticion set peticion_estado='rechazada', fk_usuario_resuelve=(select usuario_id from dipei.usuario where usuario_usuario='prueba.oficina') where peticion_tipo='baja_articulo' and peticion_estado='pendiente' and peticion_datos::json->>'compra_id'='${id}'`);
     return { id, numero: n };
 };
 
