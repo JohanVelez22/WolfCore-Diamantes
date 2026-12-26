@@ -50,6 +50,7 @@
 											'value'    => isset($numeroCompra) ? $numeroCompra : '',
 											'required' => 'ok'
 										)) !!}
+@includeWhen(! empty($recibido), 'compras.recibido')
 									{!! form_input($IVA_Compra = array(
 											'type' => 'hidden',
 											'id'   => 'iva_compra',

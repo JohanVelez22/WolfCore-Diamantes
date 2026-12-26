@@ -23,7 +23,7 @@ async function abrir({ nueva = true, movil = false, usuario = 'prueba.admin', es
     if (oscuro) await c.addInitScript(() => localStorage.setItem('dl-tema', 'oscuro'));
     const p = await c.newPage();
     const err = [];
-    p.on('pageerror', (e) => err.push('JS ' + e.message));
+    p.on('pageerror', (e) => err.push('JS ' + e.message + ' ' + p.url() + ' ' + (e.stack || '').slice(0, 300)));
     p.on('response', (r) => {
         if (r.status() >= 500) err.push(r.status() + ' ' + r.url());
     });

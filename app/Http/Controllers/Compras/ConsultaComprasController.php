@@ -8,9 +8,11 @@ use App\Services\Compras\ConsultaContratoService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Permisos;
 use App\Support\Respuestas;
+use App\Support\UbicacionArticulo;
 use App\Support\Vista;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use stdClass;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -83,7 +85,7 @@ class ConsultaComprasController extends Controller
     }
 
     /** POST consultarCompras: la compra del negocio (o del negocio_id permitido) con lo que debe a la fecha de trabajo. */
-    public function consultarCompras(Request $request, ConsultaComprasService $consultas, SesionCi $sesion, Permisos $permisos): Response
+    public function consultarCompras(Request $request, ConsultaComprasService $consultas, SesionCi $sesion, Permisos $permisos, UbicacionArticulo $ubicacion): Response
     {
         $post = $request->request;
         if (empty($post->get('compra')) || empty($post->get('tipo'))) {
@@ -96,6 +98,11 @@ class ConsultaComprasController extends Controller
             return $negocio;
         }
         $row = $consultas->compra($numero, $negocio, $tipoCompra, $sesion->get('fechaUsuario'));
+        $traslado = [];
+        if (in_array((int) $tipoCompra, [2, 5], true)) {
+            [$traslado, $negocio] = $this->traslado($ubicacion, $row, $numero, $negocio, $tipoCompra, $post->get('recibido'));
+            $row = isset($traslado['recibido']) ? $consultas->compra($numero, $negocio, $tipoCompra, $sesion->get('fechaUsuario')) : $row;
+        }
         $abono = $consultas->abonoOrigen($numero, $negocio, $tipoCompra);
         if (! $row) {
             return self::texto(['error' => csp_script(' contrato_no_encontrado(); ')]);
@@ -155,7 +162,36 @@ class ConsultaComprasController extends Controller
             'compra_id' => $row->compra_id,
             'compra_origen' => $row->compra_origen,
             'abono' => $abono,
-        ]);
+        ] + $traslado);
+    }
+
+    /**
+     * Compra directa y traslados entre sedes (WCD-REQ-007). El número lo pone cada sede, así que el que se digita puede ser
+     * de un artículo propio o de uno recibido de otra: se avisa cuál es y se ofrecen los demás. Sin traslados no agrega nada.
+     *
+     * @return array{0: array{recibido?: int, avisoTraslado?: string, noDisponible?: bool, otros?: list<array{id: int, texto: string}>}, 1: int} datos para la pantalla y sede de la compra
+     */
+    private function traslado(UbicacionArticulo $ubicacion, ?stdClass $propia, mixed $numero, int $negocio, mixed $tipo, mixed $pedido): array
+    {
+        $recibidos = $ubicacion->recibidos($numero, $negocio, $tipo);
+        $elegido = array_values(array_filter($recibidos, fn (stdClass $r): bool => $r->compra_id == $pedido))[0] ?? ($propia === null ? $recibidos[0] ?? null : null);
+        $datos = [];
+        if ($elegido !== null) {
+            $datos = ['recibido' => (int) $elegido->compra_id, 'avisoTraslado' => "Este artículo es de {$elegido->sede} y está aquí por un traslado."];
+        } elseif ($propia !== null && ($aviso = $ubicacion->aviso($propia->compra_id)) !== null) {
+            $datos = ['avisoTraslado' => $aviso, 'noDisponible' => in_array((int) $propia->estado_compra_id, [3, 5], true)];
+        }
+        $otros = [];
+        foreach ($recibidos as $r) {
+            if ($r !== $elegido) {
+                $otros[] = ['id' => (int) $r->compra_id, 'texto' => "Usar el N.º $numero de {$r->sede}: {$r->descripcion}"];
+            }
+        }
+        if ($elegido !== null && $propia !== null) {
+            $otros[] = ['id' => 0, 'texto' => "Usar el N.º $numero de esta sede"];
+        }
+
+        return [$datos + ($otros === [] ? [] : ['otros' => $otros]), $elegido === null ? $negocio : (int) $elegido->dueno_id];
     }
 
     /**
@@ -202,7 +238,7 @@ class ConsultaComprasController extends Controller
     }
 
     /** POST compras/C_ConsultaCompras/consultarDetallesCompra (AJAX): artículos activos de la compra. */
-    public function detalles(Request $request, ConsultaComprasService $consultas, SesionCi $sesion, Permisos $permisos): Response
+    public function detalles(Request $request, ConsultaComprasService $consultas, SesionCi $sesion, Permisos $permisos, UbicacionArticulo $ubicacion): Response
     {
         if (! Vista::esAjax($request)) {
             return self::texto(null);
@@ -213,7 +249,7 @@ class ConsultaComprasController extends Controller
         }
         $negocio = $this->negocioSolicitado($request, $sesion, $permisos);
 
-        return $negocio instanceof Response ? $negocio : self::texto($consultas->detalle($compra, $negocio));
+        return $negocio instanceof Response ? $negocio : self::texto($consultas->detalle($compra, $ubicacion->dueno($compra, $negocio)));
     }
 
     /** POST compras/C_ConsultaCompras/consultarDetallesCompraVehiculo (AJAX): vehículo activo de la compra. */

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Sistema;
 
 use App\Http\Controllers\Controller;
+use App\Services\Informes\FaltantesInventarioService;
+use App\Services\Informes\TrasladoArticulosService;
 use App\Services\Movimientos\CierreCajaService;
 use App\Services\Movimientos\CuentasSedesService;
 use App\Services\Peticiones\PeticionesService;
@@ -49,7 +51,8 @@ class NotificacionesController extends Controller
 
     public function __construct(private NotificacionesService $notificaciones, private CierreCajaService $cierres,
         private SesionCi $sesion, private Permisos $permisos, private Configuracion $configuracion,
-        private CuentasSedesService $cuentas, private ReglasAprobacion $reglas) {}
+        private CuentasSedesService $cuentas, private ReglasAprobacion $reglas,
+        private TrasladoArticulosService $traslados, private FaltantesInventarioService $faltantes) {}
 
     public function index(Request $request): Response
     {
@@ -98,6 +101,15 @@ class NotificacionesController extends Controller
             $grupos[] = ['clave' => 'dinero_sedes', 'titulo' => 'Dinero pendiente entre sucursales', 'icono' => 'fa-solid fa-people-arrows', 'tono' => 'warning',
                 'cantidad' => count($sedes), 'url' => Vista::url('cuentas_sedes'),
                 'items' => array_map(fn (array $a): array => ['texto' => $a['texto'], 'detalle' => $a['detalle'], 'url' => $a['url']], array_slice($sedes, 0, self::MAX_ITEMS))];
+        }
+
+        // WCD-REQ-007 y 008: artículos que vienen de otra sede y los que faltaron en el último conteo
+        $articulos = [...($this->permisos->tiene(TrasladoArticulosService::PERMISO) ? $this->traslados->avisos($negocio) : []),
+            ...($this->permisos->tiene(FaltantesInventarioService::PERMISO) ? $this->faltantes->avisos($negocio) : [])];
+        if ($articulos) {
+            $grupos[] = ['clave' => 'articulos', 'titulo' => 'Artículos entre sedes y conteo', 'icono' => 'fa-solid fa-truck', 'tono' => 'warning',
+                'cantidad' => count($articulos), 'url' => $articulos[0]['url'],
+                'items' => array_map(fn (array $a): array => ['texto' => $a['texto'], 'detalle' => $a['detalle'], 'url' => $a['url']], $articulos)];
         }
 
         if ($this->permisos->tiene(self::PERMISO_CIERRE)) {

@@ -3,6 +3,7 @@
 namespace App\Services\Compras;
 
 use App\Support\CodeIgniter\ConsultaCi;
+use App\Support\UbicacionArticulo;
 use Illuminate\Support\Facades\DB;
 use stdClass;
 
@@ -26,11 +27,11 @@ class SeparadosService
             .' AND fk_tipo_compra='.$tipoCompra)?->abono_numero + 1;
     }
 
-    /** Solo una compra directa (tipo 2 o 5) del negocio, activa y PARA VENTA (estado 3). */
+    /** Solo una compra directa (tipo 2 o 5) que esté en el negocio, activa y PARA VENTA (estado 3). */
     public function separable(mixed $compra, mixed $negocio): bool
     {
-        return DB::selectOne('SELECT 1 AS si FROM dipei.compra WHERE compra_id = ? AND fk_negocio = ? AND fk_tipo_compra IN (2, 5) AND fk_estado_compra = 3 AND compra_estado',
-            [(int) $compra, (int) $negocio]) !== null;
+        return DB::selectOne('SELECT 1 AS si FROM dipei.compra c WHERE c.compra_id = ? AND '.UbicacionArticulo::enSede('c', $negocio).' AND c.fk_tipo_compra IN (2, 5) AND c.fk_estado_compra = 3 AND c.compra_estado',
+            [(int) $compra]) !== null;
     }
 
     /** dipei.fn_separado_nuevo: devuelve el arreglo como texto ("{abono,retiro,factura}"). */

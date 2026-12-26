@@ -102,7 +102,7 @@
 					$('#aoResumen').text('· ' + r.filas.length.toLocaleString('es-CO') + ' artículo(s)' + (r.mas ? ' (se muestran los primeros ' + LIMITE + '; afine los filtros)' : ''));
 					$('#aoCuerpo').html(r.filas.map(function (a) {
 						return '<tr><td><b>' + esc(a.codigo) + '</b><br><small>' + esc(a.negocio) + '</small></td>'
-							+ '<td>' + esc(a.numero) + '<br><small>' + esc(a.tipo) + '</small></td>'
+							+ '<td>' + esc(a.numero) + '<br><small>' + esc(a.tipo) + (a.sede_compra ? '<br>Trasladado de ' + esc(a.sede_compra) : '') + '</small></td>'
 							+ '<td class="dl-celda-texto"><b>' + esc(a.subgrupo || a.grupo) + '</b><br>' + esc(a.descripcion) + '</td>'
 							+ '<td class="text-right text-nowrap">' + gramos(a.peso_real) + '</td>'
 							+ '<td class="text-right text-nowrap">' + gramos(a.peso_estimado) + '</td>'

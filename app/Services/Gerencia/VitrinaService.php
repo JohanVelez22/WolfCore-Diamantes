@@ -3,6 +3,7 @@
 namespace App\Services\Gerencia;
 
 use App\Support\CodeIgniter\ConsultaCi;
+use App\Support\UbicacionArticulo;
 use stdClass;
 
 /**
@@ -25,7 +26,7 @@ class VitrinaService
     public function lista(int $negocio, string $vista, array $f, string $fechaTrabajo): array
     {
         $estado = self::VISTAS[$vista] ?? 3;
-        $p = [$fechaTrabajo, $negocio, $estado];
+        $p = [$fechaTrabajo, $estado];
         $where = '';
         if (in_array($f['tipo'], [2, 5], true)) {
             $where .= ' AND c.fk_tipo_compra = ?';
@@ -60,7 +61,7 @@ class VitrinaService
             .($estado === 5 ? " LEFT JOIN LATERAL (SELECT btrim(pe.persona_nombre || ' ' || COALESCE(pe.persona_apellido, '')) AS cliente, se.separado_saldo AS saldo,
                 	se.separado_fecha_max AS fecha_max FROM dipei.separado se JOIN dipei.persona pe ON pe.persona_id = se.fk_persona
                 	WHERE se.fk_compra = c.compra_id AND se.separado_estado AND se.separado_cancelado IS NULL ORDER BY se.separado_id DESC LIMIT 1) s ON true" : '').'
-            WHERE c.fk_negocio = ? AND c.compra_estado AND c.fk_estado_compra = ? AND c.fk_tipo_compra IN (2, 5)'.$where.'
+            WHERE '.UbicacionArticulo::enSede('c', $negocio).' AND c.compra_estado AND c.fk_estado_compra = ? AND c.fk_tipo_compra IN (2, 5)'.$where.'
             ORDER BY '.($estado === 4 ? 'v.retiro_fecha DESC, ' : '').'c.compra_compra DESC LIMIT 2000';
 
         return ConsultaCi::filas($sql, $p);
@@ -75,8 +76,8 @@ class VitrinaService
     {
         return ConsultaCi::filas('SELECT c.fk_estado_compra AS estado, count(*) AS n, COALESCE(sum(c.compra_valsal), 0) AS valor,
                 COALESCE(sum((SELECT sum(COALESCE(NULLIF(d.deco_peso_oro, 0), d.deco_peso, 0)) FROM dipei.deco d WHERE d.fk_compra = c.compra_id)), 0) AS peso
-            FROM dipei.compra c WHERE c.fk_negocio = ? AND c.compra_estado AND c.fk_tipo_compra IN (2, 5) AND c.fk_estado_compra IN (3, 5)
-            GROUP BY 1', [$negocio]);
+            FROM dipei.compra c WHERE '.UbicacionArticulo::enSede('c', $negocio).' AND c.compra_estado AND c.fk_tipo_compra IN (2, 5) AND c.fk_estado_compra IN (3, 5)
+            GROUP BY 1');
     }
 
     /**
@@ -112,7 +113,7 @@ class VitrinaService
                 LEFT JOIN dipei.oro_pureza_subgrupo ps ON ps.fk_subgrupo = d.fk_subgrupo
                 LEFT JOIN dipei.oro_pureza op ON op.pureza_id = ps.fk_pureza
                 WHERE d.fk_compra = c.compra_id) a ON true
-            WHERE c.fk_negocio = ? AND c.compra_estado AND c.fk_tipo_compra IN (2, 5) AND c.compra_id IN ({$enLista})
-            ORDER BY c.compra_compra", [$negocio, ...$ids]);
+            WHERE ".UbicacionArticulo::enSede('c', $negocio)." AND c.compra_estado AND c.fk_tipo_compra IN (2, 5) AND c.compra_id IN ({$enLista})
+            ORDER BY c.compra_compra", $ids);
     }
 }

@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Dashboard;
 use App\Http\Controllers\Controller;
 use App\Services\Dashboard\CifrasTableroService;
 use App\Services\Dashboard\PanelService;
+use App\Services\Informes\FaltantesInventarioService;
+use App\Services\Informes\TrasladoArticulosService;
 use App\Services\Movimientos\CuentasSedesService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
@@ -52,6 +54,8 @@ class DashboardController extends Controller
         private Permisos $permisos,
         private Configuracion $configuracion,
         private CuentasSedesService $cuentas,
+        private TrasladoArticulosService $traslados,
+        private FaltantesInventarioService $faltantes,
     ) {}
 
     public function pagina(): Response
@@ -279,7 +283,8 @@ class DashboardController extends Controller
                     'detalle' => 'Decida SÍ, NO o Aplazar en el lote de remate antes de retirar.', 'url' => base_url('retirar_vencidos'), 'urgente' => true, 'icono' => 'fa-gavel'];
             }
         }
-        array_push($avisos, ...$sedes);
+        array_push($avisos, ...$sedes, ...($this->permisos->tiene(TrasladoArticulosService::PERMISO) ? $this->traslados->avisos($negocio) : []),
+            ...($this->permisos->tiene(FaltantesInventarioService::PERMISO) ? $this->faltantes->avisos($negocio) : []));
         if ($this->permisos->tiene(131) && $this->panel->mekanoDisponible()) {
             foreach ($this->panel->recordatoriosMekano($negocio, $fecha, $this->configuracion->entero('recordatorio_mekano_dia', 25)) as $a) {
                 $avisos[] = $a + ['url' => base_url('pendientes_mekano'), 'icono' => 'fa-list-check'];

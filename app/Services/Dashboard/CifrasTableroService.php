@@ -3,6 +3,7 @@
 namespace App\Services\Dashboard;
 
 use App\Support\CodeIgniter\ConsultaCi;
+use App\Support\UbicacionArticulo;
 use InvalidArgumentException;
 use stdClass;
 
@@ -92,13 +93,13 @@ class CifrasTableroService
 				       coalesce(sum(s.separado_saldo) FILTER (WHERE c.fk_estado_compra = 5), 0) AS separados_saldo
 				  FROM dipei.compra c
 				  LEFT JOIN LATERAL (SELECT s.separado_saldo FROM dipei.separado s
-				                      WHERE s.fk_compra = c.compra_id AND s.fk_negocio = c.fk_negocio AND s.separado_estado AND s.separado_cancelado IS NULL
+				                      WHERE s.fk_compra = c.compra_id AND s.fk_negocio = '.$negocio.' AND s.separado_estado AND s.separado_cancelado IS NULL
 				                      ORDER BY s.separado_id DESC LIMIT 1) s ON c.fk_estado_compra = 5
-				 WHERE c.compra_estado AND c.fk_negocio = ?
+				 WHERE c.compra_estado AND '.UbicacionArticulo::enSede('c', $negocio).'
 				   AND c.fk_estado_compra IN (3, 5)
 				   AND c.fk_tipo_compra IN ('.self::listaEnteros($tipos).')';
 
-        return ConsultaCi::fila($sql, [$negocio]) ?? $vacio;
+        return ConsultaCi::fila($sql) ?? $vacio;
     }
 
     /**
