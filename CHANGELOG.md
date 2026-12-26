@@ -6,6 +6,8 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ### Documentación
 
+* WCD-QA-007 · Procedimiento para probar el programa original y el nuevo lado a lado, con operaciones reales en copias de prueba: `docs/enterprise/LADO-A-LADO.md` y `tests/Comparacion`.
+* WCD-DOC-015 · Segunda tanda de respuestas del dueño en las reglas de negocio: artículos quitados, aprobación por valor, precontratos y días hacia atrás.
 * WCD-DOC-014 · Respuestas del dueño del 26 de diciembre registradas en las reglas de negocio (adelantos, dinero entre sedes, caja, descuentos, bajas y descarga de respaldos). Todavía no cambian el programa.
 
 ### Reglas del dueño
@@ -18,6 +20,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ### Interfaz
 
+* WCD-FIX-023 · El tiquete de una venta hecha en el programa anterior muestra su propio medio de pago. Antes salía el de otra venta o ninguno, y a veces aparecía uno ajeno en tiquetes de renovación o retiro. La base no cambia (requiere actualizar también Proyectodiamantes).
 * WCD-FIN-011 · Una prórroga de otra sucursal pagada por banco ya no queda como dinero por entregar: la cuenta es la misma para todas. En un pago mixto se debe solo el efectivo. Dónde se pagó y de qué sucursal es el contrato se ve en «Pagadas por banco», en el historial del contrato y en los informes de caja (requiere correr otra vez `2026-12_prorrogas_entre_sedes.sql`).
 * WCD-FIN-012 · Si falta dinero en una entrega entre sucursales, un administrador puede cerrar la diferencia con quién responde y el motivo. No le cobra a nadie ni mueve dinero.
 * WCD-NOT-002 · Si una sucursal le debe a otra, sale una ventana al iniciar sesión y un aviso en la campana, con el botón para registrar la entrega o confirmar que llegó. Quien ve el reporte general ve también las deudas entre las otras sucursales.
