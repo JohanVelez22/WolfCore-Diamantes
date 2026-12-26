@@ -10,6 +10,8 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ### Interfaz
 
+* WCD-FIN-013 · El cliente puede pagar hasta 3 meses por adelantado. La pantalla avisa antes de agregar y antes de confirmar que ese dinero no se devuelve, y el recibo lo dice (requiere `database/sql/2026-12_renovacion_adelantada.sql` y actualizar también Proyectodiamantes).
+* WCD-FIN-014 · Todo descuento en un retiro lo aprueba un administrador. El cajero lo pide con su motivo desde Retroventa, le llega aprobado a la pantalla y la base no guarda el retiro sin esa aprobación (requiere `database/sql/2026-12_peticiones.sql` y `2026-12_descuento_retiro.sql`).
 * WCD-FIX-022 · El porcentaje de un contrato es un número entero del 4 al 10: al crear, modificar o pedir un cambio se rechaza cualquier otro sin guardar nada. Los contratos antiguos con otra tasa se renuevan y se retiran con la suya (requiere actualizar también Proyectodiamantes).
 * WCD-FIX-021 · Un contrato o una compra que ya estaba anulada se dice como tal: antes la pantalla respondía «Operación fállida» en la segunda anulación y «Contrato no encontrado» al buscarlo. Si cambió de estado o tiene renovaciones se explica, sin dejar rastro de más en el histórico (requiere actualizar también Proyectodiamantes).
 * WCD-UX-020 · En el celular, el conteo del Cierre de Caja cabe completo, con el nombre de cada billete a la vista. El aviso de un artículo quitado muestra su valor con puntos de miles.

@@ -48,6 +48,7 @@ Tipos de la versión 1:
 | Cambiar el porcentaje de un contrato (10 %, 5 %, 4 %, 7 %…) | Número y tipo del contrato, porcentaje nuevo | `dipei.fn_compra_modificar` (Modificar compras) con los demás datos iguales y valor 0 para conservar el valor; la función guarda el histórico y el evento "MODIFICA COMPRA". Solo contratos vigentes o para venta, sin renovaciones ni abonos (las mismas reglas de la función) |
 | Anular un ingreso o egreso | Número y clase del movimiento | `AnularService::inactivar('movimiento')` = `dipei.fn_movimiento_inactivar`, con la regla de rango de fechas de Anular |
 | Anular una operación (desde Anular) | Lo que la pantalla consultó: tipo, número, clase, código, fecha y valor | `AnularService::inactivar(<tipo>)` con la misma `fn_*_inactivar` de la pantalla, el rango de fechas del administrador y la regla A-1 (separado con abonos activos: cancelar primero) |
+| Descuento en un retiro (WCD-FIN-014, desde Retroventa) | Contrato, descuento y el sobrecosto de ese día | Deja la aprobación en `dipei.retiro_descuento`; el retiro lo hace después el cajero. Ver `4-retroventas.md` |
 | Actualizar datos de un cliente | Documento y los datos que cambian (teléfono, correo, dirección, nombres, apellidos, municipio) | `ClientesService::actualizarPorCedula` + evento `persona` "Modificacion de Cliente" |
 
 Reglas:

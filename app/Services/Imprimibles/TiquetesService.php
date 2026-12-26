@@ -75,6 +75,24 @@ class TiquetesService
         return ['efectivo' => (float) array_sum(array_column($filas, 'valor')) - $banco, 'banco' => $banco, 'contratos' => $filas];
     }
 
+    /**
+     * WCD-FIN-013 · Meses adelantados de una renovación, para el aviso del recibo: por factura o por la llave del comprobante.
+     *
+     * @return list<stdClass>
+     */
+    public function adelantos(mixed $idFactura, mixed $llave = null, mixed $tipoCompra = null, ?int $negocio = null): array
+    {
+        $porFactura = ctype_digit((string) $idFactura);
+        if ((! $porFactura && ! ctype_digit((string) $llave)) || ConsultaCi::fila("SELECT to_regclass('dipei.prorroga_adelanto') IS NOT NULL AS hay")?->hay !== 't') {
+            return [];
+        }
+
+        return ConsultaCi::filas('SELECT c.compra_compra AS numero, a.meses, a.valor
+            FROM dipei.prorroga_adelanto a JOIN dipei.prorroga p ON p.prorroga_id = a.fk_prorroga JOIN dipei.compra c ON c.compra_id = p.fk_compra
+            WHERE p.prorroga_activa AND '.($porFactura ? 'p.fk_factura = ?' : 'p.prorroga_key = ? AND p.fk_tipo_compra = ? AND p.fk_nego = ?').' ORDER BY p.prorroga_id',
+            $porFactura ? [$idFactura] : [$llave, $tipoCompra, $negocio]);
+    }
+
     /** getProrroga: comprobante de una renovación por su llave, tipo y negocio. */
     public function prorroga(mixed $llave, mixed $tipoCompra, int $negocio): ?stdClass
     {

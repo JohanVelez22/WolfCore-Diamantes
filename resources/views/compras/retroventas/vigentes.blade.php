@@ -603,6 +603,9 @@
 												<em class="fa fa-plus"></em> Agregar 
 											</button>
 										</div>
+@if (! empty($descuentoAprobado))
+@include('compras.retroventas.descuento')
+@endif
 
 										<div class="row justify-content-center align-items-center mb-4">
 											<div class="col-lg-10 col-md-10 col-sm-10">

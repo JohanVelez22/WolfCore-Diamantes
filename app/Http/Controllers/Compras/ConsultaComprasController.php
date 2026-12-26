@@ -137,7 +137,8 @@ class ConsultaComprasController extends Controller
             'meses' => $row->compra_fechaco > $hoy ? 0 : $meses,
             'mesesVencidos' => $meses - $prorrogas > 0 ? $meses - $prorrogas : 0,
             'abonos' => number_format((float) $row->compra_valabon),
-            'sobrecosto' => number_format($row->compra_fechaco > $hoy ? 0 : (float) $debe),
+            // Con meses adelantados no debe nada: el adelanto no se devuelve (WCD-FIN-013)
+            'sobrecosto' => number_format($row->compra_fechaco > $hoy ? 0 : max(0, (float) $debe)),
             'retroventa' => number_format((float) $retiro),
             'vencimiento' => $row->compra_fecvenci,
             'original' => number_format((float) $row->compra_valorico),
@@ -186,13 +187,13 @@ class ConsultaComprasController extends Controller
         // uno menos en contratos del 29, 30 o 31 (del 31 de enero al 1 de marzo: 1 en vez de 2).
         $meses = $consultas->mesesALaFecha($row->compra_id, date('Y-m-d', (int) strtotime($fechaFinal)));
         $debe = $meses * $valPorcentaje - $valpro;
-        $retiro = intval($debe) + $row->compra_valactual;
+        $retiro = intval(max(0, $debe)) + $row->compra_valactual; // el adelanto no se devuelve
         $prorrogas = $valPorcentaje == 0 ? 0 : $valpro / $valPorcentaje;
 
         return self::texto([
             'meses' => $meses,
-            'mesesVencidos' => $meses - $prorrogas,
-            'sobrecosto' => number_format($debe),
+            'mesesVencidos' => max(0, $meses - $prorrogas),
+            'sobrecosto' => number_format(max(0, $debe)),
             'retroventa' => number_format($retiro),
             'prorrogas' => number_format($prorrogas),
             'renova_paga' => number_format($valpro),

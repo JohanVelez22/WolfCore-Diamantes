@@ -38,6 +38,7 @@ class TiquetesController extends Controller
             'result' => $this->tiquetes->detallesFactura($idFactura),
             'tipo' => $request->query('tipo'),
             'pago' => $request->query('tipo') === 'PRORROGA' && Interfaz::nueva($request) ? $this->tiquetes->pagoRenovacion($idFactura) : null,
+            'adelantos' => $request->query('tipo') === 'PRORROGA' ? $this->tiquetes->adelantos($idFactura) : [],
         ]]);
     }
 
@@ -76,6 +77,7 @@ class TiquetesController extends Controller
         return response()->view('imprimibles.tiquetes.comprobante', ['data' => [
             'comprobante' => $comprobante, 'tipo' => $tipo, 'result' => $detalles,
             'pago' => in_array($tipo, ['Renovación', 'PRORROGA'], true) && Interfaz::nueva($request) ? $this->tiquetes->pagoRenovacion(null, $idTipo, $request->query('tico'), $negocio) : null,
+            'adelantos' => in_array($tipo, ['Renovación', 'PRORROGA'], true) ? $this->tiquetes->adelantos(null, $idTipo, $request->query('tico'), $negocio) : [],
         ]]);
     }
 

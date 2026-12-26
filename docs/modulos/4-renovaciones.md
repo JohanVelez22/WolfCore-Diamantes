@@ -125,3 +125,15 @@ La ventana de confirmar muestra el cliente de los contratos de la lista, aunque 
 Pruebas: `tests/Interfaz/fallas_reales.cjs`, `tests/Financiero/renovaciones.php` y `RenovacionesTest`.
 
 Vencimientos de fin de mes y pago en otra sucursal (WCD-QA-005, 2026-12-26): `tests/Interfaz/cierre_orden.cjs` renueva mes a mes un contrato del día 31 (31/01/2026, 28/02/2026, 31/03/2026; en el bisiesto, 29/02/2024 y, como el 31 de marzo fue domingo, 01/04/2024) y sigue una prórroga de $100.000 cobrada en otra sucursal hasta el cierre de caja de las dos.
+
+## Meses adelantados (WCD-FIN-013, 2026-12-26)
+
+Regla R-001 del dueño: el cliente puede pagar hasta 3 meses por adelantado y ese dinero no se devuelve. Necesita `database/sql/2026-12_renovacion_adelantada.sql`; el tope está en `renovacion_meses_adelanto` (0 = no se reciben, como antes).
+
+* **Tope:** los meses que debe más 3. Los que ya tenga pagados por adelantado cuentan dentro de los 3. Lo comprueba `fn_prorroga_nueva`; la pantalla solo lo muestra.
+* **Aviso:** cada opción dice cuántos meses son adelantados. Al agregar hay que aceptar que no se devuelven, y se repite en la lista, en la confirmación y en el recibo, con los meses y el valor.
+* **Constancia:** `dipei.prorroga_adelanto` guarda por prórroga cuántos meses fueron adelantados y cuánto valieron.
+* **Retiro con meses adelantados:** paga el capital completo y sobrecosto 0. No se descuenta ni se devuelve lo adelantado.
+* **Abono a capital:** conserva en pesos lo ya pagado (ver `4-retroventas.md`).
+
+Pruebas: `tests/Financiero/adelantos_y_descuentos.php` y `tests/Interfaz/adelantos_y_descuentos.cjs` (los dos diseños y celular).

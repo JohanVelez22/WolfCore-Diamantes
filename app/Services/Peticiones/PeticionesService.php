@@ -6,6 +6,7 @@ use App\Services\Anular\AnularService;
 use App\Services\Avisos\AvisosService;
 use App\Services\Clientes\ClientesService;
 use App\Services\Compras\ComprasService;
+use App\Services\Compras\DescuentoRetiroService;
 use App\Services\Compras\ModificarComprasService;
 use App\Services\Imprimibles\DuplicadosService;
 use App\Support\ErrorOperacion;
@@ -62,6 +63,7 @@ class PeticionesService
         private AnularService $anular,
         private AvisosService $avisos,
         private ComprasService $contratos,
+        private DescuentoRetiroService $descuentos,
     ) {}
 
     private function tabla(): string
@@ -85,6 +87,7 @@ class PeticionesService
             TipoPeticion::AnularMovimiento => $this->prepararMovimiento($entrada, $negocio),
             TipoPeticion::AnularOperacion => $this->prepararOperacion($entrada),
             TipoPeticion::ActualizarCliente => $this->prepararCliente($entrada),
+            TipoPeticion::DescuentoRetiro => $this->prepararDescuento($entrada, $negocio),
         };
     }
 
@@ -157,6 +160,13 @@ class PeticionesService
             ->orderBy('p.peticion_id')->limit($limite)->get()->all();
     }
 
+    /** La última petición de descuento de un contrato, en cualquier estado (WCD-FIN-014); null si nunca se pidió. */
+    public function ultimaDeDescuento(int $compra, int $negocio): ?stdClass
+    {
+        return DB::table($this->tabla())->where('fk_negocio', $negocio)->where('peticion_tipo', TipoPeticion::DescuentoRetiro->value)
+            ->where('peticion_datos', 'like', '{"compra_id":'.$compra.',%')->orderByDesc('peticion_id')->first();
+    }
+
     public function enRevision(int $usuario): int
     {
         return DB::table($this->tabla())->where('fk_usuario_solicita', $usuario)->where('peticion_estado', self::PENDIENTE)->count();
@@ -192,7 +202,7 @@ class PeticionesService
         try {
             $resultado = DB::transaction(function () use ($id, $tipo, $datos, $admin, $observacion, $nota): array {
                 $this->bloquearPendiente($id);
-                $resultado = $this->aplicar($tipo, $datos, $admin, $observacion);
+                $resultado = $this->aplicar($tipo, $datos, $admin, $observacion, $id);
                 if ($resultado['ok']) {
                     $this->resolver($id, self::APROBADA, $admin['id'], $nota, $resultado['mensaje']);
                 }
@@ -412,6 +422,29 @@ class PeticionesService
         ];
     }
 
+    /** @param  array<string, mixed>  $entrada  compra (id), valor y fecha del retiro */
+    private function prepararDescuento(array $entrada, int $negocio): array
+    {
+        $compra = ctype_digit((string) ($entrada['compra'] ?? '')) && strlen((string) $entrada['compra']) < 10 ? (int) $entrada['compra'] : 0;
+        $valor = (int) preg_replace('/\D/', '', (string) ($entrada['valor'] ?? ''));
+        $contrato = $this->descuentos->exigeAprobacion() ? $this->descuentos->contrato($compra, $negocio, (string) ($entrada['fecha'] ?? '')) : null;
+        if ($contrato === null) {
+            throw new PeticionInvalida('Consulte de nuevo el contrato antes de pedir el descuento.');
+        }
+        if ($valor <= 0 || $valor > (float) $contrato->debe) {
+            throw new PeticionInvalida('El descuento debe ser mayor que cero y no pasar del sobrecosto ($ '.self::pesos((float) $contrato->debe).').');
+        }
+        if ($this->ultimaDeDescuento($compra, $negocio)?->peticion_estado === self::PENDIENTE) {
+            throw new PeticionInvalida('Ese contrato ya tiene un descuento en revisión.');
+        }
+
+        return [
+            // compra_id va primero: ultimaDeDescuento() busca por él
+            'datos' => ['compra_id' => $compra, 'numero' => (int) $contrato->numero, 'valor' => $valor, 'sobrecosto' => (float) $contrato->debe, 'fecha' => (string) $entrada['fecha']],
+            'resumen' => "Contrato N.º {$contrato->numero}: descuento de $ ".self::pesos($valor).' en el retiro. Debe $ '.self::pesos((float) $contrato->debe).' de sobrecosto; pagaría $ '.self::pesos((float) $contrato->debe - $valor),
+        ];
+    }
+
     /**
      * Aplica el cambio aprobado. Cada tipo vuelve a revisar la base: si algo cambió desde que se pidió, no aplica.
      *
@@ -419,7 +452,7 @@ class PeticionesService
      * @param  array{id: int, usuario: string, negocio: int, fechaMin: string, fechaMax: string}  $admin
      * @return array{ok: bool, mensaje: string}
      */
-    private function aplicar(TipoPeticion $tipo, array $datos, array $admin, string $observacion): array
+    private function aplicar(TipoPeticion $tipo, array $datos, array $admin, string $observacion, int $id): array
     {
         return match ($tipo) {
             TipoPeticion::ValorMinimo => $this->aplicarValorMinimo($datos, $admin, $observacion),
@@ -427,6 +460,7 @@ class PeticionesService
             TipoPeticion::AnularMovimiento => $this->aplicarMovimiento($datos, $admin, $observacion),
             TipoPeticion::AnularOperacion => $this->aplicarOperacion($datos, $admin, $observacion),
             TipoPeticion::ActualizarCliente => $this->aplicarCliente($datos, $admin, $observacion),
+            TipoPeticion::DescuentoRetiro => $this->aplicarDescuento($datos, $admin, $id),
         };
     }
 
@@ -545,6 +579,25 @@ class PeticionesService
         }
 
         return ['ok' => true, 'mensaje' => 'Operación anulada ('.$datos['clase'].($datos['codigo'] !== '' ? ' N.º '.$datos['codigo'] : '').').'];
+    }
+
+    /**
+     * Aprobar no mueve dinero: deja el descuento autorizado para que el cajero registre el retiro (una sola vez).
+     *
+     * @param  array<string, mixed>  $datos
+     */
+    private function aplicarDescuento(array $datos, array $admin, int $id): array
+    {
+        $contrato = $this->descuentos->contrato((int) $datos['compra_id'], $admin['negocio'], (string) $datos['fecha']);
+        if ($contrato === null) {
+            return ['ok' => false, 'mensaje' => 'El contrato ya no está vigente en esta sede. No se aprobó ningún descuento.'];
+        }
+        if (abs((float) $contrato->debe - (float) $datos['sobrecosto']) > 1) {
+            return ['ok' => false, 'mensaje' => 'El sobrecosto del contrato cambió desde que se pidió ($ '.self::pesos((float) $contrato->debe).'). No se aprobó ningún descuento.'];
+        }
+        $this->descuentos->autorizar((int) $datos['compra_id'], (int) $datos['valor'], (float) $datos['sobrecosto'], $admin['id'], $id);
+
+        return ['ok' => true, 'mensaje' => 'Descuento de $ '.self::pesos((int) $datos['valor']).' autorizado para el retiro del contrato N.º '.$datos['numero'].'.'];
     }
 
     /** @param  array<string, mixed>  $datos */

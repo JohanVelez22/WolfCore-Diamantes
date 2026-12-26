@@ -146,7 +146,7 @@ const comoTexto = (n) => String(n).replace('.', ',');
                 const poner = (id, x) => (document.getElementById(id).value = x);
                 document.getElementById('btnLimpiar').click();
                 poner('compra_id', '1'), poner('compra_compra', '1'), poner('cedula', '1'), poner('valor', v), poner('porcentaje', t);
-                poner('renova_debe', '1'), poner('mesesVencidos', '9'), poner('vencimiento', '2027-01-31'), poner('mesesRenovar', String(m));
+                poner('renova_debe', '9,999,999'), poner('mesesVencidos', '9'), poner('vencimiento', '2027-01-31'), poner('mesesRenovar', String(m));
                 document.getElementById('vencimiento').setAttribute('data-fechaco', '2026-08-31');
                 document.getElementById('btnAgregar').click();
                 return Math.round(+(document.querySelector('[name=valor_1]') || {}).value);

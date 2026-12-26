@@ -69,3 +69,26 @@ Pruebas: `tests/Financiero/abono_y_sedes.php` y `tests/Feature/Compras/AbonoCapi
 ## Confirmar el abono (WCD-REN-003)
 
 Con la vista previa, Terminar abre un resumen del abono (capital y valor del mes antes y después, intereses, total, medio de pago y próximos cortes) y guarda solo al confirmar. La fila de la lista muestra lo que se cobra, no el retiro completo.
+
+## Descuento con aprobación (WCD-FIN-014, 2026-12-26)
+
+Regla R-007 del dueño: todo descuento en un retiro lo aprueba un administrador. Necesita `2026-12_peticiones.sql` y `2026-12_descuento_retiro.sql`; se apaga con `descuento_retiro_aprobado` en 0.
+
+| Paso | Qué pasa |
+|---|---|
+| Pedir | Con el diseño nuevo, el cajero consulta el contrato y escribe el descuento y el motivo. El campo Descuento no se puede escribir a mano. |
+| Resolver | El administrador ve en Peticiones el contrato, el descuento, el sobrecosto, lo que pagaría el cliente y el motivo. |
+| Usar | La pantalla del cajero pregunta cada 20 segundos: si se aprobó, el descuento queda puesto; si se rechazó, muestra el motivo. |
+
+* La base es la que manda: `fn_retiro_descuento_usar`, llamada por `fn_retiro_nuevo`, rechaza un descuento sin aprobación, mayor al aprobado, ya usado o con otro sobrecosto. Vale igual para CodeIgniter y Laravel.
+* Si el retiro lo hace un administrador, su descuento queda registrado a su nombre, sin petición.
+* `dipei.retiro_descuento` guarda quién aprobó, la petición, el retiro y lo descontado.
+* Con un abono a capital no hay descuento.
+* El diseño de siempre no tiene cómo pedirlo: muestra por qué no se guardó y conserva la lista.
+
+| Ruta | Para qué |
+|---|---|
+| `GET retiro_descuento` | Estado del descuento de un contrato |
+| `POST retiro_descuento_pedir` | Crear la petición |
+
+Pruebas: las mismas de los meses adelantados.
