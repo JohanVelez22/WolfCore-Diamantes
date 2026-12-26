@@ -22,6 +22,13 @@ $limpiar = [
     'DELETE FROM dipei.caja_cierre',
     "SELECT setval('dipei.caja_cierre_cierre_id_seq', 1, false)",
 ];
+// Regla del dueño R-006: los casos de siempre corren con la regla apagada y los «_por_aprobar» con ella prendida.
+// La petición que nace se borra y su número vuelve atrás, para que las dos aplicaciones den el mismo.
+$regla = fn (string $valor) => "UPDATE dipei.configuracion SET valor = '$valor' WHERE clave = 'cierre_diferencia_aprueba'";
+$borrarPeticiones = ["DELETE FROM dipei.peticion WHERE peticion_tipo = 'diferencia_caja'",
+    "SELECT setval('dipei.peticion_peticion_id_seq', (SELECT COALESCE(max(peticion_id), 1) FROM dipei.peticion))"];
+$conRegla = array_merge($limpiar, $borrarPeticiones, [$regla('1')]);
+$limpiar = array_merge($limpiar, $borrarPeticiones, [$regla('0')]);
 $cierre = fn (int $id, string $fecha, bool $activo = true, string $saldo = '1000000') => "INSERT INTO dipei.caja_cierre (cierre_id, fk_negocio, cierre_fecha,
         fk_usuario, cierre_creado, cierre_saldo_inicial, cierre_ingresos, cierre_egresos, cierre_saldo_sistema, cierre_no_efectivo,
         cierre_efectivo_esperado, cierre_efectivo_contado, cierre_diferencia, cierre_denominaciones, cierre_operaciones, cierre_observacion,
@@ -81,6 +88,8 @@ return [
     'guardar_sin_fotos_cajero_autoriza' => ['ruta' => 'cierre_caja_guardar', 'datos' => ['fecha' => $diaCierre, 'autorizar_fotos' => '1', 'motivo_fotos' => 'se suben mañana sin falta'] + $arqueo, 'usuario' => 'cajero_cierre_f', 'antes' => $contratoSinFotos, 'despues' => $quitarContrato] + $ajax,
     'guardar_sin_fotos_sin_motivo' => ['ruta' => 'cierre_caja_guardar', 'datos' => ['fecha' => $diaCierre, 'autorizar_fotos' => '1', 'motivo_fotos' => ' corto '] + $arqueo, 'usuario' => 'cierre_f2', 'antes' => $contratoSinFotos, 'despues' => $quitarContrato] + $ajax,
     'guardar' => $guardar('cierre_g1', ['fecha' => $diaCierre] + $arqueo),
+    'guardar_por_aprobar' => ['despues' => $conRegla, 'efecto' => "SELECT fk_negocio, fk_usuario_solicita, peticion_datos, peticion_resumen, peticion_motivo, peticion_estado
+        FROM dipei.peticion WHERE peticion_tipo = 'diferencia_caja'"] + $guardar('cierre_g4', ['fecha' => $diaCierre] + $arqueo, [$regla('1')]),
     'guardar_sin_fotos_autorizado' => ['despues' => array_merge($limpiar, $quitarContrato)] + $guardar('cierre_g2', ['fecha' => $diaCierre, 'autorizar_fotos' => '1', 'motivo_fotos' => '  se   suben mañana sin falta '] + $arqueo, $contratoSinFotos),
     'guardar_ya_cerrado' => $guardar('cierre_g3', ['fecha' => $diaCierre] + $arqueo, [$cierre(990401, $diaCierre)]),
     'reabrir' => $reabrir('cierre_r1', ['id' => '990401', 'motivo' => '  corregir   un ingreso mal digitado ']),
@@ -92,4 +101,6 @@ return [
     'imprimir_reabierto' => ['ruta' => 'cierre_caja_imprimir?id=990402', 'antes' => $conCierres, 'despues' => $limpiar, 'normalizar' => $pdf],
     'imprimir_inexistente' => ['ruta' => 'cierre_caja_imprimir?id=5'],
     'imprimir_sin_id' => ['ruta' => 'cierre_caja_imprimir'],
+    // Deja la regla prendida, como viene
+    'regla_prendida' => ['ruta' => 'cierre_caja_imprimir?id=5', 'despues' => $conRegla],
 ];

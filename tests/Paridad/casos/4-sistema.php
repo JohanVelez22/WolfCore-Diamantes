@@ -50,8 +50,13 @@ $conservar = fn (array $datos, array $extra = []) => $conRespaldos($extra + ['ru
     'datos' => $datos, 'efecto' => $efectoRespaldo]);
 // Un respaldo con fotos siempre tiene su sha256 (sin él, CodeIgniter de desarrollo pinta un aviso antes del archivo)
 $shaZip = "UPDATE dipei.respaldo SET respaldo_archivos_sha256 = repeat('d', 64) WHERE respaldo_id = 990001";
+$sinPermisos = ['#<section class="dl-seccion" aria-labelledby="sec-res-permiso".*?</section>#s' => ''];
+// R-010: descargar es un permiso por persona. En estos casos lo tiene solo el administrador de prueba (101).
+$permiso = ['DELETE FROM dipei.respaldo_descarga', 'DELETE FROM dipei.respaldo_autorizado',
+    "INSERT INTO dipei.respaldo_autorizado (fk_usuario, es_dueno, otorga_motivo) VALUES (101, true, 'PARIDAD')"];
+$efectoDescarga = "SELECT (SELECT json_agg(r) FROM ($efectoRespaldo) r) AS respaldos, (SELECT json_agg(json_build_array(d.fk_respaldo, d.fk_usuario, d.descarga_parte, d.descarga_permitida)) FROM dipei.respaldo_descarga d) AS registro";
 $descargar = fn (array $datos, array $extra = []) => $extra + ['ruta' => 'respaldos_descargar', 'metodo' => 'POST', 'datos' => $datos,
-    'efecto' => $efectoRespaldo, 'antes' => [$borrar, $sinteticos, $shaZip], 'despues' => [$borrar]];
+    'efecto' => $efectoDescarga, 'antes' => [$borrar, $sinteticos, $shaZip, ...$permiso], 'despues' => [$borrar]];
 
 // Acciones que escriben (WCD-FEAT-064). Respaldo 990005: manual correcto de hace 5 días, sin «Conservar», con un
 // archivo .dump VÁLIDO pero diminuto (pg_dump de una base sintética de una tabla y 3 filas, creada y borrada aquí), así
@@ -168,11 +173,12 @@ return [
     'borrar_base_real' => $accion('respaldos_borrar_base', ['id' => '990005'], ['antes' => [$borrar, $sinteticos, $con990005,
         $conBaseVerificacion('diamond_app_prueba_verif_20261222000001'), 'CREATE DATABASE diamond_app_prueba_verif_20261222000001 TEMPLATE template0']]),
     'borrar_base_sin_ajax' => $accion('respaldos_borrar_base', ['id' => '990002'], ['ajax' => false]),
-    'respaldos' => ['ruta' => 'respaldos'],
+    // WCD-SEC-014 (D-15): «Quién puede descargar» solo existe en Laravel
+    'respaldos' => ['ruta' => 'respaldos', 'normalizar' => $sinPermisos],
     'respaldos_lista' => ['ruta' => 'respaldos_lista', 'ajax' => true],
     'respaldos_lista_sin_ajax' => ['ruta' => 'respaldos_lista'],
     'respaldos_sin_sesion' => ['ruta' => 'respaldos', 'usuario' => 'ninguno'],
-    'respaldos_con_filas' => $conRespaldos(['ruta' => 'respaldos']),
+    'respaldos_con_filas' => $conRespaldos(['ruta' => 'respaldos', 'normalizar' => $sinPermisos]),
     'respaldos_lista_con_filas' => $conRespaldos(['ruta' => 'respaldos_lista', 'ajax' => true]),
     'estado_sistema' => ['ruta' => 'estado_sistema'] + $estructura,
     'estado_sistema_con_respaldos' => $conRespaldos(['ruta' => 'estado_sistema']) + $estructura,
@@ -187,5 +193,5 @@ return [
     'eliminar_cajero' => $accion('respaldos_eliminar', ['id' => '990005', 'confirmar' => 'ELIMINAR'], ['usuario' => 'cajero_resp6']),
     'crear_cajero' => $accion('respaldos_crear', [], ['usuario' => 'cajero_resp7']),
     'crear_sin_ajax' => $accion('respaldos_crear', [], ['ajax' => false]),
-    'descargar_jefe_sin_102' => $descargar(['id' => '990001'], ['usuario' => 'jefe_resp']),
+    'descargar_jefe_sin_autorizacion' => $descargar(['id' => '990001'], ['usuario' => 'jefe_resp']),
 ];
