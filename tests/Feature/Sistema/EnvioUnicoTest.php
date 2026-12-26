@@ -200,10 +200,10 @@ class EnvioUnicoTest extends TestCase
 
         $this->enviar($id, 'prueba_fecha', ['fechaVenta' => '2026-11-30', 'ruta' => 'ventas_almacen'])
             ->assertStatus(303)->assertHeader('Location', 'http://wolfcore.test/ventas_almacen');
-        $this->assertSame('La fecha de la operación no es válida o está fuera de su rango de trabajo (2026-12-01 a 2026-12-21).', $this->leerSesion($id)['error'] ?? null);
+        $this->assertSame('La fecha de la operación no es válida o está fuera de su rango de trabajo (2026-12-01 a 2026-12-21). Si necesita una fecha más antigua, pida a un administrador que amplíe los días.', $this->leerSesion($id)['error'] ?? null);
 
         $this->enviar($id, 'prueba_fecha', ['fechaVenta' => '2026-02-30'], ajax: true)
-            ->assertStatus(422)->assertJsonPath('error', 'La fecha de la operación no es válida o está fuera de su rango de trabajo (2026-12-01 a 2026-12-21).');
+            ->assertStatus(422)->assertJsonPath('error', 'La fecha de la operación no es válida o está fuera de su rango de trabajo (2026-12-01 a 2026-12-21). Si necesita una fecha más antigua, pida a un administrador que amplíe los días.');
     }
 
     public function test_documento_nuevo_se_limpia_y_uno_heredado_pasa_tal_cual(): void

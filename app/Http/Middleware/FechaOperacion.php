@@ -33,7 +33,7 @@ class FechaOperacion
 
             return $next($request);
         }
-        $aviso = $this->aviso();
+        $aviso = self::aviso($this->sesion);
         if (Vista::esAjax($request)) {
             return Respuestas::json(['error' => $aviso, 'mensaje' => $aviso], 422);
         }
@@ -63,10 +63,10 @@ class FechaOperacion
     }
 
     /** Verificar::avisoFechaOperacion(). */
-    private function aviso(): string
+    public static function aviso(SesionCi $sesion): string
     {
         return 'La fecha de la operación no es válida o está fuera de su rango de trabajo ('
-            .$this->sesion->get('fechaMin', '').' a '.$this->sesion->get('fechaMax', '').').';
+            .$sesion->get('fechaMin', '').' a '.$sesion->get('fechaMax', '').'). Si necesita una fecha más antigua, pida a un administrador que amplíe los días.';
     }
 
     /** Campo "ruta" del formulario si es interno y no es el tablero; si no, la página que lo envió. */

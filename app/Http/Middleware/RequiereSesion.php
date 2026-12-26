@@ -2,21 +2,23 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Parametrizacion\DiasAtrasService;
+use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
 use App\Support\Respuestas;
 use App\Support\Vista;
-use App\Support\CodeIgniter\SesionCi;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Verificar::logueado() de CodeIgniter: exige las variables de sesión y el criptograma del usuario y el
- * negocio, y aplica el cierre por inactividad (sesion_inactividad_min del Centro de Configuración).
+ * negocio, aplica el cierre por inactividad (sesion_inactividad_min del Centro de Configuración) y pone al día la fecha
+ * más antigua que la persona puede usar (WCD-REQ-006).
  */
 class RequiereSesion
 {
-    public function __construct(private SesionCi $sesion, private Configuracion $configuracion) {}
+    public function __construct(private SesionCi $sesion, private Configuracion $configuracion, private DiasAtrasService $dias) {}
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -41,6 +43,7 @@ class RequiereSesion
         if (! $s->has('ultimaActividad') || ! (Vista::esAjax($request) && $request->getRealMethod() === 'GET')) {
             $s->put('ultimaActividad', $ahora);
         }
+        $this->dias->actualizarSesion($s);
 
         return $next($request);
     }

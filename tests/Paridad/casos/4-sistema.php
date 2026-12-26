@@ -51,9 +51,8 @@ $conservar = fn (array $datos, array $extra = []) => $conRespaldos($extra + ['ru
 // Un respaldo con fotos siempre tiene su sha256 (sin él, CodeIgniter de desarrollo pinta un aviso antes del archivo)
 $shaZip = "UPDATE dipei.respaldo SET respaldo_archivos_sha256 = repeat('d', 64) WHERE respaldo_id = 990001";
 $sinPermisos = ['#<section class="dl-seccion" aria-labelledby="sec-res-permiso".*?</section>#s' => ''];
-// R-010: descargar es un permiso por persona. En estos casos lo tiene solo el administrador de prueba (101).
-$permiso = ['DELETE FROM dipei.respaldo_descarga', 'DELETE FROM dipei.respaldo_autorizado',
-    "INSERT INTO dipei.respaldo_autorizado (fk_usuario, es_dueno, otorga_motivo) VALUES (101, true, 'PARIDAD')"];
+// R-010: descargar es un permiso por persona. En estos casos lo tiene el administrador de prueba (101) por serlo; nadie más.
+$permiso = ['DELETE FROM dipei.respaldo_descarga', 'DELETE FROM dipei.respaldo_autorizado'];
 $efectoDescarga = "SELECT (SELECT json_agg(r) FROM ($efectoRespaldo) r) AS respaldos, (SELECT json_agg(json_build_array(d.fk_respaldo, d.fk_usuario, d.descarga_parte, d.descarga_permitida)) FROM dipei.respaldo_descarga d) AS registro";
 $descargar = fn (array $datos, array $extra = []) => $extra + ['ruta' => 'respaldos_descargar', 'metodo' => 'POST', 'datos' => $datos,
     'efecto' => $efectoDescarga, 'antes' => [$borrar, $sinteticos, $shaZip, ...$permiso], 'despues' => [$borrar]];

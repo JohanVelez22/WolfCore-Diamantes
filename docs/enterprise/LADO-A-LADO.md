@@ -100,9 +100,10 @@ Están en `tests/Comparacion/conocidas.cjs`, cada una limitada a sus campos: si 
 | Caja de menores con abonos de separados | D-17 |
 | Sobrecosto en una compra de almacén | D-18 |
 | Caja al anular el retiro de un vehículo | D-19 |
+| Meses de un contrato ya retirado | D-20 |
 | Abono a capital en el mismo contrato y prórrogas entre sedes | D-08 y D-09. `preparar.cjs` las deja apagadas para comparar |
 | Aprobación de bajas y de cierres con diferencia | D-14. También quedan apagadas para comparar |
-| Meses adelantados | R-001: el original no tiene tope |
+| Meses adelantados | R-001: el nuevo recibe hasta 3 y avisa que no se devuelven; el original no tiene tope. Lo cobrado es igual |
 
 No se comparan la hora de guardado, la bitácora `evento` (el nuevo anota más) ni `log_facte_fe` y `factura.estado_dian` (envío a Mekano, aplazado).
 

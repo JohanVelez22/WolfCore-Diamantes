@@ -145,7 +145,7 @@ class RetroventasController extends Controller
                 DB::commit();
 
                 return $this->volver($ruta, $fecha === null
-                    ? 'La fecha de la operación no es válida o está fuera de su rango de trabajo ('.$this->sesion->get('fechaMin', '').' a '.$this->sesion->get('fechaMax', '').').'
+                    ? FechaOperacion::aviso($this->sesion)
                     : 'No hay contratos para retirar.');
             }
             $conAbono = $sinAbono = [];

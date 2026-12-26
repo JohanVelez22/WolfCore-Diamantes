@@ -135,7 +135,7 @@ class ConsultaComprasController extends Controller
             'porcentaje' => $porcentaje,
             'fecha' => $row->compra_fechaco,
             'meses' => $row->compra_fechaco > $hoy ? 0 : $meses,
-            'mesesVencidos' => $meses - $prorrogas > 0 ? $meses - $prorrogas : 0,
+            'mesesVencidos' => $estado == 2 ? 0 : max(0, $meses - $prorrogas), // Ya retirado no debe meses (WCD-FIX-025)
             'abonos' => number_format((float) $row->compra_valabon),
             // Con meses adelantados no debe nada: el adelanto no se devuelve (WCD-FIN-013)
             'sobrecosto' => number_format($row->compra_fechaco > $hoy ? 0 : max(0, (float) $debe)),

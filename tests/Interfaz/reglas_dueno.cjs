@@ -1,15 +1,16 @@
 /**
- * WCD-QA-006: recorrido de las reglas del dueño R-004, R-006, R-009 y R-010 en el navegador y contra la base.
+ * WCD-QA-006: recorrido de las reglas del dueño R-004, R-006, R-009, R-010 y R-057 en el navegador y contra la base.
  *
  *  Caja: un cierre con diferencia queda pendiente, no lo aprueba quien cerró, lo aprueba la oficina desde otra sede y otro se
  *  rechaza y se reabre. Baja: solicitud, artículo todavía en inventario, aprobación, constancia e informe con Excel. Sede de
- *  consulta: habilitar, registro y volver a cerrarla. Copias: descarga el dueño, no descarga otra persona, se da y se quita.
+ *  consulta: habilitar, registro y volver a cerrarla. Copias: descarga un administrador, no descarga otra persona, se da y se quita.
+ *  Días hacia atrás: 3 para todos, ampliar una sede sin volver a iniciar sesión y quitar la ampliación.
  *
  *   node tests/Interfaz/reglas_dueno.cjs     ACTUAL=1 (diseño de siempre)   MOVIL=1   FOTOS=/carpeta
  *   CI_URL=http://127.0.0.1:8201/   en su lugar, el cierre, la solicitud de baja y la descarga negada en CodeIgniter
  *
- * Solo en una copia _prueba con database/sql/2026-12_reglas_caja_bajas_permisos.sql, los usuarios prueba.admin (sede 13, nombrado
- * dueño con fn_respaldo_fijar_dueno), prueba.jefe (sede 13, perfil 2, no administrador) y prueba.oficina (administrador de otra
+ * Solo en una copia _prueba con database/sql/2026-12_reglas_caja_bajas_permisos.sql y 2026-12_dias_atras.sql, los usuarios
+ * prueba.admin (sede 13, administrador), prueba.jefe (sede 13, perfil 2, no administrador) y prueba.oficina (administrador de otra
  * sede) y al menos una copia en dipei.respaldo. Crea compras ficticias y reabre los cierres que hace.
  */
 const { abrir, B, sql } = require('./laboratorio.cjs');
@@ -137,6 +138,20 @@ const compra = () => {
         });
         return { r, anotada: +sql('select count(*) from dipei.respaldo_descarga where descarga_permitida') > antes, intentos: +sql('select count(*) from dipei.respaldo_descarga where not descarga_permitida') };
     };
+    // Pide cambiar la fecha de trabajo a N días atrás, como el calendario de la barra
+    const dias = (n) => sql(`select ((now() at time zone 'America/Bogota')::date - ${n})::text`);
+    const cambiarFecha = async (s, n, base = B) => {
+        await s.ir('dashboard', base);
+        const ficha = (await s.c.cookies(base)).find((k) => k.name === 'csrf_diamond').value;
+        return s.p.evaluate(async ([fecha, ficha]) => {
+            const d = new URLSearchParams({ fechaUsuario: fecha, csrf_diamond: ficha });
+            const x = await fetch(base_url('misc/C_GlobalMisc/cambiarFecha'), { method: 'POST', body: d, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            const t = await x.text();
+            return /error_fecha/.test(t) ? 'no' : /cambiar_fecha/.test(t) ? 'si' : x.status + t.slice(0, 200);
+        }, [dias(n), ficha]);
+    };
+    const sinAmpliaciones = () => sql("update dipei.dias_atras_ampliacion set retira_fecha=now(), fk_usuario_retira=fk_usuario_otorga where retira_fecha is null");
+    sinAmpliaciones();
     if (CI) {
         // La misma sesión sirve en CodeIgniter: mismas reglas, sin pantallas nuevas
         reabrir(13);
@@ -152,6 +167,12 @@ const compra = () => {
         const n = +sql('select count(*) from dipei.respaldo_descarga where not descarga_permitida');
         const d = await descargar(jefe, CI);
         ver('CI: tampoco descarga copias sin autorización', !/attachment/.test(d.r) && d.intentos === n + 1, d.r);
+        t = [await cambiarFecha(jefe, 3, CI), await cambiarFecha(jefe, 4, CI)];
+        ver('CI: 3 días hacia atrás sí, 4 no', t.join() === 'si,no', t);
+        sql(`select dipei.fn_dias_atras_ampliar((select usuario_id from dipei.usuario where usuario_usuario='prueba.admin'),null,13,7,'${dias(0)}','PRUEBA DE LOS DÍAS')`);
+        t = await cambiarFecha(jefe, 7, CI);
+        sinAmpliaciones();
+        ver('CI: la ampliación sirve sin volver a iniciar sesión y al quitarla se acaba', t === 'si' && (await cambiarFecha(jefe, 7, CI)) === 'no', t);
     } else {
         // R-006
         reabrir(13);
@@ -239,25 +260,52 @@ const compra = () => {
 
         // R-010
         let d = await descargar(admin);
-        ver('El dueño descarga y queda anotado', /attachment/.test(d.r) && d.anotada, d.r);
+        ver('Un administrador descarga y queda anotado', /attachment/.test(d.r) && d.anotada, d.r);
         const previos = d.intentos;
         d = await descargar(jefe);
         ver('Otra persona no descarga aunque tenga el permiso 102, y el intento queda anotado', !/attachment/.test(d.r) && d.intentos === previos + 1, d.r);
         await jefe.ir('respaldos');
-        ver('Quien no es el dueño no ve la lista ni el registro', !(await jefe.p.locator('#formAutorizar, #tblDescargas').count()));
+        ver('Quien no es administrador no ve la lista ni el registro', !(await jefe.p.locator('#formAutorizar, #tblDescargas').count()));
         await admin.ir('respaldos');
         await admin.p.selectOption('#autUsuario', { label: (await admin.p.locator('#autUsuario option', { hasText: 'prueba.jefe' }).innerText()).trim() });
         await admin.p.fill('#autMotivo', 'Guarda la copia de la oficina');
         await admin.foto('12-dar-permiso', '#resPermiso');
         await admin.envia(() => admin.p.click('#formAutorizar button[type=submit]'));
         d = await descargar(jefe);
-        ver('Autorizada por el dueño, sí descarga', /attachment/.test(d.r), d.r);
+        ver('Autorizada por un administrador, sí descarga', /attachment/.test(d.r), d.r);
         await admin.ir('respaldos');
         await admin.foto('13-registro', '#resPermiso');
         const quitar = admin.p.locator('form[action$="respaldos_desautorizar"]').first();
         await quitar.locator('input.form-control').fill('Ya no guarda la copia');
         await admin.envia(() => quitar.locator('button').click());
         ver('Al quitar el permiso deja de descargar', !/attachment/.test((await descargar(jefe)).r));
+
+        // R-057
+        t = [await cambiarFecha(jefe, 3), await cambiarFecha(jefe, 4), await cambiarFecha(admin, 4)];
+        ver('3 días hacia atrás sí, 4 no, tampoco un administrador', t.join() === 'si,no,no', t);
+        await jefe.ir('dias_atras');
+        ver('Quien no es administrador no entra a Días hacia Atrás', !(await jefe.p.locator('#formDias').count()));
+        await admin.ir('dias_atras');
+        await admin.foto('14-dias-atras');
+        await admin.p.selectOption('#diasNegocio', '13');
+        await admin.p.fill('#diasDias', '7');
+        await admin.p.fill('#diasVence', dias(-1));
+        await admin.p.fill('#diasMotivo', 'La sede estuvo una semana sin internet');
+        t = limpio(await admin.p.innerText('#diasResumen'));
+        const corta = (f) => f.split('-').reverse().join('/');
+        ver('Antes de guardar dice desde y hasta cuándo', t.includes(corta(dias(7))) && t.includes(corta(dias(-1))), t);
+        await admin.foto('15-dias-resumen', '#diasResumen');
+        await admin.envia(() => admin.p.click('#formDias button[type=submit]'));
+        ver('La sede usa 7 días sin volver a iniciar sesión', (await cambiarFecha(jefe, 7)) === 'si' && (await cambiarFecha(jefe, 8)) === 'no');
+        ver('Otra sede sigue con 3', (await cambiarFecha(oficina, 4)) === 'no');
+        await admin.ir('dias_atras');
+        await admin.foto('16-dias-vigente');
+        await admin.envia(() => admin.p.locator('form[action$="dias_atras_quitar"] button').first().click());
+        ver('Al quitarla vuelven los 3 días', (await cambiarFecha(jefe, 4)) === 'no');
+        await admin.ir('dias_atras');
+        ver('Queda en el historial con quién la quitó', /La quitó prueba\.admin/.test(await admin.p.innerText('#tblDiasAtras')));
+        const ancho = await admin.p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        ver('La pantalla no se sale de ancho', ancho <= 1, ancho);
     }
     reabrir(13);
     for (const [n, s] of Object.entries({ jefe, admin, oficina })) {
