@@ -346,31 +346,31 @@ class ComprasService
     }
 
     /**
-     * M_GuardarCompras::porcentajeQueNoCabe(): aviso si la base cambiaría el porcentaje al guardarlo.
-     * dipei.compra.compra_sobre tiene dos decimales, así que 7,5 % (0.075) quedaría en 8 % sin que nadie lo supiera
-     * (WCD-FIX-018). Lee la precisión de la columna; vacío si se guarda exacto.
+     * M_GuardarCompras::porcentajeNoPermitido(): aviso si el porcentaje no es un entero del 4 al 10, la regla del dueño
+     * para contratos (WCD-FIX-022, BUSINESS-RULES Q-08). Vacío si se permite. Al modificar se acepta el que el contrato
+     * ya tenía, para que uno antiguo con otro porcentaje se pueda seguir corrigiendo.
      */
-    public function porcentajeQueNoCabe(string $porcentaje): string
+    public function porcentajeNoPermitido(string $porcentaje, mixed $idCompra = null): string
     {
-        if (! is_numeric($porcentaje) || (float) $porcentaje === round((float) $porcentaje)) {
+        if (preg_match('/^(0?[4-9]|10)(\.0+)?$/', trim($porcentaje))) {
             return '';
         }
-        $decimales = $this->decimalesDelPorcentaje();
-        $queda = $decimales === null ? (float) $porcentaje : round((float) $porcentaje, max(0, $decimales - 2));
-        if (abs($queda - (float) $porcentaje) < 0.000001) {
-            return '';
+        if ($idCompra !== null && is_numeric($porcentaje)) {
+            $actual = $this->porcentajeGuardado((int) $idCompra);
+            if ($actual !== null && abs($actual - (float) $porcentaje) < 0.001) {
+                return '';
+            }
         }
 
-        return 'El programa guarda el porcentaje sin decimales: '.str_replace('.', ',', (string) (float) $porcentaje).' % quedaría en '
-            .str_replace('.', ',', (string) $queda).' %. Escriba un número entero. No se guardó nada.';
+        return 'El porcentaje debe ser un número entero del 4 al 10, sin decimales. No se guardó nada.';
     }
 
-    /** Decimales de dipei.compra.compra_sobre (la fracción: 0.08 tiene dos). */
-    protected function decimalesDelPorcentaje(): ?int
+    /** Porcentaje que hoy tiene el contrato (compra_sobre es la fracción: 0.08 es 8 %). */
+    protected function porcentajeGuardado(int $idCompra): ?float
     {
-        $decimales = ConsultaCi::fila("SELECT numeric_scale AS decimales FROM information_schema.columns WHERE table_schema = 'dipei' AND table_name = 'compra' AND column_name = 'compra_sobre'")?->decimales;
+        $actual = ConsultaCi::fila('SELECT compra_sobre * 100 AS porcentaje FROM dipei.compra WHERE compra_id = ?', [$idCompra])?->porcentaje;
 
-        return $decimales === null ? null : (int) $decimales;
+        return $actual === null ? null : (float) $actual;
     }
 
     /** fecha_sql() de CodeIgniter. */

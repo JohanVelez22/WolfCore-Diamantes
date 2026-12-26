@@ -43,6 +43,7 @@ Respondidas por Johan Velez en el hilo del plan maestro. Las que cambian el comp
 | Q-05 | El cierre calcula todo **como está hoy en el proyecto** | Se documenta la fórmula actual desde `M_CierreCaja` / `C_CierreCaja` (fase 7) y se migra igual |
 | Q-06 | **A**: "Acumulado propio" muestra solo los usuarios de la sede donde se está | Confirma D-05 (H-01): Proyectodiamantes 3.9.0 y Laravel ya filtran `u.fk_negocio_id = negocio` |
 | Q-07 | **A**: todas las sedes trabajan con la hora de Colombia | Zona `America/Bogota` para todo el negocio |
+| Q-08 (pregunta 011) | Las tasas son **enteras, del 4 al 10 %**, sin decimales (Johan, 2026-12-26). Reemplaza la orden anterior sobre 7,5 % | WCD-FIX-022: crear, modificar y pedir cambio de porcentaje rechazan lo demás. Un contrato antiguo con otra tasa se renueva, se retira y se corrige con la suya. Se retiró la propuesta WCD-FIN-010, que nunca se aplicó |
 
 ## Decisiones del dueño (2026-12-22)
 
@@ -78,4 +79,3 @@ Respondidas por Johan Velez con la numeración del texto maestro. Valen para el 
 | Q-05 | Fórmula de caja esperada y arqueo que usa hoy el cierre | Fase 7 | `M_CierreCaja`, `C_CierreCaja` (B-02) |
 | Q-06 | H-01: ¿qué debe mostrar "Acumulado propio"? | Cambia cifras visibles | Dueño, por empresa |
 | Q-07 | ¿Zona horaria de negocio America/Bogota en todas las sedes? | Fase 21 y cierres de caja | Dueño |
-| Q-08 | ¿Se harán contratos con porcentaje decimal, como 7,5 %? Hoy la base solo guarda enteros (WCD-FIX-018) | Permitirlo exige cambiar dos columnas de `dipei` (`database/sql/2026-12_porcentaje_decimal.sql`, WCD-FIN-010, sin aplicar) y abrir los formularios. Relacionada con la pregunta 011 del texto maestro (porcentajes permitidos) | Dueño |

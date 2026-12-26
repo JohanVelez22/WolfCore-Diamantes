@@ -103,6 +103,8 @@ Para tener un mes por pagar después del abono, el contrato sintético se atras�
 
 ## Porcentajes con decimales (WCD-FIX-018, 2026-12-24)
 
+Desde el 2026-12-26 los contratos solo llevan tasas enteras del 4 al 10 % (WCD-FIX-022). La lectura correcta del punto y la coma se conserva porque también protege los valores en pesos.
+
 `renovacionInfo.js` quitaba el punto del porcentaje y solo el primer punto del valor. La base rechazaba el cobro, así que no se guardó ningún valor errado, pero la renovación no se podía hacer.
 
 | Caso | Antes | Ahora | `fn_compra_liquidacion` |
@@ -112,7 +114,7 @@ Para tener un mes por pagar después del abono, el contrato sintético se atras�
 
 * Las opciones de meses de los otros contratos del cliente salen redondeadas del servidor (`valores`), una sola vez como en `fn_prorroga_nueva`.
 * El total suma los valores exactos y redondea al final.
-* Pruebas: `tests/Financiero/renovaciones.php` (tasas de 4, 5, 7, 8 y 10 %; con la propuesta aplicada a la copia, también 4,5, 7,5, 8,25 y 9,75 %, mayores, vehículos, abono y retiro) y `tests/Interfaz/tasas_renovacion.cjs` en los dos diseños (lista, total, caja, factura, vencimiento y comprobante).
+* Pruebas: `tests/Financiero/renovaciones.php` (todas las tasas del 4 al 10 % y un contrato antiguo al 3 %, que se renueva y se retira con la suya) y `tests/Interfaz/tasas_renovacion.cjs` en los dos diseños (lista, total, caja, factura, vencimiento y comprobante).
 
 ## La misma renovación en dos pestañas o equipos (WCD-FIX-017, 2026-12-24)
 
