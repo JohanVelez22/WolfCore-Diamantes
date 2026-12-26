@@ -4,7 +4,8 @@
 @section('contenido')
 	@php /*
 		 * Herramientas > Precios Almacén (permiso 91). Datos: C_PreciosAlmacen::index
-		 * ($opciones grupos/subgrupos/kilatajes, $historial, $ultimo ajuste aplicado).
+		 * ($opciones grupos/subgrupos/kilatajes, $historial, $sedes en las que se puede cambiar y $propia).
+		 * WCD-REQ-010 (D-23, no existe en CodeIgniter): varias sedes, rango de peso y artículos que se dejan por fuera.
 		 */; @endphp
 	<section class="section-container">
 		<div class="content-wrapper">
@@ -20,6 +21,28 @@
 					Solo cambia artículos <strong>PARA VENTA</strong> de compra directa y directa mayor (incluye lo rematado). Nunca contratos vigentes, vencidos sin rematar, separados, vendidos ni dados de baja.
 				</div>
 				<form id="formPrecios" autocomplete="off">
+					@if (count($sedes) > 1)
+					<div class="card mb-3" id="preSedes" role="group" aria-labelledby="preSedesTitulo">
+						<div class="card-header" id="preSedesTitulo"><i class="fa fa-store" aria-hidden="true"></i> ¿En qué sedes?</div>
+						<div class="card-body">
+							<div class="d-flex flex-wrap align-items-center mb-3 pre-atajos">
+								<button type="button" class="btn btn-outline-primary btn-sm" data-sedes="todas"><i class="fa fa-check-double" aria-hidden="true"></i> Todas las sedes</button>
+								@if (isset($sedes[$propia]))
+								<button type="button" class="btn btn-outline-primary btn-sm" data-sedes="propia">Solo {{ $sedes[$propia]['corto'] }}, donde estoy</button>
+								@endif
+								<strong id="preSedesTexto" role="status"></strong>
+							</div>
+							<div class="pre-sedes">
+								@foreach ($sedes as $id => $sede)
+								<div class="custom-control custom-checkbox">
+									<input type="checkbox" class="custom-control-input pre-sede" id="preSede{{ $id }}" value="{{ $id }}" data-corto="{{ $sede['corto'] }}" checked>
+									<label class="custom-control-label" for="preSede{{ $id }}">{{ $sede['nombre'] }} <small class="text-muted">({{ $sede['articulos'] }} para venta)</small></label>
+								</div>
+								@endforeach
+							</div>
+						</div>
+					</div>
+					@endif
 					<div class="row">
 						<div class="col-lg-6">
 							<div class="card mb-3">
@@ -77,6 +100,15 @@
 											<label for="preHasta">Hasta</label>
 											<input type="date" class="form-control" id="preHasta" name="hasta">
 										</div>
+										<div class="col-md-6 mb-1">
+											<label for="prePesoMin">Peso desde (gramos)</label>
+											<input type="text" class="form-control" id="prePesoMin" name="pesoMin" inputmode="decimal" maxlength="9" placeholder="Ej.: 2" aria-describedby="ayudaPeso">
+										</div>
+										<div class="col-md-6 mb-1">
+											<label for="prePesoMax">Peso hasta (gramos)</label>
+											<input type="text" class="form-control" id="prePesoMax" name="pesoMax" inputmode="decimal" maxlength="9" placeholder="Ej.: 5,5" aria-describedby="ayudaPeso">
+										</div>
+										<small class="col-12 form-text text-muted" id="ayudaPeso">Vacío = cualquier peso. Con un rango, lo que no tiene peso registrado queda por fuera.</small>
 									</div>
 								</div>
 							</div>
@@ -135,19 +167,27 @@
 					<div class="card-header bg-primary text-white"><strong><i class="fa fa-table"></i> Vista previa</strong> <small id="vistaCriterio"></small></div>
 					<div class="card-body">
 						<div class="row mb-3" id="vistaResumen"></div>
+						<p class="mb-3" id="vistaSedes"></p>
+						<div class="alert alert-warning d-none" id="avisoMixtas"></div>
+						<div class="d-flex flex-wrap align-items-center mb-3 pre-atajos">
+							<span>Quite la marca de lo que no quiere cambiar.</span>
+							<button type="button" class="btn btn-outline-primary btn-sm" id="btnMarcar">Marcar todos</button>
+							<button type="button" class="btn btn-outline-primary btn-sm" id="btnDesmarcar">Quitar todos</button>
+						</div>
 						<div class="table-responsive">
 							<table class="table table-hover w-100" id="tblVista">
 								<thead>
 									<tr>
+										<th>Cambiar</th>
+										<th>Sede</th>
 										<th>Compra</th>
 										<th>Artículo</th>
-										<th>Subgrupo</th>
 										<th class="text-right">Peso</th>
-										<th class="text-right">Costo</th>
 										<th class="text-right">Precio actual</th>
 										<th class="text-right">Precio nuevo</th>
-										<th class="text-right">Mínimo</th>
 										<th>Resultado</th>
+										<th class="text-right">Mínimo</th>
+										<th class="text-right">Costo</th>
 									</tr>
 								</thead>
 								<tbody></tbody>
@@ -177,6 +217,7 @@
 											<th>#</th>
 											<th>Fecha</th>
 											<th>Usuario</th>
+											<th>Sedes</th>
 											<th>Criterio</th>
 											<th class="text-right">Artículos</th>
 											<th class="text-right">Total antes</th>
@@ -191,21 +232,22 @@
 												<td>{!! html_escape($h->ajuste_id) !!}</td>
 												<td class="text-nowrap">{!! html_escape(substr($h->ajuste_fecha, 0, 16)) !!}</td>
 												<td>{!! html_escape($h->usuario ?: 'SISTEMA') !!}</td>
-												<td><small>{!! html_escape($h->ajuste_criterio) !!}</small>{!! $h->ajuste_bajo_costo === 't' ? ' <span class="badge badge-danger">Con precios bajo costo</span>' : '' !!}</td>
+												<td>@if ($h->cuantas > 1)<strong>{{ $h->cuantas }} sedes</strong><small class="d-block text-muted">{{ $h->sedes }}</small>@else{{ $h->sedes }}@endif</td>
+												<td class="pre-criterio"><small>{!! html_escape($h->ajuste_criterio) !!}</small>{!! $h->ajuste_bajo_costo === 't' ? ' <span class="badge badge-danger">Con precios bajo costo</span>' : '' !!}</td>
 												<td class="text-right">{!! pesos($h->ajuste_articulos) !!}</td>
 												<td class="text-right">{!! pesos($h->ajuste_total_antes) !!}</td>
 												<td class="text-right">{!! pesos($h->ajuste_total_despues) !!}</td>
 												<td>
-													@if ($h->ajuste_estado === 'REVERSADO')
-														<span class="badge badge-secondary">Reversado</span>
+													@if ($h->reversados > 0)
+														<span class="badge badge-secondary">{{ $h->reversados < $h->cuantas ? 'Reversado en '.$h->reversados.' de '.$h->cuantas.' sedes' : 'Reversado' }}</span>
 														<small class="d-block text-muted">{!! html_escape(substr($h->ajuste_reversa_fecha, 0, 16)) !!} · {!! html_escape($h->usuario_reversa ?: 'SISTEMA') !!}{!! $h->ajuste_reversa_omitidos ? ' · ' . (int) $h->ajuste_reversa_omitidos . ' omitidos' : '' !!}</small>
 													@else
 														<span class="badge badge-success">Aplicado</span>
 													@endif
 												</td>
 												<td>
-													@if ($ultimo && $ultimo->ajuste_id == $h->ajuste_id)
-														<button type="button" class="btn btn-warning btn-sm" id="btnReversar" data-id="{!! html_escape($h->ajuste_id) !!}"><i class="fa fa-rotate-left"></i> Reversar</button>
+													@if ($h->reversables > 0)
+														<button type="button" class="btn btn-warning btn-sm btn-reversar" data-id="{!! html_escape($h->ajuste_id) !!}" data-sedes="{{ $h->reversables }}"><i class="fa fa-rotate-left"></i> Reversar</button>
 													@endif
 												</td>
 											</tr>
@@ -219,6 +261,15 @@
 			</div>
 		</div>
 	</section>
+	<style nonce="{!! csp_nonce() !!}">
+		.pre-atajos { gap: 8px 12px; }
+		.pre-sedes { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px 18px; }
+		.pre-sedes .custom-control-label { cursor: pointer; }
+		#tblHistorial .pre-criterio { min-width: 260px; }
+		#tblVista tr.pre-fuera td { opacity: .6; }
+		#vistaResumen .h3 { white-space: nowrap; font-size: clamp(1.05rem, 5vw, 1.75rem); }
+		#tblVista .pre-marca { width: 22px; height: 22px; cursor: pointer; }
+	</style>
 @endsection
 
 @section('scripts')
@@ -232,15 +283,28 @@
 		var urlBase = base_url();
 		var firma = null;
 		var tabla = null;
+		var filas = [];      //lo que devolvió la vista previa
+		var fuera = {};      //compra_id que se dejan por fuera
+		var nombreSede = {};
+		$('.pre-sede').each(function(){ nombreSede[this.value] = $(this).data('corto'); });
+
+		function sedesElegidas() { return $('.pre-sede:checked').map(function(){ return this.value; }).get(); }
+		function textoSedes() {
+			var n = sedesElegidas().length, total = $('.pre-sede').length;
+			$('#preSedesTexto').text(n === 0 ? 'Escoja al menos una sede' : n === total ? 'Todas: ' + total + ' sedes' : n + ' de ' + total + ' sedes');
+		}
 
 		function pesos(v) { return v === null || v === undefined ? '' : '$ ' + Math.round(v).toLocaleString('es-CO'); }
 		function datos() {
-			return {
+			var d = {
 				modo: $('input[name=modo]:checked').val(), valor: $('#preValor').val(), redondeo: $('#preRedondeo').val(),
 				minimo: $('#preMinimo').is(':checked') ? '1' : '0', tipo: $('#preTipo').val(), origen: $('#preOrigen').val(),
 				grupo: $('#preGrupo').val(), subgrupo: $('#preSubgrupo').val(), kilataje: $('#preKilataje').val(),
-				desde: $('#preDesde').val(), hasta: $('#preHasta').val()
+				desde: $('#preDesde').val(), hasta: $('#preHasta').val(),
+				pesoMin: $('#prePesoMin').val(), pesoMax: $('#prePesoMax').val()
 			};
+			if ($('.pre-sede').length) d.sedes = sedesElegidas().join(',');
+			return d;
 		}
 		function invalidar() {
 			firma = null;
@@ -248,6 +312,14 @@
 			$('#cardVista').addClass('d-none');
 		}
 		$('#formPrecios').on('change input', 'input, select', invalidar);
+		$('.pre-sede').on('change', textoSedes);
+		$('[data-sedes]', '#preSedes').on('click', function(){
+			var propia = $(this).data('sedes') === 'propia';
+			$('.pre-sede').each(function(){ this.checked = !propia || this.value === '{!! (int) $propia !!}'; });
+			textoSedes();
+			invalidar();
+		});
+		textoSedes();
 
 		//Etiquetas según el modo
 		$('input[name=modo]').on('change', function(){
@@ -274,39 +346,102 @@
 			.done(function(r){
 				if (!r.ok) { swal('Revise los datos', r.mensaje, 'warning'); return; }
 				firma = r.firma;
-				var s = r.resumen;
+				filas = r.filas;
+				fuera = {};
+				//El precio es uno por compra: si trae artículos de otra categoría, la persona decide si la cambia
+				var mixtas = $.grep(filas, function(f){ return f.estado === 'aplica' && f.mixta; });
+				$.each(mixtas, function(i, f){ fuera[f.compra_id] = true; });
+				$('#avisoMixtas').toggleClass('d-none', !mixtas.length).text((mixtas.length === 1 ? '1 compra tiene' : mixtas.length + ' compras tienen')
+					+ ' también artículos de otra categoría. Como el precio es uno solo por compra, ' + (mixtas.length === 1 ? 'quedó sin marcar. Márquela si quiere cambiarla completa.' : 'quedaron sin marcar. Márquelas si quiere cambiarlas completas.'));
 				$('#vistaCriterio').text(r.criterio);
-				$('#vistaResumen').html(
-					'<div class="col-6 col-md-3"><div class="h3 mb-0" id="resAplica">' + s.aplica + '</div><small>de ' + s.total + ' artículos cambian</small></div>'
-					+ '<div class="col-6 col-md-3"><div class="h3 mb-0">' + pesos(s.total_antes) + '</div><small>total actual de los que cambian</small></div>'
-					+ '<div class="col-6 col-md-3"><div class="h3 mb-0">' + pesos(s.total_despues) + '</div><small>total nuevo</small></div>'
-					+ '<div class="col-6 col-md-3"><div class="h3 mb-0' + (s.bajo_costo ? ' text-danger' : '') + '" id="resBajoCosto">' + s.bajo_costo + '</div><small>bajo el costo</small>'
-					+ (s.sin_peso ? '<br><small>' + s.sin_peso + ' sin peso</small>' : '') + (s.bajo_minimo ? '<br><small>' + s.bajo_minimo + ' bajo el mínimo</small>' : '') + '</div>');
-				if (tabla) { tabla.destroy(); }
-				var filas = '';
-				$.each(r.filas, function(i, f){
-					var t = textos[f.estado];
-					var variacion = f.actual > 0 && f.estado === 'aplica' ? ' <small>(' + ((f.nuevo / f.actual - 1) * 100).toFixed(1) + ' %)</small>' : '';
-					filas += '<tr data-compra="' + f.compra_id + '" data-estado="' + f.estado + '"' + (f.bajo_costo ? ' class="table-danger"' : '') + '>'
-						+ '<td>' + f.numero + ' <small class="text-muted">' + (f.tipo === 5 ? 'M' : '') + (f.rematado ? ' · rematado' : '') + '</small></td>'
-						+ '<td>' + escaparHtml(f.descripcion) + '</td><td>' + escaparHtml(f.subgrupo || '') + '</td>'
-						+ '<td class="text-right">' + (f.peso > 0 ? f.peso.toLocaleString('es-CO') + ' g' : '—') + '</td>'
-						+ '<td class="text-right">' + pesos(f.costo) + '</td><td class="text-right">' + pesos(f.actual) + '</td>'
-						+ '<td class="text-right font-weight-bold">' + pesos(f.nuevo) + variacion + '</td>'
-						+ '<td class="text-right">' + pesos(f.minimo) + (f.minimo_nuevo !== f.minimo ? ' → ' + pesos(f.minimo_nuevo) : '') + '</td>'
-						+ '<td><span class="badge badge-' + t[0] + '">' + t[1] + '</span>' + (f.bajo_costo ? ' <span class="badge badge-danger">Bajo costo</span>' : '') + '</td></tr>';
-				});
-				$('#tblVista tbody').html(filas);
-				if ($.fn.DataTable) {
-					tabla = $('#tblVista').DataTable({ paging: true, pageLength: 50, order: [], language: { "url": urlBase + "assets/js/spanish.json" } });
-				}
-				$('#grpBajoCosto').toggleClass('d-none', s.bajo_costo === 0);
+				mostrarTabla();
 				$('#preBajoCosto').prop('checked', false);
-				$('#lblBajoCosto').text('Confirmo dejar ' + s.bajo_costo + ' artículo(s) por debajo del costo');
-				$('#btnAplicar').prop('disabled', s.aplica === 0);
+				resumir();
 				$('#cardVista').removeClass('d-none');
 			}).fail(function(){ swal('Error', 'No se pudo generar la vista previa.', 'error'); })
 			  .always(function(){ boton.prop('disabled', false); });
+		});
+
+		//Las filas se dibujan por página (deferRender): con miles de artículos el navegador no se queda pegado
+		function mostrarTabla() {
+			if (tabla) { tabla.clear().rows.add(filas).draw(); return; }
+			var dinero = function(v, tipo){ return tipo === 'display' ? pesos(v) : (v === null ? '' : v); };
+			tabla = $('#tblVista').DataTable({ data: filas, deferRender: true, paging: true, pageLength: 50, order: [], autoWidth: false,
+				language: { "url": urlBase + "assets/js/spanish.json" },
+				columns: [
+					{ data: null, className: 'text-center', render: function(f, tipo){
+						if (f.estado !== 'aplica') return tipo === 'display' ? '—' : 2;
+						return tipo === 'display' ? '<input type="checkbox" class="pre-marca" value="' + f.compra_id + '" aria-label="Cambiar la compra ' + f.numero + '">' : (fuera[f.compra_id] ? 1 : 0);
+					} },
+					{ data: null, render: function(f){ return escaparHtml(String(nombreSede[f.negocio] || '')); } },
+					{ data: 'numero', render: function(v, tipo, f){ return tipo === 'display' ? v + ' <small class="text-muted">' + (f.tipo === 5 ? 'M' : '') + (f.rematado ? ' · rematado' : '') + '</small>' : v; } },
+					{ data: null, render: function(f){ return escaparHtml(f.descripcion) + '<small class="d-block text-muted">' + escaparHtml(f.subgrupo || '') + '</small>'; } },
+					{ data: 'peso', className: 'text-right', render: function(v, tipo){ return tipo === 'display' ? (v > 0 ? v.toLocaleString('es-CO') + ' g' : '—') : v; } },
+					{ data: 'actual', className: 'text-right', render: dinero },
+					{ data: 'nuevo', className: 'text-right font-weight-bold', render: function(v, tipo, f){
+						return tipo !== 'display' ? v : pesos(v) + (f.actual > 0 && f.estado === 'aplica' ? ' <small>(' + ((v / f.actual - 1) * 100).toFixed(1).replace('.', ',') + ' %)</small>' : '');
+					} },
+					{ data: null, render: function(f){
+						var t = textos[f.estado];
+						return '<span class="pre-estado"><span class="badge badge-' + t[0] + '">' + t[1] + '</span></span>' + (f.bajo_costo ? ' <span class="badge badge-danger">Bajo costo</span>' : '')
+							+ (f.mixta ? ' <span class="badge badge-warning">Con artículos de otra categoría</span>' : '');
+					} },
+					{ data: 'minimo', className: 'text-right', render: function(v, tipo, f){ return tipo !== 'display' ? (v === null ? '' : v) : pesos(v) + (f.minimo_nuevo !== v ? ' → ' + pesos(f.minimo_nuevo) : ''); } },
+					{ data: 'costo', className: 'text-right', render: dinero }
+				],
+				createdRow: function(tr, f){
+					$(tr).attr({ 'data-compra': f.compra_id, 'data-estado': f.estado }).toggleClass('table-danger', f.bajo_costo);
+					pintar(tr);
+				} });
+		}
+		//Deja la casilla, el color y el resultado de la fila como está en 'fuera'
+		function pintar(tr) {
+			var casilla = $(tr).find('.pre-marca')[0];
+			if (!casilla) return;
+			var si = !fuera[casilla.value];
+			casilla.checked = si;
+			$(tr).toggleClass('pre-fuera', !si).find('.pre-estado').html('<span class="badge badge-' + (si ? 'success">' + textos.aplica[1] : 'secondary">Sin marcar') + '</span>');
+		}
+
+		//Totales de lo que está marcado; se recalculan al marcar o quitar un artículo
+		function resumir() {
+			var s = { aplica: 0, antes: 0, despues: 0, bajo: 0, fuera: 0, sin_peso: 0, bajo_minimo: 0 }, sedes = {}, orden = [];
+			$.each(filas, function(i, f){
+				if (f.estado !== 'aplica') { if (s[f.estado] !== undefined) s[f.estado]++; return; }
+				if (fuera[f.compra_id]) { s.fuera++; return; }
+				s.aplica++; s.antes += f.actual; s.despues += f.nuevo; s.bajo += f.bajo_costo ? 1 : 0;
+				if (!sedes[f.negocio]) { sedes[f.negocio] = 0; orden.push(f.negocio); }
+				sedes[f.negocio]++;
+			});
+			$('#vistaResumen').html(
+				'<div class="col-6 col-md-3"><div class="h3 mb-0" id="resAplica">' + s.aplica + '</div><small>de ' + filas.length + ' artículos cambian</small>'
+				+ (s.fuera ? '<br><small id="resFuera">' + s.fuera + ' sin marcar</small>' : '') + '</div>'
+				+ '<div class="col-6 col-md-3"><div class="h3 mb-0">' + pesos(s.antes) + '</div><small>total actual de los que cambian</small></div>'
+				+ '<div class="col-6 col-md-3"><div class="h3 mb-0" id="resDespues">' + pesos(s.despues) + '</div><small>total nuevo</small></div>'
+				+ '<div class="col-6 col-md-3"><div class="h3 mb-0' + (s.bajo ? ' text-danger' : '') + '" id="resBajoCosto">' + s.bajo + '</div><small>bajo el costo</small>'
+				+ (s.sin_peso ? '<br><small>' + s.sin_peso + ' sin peso</small>' : '') + (s.bajo_minimo ? '<br><small>' + s.bajo_minimo + ' bajo el mínimo</small>' : '') + '</div>');
+			orden.sort(function(a, b){ return $('#preSede' + a).index('.pre-sede') - $('#preSede' + b).index('.pre-sede'); });
+			$('#vistaSedes').text(orden.length && $('.pre-sede').length ? 'Cambian en ' + (orden.length === 1 ? '1 sede: ' : orden.length + ' sedes: ')
+				+ $.map(orden, function(n){ return nombreSede[n] + ' (' + sedes[n] + ')'; }).join(', ') : '');
+			$('#grpBajoCosto').toggleClass('d-none', s.bajo === 0);
+			if (s.bajo === 0) $('#preBajoCosto').prop('checked', false);
+			$('#lblBajoCosto').text('Confirmo dejar ' + s.bajo + ' artículo(s) por debajo del costo');
+			$('#btnAplicar').prop('disabled', s.aplica === 0);
+		}
+		//Al marcar uno más por debajo del costo hay que volver a confirmar
+		$('#tblVista').on('change', '.pre-marca', function(){
+			if (this.checked) delete fuera[this.value]; else fuera[this.value] = true;
+			pintar($(this).closest('tr'));
+			$('#preBajoCosto').prop('checked', false);
+			resumir();
+		});
+		$('#btnMarcar, #btnDesmarcar').on('click', function(){
+			var si = this.id === 'btnMarcar';
+			fuera = {};
+			if (!si) $.each(filas, function(i, f){ if (f.estado === 'aplica') fuera[f.compra_id] = true; });
+			$.each(tabla.rows().nodes().toArray(), function(i, tr){ if (tr) pintar(tr); });
+			$('#preBajoCosto').prop('checked', false);
+			resumir();
 		});
 
 		$('#btnAplicar').on('click', function(){
@@ -316,13 +451,14 @@
 				swal('Confirme', 'Hay artículos que quedarían por debajo del costo. Marque la confirmación o cambie el criterio.', 'warning');
 				return;
 			}
-			swal({ title: '¿Aplicar el ajuste a ' + n + ' artículo(s)?', text: $('#vistaCriterio').text() + '\n\nSe podrá reversar mientras sea el último ajuste.',
+			swal({ title: '¿Aplicar el ajuste a ' + n + ' artículo(s)?', text: ($('#vistaSedes').text() ? $('#vistaSedes').text() + '.\n\n' : '') + $('#vistaCriterio').text() + '\n\nSe podrá reversar mientras sea el último ajuste.',
 				icon: 'warning', buttons: { cancel: { text: 'Cancelar', visible: true }, confirm: { text: 'Sí, aplicar' } } })
 			.then(function(si){
 				if (!si) return;
 				var boton = $('#btnAplicar').prop('disabled', true);
 				var d = datos();
 				d.firma = firma;
+				d.excluir = Object.keys(fuera).join(',');
 				d.bajoCosto = $('#preBajoCosto').is(':checked') ? '1' : '0';
 				$.ajax({ type: 'post', url: urlBase + 'precios_almacen_aplicar', dataType: 'json', data: d })
 				.done(function(r){
@@ -336,9 +472,9 @@
 			});
 		});
 
-		$('#btnReversar').on('click', function(){
-			var id = $(this).data('id');
-			swal({ title: '¿Reversar el ajuste #' + id + '?', text: 'Los artículos que siguen para venta vuelven al precio y mínimo anteriores. Los vendidos o modificados después no cambian.',
+		$(document).on('click', '.btn-reversar', function(){
+			var id = $(this).data('id'), sedes = Number($(this).data('sedes'));
+			swal({ title: '¿Reversar el ajuste #' + id + (sedes > 1 ? ' en ' + sedes + ' sedes' : '') + '?', text: 'Los artículos que siguen para venta vuelven al precio y mínimo anteriores. Los vendidos o modificados después no cambian.',
 				icon: 'warning', dangerMode: true, buttons: { cancel: { text: 'Cancelar', visible: true }, confirm: { text: 'Sí, reversar' } } })
 			.then(function(si){
 				if (!si) return;
