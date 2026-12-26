@@ -51,6 +51,7 @@ Tipos de la versión 1:
 | Anular un ingreso o egreso | Número y clase del movimiento | `AnularService::inactivar('movimiento')` = `dipei.fn_movimiento_inactivar`, con la regla de rango de fechas de Anular |
 | Anular una operación (desde Anular) | Lo que la pantalla consultó: tipo, número, clase, código, fecha y valor | `AnularService::inactivar(<tipo>)` con la misma `fn_*_inactivar` de la pantalla, el rango de fechas del administrador y la regla A-1 (separado con abonos activos: cancelar primero) |
 | Descuento en un retiro (WCD-FIN-014, desde Retroventa) | Contrato, descuento y el sobrecosto de ese día | Deja la aprobación en `dipei.retiro_descuento`; el retiro lo hace después el cajero. Ver `4-retroventas.md` |
+| Contrato de valor alto (WCD-FIN-015, desde Contratos) | Cliente, tipo de contrato y total | Deja la aprobación en `dipei.contrato_alto`; el contrato lo guarda después el cajero. Ver `4-contratos.md` |
 | Actualizar datos de un cliente | Documento y los datos que cambian (teléfono, correo, dirección, nombres, apellidos, municipio) | `ClientesService::actualizarPorCedula` + evento `persona` "Modificacion de Cliente" |
 
 Reglas:

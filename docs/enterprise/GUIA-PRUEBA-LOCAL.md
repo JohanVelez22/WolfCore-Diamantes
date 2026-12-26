@@ -43,13 +43,14 @@ psql -U postgres -v ON_ERROR_STOP=1 -d diamond_app_prueba -f database/sql/2026-1
 psql -U postgres -v ON_ERROR_STOP=1 -d diamond_app_prueba -f database/sql/2026-12_prorrogas_entre_sedes.sql
 ```
 
-Meses adelantados y descuentos con aprobación (WCD-FIN-013 y 014), en este orden:
+Meses adelantados, descuentos con aprobación, contratos de valor alto y precontratos (WCD-FIN-013 a 015 y WCD-CON-002), en este orden:
 
 ```
 psql -U postgres -v ON_ERROR_STOP=1 -d diamond_app_prueba -f database/sql/2026-12_peticiones.sql
 psql -U postgres -v ON_ERROR_STOP=1 -d diamond_app_prueba -f database/sql/2026-12_reglas_caja_bajas_permisos.sql
 psql -U postgres -v ON_ERROR_STOP=1 -d diamond_app_prueba -f database/sql/2026-12_renovacion_adelantada.sql
 psql -U postgres -v ON_ERROR_STOP=1 -d diamond_app_prueba -f database/sql/2026-12_descuento_retiro.sql
+psql -U postgres -v ON_ERROR_STOP=1 -d diamond_app_prueba -f database/sql/2026-12_contrato_alto_y_precontratos.sql
 ```
 
 Se prueba en Laravel (`http://127.0.0.1:8202/`), no en 8201:
