@@ -64,26 +64,6 @@ class MedioPago
         DB::select("SELECT set_config('dipei.medio_pago', ?, true), set_config('dipei.pago_banco_restante', ?, true)", [$medio, (string) $banco]);
     }
 
-    /** @var array{0: string, 1: string}|null */
-    private ?array $apartado = null;
-
-    /**
-     * WCD-FIN-008: guarda el medio de pago (con lo que falta por repartir del mixto) y deja la transacción en efectivo,
-     * para que un registro contable de otra sede no gaste lo que el cliente pagó por banco. retomar() lo devuelve.
-     */
-    public function apartar(): void
-    {
-        $fila = DB::selectOne("SELECT current_setting('dipei.medio_pago', true) AS medio, current_setting('dipei.pago_banco_restante', true) AS banco");
-        $this->apartado = [(string) $fila->medio, (string) $fila->banco];
-        DB::select("SELECT set_config('dipei.medio_pago', 'EFECTIVO', true), set_config('dipei.pago_banco_restante', '0', true)");
-    }
-
-    public function retomar(): void
-    {
-        DB::select("SELECT set_config('dipei.medio_pago', ?, true), set_config('dipei.pago_banco_restante', ?, true)", $this->apartado ?? ['', '']);
-        $this->apartado = null;
-    }
-
     /**
      * medio_pago_cerrar(): limpia el medio de la transacción. En un pago mixto cuyo valor por banco supera lo cobrado
      * devuelve el aviso (y lo deja en la sesión): el llamador deshace la transacción.
