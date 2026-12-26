@@ -40,6 +40,14 @@ enum TipoPeticion: string
         return [self::ValorMinimo, self::PorcentajeContrato, self::AnularMovimiento, self::ActualizarCliente];
     }
 
+    /**
+     * El administrador que la hizo puede aprobarla con motivo (WCD-REQ-009). Las demás las hace él mismo en su pantalla.
+     */
+    public function admitePropia(): bool
+    {
+        return $this === self::DiferenciaCaja || $this === self::BajaArticulo;
+    }
+
     public function icono(): string
     {
         return match ($this) {

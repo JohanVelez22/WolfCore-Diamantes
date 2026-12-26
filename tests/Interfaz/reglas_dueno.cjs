@@ -1,8 +1,8 @@
 /**
  * WCD-QA-006: recorrido de las reglas del dueño R-004, R-006, R-009, R-010 y R-057 en el navegador y contra la base.
  *
- *  Caja: un cierre con diferencia queda pendiente, no lo aprueba quien cerró, lo aprueba la oficina desde otra sede y otro se
- *  rechaza y se reabre. Baja: solicitud, artículo todavía en inventario, aprobación, constancia e informe con Excel. Sede de
+ *  Caja: un cierre con diferencia queda pendiente, no lo aprueba la persona que cerró, lo aprueba la oficina desde otra sede y
+ *  otro se rechaza y se reabre. Lo del propio administrador lo aprueba él, solo con motivo (WCD-REQ-009). Baja: solicitud, artículo todavía en inventario, aprobación, constancia e informe con Excel. Sede de
  *  consulta: habilitar, registro y volver a cerrarla. Copias: descarga un administrador, no descarga otra persona, se da y se quita.
  *  Días hacia atrás: 3 para todos, ampliar una sede sin volver a iniciar sesión y quitar la ampliación.
  *
@@ -194,8 +194,21 @@ const compra = () => {
         reabrir(13);
         await cerrarCaja(admin);
         [id] = peticion('diferencia_caja');
-        ver('Un administrador no aprueba su propio cierre', (await resolver(admin, id, 'aprobar')) === 'sin botón');
+        await admin.ir('peticiones');
+        await admin.foto('17-propia-por-aprobar', `#propia-${id}`);
+        await admin.p.locator(`form[action$="peticiones/aprobar"]:has(input[name=peticion][value="${id}"]) button`).click();
+        await admin.p.waitForTimeout(500);
+        ver('Un administrador no aprueba su propio cierre sin motivo', !(await admin.p.locator('.swal-overlay--show-modal').count()) && peticion_estado(id) === 'pendiente');
         ver('Al rechazar, el cierre se reabre', (await resolver(oficina, id, 'rechazar', 'Vuelva a contar las monedas')) === 'rechazada' && sql('select count(*) from dipei.caja_cierre where fk_negocio=13 and cierre_activo') === '0');
+
+        await cerrarCaja(admin);
+        [id] = peticion('diferencia_caja');
+        ver('Con motivo sí lo aprueba', (await resolver(admin, id, 'aprobar', 'Se contó dos veces y cuadra')) === 'aprobada', await admin.texto());
+        await admin.ir('cierre_caja');
+        t = limpio(await admin.p.innerText('#ccAprobacion').catch(() => ''));
+        ver('El cierre dice que la aprobó quien la pidió', /Aprobada por quien la pidió: Se contó dos veces/.test(t), t);
+        await admin.foto('18-propia-aprobada', '#ccCerrado');
+        reabrir(13);
 
         // R-009
         const c = compra();

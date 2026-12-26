@@ -229,10 +229,15 @@ class PeticionesService
     {
         $peticion = $this->buscar($id, $admin);
         $admin['negocio'] = (int) $peticion->fk_negocio;
-        if ((int) $peticion->fk_usuario_solicita === $admin['id']) {
-            throw new PeticionInvalida('No puede aprobar una petición suya: debe hacerlo otro administrador.');
-        }
         $tipo = TipoPeticion::from((string) $peticion->peticion_tipo);
+        if ((int) $peticion->fk_usuario_solicita === $admin['id']) {
+            if (! $tipo->admitePropia()) {
+                throw new PeticionInvalida('No puede aprobar una petición suya: debe hacerlo otro administrador.');
+            }
+            if (mb_strlen(trim($nota)) < 10) {
+                throw new PeticionInvalida('Escriba por qué aprueba su propia petición (mínimo 10 caracteres).');
+            }
+        }
         $datos = json_decode((string) $peticion->peticion_datos, true) ?: [];
         $observacion = mb_substr("Petición N.º {$id} de {$peticion->solicita_usuario}, aprobada por {$admin['usuario']}: {$peticion->peticion_motivo}", 0, 250);
         try {
