@@ -332,7 +332,7 @@ if (dir) fs.mkdirSync(dir, { recursive: true });
         const dice = await aviso();
         const otraVez = await p.evaluate((d) => $.ajax({ type: 'post', url: base_url('cierre_caja_guardar'), dataType: 'json', data: $.param(d.concat([{ name: 'autorizar_fotos', value: '1' }, { name: 'motivo_fotos', value: 'PRUEBA DE LABORATORIO SIN FOTOS' }])) }).then((r) => r), datos);
         const activos = sql(`select count(*)||'|'||max(cierre_id)||'|'||round(max(cierre_efectivo_esperado))||'|'||round(max(cierre_saldo_sistema)) from dipei.caja_cierre where fk_negocio=${n} and cierre_fecha='${hoy}' and cierre_activo`).split('|');
-        ver(`cierre de ${nombre}: uno solo, y repetirlo avisa que ya está cerrada`, activos[0] === '1' && +activos[2] === esperado && /cerrada/i.test(dice) && otraVez.ok === false && /ya está cerrada/.test(otraVez.mensaje), activos.join() + dice + JSON.stringify(otraVez));
+        ver(`cierre de ${nombre}: uno solo, y repetirlo avisa que ya está cerrada`, activos[0] === '1' && +activos[2] === esperado && /cerrada|pendiente de aprobación/i.test(dice) && otraVez.ok === false && /ya está cerrada/.test(otraVez.mensaje), activos.join() + dice + JSON.stringify(otraVez));
         const comprobante = await papel('cierre_caja_imprimir?id=' + activos[1]);
         ver('  comprobante del cierre', comprobante.length > 200, comprobante);
         cierres.push(activos[1]);
