@@ -4,7 +4,7 @@
 |---|---|
 | Estado | Verificado en Diamantes (laboratorio) · sin activar en Nginx |
 | Riesgo | Medio desde WCD-FEAT-064: crea y borra archivos de respaldo y bases `_verif_` (Estado del Sistema sigue en solo lectura) |
-| Permisos | 100 (Copias de Seguridad), 101 (Estado del Sistema); 102 para descargar, eliminar, retención, restaurar y borrar la base de verificación |
+| Permisos | 100 (Copias de Seguridad), 101 (Estado del Sistema); 102 para eliminar, retención, restaurar y borrar la base de verificación; descargar es un permiso por persona (`7-reglas-caja-bajas-permisos.md`) |
 
 ## 1. Origen (CodeIgniter, solo referencia: Proyectodiamantes 3.9.0)
 
@@ -61,7 +61,7 @@
 ## 8. Conservar y descargar (WCD-FEAT-063)
 
 * `respaldos_conservar` (POST AJAX, permiso 100): marca o desmarca `respaldo_conservar` solo en respaldos con estado OK; responde `{ok, mensaje}` como CI.
-* `respaldos_descargar` (POST, permisos 100 y 102): envía el `.dump` (o el `.zip` con `parte=archivos`) solo si el respaldo está OK, el nombre es válido y el archivo está dentro de `BACKUP_DIR`; suma `descargas`, fija `descargado_fecha` y `descargado_por` (el disparador de auditoría lo deja en Eventos). Mismas cabeceras que CI (`Content-Disposition`, `Content-Length`, `Cache-Control: no-store, private`, `X-Respaldo-SHA256`), comprobadas a mano con curl en las dos aplicaciones: archivo con el mismo md5.
+* `respaldos_descargar` (POST, permiso 100 y autorización del dueño): envía el `.dump` (o el `.zip` con `parte=archivos`) solo si el respaldo está OK, el nombre es válido y el archivo está dentro de `BACKUP_DIR`; suma `descargas`, fija `descargado_fecha` y `descargado_por` (el disparador de auditoría lo deja en Eventos). Mismas cabeceras que CI (`Content-Disposition`, `Content-Length`, `Cache-Control: no-store, private`, `X-Respaldo-SHA256`), comprobadas a mano con curl en las dos aplicaciones: archivo con el mismo md5.
 * Pruebas: PHPUnit `tests/Feature/Sistema/RespaldosAccionesTest.php` (2); paridad en `4-sistema.php` (+18: conservar en cada estado, id inexistente y con texto, sin AJAX, cajero; descargar bd, archivos, parte rara, archivo ausente, sin zip, con error, eliminado, por GET, cajero y jefe), con el efecto en `dipei.respaldo`. Todos iguales el 2026-12-22.
 * Observación para el dueño: en el laboratorio el usuario jefe de prueba (perfil 2, sin administrador) tiene el permiso 102 y puede descargar la copia completa de la base. Conviene revisar quién tiene 102 en producción.
 

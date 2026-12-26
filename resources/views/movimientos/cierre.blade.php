@@ -57,6 +57,18 @@ $cambio = $cierre ? round((float) $r['saldo_sistema'] - (float) $cierre->cierre_
 						<div class="card mb-3" id="ccCerrado">
 							<div class="card-header"><i class="fa fa-lock"></i> Caja cerrada · No. {!! (int) $cierre->cierre_id !!}</div>
 							<div class="card-body">
+								@if ($aprobacion = $aprobaciones[(int) $cierre->cierre_id] ?? null)
+									<div class="alert alert-{{ $aprobacion->peticion_estado === 'aprobada' ? 'success' : 'warning' }}" id="ccAprobacion" role="status">
+										@if ($aprobacion->peticion_estado === 'aprobada')
+											<i class="fa fa-circle-check" aria-hidden="true"></i> Diferencia aprobada por <strong>{{ $aprobacion->resuelve }}</strong> el {{ $aprobacion->resuelta }}. {{ $aprobacion->peticion_respuesta }}
+										@else
+											<i class="fa fa-hourglass-half" aria-hidden="true"></i> <strong>Pendiente de aprobación.</strong> La diferencia la debe aprobar un administrador (petición N.º {{ $aprobacion->peticion_id }}).
+											@if ($esAdministrador)
+												<a class="alert-link" href="{!! base_url('peticiones') !!}">Revisar en Peticiones</a>
+											@endif
+										@endif
+									</div>
+								@endif
 								@php if (abs($cambio) >= 1): @endphp
 									<div class="alert alert-danger" id="ccCambio">
 										<i class="fa fa-triangle-exclamation"></i>
@@ -131,6 +143,9 @@ $cambio = $cierre ? round((float) $r['saldo_sistema'] - (float) $cierre->cierre_
 										<textarea class="form-control" id="ccObservacion" name="observacion" rows="2" maxlength="300" aria-describedby="ccObsAyuda ccObsEstado"></textarea>
 										{{-- WCD-UX-001: aviso en vivo del mínimo de 10 caracteres cuando el arqueo no cuadra (pedido del dueño, 2026-12-22). --}}
 										<small class="form-text d-none" id="ccObsEstado" aria-live="polite"></small>
+										@if ($apruebaDiferencias)
+											<small class="form-text text-muted">Si hay diferencia, el cierre queda pendiente hasta que un administrador la apruebe.</small>
+										@endif
 									</div>
 								</div>
 								<div class="card-footer">
@@ -201,6 +216,8 @@ $cambio = $cierre ? round((float) $r['saldo_sistema'] - (float) $cierre->cierre_
 												<span class="badge badge-secondary" title="{!! html_escape($h->cierre_motivo_reabre) !!}">Reabierto por {!! html_escape($h->usuario_reabre) !!}</span>
 											@php elseif ($cambiado): @endphp
 												<span class="badge badge-danger">Cambió después del cierre</span>
+											@php elseif (($aprobaciones[(int) $h->cierre_id]->peticion_estado ?? '') === 'pendiente'): @endphp
+												<span class="badge badge-warning">Pendiente de aprobación</span>
 											@php else: @endphp
 												<span class="badge badge-success">Cerrado</span>
 											@php endif; @endphp

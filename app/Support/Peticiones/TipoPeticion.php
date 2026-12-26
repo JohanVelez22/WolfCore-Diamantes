@@ -14,6 +14,8 @@ enum TipoPeticion: string
     case AnularMovimiento = 'anular_movimiento';
     case AnularOperacion = 'anular_operacion';
     case ActualizarCliente = 'actualizar_cliente';
+    case DiferenciaCaja = 'diferencia_caja';
+    case BajaArticulo = 'baja_articulo';
 
     public function titulo(): string
     {
@@ -23,6 +25,8 @@ enum TipoPeticion: string
             self::AnularMovimiento => 'Anular un ingreso o egreso de caja',
             self::AnularOperacion => 'Anular una operación',
             self::ActualizarCliente => 'Actualizar los datos de un cliente',
+            self::DiferenciaCaja => 'Diferencia en el cierre de caja',
+            self::BajaArticulo => 'Dar de baja un artículo',
         };
     }
 
@@ -40,6 +44,8 @@ enum TipoPeticion: string
             self::AnularMovimiento => 'fa fa-ban',
             self::AnularOperacion => 'fa fa-ban',
             self::ActualizarCliente => 'fa fa-user-pen',
+            self::DiferenciaCaja => 'fa fa-scale-unbalanced',
+            self::BajaArticulo => 'fa fa-thumbs-down',
         };
     }
 }

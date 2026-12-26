@@ -1,6 +1,6 @@
 @extends('layouts.ci')
 
-{{-- WCD-REQ-001/003 · Bandeja de peticiones (no existe en CodeIgniter). Variables: $esAdmin, $delNegocio, $mias.
+{{-- WCD-REQ-001/003 · Bandeja de peticiones (no existe en CodeIgniter). Variables: $esAdmin, $delNegocio, $otrasSedes, $mias, $usuarioId.
      Las peticiones nacen en su pantalla normal (modo revisión); aquí el administrador las resuelve y el usuario ve su respuesta. --}}
 @php
 	use App\Services\Peticiones\PeticionesService as P;
@@ -15,7 +15,13 @@
 		$t = \App\Support\Peticiones\TipoPeticion::tryFrom((string) $tipo);
 		return $t ? $t->titulo() : (string) $tipo;
 	};
-	$pendientes = array_values(array_filter($delNegocio, fn ($p) => $p->peticion_estado === 'pendiente'));
+	$pendientes = array_merge(array_values(array_filter($delNegocio, fn ($p) => $p->peticion_estado === 'pendiente')), $otrasSedes);
+	// Qué pasa al aprobar y al rechazar, según el tipo
+	$textos = fn ($p) => match ($p->peticion_tipo) {
+		'diferencia_caja' => array('Aprobar la diferencia', 'El cierre queda en firme con su diferencia y su nombre como responsable de la aprobación.', 'Motivo: se reabre para volver a contar', 'Rechazar y reabrir'),
+		'baja_articulo' => array('Aprobar la baja', 'El artículo sale del inventario y queda la constancia con su nombre.', 'Motivo del rechazo', 'Rechazar'),
+		default => array('Aprobar y aplicar', 'Se aplicará el cambio en su nombre.', 'Motivo del rechazo', 'Rechazar'),
+	};
 	$resueltas = array_values(array_filter($delNegocio, fn ($p) => $p->peticion_estado !== 'pendiente'));
 @endphp
 
@@ -25,7 +31,7 @@
 			<div class="content-heading">
 				<div>
 					{{ $esAdmin ? 'Peticiones' : 'Mis solicitudes' }} <i class="fa fa-inbox"></i>
-					<small>{{ $esAdmin ? 'Apruebe o rechace los cambios que piden los usuarios de la sede. Al aprobar, el cambio se aplica solo y queda en Eventos con su nombre.' : 'Lo que envió a revisión desde Anular, Modificar compras o Actualizar clientes, y lo que respondió el administrador.' }}</small>
+					<small>{{ $esAdmin ? 'Apruebe o rechace los cambios que piden los usuarios de la sede. Al aprobar, el cambio se aplica solo y queda en Eventos con su nombre.' : 'Lo que envió para aprobación, como un cierre con diferencia o una baja, y lo que respondió el administrador.' }}</small>
 				</div>
 			</div>
 
@@ -34,26 +40,31 @@
 				<div class="card-header"><strong><i class="fa fa-hourglass-half"></i> Por resolver ({{ count($pendientes) }})</strong></div>
 				<div class="card-body">
 					@forelse ($pendientes as $p)
+						@php [$botonAprobar, $alAprobar, $ayudaRechazo, $botonRechazar] = $textos($p); $propia = (int) $p->fk_usuario_solicita === $usuarioId; @endphp
 						<article class="wc-pet" aria-labelledby="pet-{{ $p->peticion_id }}">
 							<div class="wc-pet-cabeza">
-								<h3 id="pet-{{ $p->peticion_id }}" class="wc-pet-titulo">N.º {{ $p->peticion_id }} · {{ $titulo($p->peticion_tipo) }}</h3>
+								<h3 id="pet-{{ $p->peticion_id }}" class="wc-pet-titulo">N.º {{ $p->peticion_id }} · {{ $titulo($p->peticion_tipo) }}@if (! empty($p->sede)) · {{ $p->sede }}@endif</h3>
 								<span class="badge badge-warning"><i class="fa fa-hourglass-half"></i> Pendiente</span>
 							</div>
 							<p class="wc-pet-resumen">{{ $p->peticion_resumen }}</p>
 							<p class="wc-pet-motivo"><strong>Motivo:</strong> {{ $p->peticion_motivo }}</p>
 							<p class="wc-pet-meta"><i class="fa fa-user"></i> Pidió <strong>{{ $p->solicita_usuario }}</strong> el {{ $fecha($p->peticion_fecha) }}</p>
 							<div class="wc-pet-acciones">
+								@if ($propia)
+								<p class="wc-pet-form mb-0 text-muted"><i class="fa fa-user-lock" aria-hidden="true"></i> Es suya: la debe aprobar otro administrador.</p>
+								@else
 								{!! form_open('peticiones/aprobar', 'class="wc-pet-form"') !!}
 									<input type="hidden" name="peticion" value="{{ $p->peticion_id }}">
 									<label class="sr-only" for="nota-{{ $p->peticion_id }}">Nota (opcional)</label>
 									<input class="form-control form-control-sm" id="nota-{{ $p->peticion_id }}" name="nota" maxlength="300" placeholder="Nota (opcional)">
-									<button type="submit" class="btn btn-success btn-sm" data-wc-confirmar="Se aplicará el cambio en su nombre. ¿Aprobar la petición N.º {{ $p->peticion_id }}?"><i class="fa fa-check"></i> Aprobar y aplicar</button>
+									<button type="submit" class="btn btn-success btn-sm" data-wc-confirmar="{{ $alAprobar }} ¿Aprobar la petición N.º {{ $p->peticion_id }}?"><i class="fa fa-check"></i> {{ $botonAprobar }}</button>
 								</form>
+								@endif
 								{!! form_open('peticiones/rechazar', 'class="wc-pet-form"') !!}
 									<input type="hidden" name="peticion" value="{{ $p->peticion_id }}">
 									<label class="sr-only" for="resp-{{ $p->peticion_id }}">Motivo del rechazo</label>
-									<input class="form-control form-control-sm" id="resp-{{ $p->peticion_id }}" name="respuesta" maxlength="300" minlength="5" required placeholder="Motivo del rechazo">
-									<button type="submit" class="btn btn-outline-danger btn-sm"><i class="fa fa-xmark"></i> Rechazar</button>
+									<input class="form-control form-control-sm" id="resp-{{ $p->peticion_id }}" name="respuesta" maxlength="300" minlength="5" required placeholder="{{ $ayudaRechazo }}">
+									<button type="submit" class="btn btn-outline-danger btn-sm"><i class="fa fa-xmark"></i> {{ $botonRechazar }}</button>
 								</form>
 							</div>
 						</article>
@@ -84,6 +95,7 @@
 												<td data-titulo="Petición"><strong>{{ $titulo($p->peticion_tipo) }}</strong><br><small>{{ $p->peticion_resumen }}</small>
 													@if ($p->peticion_resultado)<br><small class="text-muted">{{ $p->peticion_resultado }}</small>@endif
 													@if ($p->peticion_respuesta)<br><small class="text-muted">Respuesta: {{ $p->peticion_respuesta }}</small>@endif
+													@if ($p->peticion_tipo === 'baja_articulo' && $p->peticion_estado === 'aprobada')<br><a href="{!! base_url('constancia_baja?compra='.(int) (json_decode($p->peticion_datos, true)['compra_id'] ?? 0)) !!}"><i class="fa fa-print"></i> Constancia</a>@endif
 												</td>
 												<td data-titulo="Pedida"><small>{{ $fecha($p->peticion_fecha) }}<br>por {{ $p->solicita_usuario }}</small></td>
 												<td data-titulo="Estado"><span class="badge badge-{{ $e[1] }}"><i class="fa {{ $e[2] }}"></i> {{ $e[0] }}</span></td>

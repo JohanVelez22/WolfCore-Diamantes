@@ -98,6 +98,29 @@ class CierreCajaTest extends TestCase
         $this->assertSame('CONTRATOS: 181728 (0 foto(s)). MOTIVO: SE SUBEN MAÑANA', $falso->recibido['fotos_pendientes']);
     }
 
+    /** R-006: con la regla prendida, la respuesta avisa que la diferencia queda por aprobar. */
+    public function test_con_diferencia_avisa_que_falta_la_aprobacion(): void
+    {
+        $this->app->instance(Configuracion::class, new class extends Configuracion
+        {
+            public function todos(): array
+            {
+                return [];
+            }
+
+            public function booleano(string $clave, bool $defecto = false): bool
+            {
+                return $clave === 'cierre_diferencia_aprueba';
+            }
+        });
+        $falso = $this->falso(esperado: 574501.0);
+        $this->guardar(['observacion' => 'Falta un peso en monedas'])
+            ->assertJsonPath('aviso', 'El cierre queda pendiente: un administrador debe aprobar la diferencia en Peticiones.');
+
+        $falso->esperado = 574500.0;
+        $this->guardar()->assertJsonMissingPath('aviso');
+    }
+
     public function test_error_de_base_al_guardar_y_reabrir(): void
     {
         DB::shouldReceive('transaction')->twice()->andThrow(new QueryException('pgsql', 'INSERT INTO dipei.caja_cierre', [], new PDOException('fallo')));
@@ -126,7 +149,7 @@ class CierreCajaTest extends TestCase
             public array $recibido = [];
 
             /** @param list<array{id: int, contrato: string, tipo: string, fotos: int}> $sinFotos */
-            public function __construct(private float $esperado, private array $sinFotos) {}
+            public function __construct(public float $esperado, private array $sinFotos) {}
 
             public function resumen(int $negocio, string $fecha): array
             {

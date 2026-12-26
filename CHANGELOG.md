@@ -8,6 +8,14 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 * WCD-DOC-014 · Respuestas del dueño del 26 de diciembre registradas en las reglas de negocio (adelantos, dinero entre sedes, caja, descuentos, bajas y descarga de respaldos). Todavía no cambian el programa.
 
+### Reglas del dueño
+
+* WCD-NEG-001 · Una sede en solo consulta la puede habilitar para operar un administrador, con motivo, y devolverla a consulta. Queda el historial de quién y cuándo.
+* WCD-REQ-004 · Todo cierre de caja con diferencia queda pendiente hasta que lo aprueba un administrador, de la sede o de la oficina. Si lo rechaza, el cierre se reabre (requiere actualizar también Proyectodiamantes).
+* WCD-REQ-005 · Dar de baja un artículo es una solicitud con motivo: sale del inventario cuando un administrador la aprueba, con constancia. Informe de bajas para el contador, con Excel (requiere actualizar también Proyectodiamantes).
+* WCD-SEC-014 · Descargar una copia de la base es un permiso por persona que da y quita el dueño, con registro de cada descarga y cada intento (requiere actualizar también Proyectodiamantes).
+* WCD-QA-006 · Prueba de navegador de esas cuatro reglas.
+
 ### Interfaz
 
 * WCD-FIN-011 · Una prórroga de otra sucursal pagada por banco ya no queda como dinero por entregar: la cuenta es la misma para todas. En un pago mixto se debe solo el efectivo. Dónde se pagó y de qué sucursal es el contrato se ve en «Pagadas por banco», en el historial del contrato y en los informes de caja (requiere correr otra vez `2026-12_prorrogas_entre_sedes.sql`).

@@ -12,6 +12,10 @@ use stdClass;
  */
 class BajaService
 {
+    /** @var array<int, string> respuesta negativa de fn_compra_baja y fn_baja_solicitar => aviso */
+    public const CODIGOS = [-995 => 'Esa compra ya tiene una solicitud de baja por aprobar', -996 => 'Escriba el motivo de la baja (mínimo 10 caracteres)',
+        -997 => 'La compra no existe', -998 => 'La compra está anulada', -999 => 'La compra no está para venta'];
+
     /** Compra directa (tipo 2 o 5) por número en el negocio (la última si hay varias). */
     public function compra(mixed $numero, mixed $negocio, int $tipo): ?stdClass
     {
@@ -23,6 +27,22 @@ class BajaService
     public function darBaja(mixed $compra, mixed $negocio, mixed $usuario, string $observacion): int
     {
         return (int) DB::selectOne('SELECT dipei.fn_compra_baja(?, ?, ?, ?) AS respuesta', [(int) $compra, (int) $negocio, (int) $usuario, $observacion])->respuesta;
+    }
+
+    /** Solicita la baja (R-009, dipei.fn_baja_solicitar): devuelve el número de la petición o un código de CODIGOS. */
+    public function solicitar(mixed $compra, mixed $negocio, mixed $usuario, string $observacion): int
+    {
+        return (int) DB::selectOne('SELECT dipei.fn_baja_solicitar(?, ?, ?, ?) AS respuesta', [(int) $compra, (int) $negocio, (int) $usuario, $observacion])->respuesta;
+    }
+
+    /** Petición con la que se aprobó la baja (null si fue directa o de un lote de oro). */
+    public function solicitud(int $compra): ?stdClass
+    {
+        return ConsultaCi::fila("SELECT p.peticion_id, p.peticion_motivo, p.peticion_respuesta, to_char(p.peticion_fecha, 'YYYY-MM-DD HH24:MI') AS fecha,
+                s.usuario_usuario AS solicita, s.usuario_nombre AS solicita_nombre
+            FROM dipei.peticion p LEFT JOIN dipei.usuario s ON s.usuario_id = p.fk_usuario_solicita
+            WHERE p.peticion_tipo = 'baja_articulo' AND p.peticion_estado = 'aprobada' AND p.peticion_datos::jsonb ->> 'compra_id' = ?
+            ORDER BY p.peticion_id DESC LIMIT 1", [(string) $compra]);
     }
 
     /** Compra dada de baja del negocio con el motivo, quién y cuándo (para la constancia). */

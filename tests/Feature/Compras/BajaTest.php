@@ -60,6 +60,30 @@ class BajaTest extends TestCase
         $this->darBaja('2')->assertOk()->assertExactJson(['exito' => 'La compra 1234 fue dada de baja', 'compra_id' => 77]);
     }
 
+    /** R-009: con la aprobación prendida la baja es una solicitud; el inventario no cambia. */
+    public function test_con_aprobacion_la_baja_queda_como_solicitud(): void
+    {
+        $this->app->instance(Configuracion::class, new class extends Configuracion
+        {
+            public function todos(): array
+            {
+                return [];
+            }
+
+            public function booleano(string $clave, bool $defecto = false): bool
+            {
+                return $clave === 'baja_con_aprobacion';
+            }
+        });
+        $bajas = $this->falso(501);
+        $this->darBaja('2')->assertOk()->assertJsonPath('solicitud', 501)->assertJsonMissingPath('compra_id');
+        $this->assertSame(['ARTÍCULO DAÑADO EN VITRINA'], $bajas->solicitudes);
+        $this->assertSame([], $bajas->motivos);
+
+        $bajas->resultado = -995;
+        $this->darBaja('2')->assertExactJson(['error' => 'Esa compra ya tiene una solicitud de baja por aprobar']);
+    }
+
     private function darBaja(string $tipo): TestResponse
     {
         return $this->conSesion()->withHeader('X-Requested-With', 'XMLHttpRequest')->post('/dar_baja_compra', ['csrf_diamond' => 'ficha',
@@ -73,7 +97,10 @@ class BajaTest extends TestCase
             /** @var list<string> */
             public array $motivos = [];
 
-            public function __construct(private int $resultado) {}
+            /** @var list<string> */
+            public array $solicitudes = [];
+
+            public function __construct(public int $resultado) {}
 
             public function compra(mixed $numero, mixed $negocio, int $tipo): ?stdClass
             {
@@ -83,6 +110,13 @@ class BajaTest extends TestCase
             public function darBaja(mixed $compra, mixed $negocio, mixed $usuario, string $observacion): int
             {
                 $this->motivos[] = $observacion;
+
+                return $this->resultado;
+            }
+
+            public function solicitar(mixed $compra, mixed $negocio, mixed $usuario, string $observacion): int
+            {
+                $this->solicitudes[] = $observacion;
 
                 return $this->resultado;
             }

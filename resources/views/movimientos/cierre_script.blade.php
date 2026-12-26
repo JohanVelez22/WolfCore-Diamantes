@@ -99,7 +99,7 @@
 			$.ajax({ type: 'post', url: urlBase + 'cierre_caja_guardar', dataType: 'json', data: $.param(datos) })
 			.done(function(r){
 				if (r.ok) {
-					swal({ title: '¡Caja cerrada!', text: '¿Desea imprimir el comprobante del cierre?', icon: 'success', buttons: ['No', 'Imprimir'] })
+					swal({ title: r.aviso ? 'Cierre pendiente de aprobación' : '¡Caja cerrada!', text: (r.aviso ? r.aviso + ' ' : '') + '¿Desea imprimir el comprobante del cierre?', icon: r.aviso ? 'info' : 'success', buttons: ['No', 'Imprimir'] })
 					.then(function(imp){ if (imp) window.open(r.imprimir, '_blank', 'noopener'); location.reload(); });
 				} else if (r.codigo === 'fotos') {
 					boton.prop('disabled', false);

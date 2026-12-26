@@ -11,6 +11,7 @@ use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
 use App\Support\Interfaz;
 use App\Support\Permisos;
+use App\Support\Peticiones\ReglasAprobacion;
 use App\Support\Vista;
 use Closure;
 use Illuminate\Http\Request;
@@ -48,7 +49,7 @@ class NotificacionesController extends Controller
 
     public function __construct(private NotificacionesService $notificaciones, private CierreCajaService $cierres,
         private SesionCi $sesion, private Permisos $permisos, private Configuracion $configuracion,
-        private CuentasSedesService $cuentas) {}
+        private CuentasSedesService $cuentas, private ReglasAprobacion $reglas) {}
 
     public function index(Request $request): Response
     {
@@ -113,7 +114,7 @@ class NotificacionesController extends Controller
             }
         }
 
-        if (config('wolfcore.peticiones.activo') && Interfaz::nueva($request)) {
+        if ((config('wolfcore.peticiones.activo') && Interfaz::nueva($request)) || $this->reglas->diferenciaCaja() || $this->reglas->bajas()) {
             $propias = [];
             $this->gruposPeticiones($propias, $negocio);
             $grupos = [...$propias, ...$grupos];
@@ -127,7 +128,7 @@ class NotificacionesController extends Controller
     }
 
     /**
-     * WCD-REQ-003 (solo en el diseño nuevo, con la bandeja prendida): al administrador, las peticiones por aprobar de la
+     * WCD-REQ-003 (en el diseño nuevo con la bandeja prendida, y siempre con las reglas R-006 o R-009): al administrador, las peticiones por aprobar de la
      * sede; a quien pidió, la respuesta de las suyas hasta que abra Mis solicitudes. Van de primeras en la campana.
      *
      * @param  list<array<string, mixed>>  $grupos
@@ -137,11 +138,12 @@ class NotificacionesController extends Controller
         $url = Vista::url('peticiones');
         $peticiones = app(PeticionesService::class);
         if ($this->sesion->get('admin') === 't') {
-            $pendientes = $peticiones->pendientesDelNegocio($negocio, self::MAX_ITEMS);
+            $otras = $this->reglas->diferenciaCaja() ? $peticiones->diferenciasDeOtrasSedes(array_map('intval', array_keys((array) $this->sesion->get('negocios', []))), $negocio) : [];
+            $pendientes = array_slice([...$peticiones->pendientesDelNegocio($negocio, self::MAX_ITEMS), ...$otras], 0, self::MAX_ITEMS);
             if ($pendientes) {
                 $grupos[] = ['clave' => 'peticiones_pendientes', 'titulo' => 'Peticiones por aprobar', 'icono' => 'fa-solid fa-inbox', 'tono' => 'warning',
-                    'cantidad' => $peticiones->pendientes($negocio), 'url' => $url,
-                    'items' => array_map(fn (stdClass $p): array => ['texto' => 'N.º '.$p->peticion_id.' · '.$this->recortar((string) $p->peticion_resumen, 70),
+                    'cantidad' => $peticiones->pendientes($negocio) + count($otras), 'url' => $url,
+                    'items' => array_map(fn (stdClass $p): array => ['texto' => 'N.º '.$p->peticion_id.' · '.$this->recortar((empty($p->sede) ? '' : $p->sede.' · ').$p->peticion_resumen, 70),
                         'detalle' => 'Pidió '.$p->solicita_usuario.' el '.PeticionesService::fechaLegible($p->peticion_fecha), 'url' => $url], $pendientes)];
             }
         }
@@ -205,7 +207,8 @@ class NotificacionesController extends Controller
                 continue;
             }
             $cambio = round((float) $k->saldo_actual - (float) $k->cierre_saldo_sistema);
-            if (abs((float) $k->cierre_diferencia) >= 1 || abs($cambio) >= 1) {
+            // Con la regla R-006 la diferencia ya sale en las peticiones hasta que se resuelve
+            if ((abs((float) $k->cierre_diferencia) >= 1 && ! $this->reglas->diferenciaCaja()) || abs($cambio) >= 1) {
                 $revisar[] = ['texto' => 'Cierre del '.$k->cierre_fecha.' ('.$k->usuario.')',
                     'detalle' => abs($cambio) >= 1 ? 'Cambió después del cierre: $'.$this->dinero($cambio) : 'Diferencia en el arqueo: $'.$this->dinero($k->cierre_diferencia),
                     'url' => Vista::url('cierre_caja?fecha='.$k->cierre_fecha)];

@@ -72,7 +72,7 @@
 	<a class="dl-saltar" href="#dl-contenido">Saltar al contenido</a>
 	@if ($negocioCerrado)
 		<div class="dl-cerrado" role="status"><i class="fa fa-lock" aria-hidden="true"></i>
-			<span><b>{{ $negocioCerrado }}</b> es un negocio cerrado: solo consulta. Las operaciones nuevas y los cambios no se guardan.</span></div>
+			<span><b>{{ $negocioCerrado }}</b> es un negocio cerrado: solo consulta. Las operaciones nuevas y los cambios no se guardan.@if ($esAdmin && substr($control, 154, 1) === '1') <a href="{!! base_url('sedes_consulta') !!}">Habilitar para operar</a>@endif</span></div>
 	@endif
 	<div class="wrapper">
 		<!-- top navbar-->
@@ -250,7 +250,7 @@
 							<span>Panel</span>
 						</a>
 					</li>
-					@if ($interfazNueva && config('wolfcore.peticiones.activo'))
+					@if ($interfazNueva && config('wolfcore.peticiones.activo') && ! app(\App\Support\Permisos::class)->tiene(\App\Http\Controllers\Peticiones\PeticionesController::MENU))
 						{{-- WCD-REQ-001/003: el administrador ve la bandeja; los demás, las pantallas que pueden usar en modo revisión --}}
 						@php
 							$peticionesAdmin = $sesion->get('admin') === 't';
