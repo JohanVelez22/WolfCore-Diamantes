@@ -91,3 +91,9 @@ Durante la migración se copia el comportamiento de CodeIgniter tal cual, para q
 * **Dónde:** vistas heredadas: `tipoInventario`, `anularOperaciones`, `duplicarOperaciones`, `tipo`, `negocio` (resoluciones) y `dl-tab-vtPanel`.
 * **Efecto:** ninguno visible; los guiones los buscan dentro de su formulario.
 * **Estado:** conservado; cambiarlos exige tocar también los guiones compartidos.
+
+## H-14 · Consulta de un contrato retirado: los meses que muestra no son los suyos
+
+* **Dónde:** `compras/M_ConsultaCompras::consultarTiempoTranscurrido` (original y Proyectodiamantes) y `ConsultaComprasService::mesesHastaRetiro`. Une el retiro por `retiro_compra`, que es el número del contrato, con el identificador interno de la compra.
+* **Efecto:** en un contrato ya retirado, «Meses» sale en cero o con los meses de otro contrato. Es solo lo que se ve en la consulta: no cambia lo cobrado, la caja ni los informes.
+* **Estado:** igual en los dos programas. Por decidir con el dueño (pregunta 064): se propone contar desde la fecha del contrato hasta su propio retiro.
