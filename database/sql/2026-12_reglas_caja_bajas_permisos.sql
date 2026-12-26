@@ -140,7 +140,8 @@ DROP TRIGGER IF EXISTS tr_cierre_reabierto ON dipei.caja_cierre;
 CREATE TRIGGER tr_cierre_reabierto AFTER UPDATE OF cierre_activo ON dipei.caja_cierre
 	FOR EACH ROW WHEN (OLD.cierre_activo AND NOT NEW.cierre_activo) EXECUTE FUNCTION dipei.fn_cierre_reabierto();
 
--- Estas dos peticiones solo las resuelve un administrador activo; nadie aprueba la suya, y lo resuelto no cambia.
+-- Estas peticiones solo las resuelve un administrador activo, y lo resuelto no cambia. Nadie aprueba la suya, salvo la
+-- diferencia de caja y la baja de un administrador (WCD-REQ-009, respuesta del dueño): con motivo, y la nota lo deja dicho.
 CREATE OR REPLACE FUNCTION dipei.fn_peticion_resuelve_admin()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -153,7 +154,13 @@ BEGIN
 		RAISE EXCEPTION 'DL: Solo un administrador puede resolver esta petición.' USING ERRCODE = 'P0001';
 	END IF;
 	IF NEW.peticion_estado = 'aprobada' AND NEW.fk_usuario_resuelve = OLD.fk_usuario_solicita THEN
-		RAISE EXCEPTION 'DL: No puede aprobar una petición suya: debe hacerlo otro administrador.' USING ERRCODE = 'P0001';
+		IF OLD.peticion_tipo NOT IN ('diferencia_caja', 'baja_articulo') THEN
+			RAISE EXCEPTION 'DL: No puede aprobar una petición suya: debe hacerlo otro administrador.' USING ERRCODE = 'P0001';
+		END IF;
+		IF length(btrim(coalesce(NEW.peticion_respuesta, ''))) < 10 THEN
+			RAISE EXCEPTION 'DL: Escriba por qué aprueba su propia petición (mínimo 10 caracteres).' USING ERRCODE = 'P0001';
+		END IF;
+		NEW.peticion_respuesta := left('Aprobada por quien la pidió: ' || btrim(NEW.peticion_respuesta), 300);
 	END IF;
 	RETURN NEW;
 END;

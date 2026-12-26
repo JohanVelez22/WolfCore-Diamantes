@@ -13,7 +13,9 @@ Valen igual en CodeIgniter y en Laravel porque viven en la base: `database/sql/2
 | R-010 | Descarga todo administrador activo (`usuario_admin`). Un administrador le da el permiso a otra persona, con motivo, y se lo quita; el 102 ya no alcanza. Cada descarga y cada intento quedan anotados, y sin anotación no hay descarga | Copias de Seguridad › Quién puede descargar (solo un administrador ve la lista y el registro) |
 | R-057 | Nadie registra ni anula con más de 3 días hacia atrás (`dias_atras_maximo`), tampoco un administrador. Quien tenía menos días en su usuario conserva los suyos. Un administrador amplía el plazo de una sede, una persona o todas, con motivo y fecha de fin; al vencer o al quitarla vuelven los 3 días. Funciona sin volver a iniciar sesión | Opciones › Días hacia Atrás (`dias_atras`, permiso 156 **y** administrador) |
 
-Nadie aprueba lo suyo: la diferencia o la baja de un administrador la aprueba otro. Lo comprueba también la base (`tr_peticion_resuelve_admin`).
+**Lo que pide el propio administrador (WCD-REQ-009, dueño 2026-12-26).** Hay una sola cuenta administradora, así que su diferencia de caja o su baja la puede aprobar ella misma, solo si escribe el motivo (mínimo 10 caracteres). La nota queda como «Aprobada por quien la pidió: …» y se ve en Peticiones, en el cierre, en su PDF y en la constancia de baja. Lo exige y lo anota la base (`fn_peticion_resuelve_admin`), también a quien escriba directo. Los demás tipos de petición siguen sin poder aprobarse por quien los pidió: el administrador hace esos cambios en su pantalla.
+
+Si `2026-12_reglas_caja_bajas_permisos.sql` ya estaba aplicado, repetirlo **antes** de actualizar el programa: con la versión anterior la base rechaza esa aprobación.
 
 ## 2. Interruptores
 

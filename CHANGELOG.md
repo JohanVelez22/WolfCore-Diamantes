@@ -15,6 +15,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 ### Reglas del dueño
 
 * WCD-NEG-001 · Una sede en solo consulta la puede habilitar para operar un administrador, con motivo, y devolverla a consulta. Queda el historial de quién y cuándo.
+* WCD-REQ-009 · El administrador puede aprobar su propia diferencia de caja o baja si escribe el motivo; queda anotado que la aprobó quien la pidió. Hay que repetir `2026-12_reglas_caja_bajas_permisos.sql`.
 * WCD-REQ-004 · Todo cierre de caja con diferencia queda pendiente hasta que lo aprueba un administrador, de la sede o de la oficina. Si lo rechaza, el cierre se reabre (requiere actualizar también Proyectodiamantes).
 * WCD-REQ-005 · Dar de baja un artículo es una solicitud con motivo: sale del inventario cuando un administrador la aprueba, con constancia. Informe de bajas para el contador, con Excel (requiere actualizar también Proyectodiamantes).
 * WCD-SEC-014, WCD-SEC-015 · Las copias de la base las descargan los administradores. Ellos le dan el permiso a otra persona y se lo quitan desde Copias de Seguridad, con motivo. Queda registro de cada descarga y cada intento. Ya no hay que nombrar a nadie en la base (requiere actualizar también Proyectodiamantes).
