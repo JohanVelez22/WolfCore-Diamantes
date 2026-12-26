@@ -111,6 +111,18 @@ Reglas R-013 y R-014 del dueño. Requieren `database/sql/2026-12_contrato_alto_y
 * Un precontrato oculto no se borra: «Ver los de 8 días o más» lo muestra. Eliminarlo pide confirmación y no toca `dipei` ni el consecutivo.
 * Pruebas: `tests/Financiero/contrato_alto.php` y `tests/Interfaz/contrato_alto_y_precontratos.cjs`.
 
+### 12.1 Valor sugerido (WCD-FIN-018, 2026-12-26)
+
+Regla R-015 del dueño. Requiere `database/sql/2026-12_contrato_valor_sugerido.sql`, después de la anterior. Ajuste `contrato_sugerido_aprueba` (encendido al instalar).
+
+* Valor sugerido = peso del oro, o peso total si no se escribió, por el valor por gramo de Contrato de la pureza en esa sede (Gerencia › Avalúo de Joyas). Lo calcula `dipei.fn_valor_sugerido`, igual que la ayuda que ya salía debajo del valor.
+* Igual o por debajo en un artículo: el cajero pide la aprobación con el motivo; el administrador ve lo que vale y lo sugerido. Por encima: sale un aviso y se guarda.
+* La aprobación es la de la sección 12. Aquí el contrato debe valer exactamente lo aprobado: si cambia, se pide de nuevo. Con las dos reglas a la vez basta una aprobación.
+* En Modificar, un artículo nuevo por el valor sugerido o por menos solo lo agrega un administrador. Corregir el peso o la pureza de un contrato ya guardado no se vuelve a comparar.
+* Lo exige la base con `tr_contrato_sugerido` al escribir los artículos. `fn_compra_nueva` y `fn_compra_modificar` le dicen qué compra revisar; una carga de datos no pasa por la regla.
+* Consecuencia: si el precio por gramo de Contrato es el que se paga normalmente, casi todos los contratos de oro van a pedir aprobación. El precio por gramo o el ajuste se cambian desde el programa.
+* Pruebas: `tests/Financiero/valor_sugerido.php` y `tests/Interfaz/valor_sugerido.cjs`.
+
 ## 13. Fotos con recuadro (WCD-UX-021, 2026-12-26)
 
 Regla R-016: hasta 3 fotos y con una basta. En el diseño nuevo cada foto tiene su recuadro: todos los artículos, en la gramera y otra opcional (en vehículos, el vehículo completo y dos opcionales). La cámara dice cuál se está tomando. El servidor las recibe como antes, sin guardar a qué recuadro pertenecía cada una. Prueba: `tests/Interfaz/fotos_contrato.cjs`.

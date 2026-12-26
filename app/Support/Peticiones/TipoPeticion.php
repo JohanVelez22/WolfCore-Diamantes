@@ -30,7 +30,7 @@ enum TipoPeticion: string
             self::DescuentoRetiro => 'Descuento en un retiro',
             self::DiferenciaCaja => 'Diferencia en el cierre de caja',
             self::BajaArticulo => 'Dar de baja un artículo',
-            self::ContratoAlto => 'Hacer un contrato de valor alto',
+            self::ContratoAlto => 'Hacer un contrato que necesita aprobación',
         };
     }
 

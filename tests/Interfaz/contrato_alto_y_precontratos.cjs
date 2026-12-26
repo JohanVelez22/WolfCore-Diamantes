@@ -214,7 +214,7 @@ const ver = (t, ok, d = '') => {
 
     const j = cliente();
     await escribir(q, j, [7000000]);
-    ver('al administrador le dice que queda aprobado por él', /queda aprobado por usted/.test(await texto(q)), await texto(q));
+    ver('al administrador le dice que queda aprobado por él', /queda aprobado por usted/i.test(await texto(q)), await texto(q));
     await aceptar(q);
     ver('y lo guarda directamente, a su nombre', sql(`select contratado::integer||'|'||fk_usuario_aprueba from dipei.contrato_alto where fk_persona=${j.id}`) === `7000000|${admin}`, await aviso(q));
     await cerrar(q);
@@ -225,7 +225,7 @@ const ver = (t, ok, d = '') => {
         nuevo = cliente();
     const guardar = (k, dias) =>
         sql(
-            `insert into dipei.compra_tmp (fk_negocio,fk_usuario,fk_avaluador,fk_persona,compra_fechaco,compra_plazo,compra_valactual,fecha_creacion_compra,fk_tipo_compra,deco_tmp,compra_sobre_tmp) values (${negocio},${cajero},${avaluador},${k.id},current_date,4,800000,now() - interval '${dias} days',1,'{"Articulos":[{"item":1,"grupo":"3","subgrupo":"47","detalle":"ANILLO VIEJO","precioso":"5","peso":"5","valor":"800,000"}]}',10) returning compra_tmp_id`,
+            `insert into dipei.compra_tmp (fk_negocio,fk_usuario,fk_avaluador,fk_persona,compra_fechaco,compra_plazo,compra_valactual,fecha_creacion_compra,fk_tipo_compra,deco_tmp,compra_sobre_tmp) values (${negocio},${cajero},${avaluador},${k.id},current_date,4,1000000,now() - interval '${dias} days',1,'{"Articulos":[{"item":1,"grupo":"3","subgrupo":"47","detalle":"ANILLO VIEJO","precioso":"5","peso":"5","valor":"1,000,000"}]}',10) returning compra_tmp_id`,
         ).split('\n')[0];
     const idViejo = guardar(viejo, 30);
     guardar(justo, 8);
@@ -252,7 +252,7 @@ const ver = (t, ok, d = '') => {
     ver('el consecutivo sigue igual', ultimoNumero() === numero && (await p.inputValue('#numero')) === proximo, numero + ' ' + proximo);
     await retomar(nuevo);
     await aceptar();
-    ver('un precontrato se abre y se guarda como contrato con el número siguiente', sql(`select compra_compra||'|'||compra_valorico::int from dipei.compra where fk_persona=${nuevo.id}`) === `${proximo}|800000`, proximo + ' ' + (await aviso()));
+    ver('un precontrato se abre y se guarda como contrato con el número siguiente', sql(`select compra_compra||'|'||compra_valorico::int from dipei.compra where fk_persona=${nuevo.id}`) === `${proximo}|1000000`, proximo + ' ' + (await aviso()));
     await cerrar();
 
     ver('sin errores de JavaScript ni del servidor', errores().length === 0, errores().join(' | '));

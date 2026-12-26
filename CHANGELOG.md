@@ -27,6 +27,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ### Contratos
 
+* WCD-FIN-018 · Un artículo recibido por su valor sugerido o por menos necesita la aprobación de un administrador; por encima, la pantalla solo avisa. Usa la misma solicitud de los contratos de valor alto. Se apaga en Configuración (requiere `2026-12_contrato_valor_sugerido.sql`).
 * WCD-UX-022 · Contratos, Renovaciones y Retroventa: los nombres de los campos tienen la misma letra grande que los datos. Los pesos conservan las palabras del programa anterior. Renovaciones muestra meses transcurridos, renovaciones pagadas y por pagar, y resalta la opción que deja el contrato al día.
 * WCD-FIN-017 · El cliente paga los meses que debe y abona a capital en una sola operación. El cajero escribe cuánto dinero trae y la pantalla lo reparte: primero los intereses y el resto a capital. Antes había que renovar primero.
 * WCD-FIN-016 · Abono mínimo y capital mínimo que debe quedar, $10.000 cada uno para empezar. Se cambian en Configuración; con 0 no hay mínimo.

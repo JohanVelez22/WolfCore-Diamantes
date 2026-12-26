@@ -77,7 +77,8 @@ class ComprasController extends Controller
             $datos['listaPreContratos'] = $this->compras->precontratos($tipoCompra);
             if (Interfaz::nueva()) {
                 $datos += ['listaGuiada' => true, 'diasPrecontrato' => $this->configuracion->entero('precontrato_dias_visible', 8),
-                    'contratoDesde' => $this->altos->desde(), 'esAdministrador' => $descuentos->esAdministrador((int) $this->sesion->get('usuarioId'))];
+                    'contratoDesde' => $this->altos->desde(), 'sugeridos' => $this->altos->sugeridos($tipoCompra, (int) $this->sesion->get('negocioId')),
+                    'esAdministrador' => $descuentos->esAdministrador((int) $this->sesion->get('usuarioId'))];
             }
         }
 
@@ -185,7 +186,11 @@ class ComprasController extends Controller
         $negocio = (int) $this->sesion->get('negocioId');
         $filas = $this->compras->listaPrecontratos($tipo, $negocio, $this->configuracion->entero('precontrato_dias_visible', 8));
         foreach ($filas as &$fila) {
-            $pedida = $this->altos->exigeAprobacion($tipo, $fila['valor']) ? $this->peticiones->ultimaDeContratoAlto($fila['persona'], $tipo, $negocio) : null;
+            $pedida = $this->peticiones->ultimaDeContratoAlto($fila['persona'], $tipo, $negocio);
+            // Por debajo del valor alto solo cuenta la petición de ese mismo valor (R-015)
+            if ($pedida !== null && ! $this->altos->exigeAprobacion($tipo, $fila['valor']) && (int) (json_decode((string) $pedida->peticion_datos, true)['valor'] ?? 0) !== $fila['valor']) {
+                $pedida = null;
+            }
             $fila['aprobacion'] = $pedida === null ? '' : ($this->altos->aprobado($fila['persona'], $negocio, $tipo) >= $fila['valor'] ? 'aprobado'
                 : ($pedida->peticion_estado === PeticionesService::APROBADA ? '' : $pedida->peticion_estado));
             unset($fila['persona']);
@@ -231,7 +236,7 @@ class ComprasController extends Controller
                 $persona = (int) $this->cliente($post);
                 $id = $this->peticiones->crear(TipoPeticion::ContratoAlto, [
                     'persona' => $persona, 'cedula' => $post['Cedula_Cliente'] ?? '', 'tipo_compra' => $tipo, 'valor' => $valor,
-                    'plazo' => $post['Meses_Plazo'] ?? '', 'porcentaje' => $post['Porcentaje_Compra'] ?? '',
+                    'detalle' => $tipo === 4 ? [] : $articulos, 'plazo' => $post['Meses_Plazo'] ?? '', 'porcentaje' => $post['Porcentaje_Compra'] ?? '',
                     'articulos' => $tipo === 4 ? 'Vehículo '.$articulos['vehiculo_marca'].' '.$articulos['vehiculo_placa']
                         : count($articulos).(count($articulos) === 1 ? ' artículo: ' : ' artículos: ').implode(', ', array_column($articulos, 'deco_descrip')),
                 ], is_string($post['motivo'] ?? null) ? $post['motivo'] : '', (int) $this->sesion->get('usuarioId'), (string) $this->sesion->get('usuario'),

@@ -748,7 +748,7 @@
 							</div>
 							<!-- END card-body-->
 
-@if (! empty($contratoDesde))
+@if (! empty($contratoDesde) || ! empty($sugeridos))
 @include('compras.ingresos.aprobacion')
 @endif
 							<!-- START card-footer-->

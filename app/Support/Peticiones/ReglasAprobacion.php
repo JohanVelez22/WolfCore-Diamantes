@@ -5,9 +5,9 @@ namespace App\Support\Peticiones;
 use App\Support\Configuracion;
 
 /**
- * Reglas del dueño que exigen la aprobación de un administrador (R-006, R-007, R-009 y R-013, docs/enterprise/BUSINESS-RULES.md).
- * Los ajustes los crean database/sql/2026-12_reglas_caja_bajas_permisos.sql, 2026-12_descuento_retiro.sql y
- * 2026-12_contrato_alto_y_precontratos.sql: sin ellas todo sigue como en CodeIgniter.
+ * Reglas del dueño que exigen la aprobación de un administrador (R-006, R-007, R-009, R-013 y R-015, docs/enterprise/BUSINESS-RULES.md).
+ * Los ajustes los crean database/sql/2026-12_reglas_caja_bajas_permisos.sql, 2026-12_descuento_retiro.sql,
+ * 2026-12_contrato_alto_y_precontratos.sql y 2026-12_contrato_valor_sugerido.sql: sin ellas todo sigue como en CodeIgniter.
  */
 class ReglasAprobacion
 {
@@ -18,6 +18,8 @@ class ReglasAprobacion
     public const DESCUENTO_RETIRO = 'descuento_retiro_aprobado';
 
     public const CONTRATO_DESDE = 'contrato_valor_aprueba';
+
+    public const CONTRATO_SUGERIDO = 'contrato_sugerido_aprueba';
 
     public function __construct(private Configuracion $configuracion) {}
 
@@ -45,9 +47,15 @@ class ReglasAprobacion
         return max(0, $this->configuracion->entero(self::CONTRATO_DESDE, 0));
     }
 
+    /** Un artículo recibido por su valor sugerido o por menos lo aprueba un administrador (WCD-FIN-018). */
+    public function contratoSugerido(): bool
+    {
+        return $this->configuracion->booleano(self::CONTRATO_SUGERIDO, false);
+    }
+
     /** La bandeja de peticiones hace falta con cualquiera de las reglas o, si $conAjuste, con WOLFCORE_PETICIONES. */
     public function bandeja(bool $conAjuste = true): bool
     {
-        return ($conAjuste && config('wolfcore.peticiones.activo')) || $this->diferenciaCaja() || $this->bajas() || $this->descuentoRetiro() || $this->contratoDesde() > 0;
+        return ($conAjuste && config('wolfcore.peticiones.activo')) || $this->diferenciaCaja() || $this->bajas() || $this->descuentoRetiro() || $this->contratoDesde() > 0 || $this->contratoSugerido();
     }
 }
