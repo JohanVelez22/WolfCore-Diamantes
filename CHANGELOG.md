@@ -6,10 +6,12 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ### Documentación
 
+* WCD-QA-006 · Procedimiento para probar el programa original y el nuevo lado a lado, con operaciones reales en copias de prueba: `docs/enterprise/LADO-A-LADO.md` y `tests/Comparacion`.
 * WCD-DOC-014 · Respuestas del dueño del 26 de diciembre registradas en las reglas de negocio (adelantos, dinero entre sedes, caja, descuentos, bajas y descarga de respaldos). Todavía no cambian el programa.
 
 ### Interfaz
 
+* WCD-FIX-023 · El tiquete de una venta hecha en el programa anterior muestra su propio medio de pago. Antes salía el de otra venta o ninguno, y a veces aparecía uno ajeno en tiquetes de renovación o retiro. La base no cambia (requiere actualizar también Proyectodiamantes).
 * WCD-FIX-022 · El porcentaje de un contrato es un número entero del 4 al 10: al crear, modificar o pedir un cambio se rechaza cualquier otro sin guardar nada. Los contratos antiguos con otra tasa se renuevan y se retiran con la suya (requiere actualizar también Proyectodiamantes).
 * WCD-FIX-021 · Un contrato o una compra que ya estaba anulada se dice como tal: antes la pantalla respondía «Operación fállida» en la segunda anulación y «Contrato no encontrado» al buscarlo. Si cambió de estado o tiene renovaciones se explica, sin dejar rastro de más en el histórico (requiere actualizar también Proyectodiamantes).
 * WCD-UX-020 · En el celular, el conteo del Cierre de Caja cabe completo, con el nombre de cada billete a la vista. El aviso de un artículo quitado muestra su valor con puntos de miles.
