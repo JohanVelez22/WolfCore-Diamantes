@@ -85,6 +85,17 @@ html.wc-ui .wrapper .dl-kpi-valor { font-variant-numeric: tabular-nums; font-wei
 	html.wc-ui .wrapper .dl-tablero:has(#tablaArqueo) .col-xl-7, html.wc-ui .wrapper .dl-tablero:has(#tablaArqueo) .col-xl-5 { flex: 0 0 100%; max-width: 100%; }
 }
 html.wc-ui .wrapper .dl-kpis > [class*="col-"] { margin-bottom: 1rem; }
+/* Arqueo en el celular: cada denominación en su renglón, con cantidad y subtotal debajo, sin deslizar la tabla (WCD-UX-020) */
+@media (max-width: 575.98px) {
+	html.wc-ui .wrapper #tablaArqueo, html.wc-ui .wrapper #tablaArqueo tbody, html.wc-ui .wrapper #tablaArqueo tfoot { display: block; width: 100%; }
+	html.wc-ui .wrapper #tablaArqueo thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+	html.wc-ui .wrapper #tablaArqueo tr { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; border-top: 1px solid var(--dl-borde); }
+	html.wc-ui .wrapper #tablaArqueo td, html.wc-ui .wrapper #tablaArqueo th { display: block; border: 0; padding: .4rem .35rem; }
+	html.wc-ui .wrapper #tablaArqueo tr > :first-child, html.wc-ui .wrapper #tablaArqueo [colspan] { grid-column: 1 / -1; }
+	html.wc-ui .wrapper #tablaArqueo tfoot tr > :nth-child(2):empty { display: none; }
+	html.wc-ui .wrapper #tablaArqueo tfoot tr > .text-right { grid-column: 1 / -1; white-space: normal; }
+	html.wc-ui .wrapper #tablaArqueo input { min-width: 0; width: 100%; }
+}
 /* Estados con icono y palabra, nunca solo color */
 html.wc-ui .wrapper .badge { font-size: .9rem; padding: .4em .7em; }
 /* Mensajes de error junto al campo, legibles */

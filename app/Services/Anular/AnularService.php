@@ -70,9 +70,13 @@ class AnularService
     /**
      * Motivo por el que no se anula: la factura es de la otra operación, o de ninguna de las dos. Null si corresponde.
      * Sin esto, fn_prorroga_factura_inactivar y fn_retiro_factura_inactivar dejan anulada la factura y no reversan nada más.
+     * Una compra se revisa con compraNoAnulable.
      */
     public function operacionDistinta(string $anulacion, mixed $id): ?string
     {
+        if ($anulacion === 'compra') {
+            return $this->compraNoAnulable($id);
+        }
         $operacion = ['retiro_factura' => 'retroventa', 'prorroga_factura' => 'renovacion'][$anulacion] ?? null;
         if ($operacion === null) {
             return null;
@@ -83,6 +87,37 @@ class AnularService
         }
 
         return self::avisoOperacionDistinta($operacion, $contratos);
+    }
+
+    /**
+     * Motivo por el que una compra ya no se puede anular, o null (WCD-FIX-021). fn_compra_inactivar responde -999 si ya
+     * estaba anulada o cambió de estado y -998 si tiene renovaciones, aunque estén anuladas; en los dos casos deja además
+     * una copia en el histórico. Las demás funciones usan -998 para «ya estaba anulada».
+     */
+    public function compraNoAnulable(mixed $id): ?string
+    {
+        $compra = ConsultaCi::fila('SELECT fk_estado_compra AS estado, EXISTS (SELECT 1 FROM dipei.prorroga WHERE fk_compra = compra_id)::int AS renovada
+            FROM dipei.compra WHERE compra_id = ?', [(int) $id]);
+
+        return match (true) {
+            $compra === null => 'Esa compra ya no existe. No se anuló nada.',
+            (int) $compra->estado === 7 => 'Esta operación ya estaba anulada. No se hizo ningún cambio.',
+            ! in_array((int) $compra->estado, [1, 3], true) => 'Esta compra cambió después de consultarla: ya no está vigente ni para venta. No se anuló nada.',
+            (int) $compra->renovada === 1 => 'Este contrato tiene renovaciones registradas y no se puede anular, aunque estén anuladas. No se anuló nada.',
+            default => null,
+        };
+    }
+
+    /** Si el número es de una compra de esta sucursal ya anulada: la consulta solo trae las activas y decía que no existe. */
+    public function compraAnulada(mixed $numero, int $negocio, mixed $tipo): bool
+    {
+        return ConsultaCi::fila('SELECT 1 AS n FROM dipei.compra WHERE compra_compra = ? AND fk_negocio = ? AND fk_tipo_compra = ? AND fk_estado_compra = 7 LIMIT 1',
+            [(int) $numero, $negocio, (int) $tipo]) !== null;
+    }
+
+    public static function avisoCompraAnulada(mixed $numero): string
+    {
+        return 'La compra '.(int) $numero.' ya fue anulada: su salida de caja quedó sin efecto. No hay nada más que anular.';
     }
 
     /** @param list<stdClass> $contratos contratos de la operación encontrada (vacío si no es ninguna de las dos) */

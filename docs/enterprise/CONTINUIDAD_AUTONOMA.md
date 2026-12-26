@@ -2,6 +2,14 @@
 
 Punto de retome para cualquier agente (Claude, Codex u otro). Se actualiza al terminar cada etapa. Leer antes `STATE.md` y `REPORTE_AVANCES.md`.
 
+## Cierre de Contratos y Renovaciones: orden definitiva de Alejandra (2026-12-26, 8:51, hora de Colombia)
+
+* La orden es **de Alejandra**; la envió Johan. Pide el recorrido completo de los dos módulos en laboratorio, los 30 casos, Windows e impresora si hay acceso, y fusionar solo etapas verificadas. Sin producción, datos históricos, pagos ni envíos reales.
+* Hecho: WCD-FIX-021, WCD-UX-020 y WCD-QA-005. La orden se repite con `tests/Interfaz/cierre_orden.cjs` (`ACTUAL=1` diseño de siempre, `MOVIL=1` celular).
+* Windows (equipo del dueño, copia aislada, versiones anteriores a este cierre: `19b1843` y `27346e1`): pasan las pruebas automáticas, las pantallas de artículos y de renovar en Edge, el botón Quitar en todos los tamaños, el 7,5 % y los vencimientos con las funciones reales. **No se probó guardar** (inventario, caja, comprobante, anulación, sucursales), porque ese equipo no tiene una base `_prueba` completa, ni el papel, porque no hay impresora de 80 mm.
+* La paridad `4-cierre-caja` supone que el contrato sintético 990410 no tiene fotos. Si una prueba del navegador dejó `public/imagen/13/compras/990410`, el cierre se guarda y el caso siguiente falla: quitar esa carpeta del laboratorio.
+* Siguen abiertas las decisiones del dueño: porcentaje decimal en contratos nuevos (`BUSINESS-RULES.md`, Q-08) y las de `docs/modulos/4-cuentas-entre-sedes.md` §6.
+
 ## Contratos y Renovaciones: orden de Alejandra (2026-12-24, 15:31, hora de Colombia)
 
 * La orden de cerrar los dos módulos y resolver el porcentaje decimal es **de Alejandra**, no de Johan. Johan la envió y pidió registrarla así.
