@@ -19,6 +19,7 @@
 * Guardar ajustes: todo o nada (si un valor no es válido no se guarda ninguno), solo escribe los que cambian, bloquea la fila y deja antes/después y motivo en el historial.
 * Vista previa: el aviso de vencimiento con la plantilla enviada, para un contrato por vencer (5 días) y uno vencido (3 días), validada como al guardar.
 * Reglas de vencidos: tipo 1, 3 o 4; meses pagados 0 a 999 (hasta ≥ desde); meses vencidos 1 a 120; sin cruzarse con otra regla activa del mismo tipo (un contrato saldría dos veces). Activar exige «hasta» y sin cruces.
+* El número de contratos de cada regla sale de una sola consulta para todas (WCD-PERF-002).
 * Conceptos de remate: nombre de 3 a 80 caracteres sin repetir, orden 0 a 999; activar o desactivar.
 * Sin AJAX: página 404. Por GET: 404. Sin el permiso: acceso negado (JSON 403 por AJAX).
 

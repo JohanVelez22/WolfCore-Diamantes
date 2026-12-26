@@ -77,7 +77,23 @@ class VentasTest extends TestCase
     public function test_bajo_el_valor_minimo_no_vende(): void
     {
         [$ventas] = $this->falsos();
-        $this->vender(['Total_Venta' => '450,000'])->assertStatus(303)->assertHeader('Location', 'http://wolfcore.test/venta_compras_almacen?estado=null');
+        $this->vender(['Total_Venta' => '450,000', 'valorVenta_1' => '450000', 'valorOculto' => '1', 'Venta_Compra' => '1'])->assertStatus(303)->assertHeader('Location', 'http://wolfcore.test/venta_compras_almacen?estado=null');
+        $this->assertSame([], $ventas->anteriores);
+    }
+
+    public function test_no_vende_si_la_suma_no_da_el_total(): void
+    {
+        [$ventas] = $this->falsos();
+        $this->vender(['valorVenta_1' => '1000'])->assertStatus(303)->assertHeader('Location', 'http://wolfcore.test/venta_compras_almacen');
+        $this->assertStringStartsWith('El total no es igual a la suma de los artículos.', (string) $this->aviso());
+        $this->assertSame([], $ventas->anteriores);
+    }
+
+    public function test_no_vende_un_articulo_que_no_esta_en_la_sucursal(): void
+    {
+        [$ventas] = $this->falsos();
+        $this->vender(['numCompra_1' => '99'])->assertStatus(303)->assertHeader('Location', 'http://wolfcore.test/venta_compras_almacen');
+        $this->assertStringStartsWith('Uno de los artículos ya no está para la venta en esta sucursal.', (string) $this->aviso());
         $this->assertSame([], $ventas->anteriores);
     }
 
@@ -103,6 +119,17 @@ class VentasTest extends TestCase
             public array $medios = [];
 
             public function __construct(private ?string $error) {}
+
+            /** Artículos 7 y 8 para la venta, con mínimo de $500.000 cada uno. */
+            protected function articulosParaVender(array $compras, int $negocio): array
+            {
+                return array_map(fn (int $id) => (object) ['compra_id' => $id, 'minimo' => '500000.00'], array_values(array_intersect($compras, [7, 8])));
+            }
+
+            public function iva(int $compra): ?string
+            {
+                return '0.19';
+            }
 
             public function nueva(mixed $persona, mixed $compra, mixed $negocio, mixed $usuario, mixed $fecha, mixed $valor, mixed $sobrecosto,
                 mixed $factura, mixed $venta, mixed $iva, mixed $tipoPago): ?string

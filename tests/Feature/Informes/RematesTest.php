@@ -7,6 +7,7 @@ use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
 use Illuminate\Support\Facades\File;
 use Illuminate\Testing\TestResponse;
+use stdClass;
 use Tests\TestCase;
 
 /**
@@ -44,6 +45,13 @@ class RematesTest extends TestCase
         $remates = $this->falso(7, 1);
         $this->conSesion()->withHeader('X-Requested-With', 'XMLHttpRequest')->get('/remate_contratos')
             ->assertStatus(405)->assertExactJson(['ok' => false, 'mensaje' => 'Use POST']);
+        $this->assertSame([], $remates->llamadas);
+    }
+
+    public function test_dar_prorroga_por_get_no_toca_el_contrato(): void
+    {
+        $remates = $this->falso(7, 1);
+        $this->conSesion()->get('/informes/C_RetirarComprasVencidas/actualizarEstadoCompra/7')->assertStatus(405);
         $this->assertSame([], $remates->llamadas);
     }
 
@@ -97,6 +105,13 @@ class RematesTest extends TestCase
                 $this->llamadas[] = 'loteActual';
 
                 return $this->lote;
+            }
+
+            public function compraEnRemate(int $numero, mixed $negocio, int $tipoCompra): ?stdClass
+            {
+                $this->llamadas[] = 'compraEnRemate';
+
+                return null;
             }
 
             public function decidir(int $lote, array $compras, string $decision, ?string $motivo, ?string $fechaAplazamiento, mixed $usuario, mixed $negocio, string $origen = 'MANUAL', ?int $concepto = null): int|string

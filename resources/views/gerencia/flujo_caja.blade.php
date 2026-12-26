@@ -74,7 +74,7 @@
 					{ t: 'Saldo', k: 'saldo', d: 1, fmt: 'pesos' }, { t: 'Usuario', k: 'usuario' }], r.filas, { debito: r.totales.debitos, credito: r.totales.creditos, saldo: r.totales.final }));
 				$('#tblFlujoDia').html(Ger.tabla([{ t: 'Fecha', k: 'fecha' }, { t: 'Movimientos', k: 'movimientos', d: 1, fmt: 'num' },
 					{ t: 'Débitos', k: 'debitos', d: 1, fmt: 'pesos' }, { t: 'Créditos', k: 'creditos', d: 1, fmt: 'pesos' }, { t: 'Saldo al cierre', k: 'saldo', d: 1, fmt: 'pesos' }], r.dias));
-				$('#fcInfo').text('Consulta: ' + r.ms + ' ms');
+				$('#fcInfo').text('');
 				$('body').attr('data-flujo', 'listo');
 			}).fail(function(){ swal('Error', 'No se pudo cargar el flujo de caja.', 'error'); });
 		}

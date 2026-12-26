@@ -39,8 +39,8 @@
 											<th> ID</th>
 											<th> Fecha Creación </th>
 											<th> Nombre Completo </th>
-											<th>Teléfono</th>
-											<th>Dirección</th>
+											<th>Teléfono</th>
+											<th>Dirección</th>
 											<th> Negocio </th>
 											<th> Estado </th>
 										</tr>
@@ -53,8 +53,9 @@
 													@php $creacionAvaluador = date_create($row->avaluador_fecha_creacion); @endphp
 													<td>{!! date_format($creacionAvaluador,'Y-m-d') !!}</td>
 													<td>{!! html_escape($row->avaluador_nombre) !!}</td>
-													<td class='font-weight-bold'>{!! html_escape($row->avaluador_direccion) !!}</td>
-													<td>{!! html_escape($row->avaluador_telefono) !!}</td>
+													{{-- WCD-FIX-020: en el orden de los títulos; antes la dirección salía bajo «Teléfono» y al revés --}}
+													<td class='font-weight-bold'>{!! html_escape($row->avaluador_telefono) !!}</td>
+													<td>{!! html_escape($row->avaluador_direccion) !!}</td>
 													<td>{!! html_escape($row->negocio_globus) !!}</td>
 												@if ($row->avaluador_estado=='t')
 													<td class='font-weight-bold text-success'> Activo </td>

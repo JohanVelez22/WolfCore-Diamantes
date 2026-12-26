@@ -107,7 +107,7 @@
 					{ t: 'Prórrogas', k: 'prorrogas', d: 1, fmt: 'num' }, { t: 'Separados', d: 1, f: function(f){ return f.separados_ok + ' / ' + f.separados_cancel + ' canc.'; } },
 					{ t: 'Capital', k: 'capital', d: 1, fmt: 'pesos' }, { t: 'Desde', k: 'primer_contrato' }], r.filas));
 				var desde = total ? (pagina - 1) * r.por_pagina + 1 : 0;
-				$('#scoreInfo').text(Ger.num(desde) + ' a ' + Ger.num(Math.min(total, pagina * r.por_pagina)) + ' de ' + Ger.num(total) + ' clientes · ' + r.ms + ' ms');
+				$('#scoreInfo').text(Ger.num(desde) + ' a ' + Ger.num(Math.min(total, pagina * r.por_pagina)) + ' de ' + Ger.num(total) + ' clientes');
 				$('#scAnt').prop('disabled', pagina <= 1);
 				$('#scSig').prop('disabled', pagina * r.por_pagina >= total);
 				$('#btnScoreExcel').attr('href', $('#btnScoreExcel').data('base') + '?' + $.param(filtros()));

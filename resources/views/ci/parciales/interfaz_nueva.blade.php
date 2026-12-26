@@ -1,5 +1,6 @@
 @include('ci.parciales.preferencias')
 @include('ci.parciales.rediseno_contratos')
+@include('ci.parciales.acabados')
 {{-- WCD-UI-002: estilos del diseño nuevo (solo con la cookie wc_interfaz=nueva). Usan las variables de la
      skin (--dl-*), así que siguen el tema claro/oscuro y la marca de cada instancia. --}}
 <style nonce="{{ csp_nonce() }}">
@@ -157,17 +158,18 @@
 /* Tablas con desplazamiento: el encabezado queda visible */
 @media (min-width: 768px) { .wc-nueva .nav-tabs { flex-wrap: wrap; overflow-x: visible; } }
 .wc-nueva .table-responsive thead th { position: sticky; top: 0; z-index: 2; background: var(--dl-superficie-2); }
-/* Barra de acciones (Guardar, Generar, Cancelar...) siempre a la vista al bajar en formularios largos */
-.wc-nueva .card:has(.card-footer.bg-primary) { overflow: visible; }
-.wc-nueva .card-footer.bg-primary { position: sticky; bottom: 0; z-index: 20; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px;
-	border-radius: 18px !important; box-shadow: var(--dl-sombra-flotante); }
-.wc-nueva .card-footer.bg-primary > .btn, .wc-nueva .card-footer.bg-primary > * > .btn { margin: 0 !important; }
+/* Barra de acciones (Guardar, Generar, Cancelar...) siempre a la vista al bajar en formularios largos. Vale para todos los
+   colores del pie (bg-primary, bg-info...): antes solo la de bg-primary y cada pantalla se comportaba distinto (WCD-UX-018) */
+.wc-nueva .card:has(> .card-footer[class*="bg-"], form > .card-footer[class*="bg-"]) { overflow: visible; }
+.wc-nueva .card-footer[class*="bg-"] { position: sticky; bottom: 0; z-index: 20; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px;
+	background: linear-gradient(135deg, var(--dl-azul-700, #12406e), var(--dl-azul-900, #0b2440)) !important; border-radius: 18px !important; box-shadow: var(--dl-sombra-flotante); }
+.wc-nueva .card-footer[class*="bg-"] > .btn, .wc-nueva .card-footer[class*="bg-"] > * > .btn { margin: 0 !important; }
+/* En el celular, o con la pantalla baja o muy aumentada (150 % o más), la barra va al final y no tapa los campos (WCD-UX-016 y 018) */
+@media (max-width: 767.98px), (max-height: 600px) { body.wc-nueva .card-footer[class*="bg-"] { position: static !important; } }
 @media (max-width: 767.98px) {
-	.wc-nueva .card-footer.bg-primary { bottom: 84px; justify-content: stretch; }
-	.wc-nueva .card-footer.bg-primary > .btn { flex: 1 1 auto; }
+	.wc-nueva .card-footer[class*="bg-"] { justify-content: stretch; }
+	.wc-nueva .card-footer[class*="bg-"] > .btn { flex: 1 1 auto; }
 }
-/* Pantalla baja o con mucho aumento (150 % o más): la barra de acciones va al final y no tapa los campos (WCD-UX-016) */
-@media (max-height: 600px) { body.wc-nueva .card-footer.bg-primary { position: static !important; } }
 @media (prefers-reduced-motion: reduce) { .wc-acceso, .wc-punto > summary::after, .wc-nueva fieldset label.c-radio, .wc-nueva fieldset .c-radio > label { transition: none; } }
 /* WCD-UI-004: barra superior. El buscador pasa a ser un campo ancho junto al botón del menú y la cinta de precios
    baja a una franja propia debajo, para que ninguno de los dos quede recortado. */

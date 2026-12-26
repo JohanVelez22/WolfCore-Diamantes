@@ -129,7 +129,7 @@
 							@endif
 
 							<div class="form-group row mb-4">
-								<label for="opcionDescripcion" class="col-sm-2 col-md-2 col-lg-2 col-form-label font-weight-bold text-center">Parámetros</label>
+								<label for="opcionDescripcion" class="col-sm-2 col-md-2 col-lg-2 col-form-label font-weight-bold text-center">Parámetros</label>
 								<div class="col-lg-6 col-md-6 col-sm-6">
 									<div class="table-responsive">
 										<table class="table table-sm table-bordered">

@@ -92,7 +92,16 @@ return [
     'vender_multipago' => $escritura('ven_g7', ['tipo_pago' => '7', 'jsonMediosPago' => '{"1":"300000","5":"250000","9":"10"}'] + $vender),
     'vender_multipago_descuadrado' => $escritura('ven_g8', ['tipo_pago' => '7', 'jsonMediosPago' => '{"1":"300000","5":"200000"}'] + $vender),
     'vender_bajo_el_minimo' => $escritura('ven_g9', ['Total_Venta' => '450,000', 'valorVenta_1' => '450000'] + $vender),
-    'vender_bajo_el_minimo_configurado' => $escritura('ven_g10', ['valorOculto' => '600,000'] + $vender),
+    'vender_bajo_el_minimo_configurado' => $escritura('ven_g10', $vender, ['UPDATE dipei.deco SET deco_valor_min_admin = 600000 WHERE fk_compra = 990350']),
+    // WCD-SEC-013: lo que mande el navegador no cambia el mínimo, ni la sucursal, ni el estado
+    'vender_con_minimo_alterado' => $escritura('ven_g15', ['valorOculto' => '1', 'Venta_Compra' => '1', 'Total_Venta' => '1,000', 'valorVenta_1' => '1000'] + $vender),
+    'vender_dos_bajo_la_suma_de_minimos' => $escritura('ven_g16', ['numeroCompras' => '2', 'numCompra_2' => '990351', 'valorVenta_2' => '10000', 'Total_Venta' => '560,000'] + $vender),
+    'vender_con_iva_alterado' => $escritura('ven_g21', ['IVA_Compra' => '0'] + $vender),
+    'vender_suma_distinta_del_total' => $escritura('ven_g17', ['valorVenta_1' => '1000'] + $vender),
+    'vender_articulo_repetido' => $escritura('ven_g18', ['numeroCompras' => '2', 'numCompra_2' => '990350', 'valorVenta_2' => '550000', 'Total_Venta' => '1,100,000'] + $vender),
+    'vender_articulo_ya_vendido' => $escritura('ven_g19', $vender, ['UPDATE dipei.compra SET fk_estado_compra = 4 WHERE compra_id = 990350']),
+    'vender_articulo_de_otra_sucursal' => ['despues' => array_merge(['UPDATE dipei.compra SET fk_negocio = 13 WHERE compra_id = 990350'], $limpiar)]
+        + $escritura('ven_g20', $vender, ['UPDATE dipei.compra SET fk_negocio = 24 WHERE compra_id = 990350']),
     'vender_mayores' => $escritura('ven_g11', ['ruta' => 'venta_compras_almacen_mayores', 'numCompra_1' => '990352', 'valorVenta_1' => '650000', 'Total_Venta' => '650,000', 'Venta_Compra' => '600,000'] + $vender),
     'vender_fecha_fuera_de_rango' => $escritura('ven_g12', ['fechaVenta' => '2020-01-01'] + $vender),
     'vender_ruta_externa' => $escritura('ven_g13', ['ruta' => '//otro.sitio'] + $vender),

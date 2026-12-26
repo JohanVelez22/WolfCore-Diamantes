@@ -6,6 +6,12 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ### Interfaz
 
+* WCD-UX-018 · Acabados en todas las pantallas de la vista previa: la barra de guardar es igual en todas, los informes muestran su encabezado ordenado, los botones de filtro dicen qué hacen, las fechas se leen completas, las tablas anchas avisan que se deslizan y Diamantes AI ya no tapa la paginación.
+* WCD-UX-019 · «Atrás» y «Número» llevan tilde y Gerencia ya no muestra los milisegundos de la consulta (requiere actualizar también Proyectodiamantes).
+* WCD-FIX-020 · En Avaluadores, el teléfono y la dirección salen debajo de su título (requiere actualizar también Proyectodiamantes).
+* WCD-SEC-013 · Antes de vender se comprueba en la base el valor mínimo de cada artículo, su sucursal, que siga para la venta y que la suma dé el total; si algo no cuadra, no se guarda nada y se explica por qué (requiere actualizar también Proyectodiamantes).
+* WCD-SEC-012 · La prórroga de un contrato en remate solo se acepta desde su pantalla (requiere actualizar también Proyectodiamantes).
+* WCD-PERF-002 · El Centro de Configuración abre con una sola consulta para contar los contratos de las reglas de vencidos.
 * WCD-UI-002 · Diseño nuevo del tablero y del menú (vista previa que cada usuario activa en `/interfaz_nueva`): accesos frecuentes según su perfil, caja de hoy, lo que requiere atención y gráficos a la vista; en el celular, barra inferior. Sin activarla todo sigue igual.
 * WCD-UI-003 · La misma vista previa mejora las demás pantallas: opciones como tarjetas (Informe de caja), pestañas claras (Consulta de clientes), encabezados de tabla fijos y botones de guardar siempre visibles en formularios largos (Contrato nuevo).
 * WCD-UI-004 · La vista previa también cambia el inicio de sesión (panel de marca y formulario más grande) y la barra superior (buscador ancho de clientes, contratos y pantallas; precios del oro en su propia franja). Revisado en modo claro y oscuro.

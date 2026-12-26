@@ -110,7 +110,7 @@
 						+ '<td class="text-right text-nowrap">' + Ger.num(f.peso, 2) + ' g</td><td class="text-right text-nowrap">' + Ger.pesos(f.costo) + '</td>'
 						+ '<td class="text-right text-nowrap">' + Ger.pesos(f.precio) + '</td><td class="text-nowrap">' + Ger.e(f.ingreso) + '</td><td class="text-right">' + Ger.num(f.dias) + '</td></tr>';
 				}).join('') || '<tr><td colspan="9" class="text-muted">No hay oro para venta con este filtro.</td></tr>');
-				$('#odInfo').text('Consulta: ' + r.ms + ' ms' + (filas.length >= 2000 ? ' · primeros 2.000' : ''));
+				$('#odInfo').text(filas.length >= 2000 ? 'Se muestran los primeros 2.000' : '');
 				$('body').attr('data-oro-desuso', 'listo');
 			}).fail(function(){ swal('Error', 'No se pudo cargar el oro del almacén.', 'error'); });
 		}

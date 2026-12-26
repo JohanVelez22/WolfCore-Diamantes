@@ -98,6 +98,7 @@ return [
     'prorroga' => $caso($prorroga.'99010001', 'POST', ['observacion' => 'Cliente pagó la prórroga'], $enRemate),
     'prorroga_sin_lote' => $caso($prorroga.'99010002', 'POST', ['observacion' => ''], $enRemateSinLote),
     'prorroga_no_en_remate' => $caso($prorroga.'99010003', 'POST', ['observacion' => 'x'], $enRemate),
+    'prorroga_por_get' => $caso($prorroga.'99010001', 'GET', [], $enRemate),
     'contratos' => $caso('remate_contratos', 'POST', [], $enRemate),
     'contratos_crea_el_lote' => $caso('remate_contratos', 'POST', [], $enRemateSinLote),
     'contratos_sin_remate' => $caso('remate_contratos', 'POST', [], $preparar),

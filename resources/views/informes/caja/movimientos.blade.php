@@ -4,11 +4,11 @@
 		<thead>
 			<tr class="text-center">
 				<th> Fecha </th>
-				<th>Número</th>
+				<th>Número</th>
 				<th> Tipo </th>
 				<th> Descripción </th>
 				<th> Valor </th>
-				<th>Cédula</th>
+				<th>Cédula</th>
 				<th> Nombre </th>
 				<th> Estado </th>
 			</tr>

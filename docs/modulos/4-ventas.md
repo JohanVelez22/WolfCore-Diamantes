@@ -16,7 +16,9 @@
 ## 2. Especificación
 
 * En una transacción: crea o actualiza el cliente (NIT, documento tipo 2, si la cédula lleva guion); tipo de pago 1 a 6 o 7 (multipago; cualquier otro es 1). En multipago, los medios 1 a 6 con valor positivo deben sumar el total: si no, se confirma lo hecho hasta ahí (el cliente) y vuelve con el aviso, como el original. El medio de pago en caja: efectivo, banco o mixto según lo que no es efectivo.
-* Si el total es menor que el valor mínimo (`valorOculto` o, si es 0, `Venta_Compra`) no se vende y vuelve con `?estado=null` (se deshace también el cliente).
+* Revisión contra la base (WCD-SEC-013, en las dos aplicaciones), con los artículos bloqueados hasta terminar: cada uno está PARA VENTA en la sucursal, no se repite y la suma da el total. Si no, no se guarda nada (tampoco el cliente) y vuelve con el aviso.
+* Valor mínimo de cada artículo: `deco_valor_min_admin` y, si no tiene, su precio de venta (`compra_valsal`). Si el total es menor que la suma de los mínimos no se vende y vuelve con `?estado=null`. No se comprueba artículo por artículo: esa regla está por confirmar con el dueño.
+* El IVA sale del grupo del artículo (`subgrupo_iva`), no del formulario.
 * Una llamada a `fn_venta_nueva` por compra; la primera crea el retiro y la factura que usan las siguientes. Medios de pago en `dipei.facturas_medios_pago`: en multipago cada medio con la primera compra; si no, cada compra con su valor.
 * Respuesta: `?limpiarSessionStorage=ok` y la factura (`tipo=VENTA`) o el comprobante (`tipo=Salida de Almacén`). La factura queda por enviar a Mekano.
 
@@ -35,8 +37,8 @@
 
 ## 5. Pruebas
 
-* PHPUnit `tests/Feature/Compras/VentasTest.php` (4): motivo de la base, dos compras con una factura que nunca se envía a Mekano y medio de pago banco, multipago mixto, valor bajo el mínimo.
-* Paridad `tests/Paridad/casos/4-ventas.php`: 6 pantallas, 4 del botón de Consultas y 15 ventas con verificación de lo escrito (compra, retiro, detalle, factura y su detalle, caja, medios de pago, cliente): efectivo, buscando cliente, NIT, tarjeta, tipo de pago inválido, dos compras, multipago, multipago descuadrado, bajo el mínimo y bajo el mínimo configurado, mayores, fecha fuera de rango, ruta externa, cajero, sin formulario. Tres compras sintéticas fijas 990350–990352 que vuelven a PARA VENTA antes de cada aplicación.
+* PHPUnit `tests/Feature/Compras/VentasTest.php` (6): suma distinta del total, artículo que no está en la sucursal, motivo de la base, dos compras con una factura que nunca se envía a Mekano y medio de pago banco, multipago mixto, valor bajo el mínimo.
+* Paridad `tests/Paridad/casos/4-ventas.php`: 6 pantallas, 4 del botón de Consultas y 22 ventas con verificación de lo escrito (compra, retiro, detalle, factura y su detalle, caja, medios de pago, cliente): efectivo, buscando cliente, NIT, tarjeta, tipo de pago inválido, dos compras, multipago, multipago descuadrado, bajo el mínimo y bajo el mínimo configurado, mayores, fecha fuera de rango, ruta externa, cajero, sin formulario. Tres compras sintéticas fijas 990350–990352 que vuelven a PARA VENTA antes de cada aplicación.
 
 ## 6. Verificación y activación
 

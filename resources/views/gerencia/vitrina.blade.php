@@ -141,7 +141,7 @@
 			$('.vt-solo-vendido').prop('hidden', vista !== 'vendido');
 			Ger.json('vitrina_datos', filtros()).done(function(r){
 				filas = r.filas;
-				$('#vtInfo').text('Consulta: ' + r.ms + ' ms');
+				$('#vtInfo').text('');
 				pintar();
 				$('body').attr('data-vitrina', vista);
 			}).fail(function(){ swal('Error', 'No se pudo cargar la vitrina.', 'error'); });

@@ -6,7 +6,18 @@
  * borran después con los que escriba la aplicación; la secuencia vuelve a su valor para que las dos den el mismo id.
  * En el laboratorio fotos_minimas = 1 y las compras del 18 y 19 de diciembre no tienen fotos: esos días piden
  * autorización. El 20 no tiene caja ni compras. Rango de fechas: administrador 3 días, jefe 30.
+ * Lo que se guarda usa anteayer (WCD-QA-004; ayer lo ocupan los contratos sintéticos de Anular): con el 19 y el 20 fijos, el caso dejaba de probar el guardado a los 3 días.
+ * El día sin fotos se arma con un contrato sintético (990410) que se borra al terminar.
  */
+$diaCierre = date('Y-m-d', strtotime('-2 days'));
+$quitarContrato = [
+    'DELETE FROM dipei.deco WHERE fk_compra = 990410', 'UPDATE dipei.compra SET fk_caja = NULL WHERE compra_id = 990410',
+    'DELETE FROM dipei.caja WHERE fk_compra = 990410', 'DELETE FROM dipei.historico WHERE compra_id = 990410', 'DELETE FROM dipei.compra WHERE compra_id = 990410',
+    "SELECT setval('dipei.compra_compra_id_seq', (SELECT max(compra_id) FROM dipei.compra))", "SELECT setval('dipei.caja_caja_id_seq', (SELECT max(caja_id) FROM dipei.caja))",
+    "SELECT setval('dipei.historico_historico_id_seq', (SELECT max(historico_id) FROM dipei.historico))",
+];
+$contratoSinFotos = array_merge($quitarContrato, ["SELECT setval('dipei.compra_compra_id_seq', 990410, false),
+    dipei.fn_compra_nueva((SELECT min(persona_id) FROM dipei.persona), 13, 101, (SELECT min(avaluador_id) FROM dipei.avaluador), 99041001, 1, '$diaCierre', 4, 100000, 10, 'PARIDAD CIERRE', '47', 1, NULL, false, 0)"]);
 $limpiar = [
     'DELETE FROM dipei.caja_cierre',
     "SELECT setval('dipei.caja_cierre_cierre_id_seq', 1, false)",
@@ -59,19 +70,19 @@ return [
     'pantalla_con_cierres' => ['ruta' => 'cierre_caja?fecha=2026-12-18', 'antes' => $conCierres, 'despues' => $limpiar, 'normalizar' => $ux001],
     'pantalla_cerrado_y_reabierto' => ['ruta' => 'cierre_caja?fecha=2026-12-19', 'antes' => $conCierres, 'despues' => $limpiar, 'normalizar' => $ux001],
     'pantalla_cajero_cerrado' => ['ruta' => 'cierre_caja?fecha=2026-12-19', 'usuario' => 'cajero_cierre2', 'antes' => $conCierres, 'despues' => $limpiar, 'normalizar' => $ux001],
-    'guardar_sin_ajax' => ['ruta' => 'cierre_caja_guardar', 'metodo' => 'POST', 'datos' => ['fecha' => '2026-12-20']],
+    'guardar_sin_ajax' => ['ruta' => 'cierre_caja_guardar', 'metodo' => 'POST', 'datos' => ['fecha' => $diaCierre]],
     'guardar_fecha_fuera' => ['ruta' => 'cierre_caja_guardar', 'datos' => ['fecha' => '2026-11-01'] + $arqueo] + $ajax,
     'guardar_fecha_futura' => ['ruta' => 'cierre_caja_guardar', 'datos' => ['fecha' => date('Y-m-d', strtotime('+1 day'))] + $arqueo] + $ajax,
-    'guardar_cantidad_mala' => ['ruta' => 'cierre_caja_guardar', 'datos' => ['fecha' => '2026-12-20', 'b20000' => '2.5'] + $arqueo] + $ajax,
-    'guardar_cantidad_grande' => ['ruta' => 'cierre_caja_guardar', 'datos' => ['fecha' => '2026-12-20', 'm50' => '100001'] + $arqueo] + $ajax,
-    'guardar_otros_malo' => ['ruta' => 'cierre_caja_guardar', 'datos' => ['fecha' => '2026-12-20', 'otros' => '12,5x'] + $arqueo] + $ajax,
-    'guardar_diferencia_sin_observacion' => ['ruta' => 'cierre_caja_guardar', 'datos' => ['fecha' => '2026-12-20', 'observacion' => ' corta '] + $arqueo] + $ajax,
-    'guardar_sin_fotos' => ['ruta' => 'cierre_caja_guardar', 'datos' => ['fecha' => '2026-12-19'] + $arqueo, 'usuario' => 'cierre_f1'] + $ajax,
-    'guardar_sin_fotos_cajero_autoriza' => ['ruta' => 'cierre_caja_guardar', 'datos' => ['fecha' => '2026-12-19', 'autorizar_fotos' => '1', 'motivo_fotos' => 'se suben mañana sin falta'] + $arqueo, 'usuario' => 'cajero_cierre_f'] + $ajax,
-    'guardar_sin_fotos_sin_motivo' => ['ruta' => 'cierre_caja_guardar', 'datos' => ['fecha' => '2026-12-19', 'autorizar_fotos' => '1', 'motivo_fotos' => ' corto '] + $arqueo, 'usuario' => 'cierre_f2'] + $ajax,
-    'guardar' => $guardar('cierre_g1', ['fecha' => '2026-12-20'] + $arqueo),
-    'guardar_sin_fotos_autorizado' => $guardar('cierre_g2', ['fecha' => '2026-12-19', 'autorizar_fotos' => '1', 'motivo_fotos' => '  se   suben mañana sin falta '] + $arqueo),
-    'guardar_ya_cerrado' => $guardar('cierre_g3', ['fecha' => '2026-12-20'] + $arqueo, [$cierre(990401, '2026-12-20')]),
+    'guardar_cantidad_mala' => ['ruta' => 'cierre_caja_guardar', 'datos' => ['fecha' => $diaCierre, 'b20000' => '2.5'] + $arqueo] + $ajax,
+    'guardar_cantidad_grande' => ['ruta' => 'cierre_caja_guardar', 'datos' => ['fecha' => $diaCierre, 'm50' => '100001'] + $arqueo] + $ajax,
+    'guardar_otros_malo' => ['ruta' => 'cierre_caja_guardar', 'datos' => ['fecha' => $diaCierre, 'otros' => '12,5x'] + $arqueo] + $ajax,
+    'guardar_diferencia_sin_observacion' => ['ruta' => 'cierre_caja_guardar', 'datos' => ['fecha' => $diaCierre, 'observacion' => ' corta '] + $arqueo] + $ajax,
+    'guardar_sin_fotos' => ['ruta' => 'cierre_caja_guardar', 'datos' => ['fecha' => $diaCierre] + $arqueo, 'usuario' => 'cierre_f1', 'antes' => $contratoSinFotos, 'despues' => $quitarContrato] + $ajax,
+    'guardar_sin_fotos_cajero_autoriza' => ['ruta' => 'cierre_caja_guardar', 'datos' => ['fecha' => $diaCierre, 'autorizar_fotos' => '1', 'motivo_fotos' => 'se suben mañana sin falta'] + $arqueo, 'usuario' => 'cajero_cierre_f', 'antes' => $contratoSinFotos, 'despues' => $quitarContrato] + $ajax,
+    'guardar_sin_fotos_sin_motivo' => ['ruta' => 'cierre_caja_guardar', 'datos' => ['fecha' => $diaCierre, 'autorizar_fotos' => '1', 'motivo_fotos' => ' corto '] + $arqueo, 'usuario' => 'cierre_f2', 'antes' => $contratoSinFotos, 'despues' => $quitarContrato] + $ajax,
+    'guardar' => $guardar('cierre_g1', ['fecha' => $diaCierre] + $arqueo),
+    'guardar_sin_fotos_autorizado' => ['despues' => array_merge($limpiar, $quitarContrato)] + $guardar('cierre_g2', ['fecha' => $diaCierre, 'autorizar_fotos' => '1', 'motivo_fotos' => '  se   suben mañana sin falta '] + $arqueo, $contratoSinFotos),
+    'guardar_ya_cerrado' => $guardar('cierre_g3', ['fecha' => $diaCierre] + $arqueo, [$cierre(990401, $diaCierre)]),
     'reabrir' => $reabrir('cierre_r1', ['id' => '990401', 'motivo' => '  corregir   un ingreso mal digitado ']),
     'reabrir_sin_motivo' => $reabrir('cierre_r2', ['id' => '990401', 'motivo' => 'corto']),
     'reabrir_inexistente' => $reabrir('cierre_r3', ['id' => '1', 'motivo' => 'corregir un ingreso mal digitado']),

@@ -9,7 +9,7 @@
 				<th> Plazo (Meses) </th>
 				<th> Vencimiento </th>
 				<th> Valor </th>
-				<th>Prórrogas</th>
+				<th>Prórrogas</th>
 				<th> Avaluador </th>
 				<th> Cédula Cliente </th>
 				<th> Nombre Cliente </th>

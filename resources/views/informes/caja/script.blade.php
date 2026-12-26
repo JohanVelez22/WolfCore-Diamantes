@@ -81,7 +81,7 @@
 					dom: 'Bfrtip',
 					buttons: [
 						{
-							titleAttr:'Atras',
+							titleAttr:'Atrás',
 							text: '<i class="fas fa-arrow-circle-left"></i>',
 							action: function () {
 								window.location.href= base_url()+'operaciones_diarias';
