@@ -205,6 +205,24 @@ try {
     $uno("SELECT dipei.fn_retiro_nuevo($m, ".DUENO.', '.USUARIO.", '2026-11-05', 1500000, 1, 75000, NULL, 0)");
     verificar('retroventa después del abono: capital nuevo + interés', $saldo(DUENO) - $antes, 1575000.0);
 
+    // Interés y abono en una sola operación, y los mínimos que configura el dueño (WCD-FIN-016 y 017, R-021 y R-022)
+    $ajuste = fn (string $clave, int $valor) => $pdo->exec("UPDATE dipei.configuracion SET valor = '$valor' WHERE clave = '$clave'");
+    $ajuste('abono_capital_minimo', 10000);
+    $ajuste('abono_capital_restante_min', 20000);
+    $j = $contrato(9907905, '2026-08-30', 1, 200000, 10, [200000]);
+    verificar('lo que debe a la fecha: 2 meses, $40.000', $fila("SELECT meses_cobrar m, interes::float i FROM dipei.fn_abono_capital_interes($j, '2026-10-10')"), ['m' => 2, 'i' => 40000.0]);
+    $abonar = fn (int $valor): string => $rechazo("SELECT dipei.fn_abono_capital_nuevo($j, ".DUENO.', '.USUARIO.", '2026-10-10', $valor)");
+    $antes = $saldo(DUENO);
+    verificar('abono de $9.999 con mínimo de $10.000: rechazado', str_contains($abonar(9999), 'mínimo es de $10.000'));
+    verificar('dejar $19.999 de capital con mínimo de $20.000: rechazado', str_contains($abonar(180001), 'al menos $20.000 de capital'));
+    verificar('los rechazos no mueven la caja ni el contrato', [$saldo(DUENO) - $antes, $compra($j)['capital']], [0.0, 200000.0]);
+    verificar('trae $90.000: $40.000 de interés y $50.000 a capital en una operación', $abonar(50000), '');
+    verificar('entra a caja lo que trajo y el capital queda en $150.000', [$saldo(DUENO) - $antes, $compra($j)['capital']], [90000.0, 150000.0]);
+    $ajuste('abono_capital_minimo', 0);
+    $ajuste('abono_capital_restante_min', 0);
+    $k = $contrato(9907906, '2026-08-30', 1, 200000, 10, [200000]);
+    verificar('con los mínimos en 0 se recibe cualquier abono', $rechazo("SELECT dipei.fn_abono_capital_nuevo($k, ".DUENO.', '.USUARIO.", '2026-10-10', 199999)"), '');
+
     // ---------------------------------------------------------------- 3. prórroga pagada en otra sede
     $hoy = (string) $uno('SELECT current_date');
     $s = $contrato(9907903, $hoy, 1, 1000000, 10, [1000000]);

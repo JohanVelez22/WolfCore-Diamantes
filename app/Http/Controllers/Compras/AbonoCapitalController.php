@@ -24,7 +24,7 @@ class AbonoCapitalController extends Controller
 
     public function __construct(private AbonoCapitalService $abonos, private SesionCi $sesion, private Permisos $permisos) {}
 
-    /** GET abono_capital_previo?compra=&abono=&fecha= (AJAX): lo que se cobraría y cómo queda el contrato. */
+    /** GET abono_capital_previo?compra=&abono=&fecha= (AJAX): lo que se cobraría y cómo queda el contrato. Sin abono, lo que debe y los mínimos. */
     public function previo(Request $request): Response
     {
         $compra = AbonoCapitalService::pesosEnteros($request->query('compra'));
@@ -33,6 +33,11 @@ class AbonoCapitalController extends Controller
             return Respuestas::json(['ok' => false, 'mensaje' => 'Revise el contrato y la fecha.']);
         }
         try {
+            if (! $request->query->has('abono')) {
+                $deuda = $this->abonos->deuda($compra, (int) $this->sesion->get('negocioId'), $fecha);
+
+                return Respuestas::json($deuda === null ? ['ok' => false, 'mensaje' => 'El contrato no existe en esta sede.'] : ['ok' => true] + (array) $deuda);
+            }
             $calculo = $this->abonos->calcular($compra, (int) $this->sesion->get('negocioId'), $fecha, AbonoCapitalService::pesosEnteros($request->query('abono')));
         } catch (QueryException $e) {
             return Respuestas::json(['ok' => false, 'mensaje' => ErrorOperacion::mensaje($e, 'No se pudo calcular el abono.')]);

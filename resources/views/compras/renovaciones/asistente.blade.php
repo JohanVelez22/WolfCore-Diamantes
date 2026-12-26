@@ -177,13 +177,13 @@
 			}
 			var abonar = porId('rnAbonar');
 			if (abonar && actual.renovable && (!sede || sede.value === @json((string) app(\App\Support\CodeIgniter\SesionCi::class)->get('negocioId')))) {
-				hijos.push(crear('h3', {}, 'Abono a capital'), c.meses_debe
-					? crear('p', {}, 'Para abonar a capital, el cliente primero debe pagar los meses que debe.')
-					: crear('button', { type: 'button', class: 'btn btn-primary rn-boton', click: function () {
+				hijos.push(crear('h3', {}, 'Abono a capital'), crear('p', {}, c.meses_debe
+						? 'Si el cliente trae más dinero, puede pagar los meses que debe y abonar a capital en una sola operación.'
+						: 'Baja el capital y el valor de cada mes. El contrato sigue con el mismo número.'), crear('button', { type: 'button', class: 'btn btn-primary rn-boton', click: function () {
 						abonar.elements.numeroCompra.value = c.numero;
 						sessionStorage.setItem('rnAbonar', c.numero);
 						abonar.requestSubmit();
-					} }, [icono('fa-piggy-bank'), ' Abonar a capital']));
+					} }, [icono('fa-piggy-bank'), c.meses_debe ? ' Pagar los meses y abonar a capital' : ' Abonar a capital']));
 			}
 			hijos.push(historial(actual.historial));
 			panel.replaceChildren.apply(panel, hijos);

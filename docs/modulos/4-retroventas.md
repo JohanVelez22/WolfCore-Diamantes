@@ -50,7 +50,9 @@
 Regla Q-02 B del dueño. Con `abono_capital_mismo_contrato` encendido (lo crea `database/sql/2026-12_abono_capital_mismo_contrato.sql`), Terminar con un abono **no retira** el contrato: conserva número y fecha y baja `compra_valactual` y `compra_valorico`. Apagado, o sin la migración, se usa el flujo de CodeIgniter descrito arriba.
 
 * **Día de corte:** sale siempre de la fecha original. Un contrato del 31 de enero corta el 28 de febrero (29 en bisiesto), el 31 de marzo y el 30 de abril.
-* **Interés:** la pantalla exige el contrato al día, como siempre. Si algo faltara, la base cobra el mes empezado sobre el capital anterior con una prórroga normal. El capital nuevo rige desde el corte siguiente al último mes cobrado.
+* **Interés (WCD-FIN-017, R-021):** los meses que debe se cobran en la misma operación, sobre el capital anterior y con una prórroga normal. En el diseño nuevo el cajero escribe cuánto trae el cliente y la pantalla lo reparte: primero el interés y el resto a capital. El tiquete los muestra por separado.
+* **Mínimos (WCD-FIN-016, R-022):** `abono_capital_minimo` y `abono_capital_restante_min` en Configuración, $10.000 cada uno al empezar; 0 = sin mínimo. Los exige `fn_abono_capital_calcular`.
+* **Vigencia:** El capital nuevo rige desde el corte siguiente al último mes cobrado.
 * **Meses pagados:** `compra_valpro` se reexpresa con el valor del mes nuevo, porque la liquidación multiplica todos los meses por el capital actual. Por eso "Renovaciones Pagadas" baja después de un abono; lo que realmente pagó el cliente sigue en sus prórrogas.
 * **Artículos:** su valor baja en la misma proporción y suma el capital nuevo exacto.
 * **Caja:** concepto propio ABONO A CAPITAL (no es sobrecosto). Sin descuento.
