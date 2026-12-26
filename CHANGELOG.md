@@ -18,6 +18,10 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 * WCD-REQ-005 · Dar de baja un artículo es una solicitud con motivo: sale del inventario cuando un administrador la aprueba, con constancia. Informe de bajas para el contador, con Excel (requiere actualizar también Proyectodiamantes).
 * WCD-SEC-014, WCD-SEC-015 · Las copias de la base las descargan los administradores. Ellos le dan el permiso a otra persona y se lo quitan desde Copias de Seguridad, con motivo. Queda registro de cada descarga y cada intento. Ya no hay que nombrar a nadie en la base (requiere actualizar también Proyectodiamantes).
 * WCD-REQ-006 · Nadie registra ni anula con más de 3 días hacia atrás. Un administrador amplía el plazo desde Opciones › Días hacia Atrás, para una sede, una persona o todas, con motivo y fecha de fin; antes había que tocar la base (requiere actualizar también Proyectodiamantes y correr `2026-12_dias_atras.sql`).
+* WCD-REQ-007 · Traslado de artículos entre sedes con entrega y recibido. En camino no se venden en ninguna sede; al recibirlos los vende o separa la sede que los tiene. Comprobante para firmar, novedades e historial (requiere `2026-12_inventario_traslados_faltantes.sql` y actualizar también Proyectodiamantes).
+* WCD-REQ-008 · Lo que no aparece en el último conteo queda por explicar. La oficina anota lo que averigua y un administrador escribe la explicación. No bloquea ni saca el artículo del inventario. Recordatorio de contar, configurable.
+* WCD-FIX-026 · Al consultar una compra directa para vender, separar o abonar ya no queda cargado el artículo de la consulta anterior, y el recuadro de medio de pago abre siempre (requiere actualizar también Proyectodiamantes).
+* WCD-QA-008 · Prueba de navegador del traslado y de los faltantes.
 * WCD-QA-006 · Prueba de navegador de esas cuatro reglas.
 
 ### Contratos

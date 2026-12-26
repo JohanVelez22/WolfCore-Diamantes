@@ -3,6 +3,7 @@
 namespace App\Services\Compras;
 
 use App\Support\CodeIgniter\ConsultaCi;
+use App\Support\UbicacionArticulo;
 use stdClass;
 
 /**
@@ -56,10 +57,10 @@ class ArticulosOtrasService
             $where[] = 'n.negocio_solo_consulta = false';
         }
         if ($f['negocios']) {
-            $where[] = 'c.fk_negocio IN ('.implode(', ', array_fill(0, count($f['negocios']), '?')).')';
+            $where[] = 'n.negocio_id IN ('.implode(', ', array_fill(0, count($f['negocios']), '?')).')';
             array_push($valores, ...$f['negocios']);
         } else {
-            $where[] = 'c.fk_negocio != ?';
+            $where[] = 'n.negocio_id != ?';
             $valores[] = $negocioSesion;
         }
         if ($f['grupo']) {
@@ -70,6 +71,11 @@ class ArticulosOtrasService
             // Como el original: % y _ del texto siguen funcionando como comodines.
             $where[] = '(d.deco_descrip LIKE ? OR sg.subgrupo_nombre LIKE ?)';
             array_push($valores, '%'.$f['texto'].'%', '%'.$f['texto'].'%');
+        }
+        // Un artículo trasladado sale en la sede donde está; el que va en camino no está disponible en ninguna (WCD-REQ-007)
+        $traslados = $venta && app(UbicacionArticulo::class)->disponible();
+        if ($traslados) {
+            $where[] = '(f.fk_compra IS NULL OR f.sede IS NOT NULL)';
         }
         $valor = $venta ? 'COALESCE(NULLIF(d.deco_valsal, 0), d.deco_valor)' : 'd.deco_valor';
         foreach ([['d.deco_peso', '>=', 'peso_min'], ['d.deco_peso', '<=', 'peso_max'], [$valor, '>=', 'valor_min'], [$valor, '<=', 'valor_max']] as [$columna, $operador, $campo]) {
@@ -82,15 +88,15 @@ class ArticulosOtrasService
                 c.compra_compra AS numero, tc.descripcion_compra AS tipo, ec.estado_compra AS estado, to_char(c.compra_fechaco, 'YYYY-MM-DD') AS fecha,
                 g.grupo_nombre AS grupo, trim(sg.subgrupo_nombre) AS subgrupo, d.deco_descrip AS descripcion,
                 d.deco_peso AS peso_real, d.deco_peso_oro AS peso_estimado, d.deco_valor AS valor,
-                COALESCE(NULLIF(d.deco_valsal, 0), d.deco_valor) AS precio_venta
+                COALESCE(NULLIF(d.deco_valsal, 0), d.deco_valor) AS precio_venta".($traslados ? ', CASE WHEN f.sede IS NOT NULL THEN dipei.fn_sede_nombre(c.fk_negocio) END AS sede_compra' : '').'
             FROM dipei.deco d
             JOIN dipei.compra c ON c.compra_id = d.fk_compra
-            JOIN dipei.negocio n ON n.negocio_id = c.fk_negocio
+            '.($traslados ? 'LEFT JOIN dipei.articulo_fuera f ON f.fk_compra = c.compra_id JOIN dipei.negocio n ON n.negocio_id = COALESCE(f.sede, c.fk_negocio)' : 'JOIN dipei.negocio n ON n.negocio_id = c.fk_negocio').'
             JOIN dipei.tipo_compra tc ON tc.tipo_compra_id = c.fk_tipo_compra
             JOIN dipei.estado_compra ec ON ec.estado_compra_id = c.fk_estado_compra
             LEFT JOIN dipei.subgrupo sg ON sg.subgrupo_id = d.fk_subgrupo
             LEFT JOIN dipei.grupo g ON g.grupo_id = sg.fk_grupo
-            WHERE ".implode(' AND ', $where).'
+            WHERE '.implode(' AND ', $where).'
             ORDER BY n.negocio_globus, d.deco_peso DESC NULLS LAST, c.compra_compra
             LIMIT '.(self::LIMITE + 1), $valores);
 

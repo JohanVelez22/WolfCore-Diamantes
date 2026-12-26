@@ -3,6 +3,7 @@
 namespace App\Services\Gerencia;
 
 use App\Support\CodeIgniter\ConsultaCi;
+use App\Support\UbicacionArticulo;
 use Illuminate\Support\Facades\DB;
 use stdClass;
 
@@ -40,7 +41,7 @@ class OroDesusoService
                 LEFT JOIN dipei.oro_pureza_subgrupo ps ON ps.fk_subgrupo = d.fk_subgrupo
                 LEFT JOIN dipei.oro_pureza op ON op.pureza_id = ps.fk_pureza
                 WHERE d.fk_compra = c.compra_id) a ON a.clase = 'ORO'
-            WHERE c.fk_negocio = ? AND c.compra_estado AND c.fk_estado_compra = 3 AND c.fk_tipo_compra IN (2, 5)".$where.'
+            WHERE c.fk_negocio = ? AND ".UbicacionArticulo::enCasa('c').' AND c.compra_estado AND c.fk_estado_compra = 3 AND c.fk_tipo_compra IN (2, 5)'.$where.'
             ORDER BY dias DESC, c.compra_compra LIMIT 2000', $p);
     }
 

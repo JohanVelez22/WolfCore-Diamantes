@@ -46,6 +46,7 @@
 											'value'    => isset($numeroCompra) ? $numeroCompra : '',
 											'required' => 'ok'
 										)) !!}
+@includeWhen(! empty($recibido), 'compras.recibido')
 									{!! form_input($Tipo_Compra = array(
 											'type'     => 'hidden',
 											'id'       => 'tipo_compra',
