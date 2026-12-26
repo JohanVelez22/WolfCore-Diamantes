@@ -30,6 +30,24 @@ class AbonoCapitalService
         return ctype_digit($texto) && strlen($texto) <= 12 ? (int) $texto : 0;
     }
 
+    /**
+     * WCD-FIN-017 · Lo que debe el contrato a la fecha y los mínimos (R-021 y R-022), para repartir lo que trae el cliente:
+     * primero el interés y el resto a capital. No escribe.
+     */
+    public function deuda(int $compra, int $negocio, string $fecha): ?stdClass
+    {
+        $deuda = DB::selectOne('SELECT c.compra_valactual::bigint AS capital, i.meses_cobrar, i.interes::bigint AS interes
+            FROM dipei.compra c, dipei.fn_abono_capital_interes(c.compra_id, ?::date) i WHERE c.compra_id = ?::integer AND c.fk_negocio = ?::integer',
+            [ComprasService::fecha($fecha), $compra, $negocio]);
+        if ($deuda === null) {
+            return null;
+        }
+        $deuda->abono_minimo = max(1, $this->configuracion->entero('abono_capital_minimo', 0));
+        $deuda->capital_minimo = max(1, $this->configuracion->entero('abono_capital_restante_min', 0));
+
+        return $deuda;
+    }
+
     /** Lo que se cobraría y cómo quedaría el contrato, con los tres cortes siguientes. No escribe. */
     public function calcular(int $compra, int $negocio, string $fecha, int $abono): stdClass
     {

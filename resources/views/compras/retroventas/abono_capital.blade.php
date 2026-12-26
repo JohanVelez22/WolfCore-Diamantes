@@ -22,6 +22,13 @@
 	#toggleAbono { width: 1.5rem; height: 1.5rem; }
 	#abono { font-weight: 800; font-size: 1.15rem; }
 	#abonoPanel { font-size: 1.1rem; color: var(--dl-texto); }
+	#abonoGuia { padding: 1rem 1.25rem; border: 2px solid var(--dl-borde); border-radius: 14px; background: var(--dl-superficie-solida); color: var(--dl-texto); font-size: 1.1rem; }
+	#abonoGuia h3 { font-size: 1.2rem; font-weight: 800; margin: 0 0 .25rem; }
+	#abonoGuia label { font-weight: 800; display: block; margin: .75rem 0 .25rem; }
+	#abonoTrae { max-width: 20rem; min-height: 52px; font-size: 1.35rem; font-weight: 800; }
+	#abonoGuia dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .75rem; margin: 1rem 0 .5rem; }
+	#abonoGuia dl div { padding: .6rem .8rem; border-radius: 10px; background: rgba(27, 90, 155, .08); }
+	#abonoGuia dt { font-weight: 600; } #abonoGuia dd { margin: 0; font-size: 1.25rem; font-weight: 800; }
 	#abonoPanel h3 { font-size: 1.2rem; font-weight: 800; }
 	#abonoPanel .btn { min-height: 48px; max-width: 100%; margin-top: .5rem; font-size: 1.05rem; white-space: normal; display: inline-flex; align-items: center; }
 </style>
@@ -168,14 +175,97 @@
 			});
 		});
 @endif
+		//WCD-FIN-017 (R-021): los meses que debe y el abono se cobran juntos. compras.script todavía exige el contrato al día
+		window.toggleInput = function () {
+			var casilla = document.getElementById('toggleAbono'), valorAbono = document.getElementById('abono');
+			valorAbono.disabled = !casilla.checked;
+			if (!casilla.checked) { valorAbono.value = 0; }
+			if (window.wcAbonoGuia) { window.wcAbonoGuia(); }
+		};
 @if (\App\Support\Interfaz::nueva())
+		//WCD-FIN-017: el cajero escribe cuánto trae el cliente y la pantalla lo reparte: primero los intereses, el resto a capital
+		var guia = document.createElement('section'), deuda = null, pedida = 0;
+		guia.id = 'abonoGuia';
+		guia.className = 'my-3';
+		guia.hidden = true;
+		guia.setAttribute('aria-labelledby', 'abonoGuiaTitulo');
+		guia.innerHTML = '<h3 id="abonoGuiaTitulo"><i class="fa fa-piggy-bank" aria-hidden="true"></i> Abono a capital</h3>'
+			+ '<p class="mb-0">Primero se pagan los intereses y lo demás baja el capital. El contrato sigue con el mismo número.</p>'
+			+ '<label for="abonoTrae">¿Cuánto dinero trae el cliente en total?</label><input type="text" inputmode="numeric" autocomplete="off" class="form-control" id="abonoTrae" aria-describedby="abonoLimites">'
+			+ '<dl aria-live="polite"><div><dt id="agMeses">Intereses que debe</dt><dd id="agInteres"></dd></div><div><dt>Abono a capital</dt><dd id="agAbono"></dd></div><div><dt>El capital queda en</dt><dd id="agQueda"></dd></div></dl>'
+			+ '<p class="mb-0" id="abonoLimites"></p>';
+		var renglonAbono = document.getElementById('abono') && document.getElementById('abono').closest('.form-inline');
+		if (renglonAbono) { renglonAbono.after(guia); }
+		var traeCampo = guia.querySelector('#abonoTrae');
+		function cifra(c) { return Number(String(c.value).replace(/[^0-9]/g, '')) || 0; }
+		function pintarGuia() {
+			if (!deuda) { return; }
+			var abonoAhora = cifra(document.getElementById('abono'));
+			poner('agMeses', Number(deuda.meses_cobrar) ? 'Intereses que debe (' + deuda.meses_cobrar + (Number(deuda.meses_cobrar) === 1 ? ' mes)' : ' meses)') : 'Intereses: está al día');
+			poner('agInteres', pesos(deuda.interes));
+			poner('agAbono', abonoAhora ? pesos(abonoAhora) : 'Por definir');
+			poner('agQueda', abonoAhora && abonoAhora < deuda.capital ? pesos(deuda.capital - abonoAhora) : pesos(deuda.capital));
+		}
+		window.wcAbonoGuia = function () {
+			var esta = ++pedida;
+			deuda = null;
+			traeCampo.value = '';
+			guia.hidden = true;
+			if (!document.getElementById('toggleAbono').checked || !document.getElementById('compra_id').value) { return; }
+			fetch(base_url() + 'abono_capital_previo?' + new URLSearchParams({ compra: document.getElementById('compra_id').value, fecha: fecha.value }), {
+				headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin'
+			}).then(function (r) { return r.json(); }).then(function (d) {
+				if (esta !== pedida) { return; }
+				if (!d.ok) { wcAvisarCampo(document.getElementById('abono'), d.mensaje); return; }
+				deuda = d;
+				poner('abonoLimites', (d.abono_minimo > 1 ? 'El abono a capital mínimo es de ' + pesos(d.abono_minimo) + '. ' : '')
+					+ (d.capital_minimo > 1 ? 'Deben quedar al menos ' + pesos(d.capital_minimo) + ' de capital.' : ''));
+				guia.hidden = false;
+				pintarGuia();
+				traeCampo.focus({ preventScroll: true });
+				guia.scrollIntoView({ block: 'center' });
+			}).catch(function () {
+				if (esta === pedida) { wcAvisarCampo(document.getElementById('abono'), 'No se pudo consultar cuánto debe el contrato. Revise la conexión y marque el abono otra vez.'); }
+			});
+		};
+		traeCampo.addEventListener('input', function () {
+			var total = cifra(traeCampo), campoAbono = document.getElementById('abono');
+			traeCampo.value = total ? total.toLocaleString('es-CO') : '';
+			campoAbono.value = Math.max(0, total - Number(deuda.interes)).toLocaleString('en-US');
+			var aviso = document.getElementById('wcFalla');
+			if (aviso) { aviso.remove(); }
+			pintarGuia();
+		});
+		traeCampo.addEventListener('keydown', function (e) {
+			if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btnAgregar').click(); }
+		});
+		if (document.getElementById('abono')) {
+			document.getElementById('abono').addEventListener('input', function () {
+				var valorAbono = cifra(this);
+				if (deuda) { traeCampo.value = valorAbono ? (valorAbono + Number(deuda.interes)).toLocaleString('es-CO') : ''; pintarGuia(); }
+			});
+			fecha.addEventListener('change', window.wcAbonoGuia);
+			//Al agregar a la lista o cambiar de contrato la casilla queda sin marcar
+			new MutationObserver(function () { if (!document.getElementById('toggleAbono').checked) { window.wcAbonoGuia(); } }).observe(filas, { childList: true });
+			document.getElementById('compra_compra').addEventListener('change', function () {
+				document.getElementById('toggleAbono').checked = false;
+				window.toggleInput();
+			});
+		}
 		//WCD-FIX-013: la pantalla cambiaba en silencio un abono muy alto por el capital menos $50, y con la casilla marcada
 		//y sin valor agregaba un retiro. Aquí se respeta lo escrito, se avisa y no se agrega.
 		function porCorregir() {
 			var numero = function (id) { return Number(document.getElementById(id).value.replace(/[^0-9]/g, '')) || 0; };
 			var abono = numero('abono'), capital = numero('original');
 			if (!document.getElementById('toggleAbono').checked) { return ''; }
+			if (deuda && cifra(traeCampo) && !abono) {
+				return 'El cliente debe ' + pesos(deuda.interes) + ' de intereses y trae ' + pesos(cifra(traeCampo)) + ': no queda nada para abonar a capital. Si solo va a pagar meses, hágalo en Renovaciones.';
+			}
 			if (!abono) { return 'Escriba cuánto abona el cliente. Si va a retirar la prenda, quite la marca de abono a capital.'; }
+			if (deuda && abono < deuda.abono_minimo) { return 'El abono a capital mínimo es de ' + pesos(deuda.abono_minimo) + '.'; }
+			if (deuda && abono < capital && capital - abono < deuda.capital_minimo) {
+				return 'Deben quedar al menos ' + pesos(deuda.capital_minimo) + ' de capital. Baje el abono o haga la retroventa completa.';
+			}
 			return capital && abono >= capital ? 'El abono debe ser menor que el capital del contrato (' + pesos(capital) + '). Si el cliente paga todo, haga la retroventa.' : '';
 		}
 		document.addEventListener('input', function (e) {
@@ -184,7 +274,7 @@
 		}, true);
 		document.getElementById('btnAgregar').addEventListener('click', function (e) {
 			var falla = porCorregir(), campoAbono = document.getElementById('abono');
-			if (falla) { e.stopImmediatePropagation(); e.preventDefault(); wcAvisarCampo(campoAbono, falla); }
+			if (falla) { e.stopImmediatePropagation(); e.preventDefault(); wcAvisarCampo(guia.hidden ? campoAbono : traeCampo, falla); }
 		}, true);
 		document.getElementById('toggleAbono').addEventListener('change', function () { var a = document.getElementById('wcFalla'); if (a) { a.remove(); } });
 @endif

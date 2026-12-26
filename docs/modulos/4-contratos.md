@@ -110,3 +110,7 @@ Reglas R-013 y R-014 del dueño. Requieren `database/sql/2026-12_contrato_alto_y
 * No aplica a compras directas ni al contrato que nace de un abono. No detecta un préstamo repartido en dos contratos.
 * Un precontrato oculto no se borra: «Ver los de 8 días o más» lo muestra. Eliminarlo pide confirmación y no toca `dipei` ni el consecutivo.
 * Pruebas: `tests/Financiero/contrato_alto.php` y `tests/Interfaz/contrato_alto_y_precontratos.cjs`.
+
+## 13. Fotos con recuadro (WCD-UX-021, 2026-12-26)
+
+Regla R-016: hasta 3 fotos y con una basta. En el diseño nuevo cada foto tiene su recuadro: todos los artículos, en la gramera y otra opcional (en vehículos, el vehículo completo y dos opcionales). La cámara dice cuál se está tomando. El servidor las recibe como antes, sin guardar a qué recuadro pertenecía cada una. Prueba: `tests/Interfaz/fotos_contrato.cjs`.

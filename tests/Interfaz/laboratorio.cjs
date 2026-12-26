@@ -12,8 +12,8 @@ const env = Object.fromEntries(
         .map((m) => [m[1], m[2]]),
 );
 const B = process.env.BASE || 'http://127.0.0.1:8200/';
-async function abrir({ nueva = true, movil = false, usuario = 'prueba.admin', escala = 1, oscuro = false, alto = 900, ancho = 1366 } = {}) {
-    const b = await chromium.launch();
+async function abrir({ nueva = true, movil = false, usuario = 'prueba.admin', escala = 1, oscuro = false, alto = 900, ancho = 1366, args = [] } = {}) {
+    const b = await chromium.launch({ args });
     const c = await b.newContext(
         movil
             ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: escala, isMobile: true, hasTouch: true }
