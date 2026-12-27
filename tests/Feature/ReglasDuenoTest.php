@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Services\Compras\BajaService;
 use App\Services\Informes\BajasService;
+use App\Services\Movimientos\CierreCajaService;
 use App\Services\Parametrizacion\DiasAtrasService;
 use App\Services\Parametrizacion\SedesConsultaService;
 use App\Services\Peticiones\PeticionesService;
@@ -108,16 +110,52 @@ class ReglasDuenoTest extends TestCase
         $this->assertSame(0, DB::table('dipei.peticion')->count());
     }
 
-    public function test_la_diferencia_la_aprueba_un_administrador_de_la_sede_o_de_la_oficina_y_no_quien_cerro(): void
+    public function test_la_diferencia_la_aprueba_un_administrador_de_la_sede_o_de_la_oficina(): void
     {
-        $this->cierre('-25500', self::GERENTE);
+        $this->cierre('-25500');
         $id = $this->peticion();
         $servicio = app(PeticionesService::class);
 
-        $this->assertInvalida('otro administrador', fn () => $servicio->aprobar($id, $this->admin(self::GERENTE, 13)));
         $this->assertInvalida('No existe esa petición', fn () => $servicio->aprobar($id, $this->admin(self::OFICINA, 14)));
         $this->assertSame('aprobada', $servicio->aprobar($id, $this->admin(self::OFICINA, 14, [13, 14]))['estado']);
         $this->assertSame(1, DB::table('dipei.caja_cierre')->where('cierre_activo', true)->count());
+    }
+
+    public function test_un_administrador_aprueba_su_propia_diferencia_solo_con_motivo_y_queda_anotado(): void
+    {
+        $cierre = $this->cierre('-25500', self::GERENTE);
+        $id = $this->peticion();
+        $servicio = app(PeticionesService::class);
+
+        $this->assertInvalida('Escriba por qué', fn () => $servicio->aprobar($id, $this->admin(self::GERENTE, 13), '  corto   '));
+        $this->assertSame('pendiente', DB::table('dipei.peticion')->sole()->peticion_estado);
+
+        $this->assertSame('aprobada', $servicio->aprobar($id, $this->admin(self::GERENTE, 13), 'Se contó dos veces con la cajera')['estado']);
+        $aprobacion = app(CierreCajaService::class)->aprobaciones([$cierre])[$cierre];
+        $this->assertSame(['gerente', 'Aprobada por quien la pidió: Se contó dos veces con la cajera'], [$aprobacion->resuelve, $aprobacion->peticion_respuesta]);
+    }
+
+    public function test_un_administrador_aprueba_su_propia_baja_con_motivo(): void
+    {
+        $id = $this->solicitarBaja(self::GERENTE);
+
+        $this->assertSame('aprobada', app(PeticionesService::class)->aprobar($id, $this->admin(self::GERENTE, 13), 'Lo revisé con el joyero')['estado']);
+
+        $this->assertSame(6, $this->estadoCompra());
+        $this->assertSame('Aprobada por quien la pidió: Lo revisé con el joyero', app(BajaService::class)->solicitud(77)->peticion_respuesta);
+    }
+
+    /** La base exige lo mismo a quien escriba directo, y las demás peticiones siguen sin poder aprobarse por quien las pidió. */
+    public function test_la_base_exige_motivo_para_lo_propio_y_solo_lo_admite_en_caja_y_bajas(): void
+    {
+        $this->cierre('-25500', self::GERENTE);
+        $aprobar = fn (?string $nota) => DB::table('dipei.peticion')->update(['peticion_estado' => 'aprobada', 'fk_usuario_resuelve' => self::GERENTE, 'peticion_respuesta' => $nota]);
+        $this->assertRechaza('Escriba por qué', fn () => $aprobar(null));
+        DB::unprepared('DROP TRIGGER tr_peticion_resuelve_admin ON dipei.peticion;
+            CREATE TRIGGER tr_peticion_resuelve_admin BEFORE UPDATE OF peticion_estado ON dipei.peticion FOR EACH ROW EXECUTE FUNCTION dipei.fn_peticion_resuelve_admin()');
+        DB::table('dipei.peticion')->update(['peticion_tipo' => 'descuento_retiro']);
+
+        $this->assertRechaza('otro administrador', fn () => $aprobar('Lo apruebo yo mismo'));
     }
 
     public function test_rechazar_la_diferencia_reabre_el_cierre(): void
@@ -286,9 +324,9 @@ class ReglasDuenoTest extends TestCase
         return (int) DB::table('dipei.peticion')->sole()->peticion_id;
     }
 
-    private function solicitarBaja(): int
+    private function solicitarBaja(int $usuario = self::CAJERA): int
     {
-        return (int) DB::scalar('SELECT dipei.fn_baja_solicitar(77, 13, ?, ?)', [self::CAJERA, 'Dañado en la vitrina']);
+        return (int) DB::scalar('SELECT dipei.fn_baja_solicitar(77, 13, ?, ?)', [$usuario, 'Dañado en la vitrina']);
     }
 
     private function estadoCompra(): int

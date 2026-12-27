@@ -45,7 +45,8 @@
 							// Descuento por días de gracia: el administrador dice cuántos da (R-019)
 							$gracia = in_array($p->peticion_tipo, array('descuento_gracia', 'descuento_retiro'), true) ? json_decode((string) $p->peticion_datos, true) : array();
 							$gracia = isset($gracia['corte']) ? $gracia : array();
-							$lleva = $gracia ? \App\Services\Compras\DescuentoGraciaService::lleva($gracia['corte'], (int) $gracia['lleva']) : 0; @endphp
+							$lleva = $gracia ? \App\Services\Compras\DescuentoGraciaService::lleva($gracia['corte'], (int) $gracia['lleva']) : 0;
+							$admitePropia = (bool) \App\Support\Peticiones\TipoPeticion::tryFrom((string) $p->peticion_tipo)?->admitePropia(); @endphp
 						<article class="wc-pet" aria-labelledby="pet-{{ $p->peticion_id }}">
 							<div class="wc-pet-cabeza">
 								<h3 id="pet-{{ $p->peticion_id }}" class="wc-pet-titulo">N.º {{ $p->peticion_id }} · {{ $titulo($p->peticion_tipo) }}@if (! empty($p->sede)) · {{ $p->sede }}@endif</h3>
@@ -54,8 +55,11 @@
 							<p class="wc-pet-resumen">{{ $p->peticion_resumen }}</p>
 							<p class="wc-pet-motivo"><strong>Motivo:</strong> {{ $p->peticion_motivo }}</p>
 							<p class="wc-pet-meta"><i class="fa fa-user"></i> Pidió <strong>{{ $p->solicita_usuario }}</strong> el {{ $fecha($p->peticion_fecha) }}</p>
+							@if ($propia && $admitePropia)
+							<p class="wc-pet-meta" id="propia-{{ $p->peticion_id }}"><i class="fa fa-circle-info" aria-hidden="true"></i> Esta petición la hizo usted. Puede aprobarla si escribe por qué, y quedará anotado que la aprobó quien la pidió.</p>
+							@endif
 							<div class="wc-pet-acciones">
-								@if ($propia)
+								@if ($propia && ! $admitePropia)
 								<p class="wc-pet-form mb-0 text-muted"><i class="fa fa-user-lock" aria-hidden="true"></i> Es suya: la debe aprobar otro administrador.</p>
 								@else
 								{!! form_open('peticiones/aprobar', 'class="wc-pet-form"') !!}
@@ -67,9 +71,14 @@
 										<small id="vence-{{ $p->peticion_id }}" role="status">Se cuentan desde el corte. Mínimo {{ $lleva }}, los que ya lleva.</small>
 									</div>
 									@endif
+									@if ($propia)
+									<label class="sr-only" for="nota-{{ $p->peticion_id }}">Por qué la aprueba usted mismo (obligatorio)</label>
+									<input class="form-control form-control-sm" id="nota-{{ $p->peticion_id }}" name="nota" minlength="10" maxlength="250" required aria-describedby="propia-{{ $p->peticion_id }}" placeholder="Por qué la aprueba (obligatorio)">
+									@else
 									<label class="sr-only" for="nota-{{ $p->peticion_id }}">Nota (opcional)</label>
 									<input class="form-control form-control-sm" id="nota-{{ $p->peticion_id }}" name="nota" maxlength="300" placeholder="Nota (opcional)">
-									<button type="submit" class="btn btn-success btn-sm" data-wc-confirmar="{{ $alAprobar }} ¿Aprobar la petición N.º {{ $p->peticion_id }}?"><i class="fa fa-check"></i> {{ $botonAprobar }}</button>
+									@endif
+									<button type="submit" class="btn btn-success btn-sm" data-wc-confirmar="{{ $alAprobar }}{{ $propia ? ' Quedará anotado que la aprobó quien la pidió.' : '' }} ¿Aprobar la petición N.º {{ $p->peticion_id }}?"><i class="fa fa-check"></i> {{ $botonAprobar }}</button>
 								</form>
 								@endif
 								{!! form_open('peticiones/rechazar', 'class="wc-pet-form"') !!}
@@ -159,9 +168,9 @@
 			});
 			document.querySelectorAll('[data-wc-confirmar]').forEach(function (b) {
 				b.addEventListener('click', function (ev) {
-					if (b.form && !b.form.checkValidity()) { return; } // el navegador señala el dato que falta
 					if (b.form && b.form.getAttribute('data-wc-ok') === '1') { return; }
 					ev.preventDefault();
+					if (b.form && ! b.form.reportValidity()) { return; }
 					var enviar = function () { b.form.setAttribute('data-wc-ok', '1'); b.form.submit(); };
 					if (window.swal) {
 						swal({ title: '¿Aprobar?', text: b.getAttribute('data-wc-confirmar'), icon: 'warning',

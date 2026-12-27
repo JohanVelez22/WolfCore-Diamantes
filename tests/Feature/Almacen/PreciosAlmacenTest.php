@@ -67,6 +67,20 @@ class PreciosAlmacenTest extends TestCase
         $this->conSesion([91])->post('/precios_almacen_vista', ['csrf_diamond' => 'ficha', 'modo' => 'GRAMO', 'valor' => '1.000', 'desde' => '2026-05-01',
             'hasta' => '2026-01-01'], ['X-Requested-With' => 'XMLHttpRequest'])
             ->assertExactJson(['ok' => false, 'mensaje' => 'La fecha final no puede ser anterior a la inicial.']);
+        $this->conSesion([91])->post('/precios_almacen_vista', ['csrf_diamond' => 'ficha', 'modo' => 'PORCENTAJE', 'valor' => '5', 'pesoMin' => '5,5', 'pesoMax' => '2'],
+            ['X-Requested-With' => 'XMLHttpRequest'])->assertExactJson(['ok' => false, 'mensaje' => 'El peso «hasta» no puede ser menor que el peso «desde».']);
+        $this->conSesion([91])->post('/precios_almacen_vista', ['csrf_diamond' => 'ficha', 'modo' => 'PORCENTAJE', 'valor' => '5', 'sedes' => ''],
+            ['X-Requested-With' => 'XMLHttpRequest'])->assertExactJson(['ok' => false, 'mensaje' => 'Escoja al menos una sede.']);
+    }
+
+    public function test_no_cambia_precios_en_una_sede_que_no_es_del_usuario(): void
+    {
+        $this->partialMock(PreciosAlmacenService::class, function ($servicio): void {
+            $servicio->shouldReceive('sedes')->with([13])->andReturn([13 => ['nombre' => 'D01', 'corto' => 'D01', 'articulos' => 1]]);
+            $servicio->shouldNotReceive('aplicar');
+        });
+        $this->conSesion([91])->post('/precios_almacen_aplicar', ['csrf_diamond' => 'ficha', 'modo' => 'PORCENTAJE', 'valor' => '5', 'sedes' => '13,22', 'firma' => 'x'],
+            ['X-Requested-With' => 'XMLHttpRequest'])->assertJson(['ok' => false, 'mensaje' => 'No puede cambiar precios en una de las sedes escogidas. Vuelva a cargar la página.']);
     }
 
     public function test_acciones_solo_por_ajax_y_con_permiso_91(): void
@@ -78,7 +92,7 @@ class PreciosAlmacenTest extends TestCase
 
     private function articulo(string $valsal, string $costo, ?string $minimo, string $peso = '10.5'): object
     {
-        return (object) ['compra_id' => '1', 'compra_compra' => '10', 'fk_tipo_compra' => '2', 'compra_fechaco' => '2026-01-01',
+        return (object) ['compra_id' => '1', 'fk_negocio' => '13', 'mixta' => 'f', 'compra_compra' => '10', 'fk_tipo_compra' => '2', 'compra_fechaco' => '2026-01-01',
             'compra_valorico' => $costo, 'compra_valsal' => $valsal, 'rematado' => 'f', 'descripcion' => 'ANILLO', 'subgrupo' => 'ORO 18K NAL',
             'peso' => $peso, 'minimo' => $minimo, 'decos' => json_encode([['deco_id' => 7, 'admin' => $minimo === null ? null : (float) $minimo,
                 'minven' => $minimo === null ? null : (float) $minimo]])];
