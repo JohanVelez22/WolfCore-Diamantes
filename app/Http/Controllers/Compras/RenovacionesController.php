@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Compras;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\FechaOperacion;
 use App\Services\Compras\AbonoCapitalService;
+use App\Services\Compras\DescuentoGraciaService;
 use App\Services\Compras\LiquidacionRenovacionService;
 use App\Services\Compras\RenovacionesService;
 use App\Services\Movimientos\CuentasSedesService;
@@ -43,7 +44,7 @@ class RenovacionesController extends Controller
     private const SIN_ACCESO = 'No puede consultar contratos de esa sucursal o de ese tipo.';
 
     public function __construct(private RenovacionesService $renovaciones, private SesionCi $sesion, private CuentasSedesService $cuentas,
-        private AbonoCapitalService $abonos) {}
+        private AbonoCapitalService $abonos, private DescuentoGraciaService $gracia) {}
 
     /** GET renovacion_compras (9), _mayores (10), _vehiculos (11). El permiso lo revisa la ruta. */
     public function pantalla(Request $request, int $tipo): Response
@@ -105,6 +106,11 @@ class RenovacionesController extends Controller
         [$tipo, $negocio, $fecha] = $datos;
         $numero = (string) $request->string('numero');
         $resultado = ctype_digit($numero) && strlen($numero) < 10 ? $liquidacion->liquidar((int) $numero, $negocio, $tipo, $fecha) : null;
+        if ($resultado !== null && $negocio === (int) $this->sesion->get('negocioId')) {
+            $conDescuento = fn (array $c): array => $c + ['descuento' => $this->gracia->aprobado($c['id'], $c['debe'], $fecha)];
+            $resultado['contrato'] = $conDescuento($resultado['contrato']);
+            $resultado['otros'] = array_map($conDescuento, $resultado['otros']);
+        }
 
         return $resultado === null ? $this->json(['error' => 'No hay un contrato con ese número en la sucursal elegida.'], 404) : $this->json($resultado);
     }
@@ -196,6 +202,12 @@ class RenovacionesController extends Controller
             if ($otraSede) {
                 $this->cuentas->esperar((int) $negocio, $recibe);
             }
+            if ((int) $negocio !== $recibe && preg_grep('/^descuento_/', array_map(strval(...), $post->keys())) !== []) {
+                DB::commit();
+                $this->sesion->flash('error', 'El descuento por días de gracia solo se usa en la sucursal del contrato. No se guardó nada.');
+
+                return Respuestas::redirigir($ruta);
+            }
             if (($cambio = $this->renovaciones->contratoCambiado($post->all(), $tope, (int) $negocio)) !== '') {
                 DB::commit();
                 $this->sesion->flash('error', $cambio);
@@ -210,6 +222,10 @@ class RenovacionesController extends Controller
                 $prorroga = $partes[0];
                 if (isset($partes[1]) && $partes[1] > 0) {
                     $factura = $partes[1];
+                }
+                // WCD-FIN-019: la base revisa que esté aprobado, que no haya vencido y que el contrato quede al día
+                if (($descuento = AbonoCapitalService::pesosEnteros($post->get('descuento_'.$i))) > 0) {
+                    $this->gracia->descontar((int) $post->get('numContrato_'.$i), (int) $usuario, $descuento);
                 }
                 if ($otraSede) {
                     $parte = $this->cuentas->registrar((int) $post->get('numContrato_'.$i), $recibe, (int) $usuario);

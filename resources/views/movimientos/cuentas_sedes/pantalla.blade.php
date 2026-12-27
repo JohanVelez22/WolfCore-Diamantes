@@ -47,12 +47,13 @@
 
 			@if ($ver === 'entregar')
 				@forelse ($porSede($prorrogas, 'dueno_id') as $sedeId => $filas)
-				@php $total = $suma($filas); @endphp
+				@php $total = $suma($filas); $plazo = app(\App\Services\Movimientos\CuentasSedesService::class)->plazo((string) min(array_column($filas, 'fecha_pago'))); @endphp
 				<article class="ds-tarjeta ds-entregar" aria-label="Dinero de {{ $filas[0]->dueno }}">
 					<div class="ds-cabeza">
 						<h3>Este dinero es de {{ $filas[0]->dueno }}</h3>
 						<span class="ds-estado"><i class="fa fa-people-arrows" aria-hidden="true"></i> Pendiente de entregar</span>
 					</div>
+					<p class="alert alert-{{ $plazo['atrasado'] ? 'danger' : 'info' }}"><i class="fa fa-{{ $plazo['atrasado'] ? 'triangle-exclamation' : 'calendar-day' }}" aria-hidden="true"></i> <strong>{{ $plazo['texto'] }}</strong></p>
 					<dl class="ds-datos">
 						<div><dt>Dinero recibido aquí</dt><dd class="ds-valor">${{ pesos($total) }}</dd></div>
 						<div><dt>Es de {{ $filas[0]->dueno }}</dt><dd class="ds-valor">${{ pesos($total) }}</dd></div>
@@ -102,7 +103,7 @@
 						@if ($t->observacion)<div class="ds-ancho"><dt>Observación</dt><dd>{{ $t->observacion }}</dd></div>@endif
 					</dl>
 					@if ($puedeOperar)
-					<p>Cuente el dinero antes de confirmar.</p>
+					<p>Cuente el dinero antes de confirmar. Si llegó más, reciba solo los ${{ pesos((float) $t->valor) }} y devuélvale el resto al mensajero.</p>
 					<form action="{{ base_url('traslado_recibir') }}" method="post" class="ds-form">
 						<input type="hidden" name="traslado" value="{{ (int) $t->id }}">
 						<input type="hidden" name="contado" value="{{ (int) $t->valor }}">
@@ -144,6 +145,9 @@
 				@endforeach
 				@if ($traslados === [] && $prorrogas === [])<p class="ds-vacio"><i class="fa fa-circle-check" aria-hidden="true"></i> Ninguna sucursal tiene dinero de esta.</p>@endif
 			@elseif ($ver === 'reporte')
+				@foreach ($demorados as $d)
+				<p class="alert alert-{{ $d['atrasado'] ? 'danger' : 'warning' }}"><strong>{{ $d['texto'] }}.</strong> {{ $d['detalle'] }}</p>
+				@endforeach
 				<div class="table-responsive">
 					<table class="table table-hover ds-tabla">
 						<caption class="sr-only">Dinero sin conciliar por sucursal</caption>

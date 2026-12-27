@@ -1,4 +1,8 @@
 {{-- WCD-REN-002 · Pago de una renovación en el tiquete (diseño nuevo) --}}
+@if ($descuento > 0)
+	Descuento por días de gracia: -${{ pesos($descuento) }}<br>
+	<strong>Pagó: ${{ pesos($efectivo + $banco) }}</strong><br>
+@endif
 @if ($efectivo > 0)
 	Efectivo: ${{ pesos($efectivo) }}<br>
 @endif

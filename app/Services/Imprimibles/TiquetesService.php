@@ -2,6 +2,7 @@
 
 namespace App\Services\Imprimibles;
 
+use App\Services\Compras\DescuentoGraciaService;
 use App\Support\CodeIgniter\ConsultaCi;
 use InvalidArgumentException;
 use stdClass;
@@ -13,6 +14,8 @@ use stdClass;
  */
 class TiquetesService
 {
+    public function __construct(private DescuentoGraciaService $gracia) {}
+
     /**
      * getFactura con el filtro de negocios permitidos (null: sin filtro, como la llama el retiro automático de vencidos).
      *
@@ -63,12 +66,12 @@ class TiquetesService
      * WCD-REN-002 · Cómo se pagó una renovación y hasta cuándo queda cada contrato, por factura o, si no hubo, por la llave del
      * comprobante.
      *
-     * @return array{efectivo: float, banco: float, contratos: list<stdClass>}|null
+     * @return array{descuento: float, efectivo: float, banco: float, contratos: list<stdClass>}|null
      */
     public function pagoRenovacion(mixed $idFactura, mixed $llave = null, mixed $tipoCompra = null, ?int $negocio = null): ?array
     {
         $porFactura = ctype_digit((string) $idFactura);
-        $filas = ConsultaCi::filas("SELECT c.compra_compra AS numero, to_char(p.prorroga_fecha_vence, 'DD/MM/YYYY') AS vence, k.caja_ingreso AS valor, k.caja_valor_banco AS banco
+        $filas = ConsultaCi::filas("SELECT p.prorroga_id AS id, c.compra_compra AS numero, to_char(p.prorroga_fecha_vence, 'DD/MM/YYYY') AS vence, k.caja_ingreso AS valor, k.caja_valor_banco AS banco
             FROM dipei.prorroga p JOIN dipei.compra c ON c.compra_id = p.fk_compra JOIN dipei.caja k ON k.caja_id = p.fk_caja
             WHERE p.prorroga_activa AND ".($porFactura ? 'p.fk_factura = ?' : 'p.prorroga_key = ? AND p.fk_tipo_compra = ? AND p.fk_nego = ?').' ORDER BY p.prorroga_id',
             $porFactura ? [$idFactura] : [$llave, $tipoCompra, $negocio]);
@@ -76,8 +79,9 @@ class TiquetesService
             return null;
         }
         $banco = (float) array_sum(array_column($filas, 'banco'));
+        $descuento = (float) array_sum($this->gracia->dados(array_map(intval(...), array_column($filas, 'id'))));
 
-        return ['efectivo' => (float) array_sum(array_column($filas, 'valor')) - $banco, 'banco' => $banco, 'contratos' => $filas];
+        return ['descuento' => $descuento, 'efectivo' => (float) array_sum(array_column($filas, 'valor')) - $banco - $descuento, 'banco' => $banco, 'contratos' => $filas];
     }
 
     /**

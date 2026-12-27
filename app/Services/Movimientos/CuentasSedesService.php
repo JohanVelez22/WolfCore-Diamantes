@@ -5,6 +5,7 @@ namespace App\Services\Movimientos;
 use App\Services\Compras\ComprasService;
 use App\Support\CodeIgniter\ConsultaCi;
 use App\Support\Configuracion;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use stdClass;
 
@@ -106,7 +107,7 @@ class CuentasSedesService
         if (! $this->activo()) {
             return ['cobrar' => [], 'entregar' => [], 'sale' => [], 'llega' => [], 'faltante' => []];
         }
-        $prorrogas = fn (string $mia, string $otra): array => ConsultaCi::filas("SELECT dipei.fn_sede_nombre(s.$otra) AS sede, count(*) AS cantidad, sum(s.valor) AS total
+        $prorrogas = fn (string $mia, string $otra): array => ConsultaCi::filas("SELECT dipei.fn_sede_nombre(s.$otra) AS sede, count(*) AS cantidad, sum(s.valor) AS total, min(s.fecha_pago) AS desde
             FROM dipei.prorroga_sede s WHERE s.$mia = ? AND s.estado = 'PENDIENTE' GROUP BY s.$otra ORDER BY 1", [$negocio]);
         $conTraslados = $this->conTraslados();
         $traslados = fn (string $mia, string $otra, string $estado): array => $conTraslados ? ConsultaCi::filas("SELECT dipei.fn_sede_nombre(t.$otra) AS sede,
@@ -145,14 +146,88 @@ class CuentasSedesService
     }
 
     /**
-     * Avisos del tablero.
+     * WCD-NOT-003 (R-024): último día para entregar lo que se cobró en $desde. Es el siguiente día fijo del mensajero o, si no
+     * hay días fijos, los días del aviso. Un día que el mes no tiene es el último de ese mes.
      *
-     * @return list<array{clave: string, texto: string, detalle: string, url: string, icono: string, urgente: bool}>
+     * @param  list<int>  $diasFijos  días del mes
+     */
+    public static function limite(string $desde, int $dias, array $diasFijos): string
+    {
+        $cobro = CarbonImmutable::parse($desde)->startOfDay();
+        $fechas = [];
+        foreach ([$cobro->startOfMonth(), $cobro->startOfMonth()->addMonth()] as $mes) {
+            foreach ($diasFijos as $dia) {
+                $fechas[] = $mes->addDays(min($dia, $mes->daysInMonth) - 1);
+            }
+        }
+        $fechas = array_filter($fechas, fn (CarbonImmutable $f): bool => $f->greaterThan($cobro));
+
+        return ($fechas === [] ? $cobro->addDays($dias) : min($fechas))->format('Y-m-d');
+    }
+
+    /** Días que lleva, hasta cuándo hay plazo y si ya se pasó, en palabras. @return array{dias: int, atrasado: bool, texto: string} */
+    public function plazo(string $desde): array
+    {
+        $hoy = CarbonImmutable::today();
+        $limite = CarbonImmutable::parse(self::limite($desde, $this->diasAviso(), $this->diasEntrega()));
+        $dias = max(0, (int) CarbonImmutable::parse($desde)->startOfDay()->diffInDays($hoy));
+        $atrasado = $limite->lessThan($hoy);
+        $lleva = $dias === 0 ? 'Se cobró hoy' : 'Lleva '.$dias.($dias === 1 ? ' día' : ' días').' aquí';
+
+        return ['dias' => $dias, 'atrasado' => $atrasado, 'texto' => $lleva.match (true) {
+            $atrasado => '. ATRASADO: debió entregarse el '.$limite->format('d/m/Y').'.',
+            $limite->equalTo($hoy) => '. Se debe entregar HOY.',
+            default => '. Se debe entregar a más tardar el '.$limite->format('d/m/Y').'.',
+        }];
+    }
+
+    private function diasAviso(): int
+    {
+        return $this->configuracion->entero('traslado_sede_dias_aviso', 2);
+    }
+
+    /** @return list<int> */
+    private function diasEntrega(): array
+    {
+        return array_map(intval(...), array_values(array_filter(explode(',', $this->configuracion->valor('traslado_sede_dias_entrega', '')), is_numeric(...))));
+    }
+
+    /**
+     * Aviso a los administradores (R-024): lo que otras sedes tienen sin entregar o sin confirmar hace los días configurados, o
+     * pasado el día fijo, y las diferencias desde que aparecen. Las de $negocio van en avisos().
+     *
+     * @return list<array{texto: string, detalle: string, url: string, atrasado: bool}>
+     */
+    public function demorados(int $negocio): array
+    {
+        $avisos = [];
+        foreach ($this->deudas() as $d) {
+            $desde = implode('/', array_reverse(explode('-', (string) $d->desde)));
+            $plazo = $this->plazo((string) $d->desde);
+            if (in_array($negocio, [(int) $d->debe_id, (int) $d->recibe_id], true) || ($d->estado !== 'DIFERENCIA' && $plazo['dias'] < $this->diasAviso() && ! $plazo['atrasado'])) {
+                continue;
+            }
+            $valor = '$'.pesos((float) $d->total);
+            [$texto, $detalle] = match ($d->estado) {
+                'PENDIENTE' => ["{$d->debe} tiene $valor de {$d->recibe}", str_replace(' aquí', ' sin entregarlo', $plazo['texto'])],
+                'TRANSITO' => ["{$d->debe} envió $valor a {$d->recibe}", "Va con el mensajero desde el $desde y {$d->recibe} no ha confirmado que llegó."],
+                default => ["Faltan $valor de {$d->debe} a {$d->recibe}", "Diferencia sin cerrar desde el $desde."],
+            };
+            $avisos[] = ['texto' => $texto, 'detalle' => $detalle, 'url' => base_url('cuentas_sedes?ver=reporte&sucursal='.(int) $d->debe_id), 'atrasado' => $d->estado === 'PENDIENTE' && $plazo['atrasado']];
+        }
+
+        return $avisos;
+    }
+
+    /**
+     * Avisos del tablero. 'atrasado' = la sede tiene dinero ajeno y ya pasó el día de entregarlo.
+     *
+     * @return list<array{clave: string, texto: string, detalle: string, url: string, icono: string, urgente: bool, atrasado: bool}>
      */
     public function avisos(int $negocio): array
     {
         $textos = [
-            'entregar' => ['Tiene $%2$s que NO son de esta sucursal: son de %1$s', '%3$d prórroga(s) cobradas aquí. Registre la entrega cuando se lleve la plata el mensajero.', 'fa-people-arrows'],
+            'entregar' => ['Tiene $%2$s que NO son de esta sucursal: son de %1$s', '%3$d prórroga(s) cobradas aquí. %4$s Registre la entrega cuando se lleve la plata el mensajero.', 'fa-people-arrows'],
             'llega' => ['Vienen en camino $%2$s de %1$s', '%3$d traslado(s). Cuando llegue el mensajero, cuente el dinero y confirme la recepción.', 'fa-truck'],
             'cobrar' => ['%1$s le tiene $%2$s de %3$d prórroga(s)', 'El cliente ya pagó allá. Falta que lo entreguen al mensajero.', 'fa-hand-holding-dollar'],
             'sale' => ['En camino a %1$s: $%2$s', '%3$d traslado(s) que esa sucursal aún no confirma.', 'fa-truck'],
@@ -163,9 +238,10 @@ class CuentasSedesService
         $avisos = [];
         foreach ($textos as $clave => [$texto, $detalle, $icono]) {
             foreach ($resumen[$clave] as $r) {
-                $datos = [$r->sede, pesos((float) $r->total), (int) $r->cantidad];
+                $plazo = $clave === 'entregar' ? $this->plazo((string) $r->desde) : ['atrasado' => false, 'texto' => ''];
+                $datos = [$r->sede, pesos((float) $r->total), (int) $r->cantidad, $plazo['texto']];
                 $avisos[] = ['clave' => $clave, 'texto' => vsprintf($texto, $datos), 'detalle' => vsprintf($detalle, $datos), 'url' => base_url('cuentas_sedes?ver='.$ver[$clave]),
-                    'icono' => $icono, 'urgente' => $clave !== 'sale'];
+                    'icono' => $icono, 'urgente' => $clave !== 'sale', 'atrasado' => $plazo['atrasado']];
             }
         }
 

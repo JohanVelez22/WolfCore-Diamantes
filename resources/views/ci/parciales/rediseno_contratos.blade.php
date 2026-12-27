@@ -92,6 +92,7 @@
 .wc-renovacion #nombres, .wc-renovacion #apellidos, .wc-renovacion #cedula { font-weight: 700; }
 .wc-renovacion #valor, .wc-renovacion #Total, .wc-renovacion #renova_debe, .wc-renovacion #retroventa { font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; }
 .wc-renovacion #Total { font-size: 1.3rem; }
+.wc-menos-gracia { margin: 12px 0; padding: 12px 16px; border-left: 8px solid #157347; border-radius: 10px; background: rgba(21, 115, 71, .1); font-size: 1.1875rem; font-weight: 700; }
 .wc-renovacion #vencimiento, .wc-renovacion #fechaProrroga { font-weight: 700; }
 
 /* ---------- Botones del pie: confirmar a la derecha, limpiar lejos y distinto ---------- */
@@ -440,6 +441,14 @@ body.wc-nueva .dl-avisos { top: 6.5rem; bottom: auto; }
 		document.body.classList.add('wc-renovacion');
 		// Lo que se vio de cada contrato al agregarlo a la lista: vencimiento y cliente
 		var vistos = {}; try { vistos = JSON.parse(sessionStorage.getItem('wcVistos') || '{}'); } catch (x) { /* sin almacenamiento */ }
+		// WCD-FIN-019: descuentos por días de gracia aprobados, por contrato ({valor, meses}); los anota la búsqueda de contratos
+		try { window.wcDescuentos = JSON.parse(sessionStorage.getItem('wcDescuentos') || '{}'); } catch (x) { window.wcDescuentos = {}; }
+		function descuentos() {
+			return Array.prototype.map.call(document.querySelectorAll('input[name^="numContrato_"]'), function (c) {
+				var n = c.name.replace('numContrato_', ''), d = window.wcDescuentos[c.value], de = function (k) { return parseFloat((document.querySelector('input[name="' + k + n + '"]') || {}).value) || 0; };
+				return { item: n, valor: d && de('numMeses_') >= d.meses ? Math.min(d.valor, de('valor_')) : 0 }; // solo si queda al día
+			}).filter(function (d) { return d.valor > 0; });
+		}
 		var marcas = pasos(document.getElementById('asistenteRenovacion') || document.getElementById('comprasVigentesProrrogasRetiros').closest('.card'), ['Buscar el contrato', 'Elegir los meses', 'Revisar y confirmar la renovación']);
 		/** Fechas siempre como dd/mm/aaaa: la lista puede traer "01/01/2027" o texto de fecha de JavaScript (versiones viejas de renovacionInfo.js) y el campo Vencimiento trae aaaa-mm-dd. */
 		function fecha(t) {
@@ -459,7 +468,8 @@ body.wc-nueva .dl-avisos { top: 6.5rem; bottom: auto; }
 		function datos() {
 			var r = renglones(), meses = 0; r.forEach(function (x) { meses += x.meses; });
 			var medio = document.querySelector('input[name="medio_pago"]:checked');
-			return { contrato: valor('compra_compra'), cliente: (valor('nombres') + ' ' + valor('apellidos')).trim(), cedula: valor('cedula'),
+			var menos = descuentos().reduce(function (s, x) { return s + x.valor; }, 0);
+			return { descuento: menos, contrato: valor('compra_compra'), cliente: (valor('nombres') + ' ' + valor('apellidos')).trim(), cedula: valor('cedula'),
 				capital: valor('valor'), porcentaje: valor('porcentaje'), vencia: fecha(valor('vencimiento')), renglones: r, meses: meses,
 				total: pesos(valor('Total')), medio: medio ? medio.parentNode.textContent.trim() : '', banco: valor('dlValorBanco') };
 		}
@@ -481,16 +491,23 @@ body.wc-nueva .dl-avisos { top: 6.5rem; bottom: auto; }
 			}
 			var adelanto = d.renglones.reduce(function (n, x) { return n + x.adelanto; }, 0); // no se devuelven (WCD-FIN-013)
 			if (adelanto) { pares.push(['Meses adelantados', adelanto + (adelanto === 1 ? ' mes. No se devuelve' : ' meses. No se devuelven'), 'wc-resumen-adelanto']); }
-			pares.push(['Total a pagar', d.total ? formato(d.total) : '', 'wc-resumen-total'], ['Cómo paga', d.medio]);
-			if (d.banco) { pares.push(['Por banco', formato(pesos(d.banco))], ['En efectivo', formato(d.total - pesos(d.banco))]); }
+			var neto = d.total - d.descuento;
+			if (d.descuento) { pares.push(['Valor de los meses', formato(d.total)], ['Descuento por días de gracia', '−' + formato(d.descuento)]); }
+			pares.push(['Total a pagar', d.total ? formato(neto) : '', 'wc-resumen-total'], ['Cómo paga', d.medio]);
+			if (d.banco) { pares.push(['Por banco', formato(pesos(d.banco))], ['En efectivo', formato(neto - pesos(d.banco))]); }
 			return filas(pares);
 		}
 		var caja = document.createElement('section'); caja.className = 'wc-resumen'; caja.setAttribute('aria-live', 'polite'); caja.setAttribute('aria-labelledby', 'wcResumenRenovacion');
 		caja.innerHTML = '<h2 id="wcResumenRenovacion"><i class="fa fa-rotate" aria-hidden="true"></i> Resumen de la renovación</h2><dl></dl>'
 			+ '<p class="wc-resumen-nota">El nuevo vencimiento definitivo lo calcula el sistema al guardar y sale en el comprobante.</p>';
 		var pie = boton.closest('.card-footer'); pie.parentNode.insertBefore(caja, pie);
+		var menos = document.createElement('p'); menos.className = 'wc-menos-gracia'; menos.id = 'wcMenosGracia'; menos.hidden = true; menos.setAttribute('role', 'status');
+		lista.closest('table').parentNode.insertAdjacentElement('afterend', menos);
 		function pintar() {
 			caja.querySelector('dl').innerHTML = resumen(); var d = datos();
+			menos.hidden = !d.descuento;
+			var dice = d.descuento ? 'Descuento por días de gracia: −' + formato(d.descuento) + '. El cliente paga ' + formato(d.total - d.descuento) + '.' : '';
+			if (menos.textContent !== dice) { menos.textContent = dice; }
 			caja.hidden = !d.cliente && !d.renglones.length; // sin contrato solo mostraría rayas
 			marcas[0].classList.toggle('wc-paso-listo', !!(d.contrato && d.cliente)); marcas[1].classList.toggle('wc-paso-listo', d.meses > 0);
 		}
@@ -498,6 +515,7 @@ body.wc-nueva .dl-avisos { top: 6.5rem; bottom: auto; }
 		if (window.MutationObserver) { new MutationObserver(pintar).observe(lista, { childList: true, subtree: true }); }
 		setInterval(pintar, 2500);
 		pintar();
+		window.wcPintarRenovacion = pintar;
 		boton.innerHTML = '<em class="fa fa-rotate" aria-hidden="true"></em> Revisar y renovar';
 		// Vencimiento de cada contrato al agregarlo: si cambió en otra pestaña o equipo, el servidor no cobra otro mes (WCD-FIX-017)
 		document.addEventListener('click', function (e) {
@@ -509,7 +527,8 @@ body.wc-nueva .dl-avisos { top: 6.5rem; bottom: auto; }
 			try { sessionStorage.setItem('wcVistos', JSON.stringify(vistos)); } catch (x) { /* sin almacenamiento */ }
 		}, true);
 		form.addEventListener('submit', function () {
-			form.querySelectorAll('[name^="vencia_"]').forEach(function (c) { c.remove(); });
+			form.querySelectorAll('[name^="vencia_"], [name^="descuento_"]').forEach(function (c) { c.remove(); });
+			descuentos().forEach(function (d) { var h = document.createElement('input'); h.type = 'hidden'; h.name = 'descuento_' + d.item; h.value = d.valor; form.appendChild(h); });
 			document.querySelectorAll('input[name^="numContrato_"]').forEach(function (c) {
 				if (!vistos[c.value] || !vistos[c.value].vence) { return; }
 				var h = document.createElement('input'); h.type = 'hidden'; h.name = c.name.replace('numContrato', 'vencia'); h.value = vistos[c.value].vence; form.appendChild(h);

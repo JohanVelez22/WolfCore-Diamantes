@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
  * WCD-FIN-015 · Contrato desde cierto valor aprobado por un administrador (R-013). El cajero lo pide por Peticiones; al
  * aprobarlo queda una fila en dipei.contrato_alto que dipei.fn_compra_nueva comprueba y gasta en la misma transacción. La
  * regla la aplica la base; aquí se consulta y se registra la aprobación. Ficha: docs/modulos/4-contratos.md.
+ * WCD-FIN-018 · La misma aprobación sirve cuando un artículo queda por su valor sugerido o por menos (R-015).
  */
 class ContratoAltoService
 {
@@ -27,6 +28,56 @@ class ContratoAltoService
     public function exigeAprobacion(mixed $tipoCompra, int $valor): bool
     {
         return $this->desde() > 0 && isset(self::TIPOS[(int) $tipoCompra]) && $valor >= $this->desde();
+    }
+
+    /**
+     * Valor por gramo de cada subgrupo con precio en la sede, para comparar en pantalla el valor escrito con el sugerido.
+     * Vacío si la regla R-015 está apagada o no cuenta para ese tipo de contrato.
+     *
+     * @return array<int, array{gramo: float, pureza: string}>
+     */
+    public function sugeridos(int $tipoCompra, int $negocio): array
+    {
+        if (! $this->comparaSugerido($tipoCompra)) {
+            return [];
+        }
+        $precios = [];
+        foreach (ConsultaCi::filas('SELECT x.fk_subgrupo, p.pureza_nombre, op.valor_contrato FROM dipei.oro_pureza_subgrupo x
+            JOIN dipei.oro_pureza p ON p.pureza_id = x.fk_pureza AND p.pureza_estado
+            JOIN dipei.oro_precio op ON op.fk_pureza = p.pureza_id AND op.fk_negocio = ? WHERE op.valor_contrato > 0', [$negocio]) as $fila) {
+            $precios[(int) $fila->fk_subgrupo] = ['gramo' => (float) $fila->valor_contrato, 'pureza' => (string) $fila->pureza_nombre];
+        }
+
+        return $precios;
+    }
+
+    /**
+     * Artículos que quedan por su valor sugerido o por menos, con el mismo cálculo que exige la base (dipei.fn_valor_sugerido).
+     *
+     * @param  array<int|string, mixed>  $articulos  como los arma ComprasService::detalle()
+     * @return list<array{articulo: string, valor: int, sugerido: int}>
+     */
+    public function hastaElSugerido(int $tipoCompra, int $negocio, array $articulos): array
+    {
+        if (! $this->comparaSugerido($tipoCompra)) {
+            return [];
+        }
+        $numero = fn (mixed $peso): ?string => is_numeric($peso) ? (string) $peso : null;
+        $bajos = [];
+        foreach ($articulos as $articulo) {
+            $sugerido = ConsultaCi::fila('SELECT dipei.fn_valor_sugerido(?, ?::integer, ?::numeric(8,2), ?::numeric(8,2)) AS valor',
+                [$negocio, $numero($articulo['fk_subgrupo']), $numero($articulo['deco_peso']), $numero($articulo['deco_peso_oro'])])?->valor;
+            if ($sugerido !== null && (int) $articulo['deco_valor'] <= (int) $sugerido) {
+                $bajos[] = ['articulo' => (string) $articulo['deco_descrip'], 'valor' => (int) $articulo['deco_valor'], 'sugerido' => (int) $sugerido];
+            }
+        }
+
+        return $bajos;
+    }
+
+    private function comparaSugerido(int $tipoCompra): bool
+    {
+        return in_array($tipoCompra, [1, 3], true) && $this->reglas->contratoSugerido();
     }
 
     /** Valor aprobado y sin usar para el cliente en esa sede y ese tipo de contrato; 0 si no hay. */

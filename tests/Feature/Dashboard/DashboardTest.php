@@ -153,6 +153,27 @@ class DashboardTest extends TestCase
         $this->get('/dashboard')->assertOk()->assertDontSee('id="wc-sedes"', false)->assertSee('Tiene $80.000 que NO son de esta sucursal');
     }
 
+    /** WCD-NOT-003 (R-024): pasado el día de entrega, la ventana sale cada vez que se abre el Panel. */
+    public function test_ventana_insiste_si_el_dinero_esta_atrasado(): void
+    {
+        $this->falsearPanel(factura: 'f', remates: 0);
+        $this->falsearSedes(urgente: true, atrasado: true);
+
+        $this->conSesion([150, 151])->get('/dashboard')->assertOk()->assertSee('id="wc-sedes"', false)->assertSee('wc-sedes-atrasado', false);
+        $this->get('/dashboard')->assertOk()->assertSee('id="wc-sedes"', false);
+    }
+
+    public function test_ventana_vuelve_a_salir_al_dia_siguiente_con_la_sesion_abierta(): void
+    {
+        $this->falsearPanel(factura: 'f', remates: 0);
+        $this->falsearSedes(urgente: true);
+
+        $this->conSesion([150])->get('/dashboard')->assertSee('id="wc-sedes"', false);
+        $sesion = $this->carpeta.DIRECTORY_SEPARATOR.'ci_session_diamond'.str_repeat('7', 32);
+        file_put_contents($sesion, str_replace('"'.date('Y-m-d').':13"', '"2026-01-01:13"', (string) file_get_contents($sesion)));
+        $this->get('/dashboard')->assertSee('id="wc-sedes"', false);
+    }
+
     public function test_ventana_de_deudas_segun_el_permiso(): void
     {
         $this->falsearPanel(factura: 'f', remates: 0);
@@ -162,7 +183,7 @@ class DashboardTest extends TestCase
         $this->conSesion([150])->get('/dashboard')->assertSee('Ver detalle')->assertDontSee('Registrar entrega');
         // El 152 ve además lo de otras sedes, sin repetir lo de la suya
         $this->conSesion([150, 152])->get('/dashboard')->assertSee('Otras sucursales')
-            ->assertSee('D04 le debe $50.000 a D07 (desde el 15/12/2026)')->assertDontSee('D01 le debe');
+            ->assertSee('D04 tiene $50.000 de D07')->assertSee('Lleva 5 días sin entregarlo.');
     }
 
     public function test_ventana_no_sale_si_solo_falta_que_otra_sede_confirme(): void
@@ -181,15 +202,12 @@ class DashboardTest extends TestCase
         $this->conSesion([131, 150])->get('/dashboard')->assertOk()->assertSee('Nota pendiente en Mekano')->assertDontSee('id="wc-sedes"', false);
     }
 
-    private function falsearSedes(bool $urgente): void
+    private function falsearSedes(bool $urgente, bool $atrasado = false): void
     {
-        $this->mock(CuentasSedesService::class, function (MockInterface $m) use ($urgente): void {
+        $this->mock(CuentasSedesService::class, function (MockInterface $m) use ($urgente, $atrasado): void {
             $m->shouldReceive('avisos')->with(13)->andReturn([['clave' => $urgente ? 'entregar' : 'sale', 'texto' => 'Tiene $80.000 que NO son de esta sucursal', 'detalle' => '1 prórroga',
-                'url' => 'http://wolfcore.test/cuentas_sedes?ver=entregar', 'icono' => 'fa-truck', 'urgente' => $urgente]]);
-            $m->shouldReceive('deudas')->andReturn([
-                (object) ['estado' => 'PENDIENTE', 'debe_id' => '13', 'debe' => 'D01', 'recibe_id' => '22', 'recibe' => 'D04', 'cantidad' => '1', 'total' => '80000', 'desde' => '2026-12-15'],
-                (object) ['estado' => 'PENDIENTE', 'debe_id' => '22', 'debe' => 'D04', 'recibe_id' => '30', 'recibe' => 'D07', 'cantidad' => '1', 'total' => '50000', 'desde' => '2026-12-15'],
-            ]);
+                'url' => 'http://wolfcore.test/cuentas_sedes?ver=entregar', 'icono' => 'fa-truck', 'urgente' => $urgente, 'atrasado' => $atrasado]]);
+            $m->shouldReceive('demorados')->with(13)->andReturn([['texto' => 'D04 tiene $50.000 de D07', 'detalle' => 'Lleva 5 días sin entregarlo.', 'url' => '', 'atrasado' => true]]);
         });
     }
 

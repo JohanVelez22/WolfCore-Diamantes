@@ -172,7 +172,7 @@ class CuentasSedesController extends Controller
         $sede = AbonoCapitalService::pesosEnteros($request->query('sucursal'));
         $elegida = array_values(array_filter($consolidado, fn ($f) => (int) $f->id === $sede))[0] ?? null;
 
-        return ['consolidado' => $consolidado, 'empleados' => $this->cuentas->porEmpleado($desde, $hasta), 'desde' => $desde, 'hasta' => $hasta, 'elegida' => $elegida,
+        return ['demorados' => $this->cuentas->demorados(0), 'consolidado' => $consolidado, 'empleados' => $this->cuentas->porEmpleado($desde, $hasta), 'desde' => $desde, 'hasta' => $hasta, 'elegida' => $elegida,
             'pagos' => $this->cuentas->porBanco($elegida ? $sede : null, $desde, $hasta),
             'prorrogas' => $elegida ? array_merge($this->cuentas->pendientes($sede, 'recibe'), $this->cuentas->pendientes($sede, 'dueno')) : [],
             'traslados' => $elegida ? $this->cuentas->traslados($sede, ['TRANSITO', 'DIFERENCIA']) : []];

@@ -188,7 +188,7 @@ try {
     $peticiones->rechazar((int) $peticion, $gestor, 'No aplica');
     verificar('rechazada tampoco', $rechazo(fn () => $retirar($id, '2026-02-28', 1, 100000, 20000, $cajero)), $falta);
     $peticion = $pedir($id, 20000);
-    verificar('aprobada: queda el descuento autorizado', [$peticiones->aprobar((int) $peticion, $gestor)['estado'], app(DescuentoRetiroService::class)->aprobado($id, 100000)], ['aprobada', 20000]);
+    verificar('aprobada: queda el descuento autorizado', [$peticiones->aprobar((int) $peticion, $gestor)['estado'], app(DescuentoRetiroService::class)->aprobado($id, 100000, '2026-02-28')], ['aprobada', 20000]);
     verificar('más de lo aprobado se rechaza', str_contains($rechazo(fn () => $retirar($id, '2026-02-28', 1, 100000, 25000, $cajero)), 'aprobó un descuento de 20000'));
     verificar('si el sobrecosto cambió, hay que pedirlo de nuevo', str_contains($rechazo(fn () => $retirar($id, '2026-03-15', 2, 200000, 20000, $cajero)), 'cambió desde que se aprobó'));
     $retirar($id, '2026-02-28', 1, 100000, 20000, $cajero);

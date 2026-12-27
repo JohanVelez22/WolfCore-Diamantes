@@ -29,6 +29,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ### Contratos
 
+* WCD-FIN-018 · Un artículo recibido por su valor sugerido o por menos necesita la aprobación de un administrador; por encima, la pantalla solo avisa. Usa la misma solicitud de los contratos de valor alto. Se apaga en Configuración (requiere `2026-12_contrato_valor_sugerido.sql`).
 * WCD-UX-022 · Contratos, Renovaciones y Retroventa: los nombres de los campos tienen la misma letra grande que los datos. Los pesos conservan las palabras del programa anterior. Renovaciones muestra meses transcurridos, renovaciones pagadas y por pagar, y resalta la opción que deja el contrato al día.
 * WCD-FIN-017 · El cliente paga los meses que debe y abona a capital en una sola operación. El cajero escribe cuánto dinero trae y la pantalla lo reparte: primero los intereses y el resto a capital. Antes había que renovar primero.
 * WCD-FIN-016 · Abono mínimo y capital mínimo que debe quedar, $10.000 cada uno para empezar. Se cambian en Configuración; con 0 no hay mínimo.
@@ -39,11 +40,14 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 ### Interfaz
 
 * WCD-FIX-025 · Al consultar un contrato ya retirado, «Meses» muestra los de ese contrato hasta su retiro. Antes salían los de otro o 0 (requiere actualizar también Proyectodiamantes).
+* WCD-FIN-019 · Descuento por días de gracia: el cajero lo pide al renovar o retirar, un administrador lo aprueba y dice cuántos días da. Vence al terminar esos días y sirve una sola vez. Sale en la confirmación y en el recibo (requiere volver a aplicar `2026-12_descuento_retiro.sql` y aplicar `2026-12_descuento_dias_gracia.sql`).
+* WCD-FIX-027 · Un descuento de algo pagado por banco ya no se resta del efectivo de la caja.
 * WCD-FIN-013 · El cliente puede pagar hasta 3 meses por adelantado. La pantalla avisa antes de agregar y antes de confirmar que ese dinero no se devuelve, y el recibo lo dice (requiere `database/sql/2026-12_renovacion_adelantada.sql` y actualizar también Proyectodiamantes).
 * WCD-FIN-014 · Todo descuento en un retiro lo aprueba un administrador. El cajero lo pide con su motivo desde Retroventa, le llega aprobado a la pantalla y la base no guarda el retiro sin esa aprobación (requiere `database/sql/2026-12_peticiones.sql`, `2026-12_reglas_caja_bajas_permisos.sql` y `2026-12_descuento_retiro.sql`, en ese orden).
 * WCD-FIX-023 · El tiquete de una venta hecha en el programa anterior muestra su propio medio de pago. Antes salía el de otra venta o ninguno, y a veces aparecía uno ajeno en tiquetes de renovación o retiro. La base no cambia (requiere actualizar también Proyectodiamantes).
 * WCD-FIN-011 · Una prórroga de otra sucursal pagada por banco ya no queda como dinero por entregar: la cuenta es la misma para todas. En un pago mixto se debe solo el efectivo. Dónde se pagó y de qué sucursal es el contrato se ve en «Pagadas por banco», en el historial del contrato y en los informes de caja (requiere correr otra vez `2026-12_prorrogas_entre_sedes.sql`).
 * WCD-FIN-012 · Si falta dinero en una entrega entre sucursales, un administrador puede cerrar la diferencia con quién responde y el motivo. No le cobra a nadie ni mueve dinero.
+* WCD-NOT-003 · El dinero de otra sucursal tiene plazo de entrega: a los 2 días avisa a los administradores y, si se quiere, hay días fijos del mes para el mensajero. Mientras esté atrasado, la ventana sale cada vez que se abre el Panel. Los días se cambian en Configuración (requiere volver a aplicar `2026-12_prorrogas_entre_sedes.sql`).
 * WCD-NOT-002 · Si una sucursal le debe a otra, sale una ventana al iniciar sesión y un aviso en la campana, con el botón para registrar la entrega o confirmar que llegó. Quien ve el reporte general ve también las deudas entre las otras sucursales.
 * WCD-AI-004 · Diamantes AI responde la caja, los contratos y las renovaciones de cada sucursal por fechas, y entrega la respuesta en Excel, PDF o TXT. El administrador pregunta por todas las sucursales; los demás, solo por la suya. Si algo no lo puede responder con datos, lo dice. Sigue sin conexión externa.
 * WCD-FIX-022 · El porcentaje de un contrato es un número entero del 4 al 10: al crear, modificar o pedir un cambio se rechaza cualquier otro sin guardar nada. Los contratos antiguos con otra tasa se renuevan y se retiran con la suya (requiere actualizar también Proyectodiamantes).

@@ -19,6 +19,7 @@
 	// Qué pasa al aprobar y al rechazar, según el tipo
 	$textos = fn ($p) => match ($p->peticion_tipo) {
 		'diferencia_caja' => array('Aprobar la diferencia', 'El cierre queda en firme con su diferencia y su nombre como responsable de la aprobación.', 'Motivo: se reabre para volver a contar', 'Rechazar y reabrir'),
+		'descuento_gracia', 'descuento_retiro' => array('Aprobar el descuento', 'El cajero podrá cobrar con ese descuento una sola vez.', 'Motivo del rechazo', 'Rechazar'),
 		'baja_articulo' => array('Aprobar la baja', 'El artículo sale del inventario y queda la constancia con su nombre.', 'Motivo del rechazo', 'Rechazar'),
 		default => array('Aprobar y aplicar', 'Se aplicará el cambio en su nombre.', 'Motivo del rechazo', 'Rechazar'),
 	};
@@ -41,6 +42,10 @@
 				<div class="card-body">
 					@forelse ($pendientes as $p)
 						@php [$botonAprobar, $alAprobar, $ayudaRechazo, $botonRechazar] = $textos($p); $propia = (int) $p->fk_usuario_solicita === $usuarioId;
+							// Descuento por días de gracia: el administrador dice cuántos da (R-019)
+							$gracia = in_array($p->peticion_tipo, array('descuento_gracia', 'descuento_retiro'), true) ? json_decode((string) $p->peticion_datos, true) : array();
+							$gracia = isset($gracia['corte']) ? $gracia : array();
+							$lleva = $gracia ? \App\Services\Compras\DescuentoGraciaService::lleva($gracia['corte'], (int) $gracia['lleva']) : 0;
 							$admitePropia = (bool) \App\Support\Peticiones\TipoPeticion::tryFrom((string) $p->peticion_tipo)?->admitePropia(); @endphp
 						<article class="wc-pet" aria-labelledby="pet-{{ $p->peticion_id }}">
 							<div class="wc-pet-cabeza">
@@ -59,6 +64,13 @@
 								@else
 								{!! form_open('peticiones/aprobar', 'class="wc-pet-form"') !!}
 									<input type="hidden" name="peticion" value="{{ $p->peticion_id }}">
+									@if (! empty($gracia))
+									<div class="wc-pet-dias">
+										<label for="dias-{{ $p->peticion_id }}">¿Cuántos días de gracia le da?</label>
+										<input type="number" class="form-control" id="dias-{{ $p->peticion_id }}" name="dias" min="{{ $lleva }}" max="365" step="1" inputmode="numeric" required data-wc-corte="{{ $gracia['corte'] }}" aria-describedby="vence-{{ $p->peticion_id }}">
+										<small id="vence-{{ $p->peticion_id }}" role="status">Se cuentan desde el corte. Mínimo {{ $lleva }}, los que ya lleva.</small>
+									</div>
+									@endif
 									@if ($propia)
 									<label class="sr-only" for="nota-{{ $p->peticion_id }}">Por qué la aprueba usted mismo (obligatorio)</label>
 									<input class="form-control form-control-sm" id="nota-{{ $p->peticion_id }}" name="nota" minlength="10" maxlength="250" required aria-describedby="propia-{{ $p->peticion_id }}" placeholder="Por qué la aprueba (obligatorio)">
@@ -131,9 +143,11 @@
 		.wc-pet-form { display: flex; gap: 6px; align-items: center; flex: 1 1 280px; }
 		.wc-pet-form .form-control { min-width: 0; }
 		.wc-pet-form .btn { white-space: nowrap; }
+		.wc-pet-form:has(.wc-pet-dias) { flex-wrap: wrap; } .wc-pet-dias { flex: 1 1 100%; font-size: 1.125rem; } .wc-pet-dias label { font-weight: 700; margin: 0 0 4px; }
+		.wc-pet-dias .form-control { min-height: 52px; max-width: 10rem; font-size: 1.25rem; } .wc-pet-dias small { display: block; margin-top: 4px; font-size: 1rem; }
 		.wc-pet-vacio { margin: 0; }
 		.wc-pet-tabla td, .wc-pet-tabla th { vertical-align: top; padding: 8px 12px; }
-		@media (max-width: 575.98px) { .wc-pet-form { flex-direction: column; align-items: stretch; } }
+		@media (max-width: 575.98px) { .wc-pet-form, .wc-pet-form:has(.wc-pet-dias) { flex-flow: column nowrap; align-items: stretch; } .wc-pet-form { flex-basis: 100%; min-width: 0; } }
 		@media (max-width: 767.98px) {
 			.wc-pet-tabla thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 			.wc-pet-tabla, .wc-pet-tabla tbody, .wc-pet-tabla tr, .wc-pet-tabla td { display: block; width: 100%; }
@@ -145,6 +159,13 @@
 	</style>
 	<script nonce="{!! csp_nonce() !!}">
 		(function () {
+			document.querySelectorAll('[data-wc-corte]').forEach(function (c) {
+				var ayuda = document.getElementById(c.getAttribute('aria-describedby')), antes = ayuda.textContent;
+				c.addEventListener('input', function () {
+					var p = c.dataset.wcCorte.split('-'), d = new Date(p[0], p[1] - 1, Number(p[2]) + Number(c.value));
+					ayuda.textContent = c.value && c.checkValidity() ? 'El descuento servirá hasta el ' + ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear() + '.' : antes;
+				});
+			});
 			document.querySelectorAll('[data-wc-confirmar]').forEach(function (b) {
 				b.addEventListener('click', function (ev) {
 					if (b.form && b.form.getAttribute('data-wc-ok') === '1') { return; }

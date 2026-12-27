@@ -15,6 +15,7 @@ enum TipoPeticion: string
     case AnularOperacion = 'anular_operacion';
     case ActualizarCliente = 'actualizar_cliente';
     case DescuentoRetiro = 'descuento_retiro';
+    case DescuentoGracia = 'descuento_gracia';
     case DiferenciaCaja = 'diferencia_caja';
     case BajaArticulo = 'baja_articulo';
     case ContratoAlto = 'contrato_alto';
@@ -28,9 +29,10 @@ enum TipoPeticion: string
             self::AnularOperacion => 'Anular una operación',
             self::ActualizarCliente => 'Actualizar los datos de un cliente',
             self::DescuentoRetiro => 'Descuento en un retiro',
+            self::DescuentoGracia => 'Descuento por días de gracia en una renovación',
             self::DiferenciaCaja => 'Diferencia en el cierre de caja',
             self::BajaArticulo => 'Dar de baja un artículo',
-            self::ContratoAlto => 'Hacer un contrato de valor alto',
+            self::ContratoAlto => 'Hacer un contrato que necesita aprobación',
         };
     }
 
@@ -57,6 +59,7 @@ enum TipoPeticion: string
             self::AnularOperacion => 'fa fa-ban',
             self::ActualizarCliente => 'fa fa-user-pen',
             self::DescuentoRetiro => 'fa fa-tags',
+            self::DescuentoGracia => 'fa fa-calendar-day',
             self::DiferenciaCaja => 'fa fa-scale-unbalanced',
             self::BajaArticulo => 'fa fa-thumbs-down',
             self::ContratoAlto => 'fa fa-file-signature',

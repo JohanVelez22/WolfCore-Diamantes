@@ -1,5 +1,6 @@
-{{-- WCD-NOT-002: ventana al iniciar sesión cuando hay dinero pendiente entre sucursales. Sale una vez por sede en cada sesión
-     (DashboardController::ventanaSedes). Variable: $ventanaSedes = {propios: avisos de esta sede, otras: list<string>, opera: bool}. --}}
+{{-- WCD-NOT-002: ventana al iniciar sesión cuando hay dinero pendiente entre sucursales. Sale al entrar y cada día; si algo está
+     atrasado, cada vez que se abre el Panel
+     (DashboardController::ventanaSedes). Variable: $ventanaSedes = {propios: avisos de esta sede, otras: avisos de otras sedes (demorados), opera: bool}. --}}
 <dialog class="wc-sedes" id="wc-sedes" aria-labelledby="wc-sedes-titulo">
 	<div class="wc-sedes-cabeza">
 		<h2 id="wc-sedes-titulo"><i class="fa fa-people-arrows" aria-hidden="true"></i> Dinero pendiente entre sucursales</h2>
@@ -8,7 +9,7 @@
 		@if ($ventanaSedes['propios'])
 			<ul>
 				@foreach ($ventanaSedes['propios'] as $a)
-				<li>
+				<li @class(['wc-sedes-atrasado' => $a['atrasado'] ?? false])>
 					<i class="fa {{ $a['icono'] }}" aria-hidden="true"></i>
 					<div><strong>{{ $a['texto'] }}</strong><p>{{ $a['detalle'] }}</p></div>
 					<a class="btn btn-{{ $a['urgente'] ? 'primary' : 'outline-primary' }}" href="{{ $a['url'] }}">{{ $ventanaSedes['opera'] ? (['entregar' => 'Registrar entrega', 'llega' => 'Confirmar que llegó'][$a['clave']] ?? 'Ver detalle') : 'Ver detalle' }}</a>
@@ -22,7 +23,7 @@
 			<h3>Otras sucursales</h3>
 			<ul class="wc-sedes-otras">
 				@foreach ($ventanaSedes['otras'] as $texto)
-				<li>{{ $texto }}</li>
+				<li @class(['wc-sedes-atrasado' => $texto['atrasado']])><div><strong>{{ $texto['texto'] }}</strong><p>{{ $texto['detalle'] }}</p></div></li>
 				@endforeach
 			</ul>
 			<a class="wc-sedes-reporte" href="{!! base_url('cuentas_sedes?ver=reporte') !!}">Ver el reporte de todas las sucursales</a>
@@ -45,6 +46,7 @@
 .wc-sedes li { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--dl-borde, #d9e0e8); }
 .wc-sedes li > i { flex: 0 0 28px; font-size: 1.3rem; text-align: center; }
 .wc-sedes li > div { flex: 1 1 auto; min-width: 0; }
+.wc-sedes li.wc-sedes-atrasado, .wc-sedes .wc-sedes-otras li.wc-sedes-atrasado { margin: 8px 0; padding: 14px; border-bottom: 0; border-left: 8px solid #b42318; border-radius: 10px; background: rgba(180, 35, 24, .1); }
 .wc-sedes li p { margin: 4px 0 0; }
 .wc-sedes h3 { margin: 18px 0 0; font-size: 1.1rem; font-weight: 700; }
 .wc-sedes .wc-sedes-otras li { padding: 10px 0; }

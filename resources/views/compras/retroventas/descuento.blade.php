@@ -9,6 +9,7 @@
 	.wc-dto-campos .form-control { width: 100%; min-height: 52px; font-size: 1.125rem; }
 	.wc-dto .btn { min-height: 52px; padding: 10px 20px; font-size: 1.125rem; font-weight: 700; white-space: normal; }
 	.wc-dto :focus-visible { outline: 3px solid #175cd3; outline-offset: 2px; }
+	.wc-dto-gracia { grid-column: 1 / -1; order: -1; } .wc-dto-campos .wc-dto-gracia label { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: 0; } .wc-dto-gracia input { width: 26px; height: 26px; flex: none; }
 	#descuento[readonly] { font-weight: 800; }
 	@media (max-width: 991.98px) { .wc-dto-campos { grid-template-columns: minmax(0, 1fr); } .wc-dto .btn { width: 100%; } }
 </style>
@@ -18,6 +19,7 @@
 		<summary>Pedir un descuento para este contrato</summary>
 		<div class="wc-dto-campos">
 			<div><label for="dtoValor">Descuento que pide</label><input type="text" class="form-control" id="dtoValor" inputmode="numeric" autocomplete="off" data-dl-keyup="autoFormato(this)"></div>
+			<div class="wc-dto-gracia" id="dtoGraciaFila" hidden><label><input type="checkbox" id="dtoGracia"> <span id="dtoGraciaTexto"></span></label></div>
 			<div><label for="dtoMotivo">Motivo</label><input type="text" class="form-control" id="dtoMotivo" maxlength="300" autocomplete="off"></div>
 			<button type="button" class="btn btn-primary" id="dtoEnviar"><i class="fa fa-paper-plane" aria-hidden="true"></i> Pedir aprobación</button>
 		</div>
@@ -60,12 +62,16 @@
 				texto = 'El descuento de un retiro lo aprueba un administrador.' + (p && p.estado === 'rechazada' ? ' La petición N.º ' + p.id + ' fue rechazada: ' + (p.respuesta || 'sin motivo') + '.' : '');
 			}
 			caja.dataset.estado = estado;
+			porId('dtoGraciaFila').hidden = actual.gracia == null;
+			porId('dtoGraciaTexto').textContent = 'Es por días de gracia: el cliente se pasó ' + actual.gracia + (Number(actual.gracia) === 1 ? ' día' : ' días') + ' del corte. El administrador dice hasta cuándo sirve.';
 			if (porId('dtoTexto').textContent !== texto) { porId('dtoTexto').textContent = texto; }
 			porId('dtoPedir').hidden = actual.administrador || actual.aprobado > 0 || estado === 'pendiente' || !(actual.debe > 0);
 		}
+		function pideMotivo() { document.querySelector('label[for="dtoMotivo"]').textContent = porId('dtoGracia').checked ? 'Algo más que deba saber (opcional)' : 'Motivo'; }
+		porId('dtoGracia').addEventListener('change', pideMotivo);
 		function consultar(otraVez) {
 			var esta = clave(), mia = ++vuelta;
-			if (!otraVez) { actual = null; falla.textContent = ''; porId('dtoValor').value = porId('dtoMotivo').value = ''; porId('dtoPedir').open = false; }
+			if (!otraVez) { actual = null; falla.textContent = ''; porId('dtoValor').value = porId('dtoMotivo').value = ''; porId('dtoPedir').open = porId('dtoGracia').checked = false; pideMotivo(); }
 			visto = esta;
 			if (!porId('compra_id').value) { pintar(); return; }
 			if (!otraVez) { campo.readOnly = true; campo.value = 0; }
@@ -79,7 +85,7 @@
 			falla.textContent = '';
 			enviar.disabled = true;
 			$.ajax({ type: 'POST', url: base_url('retiro_descuento_pedir'), dataType: 'json',
-				data: { compra: porId('compra_id').value, fecha: porId('fechaRetiro').value, valor: porId('dtoValor').value, motivo: porId('dtoMotivo').value } })
+				data: { compra: porId('compra_id').value, fecha: porId('fechaRetiro').value, valor: porId('dtoValor').value, motivo: porId('dtoMotivo').value, gracia: porId('dtoGracia').checked ? 1 : 0 } })
 				.done(function (d) { if (d.ok) { consultar(true); } else { falla.textContent = d.mensaje; } })
 				.fail(function () { falla.textContent = 'No se pudo enviar la petición. Revise la conexión e intente de nuevo.'; })
 				.always(function () { enviar.disabled = false; });

@@ -92,7 +92,7 @@ const ver = (t, ok, d = '') => {
         await p.waitForTimeout(900);
     };
 
-    await escribir(p, { cedula }, [300000]);
+    await escribir(p, { cedula }, [4500000]);
     const titulos = (await p.locator('.wc-cupo strong').allInnerTexts()).join(' | ');
     ver('tres recuadros con lo que va en cada uno', titulos === '1. Todos los artículos | 2. En la gramera | 3. Otra foto', titulos);
     await foto('1-recuadros', '.wc-cupos');
