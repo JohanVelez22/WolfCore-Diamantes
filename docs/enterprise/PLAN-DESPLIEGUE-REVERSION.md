@@ -49,6 +49,19 @@ Cada fase se activa agregando solo sus rutas al bloque de Nginx (`php artisan wo
 
 Entre fases se deja al menos un día de operación normal. Ante cualquier diferencia de dinero, se vuelve atrás (§5, nivel 1) antes de investigar.
 
+### 4.1 Orden de los archivos SQL
+
+Como `postgres`, con respaldo probado. Todos se pueden repetir. Producción requiere autorización de dirección.
+
+1. Las migraciones de Proyectodiamantes (`DEPLOY_CHECKLIST.md`).
+2. De WolfCore, `database/sql/2026-12_*`: `peticiones`, `reglas_caja_bajas_permisos`, `dias_atras`, `renovacion_adelantada`, `abono_capital_mismo_contrato`, `contrato_alto_y_precontratos`, `contrato_valor_sugerido`, `descuento_retiro`, `descuento_dias_gracia`, `prorrogas_entre_sedes`, `inventario_traslados_faltantes` y `controles_contratos`.
+3. `sql/rol_aplicacion.sql` de Proyectodiamantes.
+4. `2026-12_centro_remates.sql`, siempre de última. Si después se corre otra migración o `rol_aplicacion.sql`, se repite.
+
+Comprobación, en una copia `_prueba` y con el usuario del programa: `php tests/Financiero/remates.php` y `php tests/Financiero/salida_remate.php`, sin fallas.
+
+Si el paso 3 se corrió antes que el 2, el paso 4 lo compensa: da a sus funciones acceso a las tablas nuevas (WCD-FIX-036). Aun así, conviene correr otra vez el 3 y luego el 4, para que todo quede con el mismo dueño.
+
 ## 5. Reversión
 
 Niveles de menor a mayor. Se usa el menor que resuelva el problema.
