@@ -45,8 +45,9 @@ class SeguimientoRematesController extends Controller
     public function articulos(Request $request): Response
     {
         [$desde, $hasta] = $this->rango($request, '-6 months');
+        $acta = $this->entero($request->query('acta')) ?: null;
 
-        return $this->vista('articulos', 'Artículos Rematados', 164, fn (): array => ['articulos' => $this->actas->articulos($this->negocio(), $desde, $hasta), 'desde' => $desde, 'hasta' => $hasta]);
+        return $this->vista('articulos', 'Artículos Rematados', 164, fn (): array => ['articulos' => $this->actas->articulos($this->negocio(), $desde, $hasta, $acta), 'desde' => $desde, 'hasta' => $hasta, 'acta' => $acta, 'puedeComprar' => $this->permisos->tiene(self::PERMISO_ALMACEN)]);
     }
 
     public function historial(): Response
@@ -55,7 +56,7 @@ class SeguimientoRematesController extends Controller
     }
 
     /** GET remates_acta?id=&formato=: solo lee; se puede imprimir las veces que haga falta. */
-    public function acta(Request $request, DocumentosRemateService $documentos, Configuracion $configuracion): Response
+    public function acta(Request $request, DocumentosRemateService $documentos): Response
     {
         if (! $this->remates->disponible()) {
             return $this->sinActualizar();
@@ -70,32 +71,29 @@ class SeguimientoRematesController extends Controller
         return match ($request->query('formato')) {
             'pdf' => $documentos->actaPdf($acta, (string) $this->sesion->get('usuario')),
             'excel' => $documentos->actaExcel($acta),
-            default => $this->vista('acta', 'Acta de Remate', 165, fn (): array => ['acta' => $acta, 'puedeIngresar' => $this->permisos->tiene(self::PERMISO_ALMACEN) && $configuracion->valor('remate_ingreso_lote', false)]),
+            default => $this->vista('acta', 'Acta de Remate', 165, fn (): array => ['acta' => $acta]),
         };
     }
 
-    /** POST: acta y precio[<contrato>]. Ingresa al almacén los que traen precio. */
-    public function ingresar(Request $request, ImagenesService $imagenes): Response
+    /** POST: articulo[] marcados, precio[<articulo>], juntos=1|0 y acta (para volver). Compra aparte del remate; exige el permiso 35. */
+    public function comprar(Request $request, ImagenesService $imagenes): Response
     {
         $acta = $this->entero($request->post('acta'));
+        $todos = (array) ($request->request->all()['precio'] ?? []);
         $precios = [];
-        foreach ((array) ($request->request->all()['precio'] ?? []) as $compra => $precio) {
-            $precio = is_scalar($precio) ? (int) preg_replace('/\D/', '', (string) $precio) : 0;
-            if (is_int($compra) && $compra > 0 && $precio > 0) {
-                $precios[$compra] = $precio;
-            }
+        foreach ($this->enteros($request, 'articulo') as $articulo) {
+            $precio = $todos[$articulo] ?? null;
+            $precios[$articulo] = is_scalar($precio) ? (int) substr((string) preg_replace('/\D/', '', (string) $precio), 0, 12) : 0;
         }
 
-        return $this->operar('remates_acta?id='.$acta, function () use ($acta, $precios, $imagenes): string {
+        return $this->operar('remates_articulos'.($acta > 0 ? '?acta='.$acta : ''), function () use ($request, $precios, $imagenes): string {
             $negocio = $this->negocio();
-            $hechos = $this->actas->ingresar($acta, $negocio, $this->usuario(), $this->hoy(), $precios);
-            foreach ($this->actas->acta($acta, $negocio)->detalle ?? [] as $d) { // las fotos del contrato pasan al artículo, como en la pantalla de siempre
-                if (isset($precios[(int) $d->fk_compra]) && $d->ingreso !== null) {
-                    $imagenes->heredarFotos($negocio, (int) $d->fk_compra, (int) $d->ingreso);
-                }
+            $compras = $this->actas->comprar($negocio, $this->usuario(), $this->hoy(), $precios, $this->texto($request, 'juntos') === '1');
+            foreach ($compras as $c) { // las fotos del contrato pasan a la compra, como en la pantalla de siempre
+                $imagenes->heredarFotos($negocio, (int) $c->origen, (int) $c->compra_id);
             }
 
-            return $hechos.($hechos === 1 ? ' contrato ingresado' : ' contratos ingresados').' al almacén.';
+            return count($precios).(count($precios) === 1 ? ' artículo comprado' : ' artículos comprados').' en '.count($compras).(count($compras) === 1 ? ' compra.' : ' compras.');
         });
     }
 
@@ -114,9 +112,9 @@ class SeguimientoRematesController extends Controller
         };
     }
 
-    public function configuracion(): Response
+    public function configuracion(Configuracion $configuracion): Response
     {
-        return $this->vista('configuracion', 'Configuración de Remates', 167, fn (): array => $this->actas->configuracion() + ['plantillas' => $this->remates->plantillas(true), 'esAdmin' => $this->sesion->get('admin') === 't']);
+        return $this->vista('configuracion', 'Configuración de Remates', 167, fn (): array => $this->actas->configuracion() + ['plantillas' => $this->remates->plantillas(true), 'meses' => $configuracion->valor('remate_meses', 4), 'referencia' => $configuracion->valor('remate_meses_referencia', 5), 'esAdmin' => $this->sesion->get('admin') === 't']);
     }
 
     public function motivo(Request $request): Response
@@ -150,7 +148,7 @@ class SeguimientoRematesController extends Controller
 
     private function seguimiento(string $titulo, int $permiso, bool $promesas): Response
     {
-        return $this->vista('seguimiento', $titulo, $permiso, fn (): array => ['filas' => $this->remates->seguimiento($this->negocio(), $this->hoy(), $promesas), 'promesas' => $promesas, 'plantillas' => []]);
+        return $this->vista('seguimiento', $titulo, $permiso, fn (): array => ['filas' => $this->remates->seguimiento($this->negocio(), $this->hoy(), $promesas), 'promesas' => $promesas, 'gerencia' => $this->permisos->tiene(CentroRematesService::PERMISO_CONFIRMAR)]);
     }
 
     /** @param Closure(): array<string, mixed> $datos */

@@ -1,13 +1,13 @@
 @extends('layouts.ci')
 
-{{-- WCD-REQ-011 · Acta de remate. Solo lee, salvo el ingreso al almacén ($puedeIngresar: permiso 35 y ajuste remate_ingreso_lote). --}}
+{{-- WCD-REQ-011 · Acta de remate. Solo lee: imprimirla no repite movimientos. La compra de los artículos es aparte (remates.articulos). --}}
 @section('contenido')
 @include('remates.estilos')
 @php
 	$pesos = fn ($v) => '$'.number_format((float) $v, 0, ',', '.');
-	$rematados = array_values(array_filter($acta->detalle, fn ($d) => $d->grupo === 'LISTO'));
-	$resto = array_filter($acta->detalle, fn ($d) => in_array($d->grupo, ['APLAZADO', 'REVISAR'], true));
-	$faltan = array_filter($rematados, fn ($d) => $d->ingreso === null && $d->retiro_estado === 't');
+	$rematados = array_values(array_filter($acta->detalle, fn ($d) => $d->grupo === 'REMATADO'));
+	$resto = array_filter($acta->detalle, fn ($d) => in_array($d->grupo, ['APLAZADO', 'REVISAR', 'CANDIDATO'], true));
+	$faltan = array_sum(array_map(fn ($d) => $d->retiro_estado === 't' ? (int) $d->por_comprar : 0, $rematados));
 @endphp
 <section class="section-container"><div class="content-wrapper dl-tablero"><div class="container-fluid rm">
 	<div class="rm-titulo"><h1>Acta de remate N.º {{ $acta->numero }}</h1>
@@ -18,22 +18,18 @@
 			<div><dt>{{ $t }}</dt><dd>{{ $v }}</dd></div>
 		@endforeach
 	</dl>@if ($acta->observacion)<p class="rm-observa">{{ $acta->observacion }}</p>@endif</div>
+	@if ($faltan > 0)<div class="rm-aviso"><p><strong>{{ $faltan === 1 ? 'Falta comprar 1 artículo' : 'Faltan por comprar '.$faltan.' artículos' }} de este remate.</strong> Rematar no compra nada: se hace aparte, uno por uno o varios juntos.</p><a class="btn btn-primary rm-boton" href="{{ base_url('remates_articulos?acta='.$acta->acta_id) }}">Ver artículos por comprar</a></div>@endif
 	<h2 class="h4">Contratos rematados</h2>
-	<form method="post" action="{{ base_url('remates_ingresar') }}" id="rmIngreso">
-		<input type="hidden" name="{!! csrf_nombre() !!}" value="{!! csrf_hash() !!}"><input type="hidden" name="acta" value="{{ $acta->acta_id }}">
-		@if ($puedeIngresar && $faltan !== [])<p>Escriba el precio de venta de los artículos que ya recibió en el almacén. El costo es el capital del contrato. Los que deje en blanco quedan pendientes.</p>@endif
-		<table class="rm-tabla">
-			<caption class="sr-only">Contratos rematados</caption>
-			<thead><tr><th scope="col">Contrato</th><th scope="col">Cliente</th><th scope="col">Artículos</th><th scope="col" class="rm-num">Meses</th><th scope="col" class="rm-num">Capital</th><th scope="col" class="rm-num">Retiro</th><th scope="col">Almacén</th></tr></thead>
-			<tbody>
-				@foreach ($rematados as $d)
-					<tr><td data-t="Contrato"><strong>{{ $d->numero }}</strong></td><td data-t="Cliente">{{ $d->cliente }}</td><td data-t="Artículos">{{ $d->articulos }}</td><td data-t="Meses" class="rm-num">{{ $d->meses_vencidos }}</td><td data-t="Capital" class="rm-num">{{ $pesos($d->capital) }}</td><td data-t="Retiro" class="rm-num">{{ $d->retiro }}</td>
-						<td data-t="Almacén">@if ($d->ingreso !== null)<span class="rm-estado rm-c-LISTO">En el almacén</span>@elseif ($d->retiro_estado !== 't')Retiro anulado @elseif ($puedeIngresar)<input type="text" inputmode="numeric" class="form-control" name="precio[{{ $d->fk_compra }}]" aria-label="Precio de venta del contrato {{ $d->numero }}" placeholder="Precio de venta" autocomplete="off" maxlength="12">@else<span class="rm-estado rm-c-ATENCION">Falta ingresar</span>@endif</td></tr>
-				@endforeach
-			</tbody>
-		</table>
-		@if ($puedeIngresar && $faltan !== [])<p class="mt-3"><button class="btn btn-success rm-boton">Ingresar al almacén los que tienen precio</button></p>@endif
-	</form>
+	<table class="rm-tabla">
+		<caption class="sr-only">Contratos rematados</caption>
+		<thead><tr><th scope="col">Contrato</th><th scope="col">Cliente</th><th scope="col">Artículos</th><th scope="col" class="rm-num">Meses</th><th scope="col" class="rm-num">Capital</th><th scope="col" class="rm-num">Retiro</th><th scope="col">Compra</th></tr></thead>
+		<tbody>
+			@foreach ($rematados as $d)
+				<tr><td data-t="Contrato"><strong>{{ $d->numero }}</strong></td><td data-t="Cliente">{{ $d->cliente }}</td><td data-t="Artículos">{{ $d->articulos }}</td><td data-t="Meses" class="rm-num">{{ $d->meses_vencidos }}</td><td data-t="Capital" class="rm-num">{{ $pesos($d->capital) }}</td><td data-t="Retiro" class="rm-num">{{ $d->retiro }}</td>
+					<td data-t="Compra">@if ($d->retiro_estado !== 't')Retiro anulado @elseif ((int) $d->por_comprar > 0)<span class="rm-estado rm-c-ATENCION">Falta comprar {{ $d->por_comprar }}</span>@else<span class="rm-estado rm-c-LISTO">Comprado</span>@endif</td></tr>
+			@endforeach
+		</tbody>
+	</table>
 	@if ($resto !== [])
 		<h2 class="h4 mt-4">Quedaron por fuera</h2>
 		<table class="rm-tabla"><caption class="sr-only">Contratos que quedaron por fuera</caption>
@@ -41,14 +37,4 @@
 			<tbody>@foreach ($resto as $d)<tr><td data-t="Contrato"><strong>{{ $d->numero }}</strong></td><td data-t="Cliente">{{ $d->cliente }}</td><td data-t="Capital" class="rm-num">{{ $pesos($d->capital) }}</td><td data-t="Estado"><span class="rm-estado rm-c-{{ $d->grupo }}">{{ App\Services\Remates\CentroRematesService::CASOS[$d->codigo] ?? $d->codigo }}</span></td><td data-t="Motivo">{{ $d->explicacion }}</td></tr>@endforeach</tbody></table>
 	@endif
 </div></div></section>
-@endsection
-
-@section('scripts')
-<script nonce="{!! csp_nonce() !!}">
-(function () {
-	var f = document.getElementById('rmIngreso');
-	f.addEventListener('input', function (e) { if (e.target.name.indexOf('precio') === 0) { var n = e.target.value.replace(/\D/g, ''); e.target.value = n ? Number(n).toLocaleString('es-CO') : ''; } });
-	f.addEventListener('submit', function (e) { var b = f.querySelector('button'); if (b.disabled) { e.preventDefault(); } b.disabled = true; });
-})();
-</script>
 @endsection

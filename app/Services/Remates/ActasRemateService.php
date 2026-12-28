@@ -35,26 +35,42 @@ class ActasRemateService
         $acta->detalle = ConsultaCi::filas("SELECT d.*, c.compra_compra AS numero, c.compra_fecvenci AS vence, btrim(concat_ws(' ', p.persona_nombre, p.persona_apellido)) AS cliente, p.persona_cedula AS documento, r.retiro_retiro AS retiro, r.retiro_estado,
                 (SELECT string_agg(btrim(x.deco_descrip), ' + ' ORDER BY x.deco_conse) FROM dipei.deco x WHERE x.fk_compra = d.fk_compra AND x.deco_estado) AS articulos,
                 (SELECT string_agg(DISTINCT initcap(g.grupo_nombre), ', ') FROM dipei.deco x JOIN dipei.subgrupo s ON s.subgrupo_id = x.fk_subgrupo JOIN dipei.grupo g ON g.grupo_id = s.fk_grupo WHERE x.fk_compra = d.fk_compra AND x.deco_estado) AS categoria,
-                dipei.fn_remate_ingresado(a.fk_negocio, c.compra_compra, a.fecha) AS ingreso
+                (SELECT count(*) FROM dipei.fn_remate_articulos(a.fk_negocio) q WHERE q.compra = d.fk_compra AND q.acta = d.fk_acta AND q.estado = 'EN_REMATE') AS por_comprar
             FROM dipei.remate_acta_detalle d JOIN dipei.remate_acta a ON a.acta_id = d.fk_acta JOIN dipei.compra c ON c.compra_id = d.fk_compra LEFT JOIN dipei.persona p ON p.persona_id = c.fk_persona LEFT JOIN dipei.retiro r ON r.retiro_id = d.fk_retiro
-            WHERE d.fk_acta = ? ORDER BY d.grupo <> 'LISTO', d.grupo, c.compra_compra", [$id]);
+            WHERE d.fk_acta = ? ORDER BY d.grupo <> 'REMATADO', d.grupo, c.compra_compra", [$id]);
 
         return $acta;
     }
 
-    /** @return list<stdClass> lo rematado en la sede en el rango, con o sin acta, y si ya entró al almacén */
-    public function articulos(int $negocio, string $desde, string $hasta): array
+    /**
+     * Artículos rematados en el rango, o los de un acta. estado: EN_REMATE, COMPRADO, REVISAR o ANULADO. Los remates sin acta
+     * (hechos por las pantallas de siempre) solo se consultan: se compran donde siempre.
+     *
+     * @return list<stdClass>
+     */
+    public function articulos(int $negocio, string $desde, string $hasta, ?int $acta = null): array
     {
-        return ConsultaCi::filas('SELECT r.retiro_fecha AS fecha, c.compra_id, c.compra_compra AS numero, d.deco_id, btrim(d.deco_descrip) AS articulo, initcap(g.grupo_nombre) AS categoria, d.deco_valor AS costo, a.fk_acta, x.compra_compra AS ingreso, x.compra_valsal AS precio, x.fk_estado_compra AS estado
+        return ConsultaCi::filas("SELECT r.retiro_fecha AS fecha, c.compra_id, c.compra_compra AS numero, d.deco_id, btrim(d.deco_descrip) AS articulo, initcap(g.grupo_nombre) AS categoria, d.deco_valor AS costo, q.acta, t.numero AS acta_numero,
+                COALESCE(q.estado, CASE WHEN x.compra_id IS NULL THEN 'EN_REMATE' ELSE 'COMPRADO' END) AS estado, COALESCE(n.compra_compra, x.compra_compra) AS ingreso, COALESCE(q.precio, x.compra_valsal) AS precio
             FROM dipei.retiro r JOIN dipei.compra c ON c.compra_id = r.fk_compra JOIN dipei.deco d ON d.fk_compra = c.compra_id AND d.deco_estado LEFT JOIN dipei.subgrupo s ON s.subgrupo_id = d.fk_subgrupo LEFT JOIN dipei.grupo g ON g.grupo_id = s.fk_grupo
-            LEFT JOIN dipei.remate_acta_detalle a ON a.fk_retiro = r.retiro_id LEFT JOIN dipei.compra x ON x.compra_id = dipei.fn_remate_ingresado(r.fk_negocio, c.compra_compra, r.retiro_fecha)
-            WHERE r.fk_negocio = ? AND '.self::REMATADOS.' AND r.retiro_fecha BETWEEN ? AND ? ORDER BY r.retiro_fecha DESC, c.compra_compra LIMIT 2000', [$negocio, $desde, $hasta]);
+            LEFT JOIN dipei.fn_remate_articulos(?) q ON q.deco = d.deco_id LEFT JOIN dipei.remate_acta t ON t.acta_id = q.acta LEFT JOIN dipei.compra n ON n.compra_id = q.compra_nueva
+            LEFT JOIN dipei.compra x ON q.deco IS NULL AND x.compra_id = dipei.fn_remate_ingresado(r.fk_negocio, c.compra_compra, r.retiro_fecha)
+            WHERE r.fk_negocio = ? AND ".self::REMATADOS.($acta === null ? ' AND r.retiro_fecha BETWEEN ? AND ?' : ' AND q.acta = ?').' ORDER BY r.retiro_fecha DESC, c.compra_compra, d.deco_conse LIMIT 2000', [$negocio, $negocio, ...($acta === null ? [$desde, $hasta] : [$acta])]);
     }
 
-    /** @param array<int, float> $precios precio de venta por contrato */
-    public function ingresar(int $acta, int $negocio, int $usuario, string $hoy, array $precios): int
+    /**
+     * Compra de artículos rematados: una compra por contrato (juntos) o una por artículo.
+     *
+     * @param  array<int, int>  $precios  precio de venta por artículo
+     * @return list<stdClass> compra_id y origen de cada compra nueva
+     */
+    public function comprar(int $negocio, int $usuario, string $hoy, array $precios, bool $juntos): array
     {
-        return (int) DB::scalar('SELECT dipei.fn_remate_ingresar(?, ?, ?, ?::date, ?::integer[], ?::numeric[])', [$acta, $negocio, $usuario, $hoy, '{'.implode(',', array_keys($precios)).'}', '{'.implode(',', $precios).'}']);
+        return DB::transaction(function () use ($negocio, $usuario, $hoy, $precios, $juntos): array {
+            $nuevas = DB::scalar('SELECT dipei.fn_remate_comprar(?, ?, ?::date, ?::integer[], ?::numeric[], ?::boolean)', [$negocio, $usuario, $hoy, '{'.implode(',', array_keys($precios)).'}', '{'.implode(',', $precios).'}', $juntos ? 'true' : 'false']);
+
+            return ConsultaCi::filas('SELECT DISTINCT a.fk_compra_nueva AS compra_id, a.fk_compra AS origen FROM dipei.remate_articulo a WHERE a.fk_compra_nueva = ANY (?::integer[])', [$nuevas]);
+        });
     }
 
     /**
@@ -79,10 +95,10 @@ class ActasRemateService
             'capital' => $bloque('Rematado por valor del contrato', 'Según el capital de cada contrato.', ['Valor', ...$contratos], "SELECT v.nombre, count(*) AS cantidad, sum(q.capital) AS capital FROM (SELECT c.compra_valorico AS capital $rematado) q
                 JOIN (VALUES (1, 'Hasta \$200.000', 0, 200000), (2, 'De \$200.001 a \$500.000', 200000, 500000), (3, 'De \$500.001 a \$1.000.000', 500000, 1000000), (4, 'De \$1.000.001 a \$3.000.000', 1000000, 3000000), (5, 'Más de \$3.000.000', 3000000, NULL::integer)) v (orden, nombre, desde, hasta)
                 ON q.capital > v.desde AND (v.hasta IS NULL OR q.capital <= v.hasta) GROUP BY v.orden, v.nombre ORDER BY v.orden", $rango),
-            'motivos' => $bloque('Por qué se aplaza', 'Aplazamientos registrados en el Centro de Remates.', ['Motivo', 'Veces', 'Capital'], "SELECT a.motivo AS nombre, count(*) AS cantidad, sum(c.compra_valorico) AS capital $aplazado GROUP BY 1 ORDER BY 2 DESC", $rango),
+            'motivos' => $bloque('Por qué se aplaza', 'Aplazamientos registrados en el Centro de Remates.', ['Motivo', 'Veces', 'Capital'], "SELECT a.motivo AS nombre, count(*) AS cantidad, sum(c.compra_valorico) AS capital $aplazado AND a.estado NOT IN ('PROPUESTO', 'RECHAZADO') GROUP BY 1 ORDER BY 2 DESC", $rango),
             'promesas' => $bloque('Qué pasó con las promesas', 'Solo promesas del cliente.', ['Resultado', 'Promesas', 'Capital'], "SELECT CASE WHEN a.estado = 'CUMPLIDO' AND a.resultado LIKE '%después de la fecha%' THEN 'Cumplió tarde' WHEN a.estado = 'CUMPLIDO' THEN 'Cumplió a tiempo' WHEN a.estado = 'INCUMPLIDO' THEN 'No cumplió'
-                WHEN a.estado = 'VIGENTE' THEN 'Pendiente' ELSE 'Se cambió o se cerró' END AS nombre, count(*) AS cantidad, sum(c.compra_valorico) AS capital $aplazado AND a.es_promesa GROUP BY 1 ORDER BY 2 DESC", $rango),
-            'repetidos' => $bloque('Contratos aplazados varias veces', 'Los 20 con más aplazamientos en el rango.', ['Contrato', 'Veces', 'Capital'], "SELECT c.compra_compra::text AS nombre, count(*) AS cantidad, max(c.compra_valorico) AS capital $aplazado GROUP BY c.compra_id, c.compra_compra HAVING count(*) > 1 ORDER BY 2 DESC, 3 DESC LIMIT 20", $rango),
+                WHEN a.estado = 'VIGENTE' THEN 'Pendiente' ELSE 'Se cambió o se cerró' END AS nombre, count(*) AS cantidad, sum(c.compra_valorico) AS capital $aplazado AND a.es_promesa AND a.estado NOT IN ('PROPUESTO', 'RECHAZADO') GROUP BY 1 ORDER BY 2 DESC", $rango),
+            'repetidos' => $bloque('Contratos aplazados varias veces', 'Los 20 con más aplazamientos en el rango.', ['Contrato', 'Veces', 'Capital'], "SELECT c.compra_compra::text AS nombre, count(*) AS cantidad, max(c.compra_valorico) AS capital $aplazado AND a.estado NOT IN ('PROPUESTO', 'RECHAZADO') GROUP BY c.compra_id, c.compra_compra HAVING count(*) > 1 ORDER BY 2 DESC, 3 DESC LIMIT 20", $rango),
             'recuperados' => $bloque('Recuperados antes del remate', 'Contratos que se habían aplazado y el cliente pagó.', ['Mes', ...$contratos], "SELECT to_char(a.cerrado AT TIME ZONE 'America/Bogota', 'MM/YYYY') AS nombre, count(DISTINCT a.fk_compra) AS cantidad, sum(c.compra_valorico) AS capital $aplazado AND a.estado = 'CUMPLIDO' GROUP BY 1 ORDER BY min(a.cerrado)", $rango),
             'renovados' => $bloque('Renovados en el periodo del remate', 'Lo que decía cada acta el día del remate.', ['Acta', ...$contratos], "SELECT 'N.º ' || a.numero || ' del ' || to_char(a.fecha, 'DD/MM/YYYY') AS nombre, count(*) AS cantidad, sum(d.capital) AS capital FROM dipei.remate_acta a JOIN dipei.remate_acta_detalle d ON d.fk_acta = a.acta_id AND d.grupo = 'RENOVADO'
                 WHERE a.fecha BETWEEN ? AND ?".$en('a').' GROUP BY a.acta_id ORDER BY a.fecha', $rango),
@@ -103,7 +119,6 @@ class ActasRemateService
                 FROM dipei.negocio n LEFT JOIN dipei.remate_sede s ON s.fk_negocio = n.negocio_id WHERE n.negocio_estado AND COALESCE((to_jsonb(n) ->> 'negocio_solo_consulta')::boolean, false) = false ORDER BY 2"),
             'reglas' => ConsultaCi::filas('SELECT g.*, COALESCE(dipei.fn_sede_nombre(g.fk_negocio), $$Todas$$) AS sede, COALESCE(initcap(p.grupo_nombre), $$Todas$$) AS categoria, u.usuario_nombre AS usuario FROM dipei.remate_regla g LEFT JOIN dipei.grupo p ON p.grupo_id = g.fk_grupo JOIN dipei.usuario u ON u.usuario_id = g.fk_usuario ORDER BY g.regla_id'),
             'categorias' => ConsultaCi::filas('SELECT grupo_id AS id, initcap(grupo_nombre) AS nombre FROM dipei.grupo ORDER BY 2'),
-            'general' => ConsultaCi::filas('SELECT parametro_desde AS desde, parametro_hasta AS hasta, parametro_meses AS meses FROM dipei.parametros_vencidos WHERE tipo_compra = 1 AND parametro_activo ORDER BY 1'),
             'cambios' => ConsultaCi::filas("SELECT to_char(e.evento_fecha AT TIME ZONE 'America/Bogota', 'DD/MM/YYYY HH12:MI am') AS fecha, u.usuario_nombre AS usuario, e.evento_tabla AS tabla, e.evento_operacion AS operacion, e.evento_cambios AS cambios
                 FROM dipei.evento e LEFT JOIN dipei.usuario u ON u.usuario_id = e.fk_usuario WHERE e.evento_tabla IN ('remate_plantilla', 'remate_sede', 'remate_regla') AND e.fk_usuario IS NOT NULL ORDER BY e.evento_id DESC LIMIT 30"),
         ];

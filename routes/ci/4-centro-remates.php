@@ -10,7 +10,7 @@ Route::middleware(['ci.sesion', 'ci.permiso:160'])->group(function () {
     Route::get('centro_remates', [CentroRematesController::class, 'pantalla']);
     Route::get('centro_remates_datos', [CentroRematesController::class, 'datos']);
     Route::get('centro_remates_contrato', [CentroRematesController::class, 'contrato']);
-    Route::get('centro_remates_resumen', [CentroRematesController::class, 'resumen']);
+    Route::post('centro_remates_resumen', [CentroRematesController::class, 'resumen']);
     Route::post('centro_remates_preparar', [CentroRematesController::class, 'preparar']);
     Route::post('centro_remates_aplazar', [CentroRematesController::class, 'aplazar']);
     Route::post('centro_remates_incluir', [CentroRematesController::class, 'incluir']);
@@ -18,6 +18,7 @@ Route::middleware(['ci.sesion', 'ci.permiso:160'])->group(function () {
 });
 Route::middleware(['ci.sesion', 'ci.permiso:168'])->group(function () {
     Route::post('centro_remates_confirmar', [CentroRematesController::class, 'confirmar']);
+    Route::post('centro_remates_autorizar', [CentroRematesController::class, 'autorizar']);
     Route::post('centro_remates_cancelar', [CentroRematesController::class, 'cancelar']);
 });
 foreach (['remates_aplazamientos' => ['aplazamientos', 161], 'remates_promesas' => ['promesas', 162], 'remates_articulos' => ['articulos', 164], 'remates_historial' => ['historial', 165], 'remates_acta' => ['acta', '164,165,166,168'],
@@ -25,7 +26,7 @@ foreach (['remates_aplazamientos' => ['aplazamientos', 161], 'remates_promesas' 
     Route::get($ruta, [SeguimientoRematesController::class, $metodo])->middleware(['ci.sesion', 'ci.permiso:'.$permiso]);
 }
 Route::get('remates_pendientes', [CentroRematesController::class, 'pendientes'])->middleware(['ci.sesion', 'ci.permiso:163']);
-Route::post('remates_ingresar', [SeguimientoRematesController::class, 'ingresar'])->middleware(['ci.sesion', 'ci.permiso:35']);
+Route::post('remates_comprar', [SeguimientoRematesController::class, 'comprar'])->middleware(['ci.sesion', 'ci.permiso:35']);
 Route::middleware(['ci.sesion', 'ci.permiso:167'])->group(function () {
     Route::post('remates_motivo', [SeguimientoRematesController::class, 'motivo']);
     Route::post('remates_calendario', [SeguimientoRematesController::class, 'calendario']);

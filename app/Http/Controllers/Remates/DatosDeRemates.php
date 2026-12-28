@@ -33,6 +33,12 @@ trait DatosDeRemates
         return is_scalar($valor) && ctype_digit((string) $valor) && strlen((string) $valor) < 10 ? (int) $valor : 0;
     }
 
+    /** @return list<int> sin repetidos ni valores raros */
+    private function enteros(Request $request, string $campo): array
+    {
+        return array_values(array_unique(array_filter(array_map($this->entero(...), (array) ($request->request->all()[$campo] ?? [])))));
+    }
+
     private function texto(Request $request, string $campo, int $largo = 200): string
     {
         $valor = $request->request->all()[$campo] ?? null;

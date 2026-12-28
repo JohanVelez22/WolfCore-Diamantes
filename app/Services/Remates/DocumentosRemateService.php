@@ -21,10 +21,10 @@ class DocumentosRemateService
     public function resumenPdf(array $resumen, int $negocio, string $hoy, string $usuario): Response
     {
         $pdf = $this->hoja($negocio, 'Resumen del remate', ['Fecha: '.self::fecha($hoy), $resumen['lote'] === null ? 'Vista previa: el remate no se ha preparado' : 'Preparado por '.$resumen['lote']->responsable, 'Todavía no se ha confirmado. No es un acta.']);
-        $this->tabla($pdf, 'Totales', ['Grupo' => 70, 'Contratos' => 25, 'Clientes' => 25, 'Artículos' => 25, 'Capital' => 45], self::filasTotales($resumen['resumen']));
-        $this->tabla($pdf, 'Listos por categoría', ['Categoría' => 95, 'Contratos' => 25, 'Artículos' => 25, 'Capital' => 45], array_map(fn (array $c): array => [$c['categoria'], $c['contratos'], $c['articulos'], self::pesos($c['capital'])], $resumen['categorias']));
-        foreach (['LISTO' => 'Se rematan', 'APLAZADO' => 'Aplazados', 'REVISAR' => 'Por revisar'] as $grupo => $titulo) {
-            $filas = array_filter($resumen['filas'], fn (array $f): bool => $f['grupo'] === $grupo);
+        $this->tabla($pdf, 'Totales', ['Grupo' => 70, 'Contratos' => 25, 'Clientes' => 25, 'Artículos' => 25, 'Capital' => 45], self::filasTotales(['Se rematan' => $resumen['total']] + $resumen['resumen']));
+        $this->tabla($pdf, 'Lo que se remata, por categoría', ['Categoría' => 95, 'Contratos' => 25, 'Artículos' => 25, 'Capital' => 45], array_map(fn (array $c): array => [$c['categoria'], $c['contratos'], $c['articulos'], self::pesos($c['capital'])], $resumen['categorias']));
+        $porGrupo = fn (string $g): array => array_filter($resumen['filas'], fn (array $f): bool => $f['grupo'] === $g && ! in_array($f['id'], $resumen['elegidos'], true));
+        foreach (['Se rematan' => $resumen['rematar'], 'Candidatos que no se marcaron' => $porGrupo('CANDIDATO'), 'Aplazados' => $porGrupo('APLAZADO'), 'Por revisar' => $porGrupo('REVISAR')] as $titulo => $filas) {
             $this->tabla($pdf, $titulo.' ('.count($filas).')', ['Contrato' => 17, 'Cliente' => 36, 'Artículos' => 42, 'Capital' => 20, 'Venció' => 20, 'Motivo' => 55],
                 array_map(fn (array $f): array => [$f['numero'], $f['cliente'], self::articulos($f['articulos']), self::pesos($f['capital']), self::fecha($f['vence']), $f['explicacion']], $filas));
         }
@@ -36,9 +36,9 @@ class DocumentosRemateService
     public function resumenExcel(array $resumen, string $hoy): Response
     {
         return (new XlsxSimple)
-            ->hoja('Totales', 'Resumen del remate al '.self::fecha($hoy), ['Grupo', 'Contratos', 'Clientes', 'Artículos', 'Capital'], array_map(fn (string $g): array => [$g === 'TOTAL' ? 'Evaluados' : CentroRematesService::GRUPOS[$g], ...array_values($resumen['resumen'][$g])], array_keys($resumen['resumen'])))
-            ->hoja('Contratos', 'Contratos y su motivo', ['Contrato', 'Cliente', 'Documento', 'Artículos', 'Capital', 'Venció', 'Días vencido', 'Meses sin pagar', 'Grupo', 'Estado', 'Motivo'], array_map(fn (array $f): array => [
-                (string) $f['numero'], $f['cliente'], $f['documento'], self::articulos($f['articulos']), $f['capital'], self::fecha($f['vence']), $f['dias'], $f['meses'], CentroRematesService::GRUPOS[$f['grupo']], CentroRematesService::CASOS[$f['codigo']], $f['explicacion']], $resumen['filas']))
+            ->hoja('Totales', 'Resumen del remate al '.self::fecha($hoy), ['Grupo', 'Contratos', 'Clientes', 'Artículos', 'Capital'], array_map(fn (string $g, array $t): array => [self::grupo($g), ...array_values($t)], ['Se rematan', ...array_keys($resumen['resumen'])], [$resumen['total'], ...array_values($resumen['resumen'])]))
+            ->hoja('Contratos', 'Contratos y su motivo', ['Contrato', 'Se remata', 'Cliente', 'Documento', 'Artículos', 'Capital', 'Venció', 'Días vencido', 'Meses sin pagar', 'Grupo', 'Estado', 'Motivo'], array_map(fn (array $f): array => [
+                (string) $f['numero'], in_array($f['id'], $resumen['elegidos'], true) ? 'Sí' : 'No', $f['cliente'], $f['documento'], self::articulos($f['articulos']), $f['capital'], self::fecha($f['vence']), $f['dias'], $f['meses'], CentroRematesService::GRUPOS[$f['grupo']], CentroRematesService::CASOS[$f['codigo']], $f['explicacion']], $resumen['filas']))
             ->descargar('ResumenRemate_'.$hoy.'.xlsx');
     }
 
@@ -48,10 +48,10 @@ class DocumentosRemateService
             $acta->observacion === null ? '' : 'Nota: '.$acta->observacion]);
         $this->tabla($pdf, 'Totales', ['Concepto' => 95, 'Valor' => 95], [['Contratos rematados', $acta->contratos], ['Clientes', $acta->clientes], ['Artículos', $acta->articulos], ['Capital', self::pesos((float) $acta->capital)], ['Sobrecosto', self::pesos((float) $acta->sobrecosto)],
             ['Entrada a caja por el retiro', self::pesos((float) $acta->capital + (float) $acta->sobrecosto)], ['Aplazados / por revisar / renovados', $acta->aplazados.' / '.$acta->por_revisar.' / '.$acta->renovados]]);
-        $listos = array_filter($acta->detalle, fn (stdClass $d): bool => $d->grupo === 'LISTO');
+        $listos = array_filter($acta->detalle, fn (stdClass $d): bool => $d->grupo === 'REMATADO');
         $this->tabla($pdf, 'Contratos rematados', ['Contrato' => 17, 'Cliente' => 42, 'Artículos' => 56, 'Meses' => 12, 'Capital' => 22, 'Sobrecosto' => 22, 'Retiro' => 19],
             array_map(fn (stdClass $d): array => [$d->numero, $d->cliente, $d->articulos, $d->meses_vencidos, self::pesos((float) $d->capital), self::pesos((float) $d->sobrecosto), $d->retiro], $listos));
-        $resto = array_filter($acta->detalle, fn (stdClass $d): bool => in_array($d->grupo, ['APLAZADO', 'REVISAR'], true));
+        $resto = array_filter($acta->detalle, fn (stdClass $d): bool => in_array($d->grupo, ['APLAZADO', 'REVISAR', 'CANDIDATO'], true));
         $this->tabla($pdf, 'Quedaron por fuera', ['Contrato' => 17, 'Cliente' => 42, 'Capital' => 22, 'Estado' => 28, 'Motivo' => 81], array_map(fn (stdClass $d): array => [$d->numero, $d->cliente, self::pesos((float) $d->capital), CentroRematesService::CASOS[$d->codigo], $d->explicacion], $resto));
         if ($pdf->GetY() > 235) {
             $pdf->AddPage();
@@ -71,7 +71,7 @@ class DocumentosRemateService
             ->hoja('Acta', 'Acta de remate N.º '.$acta->numero.' · '.$acta->sede, ['Concepto', 'Valor'], [['Fecha del remate', self::fecha($acta->fecha)], ['Confirmado por', $acta->usuario.' el '.$acta->hora], ['Contratos rematados', (int) $acta->contratos], ['Clientes', (int) $acta->clientes], ['Artículos', (int) $acta->articulos],
                 ['Capital', (float) $acta->capital], ['Sobrecosto', (float) $acta->sobrecosto], ['Entrada a caja por el retiro', (float) $acta->capital + (float) $acta->sobrecosto], ['Aplazados', (int) $acta->aplazados], ['Por revisar', (int) $acta->por_revisar], ['Renovados', (int) $acta->renovados]])
             ->hoja('Contratos', 'Contratos del acta', ['Contrato', 'Cliente', 'Documento', 'Artículos', 'Categoría', 'Capital', 'Sobrecosto', 'Meses vencidos', 'Retiro', 'Estado', 'Motivo'], array_map(fn (stdClass $d): array => [
-                (string) $d->numero, $d->cliente, $d->documento, $d->articulos, $d->categoria, (float) $d->capital, $d->sobrecosto === null ? '' : (float) $d->sobrecosto, $d->meses_vencidos === null ? '' : (int) $d->meses_vencidos, (string) $d->retiro, $d->grupo === 'LISTO' ? 'Rematado' : CentroRematesService::CASOS[$d->codigo], $d->explicacion], $acta->detalle))
+                (string) $d->numero, $d->cliente, $d->documento, $d->articulos, $d->categoria, (float) $d->capital, $d->sobrecosto === null ? '' : (float) $d->sobrecosto, $d->meses_vencidos === null ? '' : (int) $d->meses_vencidos, (string) $d->retiro, $d->grupo === 'REMATADO' ? 'Rematado' : CentroRematesService::CASOS[$d->codigo], $d->explicacion], $acta->detalle))
             ->descargar('ActaRemate_'.$acta->numero.'.xlsx');
     }
 
@@ -119,7 +119,7 @@ class DocumentosRemateService
      */
     private static function filasTotales(array $resumen): array
     {
-        return array_map(fn (string $g): array => [$g === 'TOTAL' ? 'Evaluados' : CentroRematesService::GRUPOS[$g], $resumen[$g]['contratos'], $resumen[$g]['clientes'], $resumen[$g]['articulos'], self::pesos($resumen[$g]['capital'])], array_keys($resumen));
+        return array_map(fn (string $g): array => [self::grupo($g), $resumen[$g]['contratos'], $resumen[$g]['clientes'], $resumen[$g]['articulos'], self::pesos($resumen[$g]['capital'])], array_keys($resumen));
     }
 
     /** @param list<string> $lineas */
@@ -235,6 +235,11 @@ class DocumentosRemateService
         $pdf->Cell(0, 4, texto_latin1('Impreso el '.now('America/Bogota')->format('d/m/Y h:i a').' por '.$usuario.'. Imprimir de nuevo no registra ningún movimiento.'), 0, 1, 'L');
 
         return Documentos::enLinea($pdf, $nombre);
+    }
+
+    private static function grupo(string $grupo): string
+    {
+        return $grupo === 'TOTAL' ? 'Evaluados' : CentroRematesService::GRUPOS[$grupo] ?? $grupo;
     }
 
     /** @param list<array<string, mixed>> $articulos */

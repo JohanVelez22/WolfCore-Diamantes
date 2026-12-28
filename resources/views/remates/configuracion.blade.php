@@ -12,9 +12,8 @@
 	@unless ($esAdmin)<p class="rm-observa">Usted puede ver la configuración. Solo un administrador la cambia.</p>@endunless
 	<fieldset @disabled(! $esAdmin)>
 	<div class="rm-bloque"><h2>Cuándo entra un contrato</h2>
-		<p>Regla vigente para todas las sucursales:</p>
-		@if (count(array_unique(array_column($general, 'meses'))) === 1)<p><strong>{{ $general[0]->meses }} meses completos sin pagar</strong>, tenga o no renovaciones.</p>
-		@else<ul>@foreach ($general as $g)<li><strong>{{ $g->meses }} meses completos sin pagar</strong> si tiene de {{ $g->desde }} a {{ $g->hasta }} renovaciones</li>@endforeach</ul>@endif
+		<p>Es candidato con <strong>{{ $meses }} meses de calendario sin pagar</strong>. A los <strong>{{ $referencia }} meses</strong> pide atención prioritaria y, si los pasa, una justificación para rematarlo. No es un límite. Nada se remata solo: decide la gerencia.</p>
+		<p>Los dos números se cambian en Opciones › Centro de Configuración.</p>
 		<p>Aquí se puede dejar otro número de meses para una sucursal o una categoría. Una regla nueva queda inactiva hasta que la dirección la apruebe y un administrador la active.</p>
 		@foreach ([...$reglas, null] as $r)
 			<form method="post" action="{{ base_url('remates_regla') }}" class="rm-mas align-items-end">{!! $oculto !!}
@@ -30,7 +29,7 @@
 			</form>
 		@endforeach
 	</div>
-	<div class="rm-bloque"><h2>Fecha del remate por sucursal</h2><p>Sirve para el botón «Próximo remate» al aplazar. No remata nada sola.</p>
+	<div class="rm-bloque"><h2>Fecha prevista por sucursal (opcional)</h2><p>Solo es un recordatorio. El remate se hace cuando la gerencia lo decida, con o sin fecha.</p>
 		@foreach ($calendario as $c)
 			<form method="post" action="{{ base_url('remates_calendario') }}" class="rm-mas align-items-end">{!! $oculto !!}<input type="hidden" name="sede" value="{{ $c->id }}">
 				<div><strong>{{ $c->sede }}</strong><br>Último: {{ $c->ultimo ? date('d/m/Y', strtotime($c->ultimo)) : 'ninguno' }}</div>

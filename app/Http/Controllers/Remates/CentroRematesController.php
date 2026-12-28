@@ -50,14 +50,18 @@ class CentroRematesController extends Controller
             'plantillas' => $this->remates->plantillas(),
             'sede' => (string) ConsultaCi::fila('SELECT dipei.fn_sede_nombre(?) AS sede', [$negocio])?->sede,
             'sedes' => $this->remates->sedes($negocio),
+            'enlaces' => ['mayores' => 'vencidos_compras_mayores', 'vehiculos' => 'vencidos_compras_vehiculos'],
             'puedeConfirmar' => $this->permisos->tiene(CentroRematesService::PERMISO_CONFIRMAR),
             'puedeVarios' => $this->permisos->tiene(CentroRematesService::PERMISO_VARIOS),
         ]);
     }
 
-    public function datos(): Response
+    /** GET ?fecha=: con otra fecha de evaluación solo se consulta. */
+    public function datos(Request $request): Response
     {
-        return Respuestas::json($this->remates->datos($this->negocio(), $this->usuario(), $this->hoy()));
+        $fecha = (string) $request->query('fecha');
+
+        return Respuestas::json($this->remates->datos($this->negocio(), $this->usuario(), $this->hoy(), $this->fechaValida($fecha) ? $fecha : null));
     }
 
     public function contrato(Request $request): Response
@@ -67,12 +71,14 @@ class CentroRematesController extends Controller
         return $contrato === null ? Respuestas::json(['error' => 'No se encontró el contrato en esta sucursal.'], 404) : Respuestas::json($contrato);
     }
 
-    public function preparar(): Response
+    /** POST: fecha de evaluación, hoy o anterior. */
+    public function preparar(Request $request): Response
     {
-        return $this->operar(function (): array {
-            $lote = $this->remates->preparar($this->negocio(), $this->usuario(), $this->hoy());
+        return $this->operar(function () use ($request): array {
+            $fecha = $this->texto($request, 'fecha');
+            $lote = $this->remates->preparar($this->negocio(), $this->usuario(), $this->hoy(), $this->fechaValida($fecha) ? $fecha : $this->hoy());
 
-            return ['mensaje' => $lote === null ? 'Hoy no hay contratos que cumplan la regla para el remate.' : 'Lista al día. Revise las excepciones y después confirme.'];
+            return ['mensaje' => $lote === null ? 'No hay candidatos para el remate con esa fecha.' : 'Lista al día. Marque lo que se remata y aplace las excepciones.'];
         });
     }
 
@@ -85,10 +91,10 @@ class CentroRematesController extends Controller
         });
     }
 
-    /** POST: compras[], plantilla, fecha, observacion, sucursal, responsable y probar=1 para solo revisar. */
+    /** POST: compras[], plantilla, fecha, observacion y sucursal. Sin permiso de gerencia queda propuesto, por autorizar. */
     public function aplazar(Request $request): Response
     {
-        $compras = array_values(array_unique(array_filter(array_map($this->entero(...), (array) ($request->request->all()['compras'] ?? [])))));
+        $compras = $this->enteros($request, 'compras');
         if (count($compras) > 1 && ! $this->permisos->tiene(CentroRematesService::PERMISO_VARIOS)) {
             return Respuestas::json(['error' => 'No tiene permiso para aplazar varios contratos a la vez.'], 403);
         } elseif (count($compras) > self::MAXIMO) {
@@ -98,16 +104,27 @@ class CentroRematesController extends Controller
         if ($fecha !== '' && ! $this->fechaValida($fecha)) {
             return Respuestas::json(['error' => 'La fecha no es válida.'], 422);
         }
-        $probar = $this->texto($request, 'probar') === '1';
 
-        return $this->operar(function () use ($request, $compras, $fecha, $probar): array {
-            $filas = $this->remates->aplazar($compras, $this->negocio(), $this->usuario(), $this->hoy(), $this->texto($request, 'plantilla'), $fecha === '' ? null : $fecha, $this->texto($request, 'observacion', 300),
-                $this->entero($request->post('sucursal')) ?: null, $this->texto($request, 'responsable', 80), $probar);
+        return $this->operar(function () use ($request, $compras, $fecha): array {
+            $filas = $this->remates->aplazar($compras, $this->negocio(), $this->usuario(), $this->hoy(), $this->texto($request, 'plantilla'), $fecha === '' ? null : $fecha, $this->texto($request, 'observacion', 300), $this->entero($request->post('sucursal')) ?: null);
             $guardados = count(array_filter($filas, fn (object $f): bool => (bool) $f->guardado));
 
-            return ['filas' => $filas, 'guardados' => $guardados, 'mensaje' => $guardados.($guardados === 1 ? ' contrato aplazado.' : ' contratos aplazados.')
+            $hecho = $this->permisos->tiene(CentroRematesService::PERMISO_CONFIRMAR) ? ($guardados === 1 ? ' contrato aplazado.' : ' contratos aplazados.') : ($guardados === 1 ? ' aplazamiento registrado. Falta' : ' aplazamientos registrados. Falta').' que la gerencia lo autorice.';
+
+            return ['filas' => $filas, 'guardados' => $guardados, 'mensaje' => $guardados.$hecho
                 .($guardados === count($filas) ? '' : ' '.(count($filas) - $guardados).' no se pudieron aplazar: vea el motivo de cada uno.')];
-        }, ! $probar);
+        });
+    }
+
+    /** POST: aplazamientos[], aprueba=1|0 y nota. Solo gerencia (la base lo vuelve a comprobar). */
+    public function autorizar(Request $request): Response
+    {
+        return $this->operar(function () use ($request): array {
+            $aprueba = $this->texto($request, 'aprueba') === '1';
+            $hechos = $this->remates->autorizar($this->enteros($request, 'aplazamientos'), $this->negocio(), $this->usuario(), $aprueba, $this->texto($request, 'nota', 250));
+
+            return ['mensaje' => $hechos.($hechos === 1 ? ' aplazamiento ' : ' aplazamientos ').($aprueba ? 'autorizados.' : 'no autorizados. Los contratos se vuelven a evaluar.')];
+        });
     }
 
     /** POST: compra y nota. Cierra el aplazamiento (o la decisión anterior) y el contrato se vuelve a evaluar. */
@@ -127,22 +144,23 @@ class CentroRematesController extends Controller
         return $this->operar(fn (): array => ['guardado' => $this->remates->guardarBorrador($this->entero($request->post('lote')), $this->negocio(), $this->usuario(), is_array($datos) ? $datos : [])], false);
     }
 
-    /** GET centro_remates_resumen?formato=: vuelve a evaluar todo. Sin formato, JSON con la huella para confirmar. */
+    /** POST: compras[] marcadas y formato (pdf, excel o vacío = JSON con la huella para confirmar). Vuelve a evaluar todo; no registra nada. */
     public function resumen(Request $request, DocumentosRemateService $documentos): Response
     {
-        $resumen = $this->remates->paraConfirmar($this->negocio(), $this->hoy());
+        $resumen = $this->remates->paraConfirmar($this->negocio(), $this->hoy(), $this->enteros($request, 'compras'));
 
-        return match ($request->query('formato')) {
+        return match ($this->texto($request, 'formato')) {
             'pdf' => $documentos->resumenPdf($resumen, $this->negocio(), $this->hoy(), (string) $this->sesion->get('usuario')),
             'excel' => $documentos->resumenExcel($resumen, $this->hoy()),
             default => Respuestas::json($resumen),
         };
     }
 
+    /** POST: lote, compras[], huella y observacion. */
     public function confirmar(Request $request): Response
     {
         return $this->operar(function () use ($request): array {
-            $acta = $this->remates->confirmar($this->entero($request->post('lote')), $this->negocio(), $this->usuario(), $this->hoy(), $this->texto($request, 'huella', 40), $this->texto($request, 'observacion', 300));
+            $acta = $this->remates->confirmar($this->entero($request->post('lote')), $this->negocio(), $this->usuario(), $this->hoy(), $this->enteros($request, 'compras'), $this->texto($request, 'huella', 40), $this->texto($request, 'observacion', 300));
 
             return ['acta' => $acta, 'mensaje' => 'Remate confirmado.'];
         });
