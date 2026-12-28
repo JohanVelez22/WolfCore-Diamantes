@@ -48,8 +48,10 @@ const propio = () => {
         await p.goto(L.B + 'centro_remates');
         await p.selectOption('#rmVer', 'TODOS');
         await p.fill('#rmBuscar', numero);
-        await p.waitForFunction(() => document.querySelectorAll('#rmFilas tr').length === 1);
-        return p.locator('#rmFilas tr').filter({ has: p.locator('.rm-numero', { hasText: new RegExp(`^\\D*${numero}$`) }) });
+        const fila = p.locator('#rmFilas tr').filter({ has: p.locator('.rm-numero', { hasText: new RegExp(`^\\D*${numero}$`) }) });
+        await fila.first().waitFor();
+        await p.waitForTimeout(250); // la búsqueda vuelve a pintar la lista
+        return fila;
     };
     const aviso = async (p) => {
         await p.locator('.swal-overlay--show-modal .swal-button').first().click();
