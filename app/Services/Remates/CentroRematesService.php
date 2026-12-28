@@ -49,6 +49,7 @@ class CentroRematesService
 
         return [
             'lote' => $lote,
+            'pagos' => $this->pagos($negocio),
             'hoy' => $hoy,
             'fecha' => $lote->fecha ?? $fecha,
             'gerencia' => (bool) DB::scalar('SELECT dipei.fn_remate_gerencia(?)', [$usuario]),
@@ -63,6 +64,12 @@ class CentroRematesService
             'actualizado' => now('America/Bogota')->format('d/m/Y h:i a'),
             'alerta' => (int) $this->configuracion->valor('remate_aplazamientos_alerta', 0),
         ];
+    }
+
+    /** Marca que cambia cuando alguien renueva o anula una renovación de esta sede, desde cualquier sucursal (WCD-REQ-012). */
+    public function pagos(int $negocio): string
+    {
+        return (string) DB::scalar("SELECT concat_ws('|', max(r.creado), max(r.anulada)) FROM dipei.remate_renovacion r JOIN dipei.compra c ON c.compra_id = r.fk_compra WHERE c.fk_negocio = ?", [$negocio]);
     }
 
     public function loteAbierto(int $negocio): ?stdClass
@@ -183,12 +190,14 @@ class CentroRematesService
             return null;
         }
         $estado = ConsultaCi::fila('SELECT * FROM dipei.fn_remate_evaluar(?, ?) WHERE compra_id = ?', [$negocio, $hoy, $id]);
-        $prorrogas = ConsultaCi::filas("SELECT p.prorroga_id AS id, p.prorroga_numero AS numero, p.prorroga_fecha AS fecha, p.prorroga_valor AS valor, p.prorroga_meses AS meses, p.prorroga_fecha_vence AS vence, u.usuario_nombre AS usuario,
+        $prorrogas = ConsultaCi::filas("SELECT p.prorroga_id AS id, p.prorroga_numero AS numero, p.prorroga_fecha AS fecha, p.prorroga_valor AS valor, p.prorroga_meses AS meses, p.prorroga_fecha_vence AS vence, u.usuario_nombre AS usuario, to_char(p.prorroga_fecha_creacion, 'HH24:MI:SS') AS hora,
                 dipei.fn_sede_nombre(s.fk_negocio_recibe) AS otra_sede, s.estado AS estado_sede
             FROM dipei.prorroga p LEFT JOIN dipei.usuario u ON u.usuario_id = p.fk_usuario LEFT JOIN dipei.prorroga_sede s ON s.fk_prorroga = p.prorroga_id AND s.estado <> 'ANULADA'
             WHERE p.fk_compra = ? AND p.prorroga_activa ORDER BY p.prorroga_id", [$id]);
+        $remates = DB::select('SELECT * FROM dipei.fn_contrato_remates(?)', [$id]);
+        $renovo = array_column(array_filter($remates, fn (stdClass $m): bool => $m->fk_prorroga !== null && ! $m->anulada), null, 'fk_prorroga');
         $abonos = ConsultaCi::filas('SELECT abono_fecha AS fecha, abono_valor AS valor, capital_antes, capital_despues FROM dipei.abono_capital WHERE fk_compra = ? AND abono_activo ORDER BY abono_capital_id', [$id]);
-        $aplazamientos = ConsultaCi::filas("SELECT a.aplazamiento_id AS id, (a.creado AT TIME ZONE 'America/Bogota')::date AS fecha, a.motivo, a.texto, a.observacion, a.fecha_compromiso, a.estado, a.resultado, u.usuario_nombre AS usuario, q.usuario_nombre AS autoriza
+        $aplazamientos = ConsultaCi::filas("SELECT a.aplazamiento_id AS id, (a.creado AT TIME ZONE 'America/Bogota')::date AS fecha, to_char(a.creado AT TIME ZONE 'America/Bogota', 'HH24:MI:SS') AS hora, a.motivo, a.texto, a.observacion, a.fecha_compromiso, a.estado, a.resultado, u.usuario_nombre AS usuario, q.usuario_nombre AS autoriza
             FROM dipei.remate_aplazamiento a JOIN dipei.usuario u ON u.usuario_id = a.fk_usuario LEFT JOIN dipei.usuario q ON q.usuario_id = a.fk_usuario_autoriza WHERE a.fk_compra = ? ORDER BY a.aplazamiento_id", [$id]);
         $articulos = ConsultaCi::filas('SELECT d.deco_id AS id, btrim(d.deco_descrip) AS texto, btrim(s.subgrupo_nombre) AS tipo, d.deco_peso AS peso, d.deco_valor AS valor FROM dipei.deco d LEFT JOIN dipei.subgrupo s ON s.subgrupo_id = d.fk_subgrupo WHERE d.fk_compra = ? AND d.deco_estado ORDER BY d.deco_conse', [$id]);
         $ultima = end($prorrogas) ?: null;
@@ -202,25 +211,41 @@ class CentroRematesService
         }
         $linea = [['fecha' => $c->original, 'que' => 'Contrato original', 'detalle' => 'Por $'.pesos((float) $capitalOriginal).', con plazo de '.(int) $c->plazo.' meses.', 'clase' => 'original']];
         foreach ($prorrogas as $p) {
-            $linea[] = ['fecha' => $p->fecha, 'que' => 'Renovación N.º '.$p->numero, 'clase' => 'pago', 'detalle' => (int) $p->meses.((int) $p->meses === 1 ? ' mes' : ' meses').' por $'.pesos((float) $p->valor)
-                .($p->otra_sede === null ? '' : '. Pagó en '.$p->otra_sede.self::dineroEntreSedes((string) $p->estado_sede)).'.'];
+            $linea[] = ['fecha' => $p->fecha, 'hora' => $p->hora, 'que' => 'Renovación N.º '.$p->numero, 'clase' => 'pago', 'detalle' => (int) $p->meses.((int) $p->meses === 1 ? ' mes' : ' meses').' por $'.pesos((float) $p->valor)
+                .($p->otra_sede === null ? '' : '. Pagó en '.$p->otra_sede.self::dineroEntreSedes((string) $p->estado_sede)).'.'.self::comoQuedo($renovo[$p->id] ?? null)];
+        }
+        foreach ($remates as $m) {
+            if ($m->fk_prorroga === null || $m->anulada) {
+                $linea[] = ['fecha' => $m->fecha, 'hora' => substr((string) $m->momento, 11, 8), 'que' => $m->anulada ? 'Renovación anulada' : ($m->movimiento === 'ENTRADA' ? 'Entró a remate' : 'Salió de remate'), 'detalle' => $m->motivo.'.'.($m->usuario === null ? '' : ' Registró: '.$m->usuario.'.'), 'clase' => 'remate'];
+            }
         }
         foreach ($abonos as $a) {
-            $linea[] = ['fecha' => $a->fecha, 'que' => 'Abono a capital', 'detalle' => '$'.pesos((float) $a->valor).'. El capital pasó de $'.pesos((float) $a->capital_antes).' a $'.pesos((float) $a->capital_despues).'.', 'clase' => 'pago'];
+            $linea[] = ['fecha' => $a->fecha, 'hora' => '24', 'que' => 'Abono a capital', 'detalle' => '$'.pesos((float) $a->valor).'. El capital pasó de $'.pesos((float) $a->capital_antes).' a $'.pesos((float) $a->capital_despues).'.', 'clase' => 'pago'];
         }
         foreach ($aplazamientos as $a) {
-            $linea[] = ['fecha' => $a->fecha, 'que' => 'Aplazado: '.$a->motivo, 'detalle' => trim($a->texto.' '.$a->observacion).' Registró: '.$a->usuario.'. '.($a->autoriza === null ? 'Sin autorizar.' : 'Autorizó: '.$a->autoriza.'.').($a->resultado === null ? '' : ' '.$a->resultado), 'clase' => 'aplazado'];
+            $linea[] = ['fecha' => $a->fecha, 'hora' => $a->hora, 'que' => 'Aplazado: '.$a->motivo, 'detalle' => trim($a->texto.' '.$a->observacion).' Registró: '.$a->usuario.'. '.($a->autoriza === null ? 'Sin autorizar.' : 'Autorizó: '.$a->autoriza.'.').($a->resultado === null ? '' : ' '.$a->resultado), 'clase' => 'aplazado'];
         }
-        usort($linea, fn (array $a, array $b): int => strcmp((string) $a['fecha'], (string) $b['fecha']));
+        usort($linea, fn (array $a, array $b): int => strcmp($a['fecha'].($a['hora'] ?? ''), $b['fecha'].($b['hora'] ?? '')));
 
         return [
-            'contrato' => $c, 'estado' => $estado, 'articulos' => $articulos, 'aplazamientos' => array_reverse($aplazamientos), 'linea' => $linea,
+            'contrato' => $c, 'estado' => $estado, 'meses' => DB::selectOne('SELECT * FROM dipei.fn_contrato_meses(?, ?)', [$id, $hoy]), 'articulos' => $articulos, 'aplazamientos' => array_reverse($aplazamientos), 'linea' => $linea,
             'original' => ['fecha' => $c->original, 'capital' => (float) $capitalOriginal, 'vence' => $c->vence_original],
             'ultima' => $ultima === null ? null : ['numero' => $ultima->numero, 'fecha' => $ultima->fecha, 'capital' => (float) $capitalUltima, 'vence' => $ultima->vence, 'valor' => (float) $ultima->valor, 'meses' => (int) $ultima->meses, 'sede' => $ultima->otra_sede ?? $c->sede,
                 'abonos' => (float) array_sum(array_map(fn (stdClass $a): float => $a->fecha > $ultima->fecha ? 0.0 : (float) $a->valor, $abonos))],
             'abonos' => (float) array_sum(array_map(fn (stdClass $a): float => (float) $a->valor, $abonos)),
             'renovaciones' => count($prorrogas), 'fotos' => $this->fotos($negocio, $id),
         ];
+    }
+
+    /** Lo que debía, lo que quedó debiendo y si con ese pago salió de remate. */
+    private static function comoQuedo(?stdClass $m): string
+    {
+        if ($m === null || $m->habiles === null) {
+            return '';
+        }
+
+        return ' Debía '.(int) $m->debidos.' y quedó '.((int) $m->pendientes === 0 ? 'al día' : 'debiendo '.(int) $m->pendientes.', con plazo hasta el '.date('d/m/Y', (int) strtotime((string) $m->habiles_hasta)))
+            .($m->movimiento === 'SALIDA' ? '. Con este pago salió de remate.' : '.');
     }
 
     /** @param list<int> $compras @return list<stdClass> compra_id, numero, guardado, mensaje */

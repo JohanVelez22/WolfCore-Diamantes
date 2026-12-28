@@ -187,4 +187,4 @@ La cuenta es de la base: `fn_contrato_meses` y `fn_contrato_remates`, en `2026-1
 
 `GET renovacion_resultado?contratos=id:meses,...` da el resultado de la lista. Es una ruta nueva: en una instalación hay que regenerar la lista de Nginx (`php artisan wolfcore:nginx --regex`).
 
-Pruebas: `tests/Interfaz/salida_remate.cjs` (los dos diseños) y `tests/Feature/Compras/RenovacionesTest.php`.
+Pruebas: `tests/Interfaz/renovar_en_remate.cjs` (los dos diseños) y `tests/Feature/Compras/RenovacionesTest.php`.
