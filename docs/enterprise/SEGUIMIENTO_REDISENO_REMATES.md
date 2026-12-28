@@ -14,12 +14,12 @@ El porcentaje es la cantidad de requisitos verificados con una prueba dividida e
 | Permisos | 🟠 75 % (3 de 4) |
 | Historial | 🟢 100 % (3 de 3) |
 | Impresión | 🟠 67 % (2 de 3) |
-| Integraciones | 🟡 80 % (4 de 5) |
+| Integraciones | 🟢 100 % (5 de 5) |
 | Pruebas automatizadas | 🟢 100 % (3 de 3) |
 | Pruebas en navegador | 🟢 100 % (2 de 2) |
 | Laboratorio Windows | ⚪ 0 % (0 de 1) |
 | Documentación | 🟢 100 % (4 de 4) |
-| **AVANCE TOTAL** | **🟡 88 % (51 de 58)** |
+| **AVANCE TOTAL** | **🟡 90 % (52 de 58)** |
 
 ## Requisitos y evidencia
 
@@ -114,7 +114,7 @@ El porcentaje es la cantidad de requisitos verificados con una prueba dividida e
 | Pago en otra sucursal: confirmado, por verificar y en conciliación | 🟢 Verificado | `tests/Financiero/remates.php` |
 | Las pantallas de siempre siguen iguales al programa actual | 🟢 Verificado | Paridad: 135 de 135 |
 | Las pantallas de siempre respetan los aplazamientos | 🟢 Verificado | `tests/Financiero/remates.php` |
-| Recorrido de un mismo contrato desde precontrato hasta la última compra | 🟡 En curso | Falta encadenarlo con el contrato del módulo de Contratos y Renovaciones |
+| Recorrido de un mismo contrato desde precontrato hasta la última compra | 🟢 Verificado | `recorrido_cliente.cjs` (WolfCore PR 57) y `recorrido_remate.cjs`, con las dos ramas unidas en el laboratorio |
 
 ### Pruebas automatizadas
 
@@ -190,5 +190,5 @@ Comprar cada contrato rematado: en «Compras Vencidas Almacén» hay seis datos 
 * Pregunta 072: desde cuándo corren los cuatro meses en un contrato renovado. Decide dirección.
 * Quién compra los artículos rematados: el perfil ADMINISTRADOR no tiene hoy el permiso de compra (35). No se cambió.
 * Mayores y vehículos: el Centro avisa cuántos hay y abre sus pantallas. La base no admite su retiro automático.
-* Recorrido encadenado con el contrato que deja la prueba de Contratos y Renovaciones.
+* Repetir el recorrido encadenado cuando el PR 57 (Contratos y Renovaciones) quede en `main`. Unido en el laboratorio ya pasa: 31 comprobaciones hasta la entrada a evaluación y 24 hasta la última compra.
 * Laboratorio de Windows, impresión en papel y prueba con usuarios de una sucursal.

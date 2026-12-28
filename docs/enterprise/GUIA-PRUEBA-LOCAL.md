@@ -55,6 +55,7 @@ psql -U postgres -v ON_ERROR_STOP=1 -d diamond_app_prueba -f database/sql/2026-1
 psql -U postgres -v ON_ERROR_STOP=1 -d diamond_app_prueba -f database/sql/2026-12_descuento_dias_gracia.sql
 psql -U postgres -v ON_ERROR_STOP=1 -d diamond_app_prueba -f database/sql/2026-12_prorrogas_entre_sedes.sql
 psql -U postgres -v ON_ERROR_STOP=1 -d diamond_app_prueba -f database/sql/2026-12_controles_contratos.sql
+psql -U postgres -v ON_ERROR_STOP=1 -d diamond_app_prueba -f database/sql/2026-12_centro_remates.sql
 ```
 
 Se prueba en Laravel (`http://127.0.0.1:8202/`), no en 8201:
