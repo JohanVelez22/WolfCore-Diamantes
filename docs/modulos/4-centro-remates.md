@@ -60,7 +60,7 @@ El sobrecosto son los meses, contando el mes empezado, por el capital y por la t
 
 | Prueba | Resultado (28 de diciembre de 2026, copia de laboratorio) |
 |---|---|
-| `php tests/Financiero/remates.php` | 62 de 62. Todo en una transacción que se deshace |
+| `php tests/Financiero/remates.php` | 64 de 64, con el usuario del programa y no con el administrador. Todo en una transacción que se deshace. Las sedes 13 y 16 no pueden tener un remate abierto |
 | `node tests/Interfaz/centro_remates.cjs` | 48 de 48. Diez combinaciones de tamaño y aumento, sin conexión, doble clic, dos personas |
 | `node tests/Interfaz/recorrido_remate.cjs` | 24 de 24. Un contrato de cinco artículos, de la renovación a la última compra. Con `CONTRATO_ID=<id>` sigue el que deja `recorrido_cliente.cjs` |
 | `node tests/Rendimiento/remates_antes_despues.cjs` | Compara clics, datos y espera con 100 y 500 contratos |
@@ -71,7 +71,7 @@ Los casos 18, 19, 20, 26, 27, 38 y 39 de la orden están en la prueba de navegad
 ## 5. Activación y reversión
 
 1. Respaldo probado de la base.
-2. Las migraciones que nombra la cabecera del SQL y luego `2026-12_centro_remates.sql`.
+2. Las migraciones que nombra la cabecera del SQL y luego `2026-12_centro_remates.sql`. Si después se corre `rol_aplicacion.sql`, hay que repetir este archivo: aquel le devuelve al programa la escritura directa en las tablas `remate_*`, y este se la quita.
 3. Agregar al bloque de Laravel en Nginx las rutas del módulo (`php artisan wolfcore:nginx`).
 
 Para apagarlo: `database/sql/reversion/2026-12_centro_remates_revertir.sql`. Quita menús, permisos y disparadores y no borra datos. Ensayada en la copia: apagar, repetir y volver a encender. Al apagarlo, las pantallas de siempre dejan de respetar los aplazamientos; el archivo dice cuántos quedan.

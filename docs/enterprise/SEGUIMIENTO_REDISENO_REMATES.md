@@ -17,7 +17,7 @@ El porcentaje es la cantidad de requisitos verificados con una prueba dividida e
 | Integraciones | 🟢 100 % (5 de 5) |
 | Pruebas automatizadas | 🟢 100 % (3 de 3) |
 | Pruebas en navegador | 🟢 100 % (2 de 2) |
-| Laboratorio Windows | ⚪ 0 % (0 de 1) |
+| Laboratorio Windows | 🟡 0 % (0 de 1) |
 | Documentación | 🟢 100 % (4 de 4) |
 | **AVANCE TOTAL** | **🟡 90 % (52 de 58)** |
 
@@ -135,7 +135,7 @@ El porcentaje es la cantidad de requisitos verificados con una prueba dividida e
 
 | Requisito | Estado | Evidencia |
 |---|---|---|
-| Instalado y probado en el equipo con Windows | ⚪ Sin iniciar | Se hace con la versión fusionada |
+| Instalado y probado en el equipo con Windows | 🟡 En curso | La base se instala en la copia de Windows y pasan las reglas de remate y las 574 pruebas del programa. Faltan las pantallas |
 
 ### Documentación
 
@@ -190,5 +190,4 @@ Comprar cada contrato rematado: en «Compras Vencidas Almacén» hay seis datos 
 * Pregunta 072: desde cuándo corren los cuatro meses en un contrato renovado. Decide dirección.
 * Quién compra los artículos rematados: el perfil ADMINISTRADOR no tiene hoy el permiso de compra (35). No se cambió.
 * Mayores y vehículos: el Centro avisa cuántos hay y abre sus pantallas. La base no admite su retiro automático.
-* Repetir el recorrido encadenado cuando el PR 57 (Contratos y Renovaciones) quede en `main`. Unido en el laboratorio ya pasa: 31 comprobaciones hasta la entrada a evaluación y 24 hasta la última compra.
-* Laboratorio de Windows, impresión en papel y prueba con usuarios de una sucursal.
+* Pantallas en el laboratorio de Windows (falta copiar allí Proyectodiamantes), impresión en papel y prueba con usuarios de una sucursal.
