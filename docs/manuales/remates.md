@@ -9,7 +9,9 @@ Para la cajera y la gerente. Se practica primero en el laboratorio, con clientes
 3. Las tarjetas dicen cuántos contratos hay con 4 meses, 5 meses y más de 5. Púlsalas para ver solo esos.
 4. Toca el número de un contrato para ver sus datos. **Comparar** muestra el contrato original, la última renovación, cómo está hoy, sus fotos y su historia.
 
-Si alguien renueva mientras trabajas, pulsa **Actualizar lista**.
+Si alguien renueva mientras trabajas, la pantalla avisa y quita ese contrato de la selección. También puedes pulsar **Actualizar lista**.
+
+**Un cliente que paga al menos un mes sale solo del remate.** No tienes que desbloquear nada. En **Comparar** ves cuántos meses debe todavía y hasta qué día tiene plazo. Ejemplo: debía 5, pagó 1, debe 4 y tiene 4 meses hábiles.
 
 ## 2. Aplazar las excepciones
 

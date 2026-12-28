@@ -59,4 +59,5 @@ Esta primera versión no incluye la conversación "Proyecto Diamantes replica co
 | R-046 | Automatizaciones y reportes programados con deduplicación | F-01 fase 21 | P3 | Pendiente | |
 | R-047 | Mekano y facturación electrónica al final, con autorización expresa | F-01 fase 26 | P4 | Pendiente (reservada) | CI ya integra Mekano; se conserva sin tocar |
 | R-048 | Documentación, trazabilidad WCD-*, CHANGELOG y STATE en cada avance | F-01 §7-15 | P1 | Hecho (iniciado) | Este conjunto de documentos |
-| R-049 | Centro de Remates: tres pasos, aplazamientos con autorización, contrato completo y compra posterior | Orden de dirección, 28-dic-2026 | P1 | Hecho en laboratorio (WCD-REQ-011) | Falta la pregunta 072 |
+| R-049 | Centro de Remates: tres pasos, aplazamientos con autorización, contrato completo y compra posterior | Orden de dirección, 28-dic-2026 | P1 | Hecho en laboratorio (WCD-REQ-011) | Falta la pregunta 073 |
+| R-050 | Renovar al menos un mes saca el contrato de remate y conserva los meses que debe | Dirección, 28-dic-2026 (072) | P1 | Hecho en laboratorio (WCD-REQ-012) | Falta la pregunta 073 |

@@ -129,7 +129,7 @@ try {
     // ---------------------------------------------------------------- 2. lo que no se remata
     verificar('[1] vigente', $caso($contrato('2026-12-01')), 'VIGENTE');
     verificar('[2] [3] renovó tres meses: el plazo corre tres meses', [$caso($renovado = $contrato('2026-06-28', 3)), $evaluar($renovado)['meses']], ['RENOVADO', 3]);
-    verificar('una renovación no reinicia los cuatro meses (regla de hoy; pregunta 072)', $evaluar($contrato('2026-06-28', 1))['meses'], 5);
+    verificar('una renovación no reinicia los cuatro meses (respuesta 072)', $evaluar($contrato('2026-06-28', 1))['meses'], 5);
     $otraSede = $contrato('2026-07-10');
     $uno('SELECT dipei.fn_prorroga_nueva(?, ?, ?, ?::date, 15000, 3)', [$otraSede, SEDE, DIRECCION, HOY]);
     $prorroga = (int) $uno('SELECT max(prorroga_id) FROM dipei.prorroga WHERE fk_compra = ?', [$otraSede]);
