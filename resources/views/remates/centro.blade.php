@@ -62,7 +62,7 @@
 						</fieldset>
 						<div id="rmAFecha" class="mt-3" hidden>
 							<label for="rmAFechaI">¿Hasta qué fecha?</label>
-							<div class="rm-acciones"><button type="button" class="btn rm-boton rm-suave" data-plazo="MANANA">Mañana</button><button type="button" class="btn rm-boton rm-suave" data-plazo="QUINCENA">Próxima quincena</button><button type="button" class="btn rm-boton rm-suave" data-plazo="FINMES">Fin de mes</button><button type="button" class="btn rm-boton rm-suave" data-plazo="UNMES">Un mes adicional</button>
+							<div class="rm-acciones"><button type="button" class="btn rm-boton rm-suave" data-plazo="HOY">Hoy</button><button type="button" class="btn rm-boton rm-suave" data-plazo="MANANA">Mañana</button><button type="button" class="btn rm-boton rm-suave" data-plazo="QUINCENA">Próxima quincena</button><button type="button" class="btn rm-boton rm-suave" data-plazo="FINMES">Fin de mes</button><button type="button" class="btn rm-boton rm-suave" data-plazo="UNMES">Un mes adicional</button><button type="button" class="btn rm-boton rm-suave" data-plazo="QUINTO" id="rmAQuinto" hidden></button>
 								<input type="date" class="form-control w-auto" id="rmAFechaI" aria-describedby="rmAFechaN"></div><p class="mt-2 mb-0" id="rmAFechaN"></p>
 						</div>
 						<div id="rmASede" class="mt-3" hidden><label for="rmASedeI">¿En qué sucursal dice que pagó?</label><select class="form-control" id="rmASedeI"><option value="">Elija la sucursal</option>@foreach ($sedes as $s)<option value="{{ (int) $s->id }}">{{ $s->sede }}</option>@endforeach</select></div>

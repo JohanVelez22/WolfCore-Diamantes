@@ -100,6 +100,14 @@ const medir = (p, raiz) =>
     await p.press('#rmBuscar', 'Enter');
 
     // ---- [27] borrador
+    await p.locator('#rmFilas .btn-warning').last().click();
+    await p.click('input[value=AP06]');
+    await p.click('[data-plazo=HOY]');
+    const deHoy = await p.inputValue('#rmAFechaI');
+    const quinto = await p.isVisible('#rmAQuinto');
+    if (quinto) await p.click('#rmAQuinto');
+    ver('fechas rápidas: hoy y hasta los cinco meses', deHoy === L.sql('SELECT current_date') && (!quinto || /cumple 5 meses/.test(await p.innerText('#rmAFechaN'))), [deHoy, quinto]);
+    await p.keyboard.press('Escape');
     const cajas = p.locator('#rmFilas input[type=checkbox]');
     const contratos = [];
     for (let i = 0; i < 3; i++) {

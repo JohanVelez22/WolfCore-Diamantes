@@ -27,6 +27,7 @@
 	function plazo(cual, filas) {
 		var h = datos.hoy, a = Number(h.slice(0, 4)), m = Number(h.slice(5, 7)) - 1, d = Number(h.slice(8, 10)), fin = iso(a, m + 1, 0) > h ? iso(a, m + 1, 0) : iso(a, m + 2, 0);
 		if (cual === 'MES') { return filas[0].siguiente > h ? filas[0].siguiente : sumarMeses(h, 1); } // el siguiente mes del contrato: de 4 pasa a 5
+		if (cual === 'QUINTO') { return referencia(filas[0]); }
 		if (cual === 'UNMES') { return sumarMeses(h, 1); }
 		return cual === 'HOY' ? h : cual === 'MANANA' ? iso(a, m, d + 1) : cual === 'SEMANA' ? iso(a, m, d + (6 - new Date(h + 'T12:00:00Z').getUTCDay() + 7) % 7) : cual === 'QUINCENA' ? (d < 15 ? iso(a, m, 15) : fin) : cual === 'FINMES' ? fin : '';
 	}
@@ -213,6 +214,9 @@
 		$('rmADatos').replaceChildren(filas.length === 1 ? pares([['Cliente', filas[0].cliente], ['Artículos', filas[0].articulos.map(function (a) { return a.texto; }).join('; ')], ['Capital', pesos(filas[0].capital)], ['Venció', fecha(filas[0].vence)], ['Tiempo sin pagar', tiempo(filas[0])], [filas[0].meses >= datos.referencia ? 'Cumplió ' + datos.referencia + ' meses' : 'Cumple ' + datos.referencia + ' meses', fecha(referencia(filas[0]))], ['Veces aplazado', String(filas[0].aplazamientos)]])
 			: el('p', '', 'Suman ' + pesos(filas.reduce(function (s, f) { return s + f.capital; }, 0)) + '. Cada contrato guarda su propio registro.'));
 		$('rmADatos').append(el('hr'));
+		// Con varios contratos cada uno tiene su fecha: para eso está el motivo «Dar un mes adicional»
+		$('rmAQuinto').hidden = filas.length > 1 || referencia(filas[0]) <= datos.hoy;
+		$('rmAQuinto').textContent = 'Hasta los ' + datos.referencia + ' meses';
 		$('rmAQuien').textContent = datos.gerencia ? 'Queda autorizado con su usuario.' : 'Queda registrado con su usuario y falta que la gerencia lo autorice.';
 		$('rmARevision').replaceChildren();
 		campos();
