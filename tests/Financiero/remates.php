@@ -9,6 +9,7 @@
  * Todo pasa en UNA transacción que se deshace; las secuencias vuelven a su valor. Solo datos sintéticos.
  * Uso (copia cuyo nombre termine en _prueba con todas las migraciones de database/sql; lee .env.paridad):
  *   php tests/Financiero/remates.php
+ * Se corre con el usuario del programa (el de rol_aplicacion.sql), no con el administrador: así también comprueba sus permisos.
  */
 const SEDE = 13;
 const OTRA = 16;
@@ -169,7 +170,8 @@ try {
         verificar("$nombre: se permite", (int) $aplazar([$varios[0]], 'AP13', $fecha, $gerente)['guardados'], 1);
     }
     verificar('una fecha pasada no se acepta', str_contains($rechazo('SELECT * FROM dipei.fn_remate_aplazar(?::integer[], ?, ?, ?, ?, ?, ?, ?)', [$lista([$varios[0]]), SEDE, $gerente, HOY, 'AP13', '2026-12-27', '', null]), 'no puede ser anterior'));
-    $pdo->exec("UPDATE dipei.remate_plantilla SET activo = false WHERE codigo = 'AP11'");
+    // Como lo hace la pantalla de configuración: el usuario del programa no escribe directo en las tablas de remates
+    $uno("SELECT dipei.fn_remate_plantilla_guardar(codigo, ?, nombre, texto, false, bloquea, pide_fecha) FROM dipei.remate_plantilla WHERE codigo = 'AP11'", [DIRECCION]);
     verificar('[35] un motivo desactivado no se puede usar', str_contains($rechazo('SELECT * FROM dipei.fn_remate_aplazar(?::integer[], ?, ?, ?, ?, ?, ?, ?)', [$lista([$varios[0]]), SEDE, $gerente, HOY, 'AP11', '2027-01-10', '', null]), 'ya no está disponible'));
     verificar('«Otro motivo» exige la explicación', str_contains($rechazo('SELECT * FROM dipei.fn_remate_aplazar(?::integer[], ?, ?, ?, ?, ?, ?, ?)', [$lista([$varios[0]]), SEDE, $gerente, HOY, 'AP16', '2027-01-10', '', null]), 'debe escribir la observación'));
     $verificando = $contrato('2026-08-15');
@@ -198,12 +200,13 @@ try {
     verificar('[21] [22] [37] pagan mientras se prepara: hay que revisar el resumen nuevo', str_contains($rechazo($confirmar, [$lote, SEDE, $gerente, HOY, $lista($elegidos), $h, 'Autorizado por dirección']), 'algo cambió'));
     $h = $huella();
     $foto = fn (): array => $fila('SELECT (SELECT count(*) FROM dipei.retiro) AS retiros, (SELECT count(*) FROM dipei.caja) AS caja, (SELECT count(*) FROM dipei.remate_acta) AS actas, (SELECT count(*) FROM dipei.remate_articulo) AS articulos, (SELECT count(*) FROM dipei.compra WHERE fk_estado_compra = 8) AS en_remate');
+    // Un número de caja ya ocupado: el primer contrato se retira y el segundo falla
+    $pdo->exec('SAVEPOINT falla');
+    $pdo->exec('INSERT INTO dipei.caja (caja_id, fk_negocio, caja_ingreso, caja_egreso, caja_fecha, caja_activa) SELECT last_value + 2, '.OTRA.", 0, 0, '".HOY."', false FROM dipei.caja_caja_id_seq");
     $antes = $foto();
-    foreach (['[24] falla el inventario' => 'remate_articulo', '[25] falla la caja' => 'caja'] as $nombre => $tabla) {
-        $pdo->exec("SAVEPOINT falla; CREATE FUNCTION pg_temp.fn_falla() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN IF (SELECT count(*) FROM dipei.$tabla) > ".(int) $uno("SELECT count(*) + 1 FROM dipei.$tabla")." THEN RAISE EXCEPTION ''REMATE: falla provocada''; END IF; RETURN NEW; END'; CREATE TRIGGER tr_falla AFTER INSERT ON dipei.$tabla FOR EACH ROW EXECUTE FUNCTION pg_temp.fn_falla()");
-        verificar("$nombre a mitad del remate: no queda nada a medias [57]", [$rechazo($confirmar, [$lote, SEDE, $gerente, HOY, $lista($elegidos), $h, 'Autorizado por dirección']), $foto()], ['falla provocada', $antes]);
-        $pdo->exec('ROLLBACK TO SAVEPOINT falla');
-    }
+    verificar('[25] falla la caja a mitad del remate: no queda nada a medias [57]', [str_contains($rechazo($confirmar, [$lote, SEDE, $gerente, HOY, $lista($elegidos), $h, 'Autorizado por dirección']), 'caja_pkey'), $foto()], [true, $antes]);
+    $pdo->exec('ROLLBACK TO SAVEPOINT falla');
+    $antes = $foto();
     $acta = (int) $uno($confirmar, [$lote, SEDE, $gerente, HOY, $lista($elegidos), $h, 'Autorizado por dirección']);
     $r = $fila('SELECT contratos, articulos, capital, sobrecosto FROM dipei.remate_acta WHERE acta_id = ?', [$acta]);
     // Cinco artículos: 4 meses y 3 días cuentan 5 meses al 5 %. Especial: 8 meses y 18 días cuentan 9.
@@ -247,6 +250,20 @@ try {
     $retiro = fn (int $id): array => $fila('SELECT r.retiro_tipo, r.retiro_valor_sobre, r.retiro_valor_total, r.retiro_meses_vencido, c.fk_estado_compra, (SELECT sum(x.caja_ingreso) FROM dipei.caja x WHERE x.fk_numero = r.retiro_id AND x.fk_caja_tipo = 22) AS caja
         FROM dipei.retiro r JOIN dipei.compra c ON c.compra_id = r.fk_compra WHERE r.fk_compra = ? AND r.retiro_estado', [$id]);
     verificar('[62] [65] [30] retroventa vencida, una por una, y remate dejan el mismo retiro y la misma caja', $retiro($gemelos[1]), $retiro($gemelos[0]));
+
+    // Se anula el retiro de un contrato rematado y después se vuelve a rematar
+    $anular = fn () => $uno("SELECT dipei.fn_retiro_inactivar(retiro_id, ?, ?, 'PRUEBA') FROM dipei.retiro WHERE fk_compra = ? AND retiro_estado", [DIRECCION, SEDE, $gemelos[1]]);
+    $articulo = fn (): array => $fila('SELECT deco, estado, acta FROM dipei.fn_remate_articulos(?) WHERE compra = ?', [SEDE, $gemelos[1]]);
+    $anular();
+    verificar('se anula el retiro: su artículo deja de estar en remate', $articulo()['estado'], 'ANULADO');
+    $lote3 = (int) $uno('SELECT dipei.fn_remate_preparar(?, ?, ?, ?)', [SEDE, CAJERA, HOY, HOY]);
+    $acta3 = (int) $uno($confirmar, [$lote3, SEDE, $gerente, HOY, $lista([$gemelos[1]]), $huella(), 'Autorizado por dirección']);
+    verificar('el contrato se puede rematar otra vez y su artículo queda en el acta nueva', [$articulo()['estado'], (int) $articulo()['acta']], ['EN_REMATE', $acta3]);
+    $comprados([(int) $articulo()['deco']], false);
+    $anular();
+    $lote4 = (int) $uno('SELECT dipei.fn_remate_preparar(?, ?, ?, ?)', [SEDE, CAJERA, HOY, HOY]);
+    $antes = $foto();
+    verificar('[24] falla el inventario a mitad del remate, porque el artículo ya se compró: no queda nada a medias [57]', [str_contains($rechazo($confirmar, [$lote4, SEDE, $gerente, HOY, $lista([$gemelos[1], $olvidado]), $huella(), 'Autorizado por dirección']), 'ya se compraron en un remate anterior'), $foto()], [true, $antes]);
     $mayor = $contrato('2026-07-10');
     $pdo->exec("UPDATE dipei.compra SET fk_tipo_compra = 3 WHERE compra_id = $mayor");
     verificar('[64] un contrato de mayores no entra a este remate', $caso($mayor), null);

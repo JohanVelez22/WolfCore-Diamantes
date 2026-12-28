@@ -575,6 +575,7 @@ DECLARE
 	lote dipei.remate_lote%ROWTYPE;
 	acta integer;
 	listos integer[];
+	en_remate integer;
 	retirados integer;
 	desde_retiro integer;
 	r record;
@@ -641,7 +642,16 @@ BEGIN
 	INSERT INTO dipei.remate_acta_detalle (fk_acta, fk_compra, codigo, grupo, explicacion, capital, sobrecosto, meses_vencidos, fk_retiro)
 	SELECT acta, f.fk_compra, f.codigo, f.grupo, f.explicacion, f.capital, f.sobrecosto, f.meses_vencidos, f.fk_retiro FROM remate_foto f;
 	-- Todos los artículos del contrato quedan en remate, o no queda ninguno
-	INSERT INTO dipei.remate_articulo (fk_deco, fk_acta, fk_compra, valor) SELECT d.deco_id, acta, d.fk_compra, d.deco_valor FROM dipei.deco d WHERE d.fk_compra = ANY (listos) AND d.deco_estado;
+	INSERT INTO dipei.remate_articulo (fk_deco, fk_acta, fk_compra, valor) SELECT d.deco_id, acta, d.fk_compra, d.deco_valor FROM dipei.deco d WHERE d.fk_compra = ANY (listos) AND d.deco_estado
+	-- Contrato cuyo retiro se anuló y se remata otra vez (WCD-FIX-034): el artículo pasa al acta nueva, salvo que ya esté comprado
+	ON CONFLICT (fk_deco) DO UPDATE SET fk_acta = EXCLUDED.fk_acta, valor = EXCLUDED.valor, fk_compra_nueva = NULL, precio = NULL, fk_usuario = NULL, comprado = NULL
+	 WHERE NOT EXISTS (SELECT 1 FROM dipei.compra n WHERE n.compra_id = remate_articulo.fk_compra_nueva AND n.compra_estado);
+	GET DIAGNOSTICS en_remate = ROW_COUNT;
+	IF en_remate <> control.articulos THEN
+		RAISE EXCEPTION 'REMATE: estos artículos ya se compraron en un remate anterior que después se anuló: %. Anule primero esa compra. No se registró ningún cambio',
+			(SELECT string_agg('«' || btrim(d.deco_descrip) || '» del contrato ' || c.compra_compra, ', ' ORDER BY d.deco_id) FROM dipei.remate_articulo q JOIN dipei.deco d ON d.deco_id = q.fk_deco
+			   JOIN dipei.compra c ON c.compra_id = q.fk_compra WHERE q.fk_compra = ANY (listos) AND q.fk_acta <> acta);
+	END IF;
 	UPDATE dipei.remate_sede s SET proxima_fecha = hoy + s.cada_dias, actualizado = now() WHERE s.fk_negocio = negocioid AND s.proxima_fecha <= hoy;
 	RETURN acta;
 END;

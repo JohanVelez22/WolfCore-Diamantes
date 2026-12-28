@@ -40,7 +40,7 @@ async function abrir({ nueva = true, movil = false, usuario = 'prueba.admin', es
 const sql = (q) => {
     const base = process.env.WC_BASE || 'diamond_app_prueba';
     if (!/_prueba$/.test(base)) throw new Error('Solo en una base _prueba');
-    return execFileSync('psql', ['-h', process.env.WC_PG_HOST || '127.0.0.1', '-U', process.env.WC_PG_USUARIO || 'wolfcore', base, '-At', '-c', q], {
+    return execFileSync('psql', ['-h', process.env.WC_PG_HOST || '127.0.0.1', '-U', process.env.WC_PG_USUARIO || env.PARIDAD_PG_USUARIO || 'wolfcore', base, '-At', '-c', q], {
         env: { ...process.env, PGPASSWORD: env.PARIDAD_PG_CLAVE },
     })
         .toString()

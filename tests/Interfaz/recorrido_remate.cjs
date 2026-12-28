@@ -100,7 +100,8 @@ const propio = () => {
         ver('quedan las dos personas en la historia', uno(`SELECT fk_usuario <> fk_usuario_autoriza FROM dipei.remate_aplazamiento WHERE fk_compra = ${id} AND estado = 'VIGENTE'`), 't');
 
         // ---- Pasa la fecha y no pagó
-        L.sql(`UPDATE dipei.remate_aplazamiento SET fecha_compromiso = current_date - 1 WHERE fk_compra = ${id} AND estado = 'VIGENTE'`);
+        // La misma promesa, puesta hace dos días para ayer: con la función del programa, porque su usuario no escribe directo en esa tabla
+        L.sql(`SELECT dipei.fn_remate_aplazar(ARRAY[${id}], ${sede}, (SELECT usuario_id FROM dipei.usuario WHERE usuario_usuario = 'prueba.jefe'), current_date - 2, 'AP06', current_date - 1, '', NULL)`);
         ver('pasó el día y no pagó: vuelve a decidirse', evaluar().split('|')[0], 'PROMESA_VENCIDA');
         fila = await buscar(p);
         await fila.locator('button', { hasText: 'Incluir' }).click();

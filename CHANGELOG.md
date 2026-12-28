@@ -16,6 +16,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 * WCD-REQ-011 · Centro de Remates: revisar, aplazar y confirmar en una sola pantalla. Candidatos a los cuatro meses, 16 motivos, autorización de la gerencia, contrato completo y compra posterior de los artículos (requiere `2026-12_centro_remates.sql`). Las pantallas de siempre no cambian.
 * WCD-UX-025 · En el Centro de Remates se marca un contrato escribiendo su número y Enter, y al aplazar hay fechas rápidas para hoy y hasta los cinco meses.
+* WCD-FIX-034 · Un contrato rematado cuyo retiro se anuló se puede volver a rematar: antes la base rechazaba el remate completo. Si su artículo ya se compró, lo dice y no cambia nada (repetir `2026-12_centro_remates.sql`).
 * WCD-FIX-032 · En Retirar Vencidos la fecha del aplazamiento se guarda bien aunque llegue con otro formato (reportado por Codex).
 * WCD-QA-012, WCD-PERF-004 · Los 65 casos de la orden de remates, el recorrido de un contrato en navegador y la medición del proceso de siempre contra el nuevo.
 * WCD-NEG-001 · Una sede en solo consulta la puede habilitar para operar un administrador, con motivo, y devolverla a consulta. Queda el historial de quién y cuándo.
