@@ -62,7 +62,7 @@ El sobrecosto son los meses, contando el mes empezado, por el capital y por la t
 |---|---|
 | `php tests/Financiero/remates.php` | 62 de 62. Todo en una transacción que se deshace |
 | `node tests/Interfaz/centro_remates.cjs` | 48 de 48. Diez combinaciones de tamaño y aumento, sin conexión, doble clic, dos personas |
-| `node tests/Interfaz/recorrido_remate.cjs` | 24 de 24. Un contrato de cinco artículos, de la renovación a la última compra |
+| `node tests/Interfaz/recorrido_remate.cjs` | 24 de 24. Un contrato de cinco artículos, de la renovación a la última compra. Con `CONTRATO_ID=<id>` sigue el que deja `recorrido_cliente.cjs` |
 | `node tests/Rendimiento/remates_antes_despues.cjs` | Compara clics, datos y espera con 100 y 500 contratos |
 | Paridad `4-remates`, `4-compras-vencidas` y `1-compras-vencidas` | 135 de 135: las pantallas de siempre no cambiaron |
 

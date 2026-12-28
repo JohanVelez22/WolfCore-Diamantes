@@ -61,12 +61,12 @@ const propio = () => {
     const envejecer = () => {
         const [, meses, dias] = evaluar().split('|').map(Number);
         const f = `- interval '${4 - meses} months' - interval '${10 - dias} days'`;
-        L.sql(`UPDATE dipei.compra SET compra_fechaco = (compra_fechaco ${f})::date, compra_fechaorig = (compra_fechaorig ${f})::date, compra_fecvenci = (compra_fecvenci ${f})::date, compra_feculpago = (compra_feculpago ${f})::date WHERE compra_id = ${id}`);
+        L.sql(`SET dipei.abono_capital = 'on'; UPDATE dipei.compra SET compra_fechaco = (compra_fechaco ${f})::date, compra_fechaorig = (compra_fechaorig ${f})::date, compra_fecvenci = (compra_fecvenci ${f})::date, compra_feculpago = (compra_feculpago ${f})::date WHERE compra_id = ${id}`);
         L.sql(`UPDATE dipei.prorroga SET prorroga_fecha = (prorroga_fecha ${f})::date, prorroga_fecha_vence = (prorroga_fecha_vence ${f})::date WHERE fk_compra = ${id}`);
     };
 
     try {
-        ver('recién renovado: no entra a remate', ['RENOVADO', 'VIGENTE'].includes(evaluar().split('|')[0]));
+        ver('recién renovado: no entra a remate', ['RENOVADO', 'VIGENTE', 'PAGO_OTRA_SEDE'].includes(evaluar().split('|')[0]));
         envejecer();
         // ---- La cajera prepara y registra; la gerencia autoriza
         let p = await entrar('prueba.cajero');
@@ -152,7 +152,7 @@ const propio = () => {
         const costo = Number(uno(`SELECT sum(valor)::bigint FROM dipei.fn_remate_articulos(${sede}) WHERE compra = ${id}`));
         ver('tres compras, tres salidas de caja por el costo de los cinco artículos', [cajaFinal[0] - cajaRemate[0], cajaFinal[2] - cajaRemate[2]], [3, costo]);
         ver('el inventario tiene los mismos cinco artículos, con su descripción, peso y categoría', uno(`SELECT count(*) FROM dipei.remate_articulo q JOIN dipei.deco v ON v.deco_id = q.fk_deco JOIN dipei.deco n ON n.fk_compra = q.fk_compra_nueva
-            AND n.deco_descrip = v.deco_descrip AND n.deco_peso = v.deco_peso AND n.fk_subgrupo = v.fk_subgrupo AND n.deco_valor = v.deco_valor AND n.deco_estado WHERE q.fk_compra = ${id}`), '5');
+            AND n.deco_descrip = v.deco_descrip AND n.deco_peso IS NOT DISTINCT FROM v.deco_peso AND n.fk_subgrupo = v.fk_subgrupo AND n.deco_valor = v.deco_valor AND n.deco_estado WHERE q.fk_compra = ${id}`), '5');
         const repetida = await p.evaluate(async (deco) => {
             const d = new URLSearchParams({ 'articulo[]': deco, ['precio[' + deco + ']']: '350000' });
             d.append(document.querySelector('meta[name=csrf-name]').content, document.querySelector('meta[name=csrf-token]').content);
