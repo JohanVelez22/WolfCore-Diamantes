@@ -383,7 +383,13 @@ class ComprasController extends Controller
             DB::rollBack();
             throw $e;
         }
-        $this->guardarFotos($request, $imagenes, $resultado);
+        // El contrato ya existe: un error de disco o de permisos no puede mostrarse como si no se hubiera guardado (WCD-FIX-037)
+        try {
+            $this->guardarFotos($request, $imagenes, $resultado);
+        } catch (\Throwable $e) {
+            report($e);
+            $this->sesion->flash('alerta', 'swal("Falta guardar las fotos", "La compra sí quedó guardada; no la repita. No se pudieron guardar sus fotos: súbalas después desde Imágenes y avise a sistemas.", "warning")');
+        }
         if ($tipoCompra == 4) {
             return Respuestas::redirigir($url.'?print=contrato_vehiculo&idCompra='.$resultado);
         } elseif ($tipoCompra != 2 && $tipoCompra != 5) {

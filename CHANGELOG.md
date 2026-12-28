@@ -14,6 +14,9 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ### Reglas del dueño
 
+* WCD-FIX-037 · Si falla el disco o el permiso de la carpeta de fotos, el contrato que ya se guardó se imprime igual y la pantalla avisa que solo faltan las fotos. Antes salía una página de error y parecía que no se había guardado.
+* WCD-FIX-038 · Modificar compras y Corregir datos son todo o nada: si se rechazan, tampoco cambian el cliente, el avaluador ni la observación. Antes esos datos quedaban cambiados, sin registro en el segundo caso (publicar con Proyectodiamantes).
+* WCD-UX-028 · Si la cámara no abre, la pantalla dice por qué (sin permiso, no hay, ocupada o el navegador no la ofrece) y deja seguir. En los dos diseños.
 * WCD-UX-026 · Al renovar, antes de cobrar se ve cuántos meses debía el contrato, cuántos paga, cuántos quedan y si sale de remate. Lo repiten el aviso, el comprobante y la consulta del contrato, que además guarda las entradas y salidas de remate. En los dos diseños (requiere repetir `2026-12_centro_remates.sql`).
 * WCD-UX-026, WCD-QA-015 · Los botones de meses de Renovaciones no se cortan en pantallas angostas (tomado de la entrega de Codex). Una prueba más comprueba que «Proceso de Remate», en la pantalla anterior de vencidos, no vuelve a incluir a quien acaba de pagar.
 * WCD-REQ-012 · Renovar al menos un mes saca el contrato de remate en la misma operación. Queda debiendo lo que falta, con ese mismo número de meses hábiles, y no vuelve a entrar mientras los tenga (repetir `2026-12_centro_remates.sql`). Falta confirmar cómo bajan los hábiles (pregunta 073).

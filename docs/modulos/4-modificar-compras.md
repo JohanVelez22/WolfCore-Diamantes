@@ -45,3 +45,7 @@
 * Una fila solo se puede escribir si está marcada; ponerla en $0 la quita, con aviso previo, y no se pueden quitar todas.
 * `ModificarComprasService` compara el valor de la compra con la suma de sus artículos activos antes de confirmar. Si no coinciden, deshace todo (`ModificacionRechazada`). Una compra antigua ya descuadrada se puede modificar mientras el cambio no toque su valor ni sus artículos.
 * Aquí un rechazo del servidor no conserva lo escrito: la compra sigue como estaba y se consulta otra vez.
+
+## Todo o nada (WCD-FIX-038, 2026-12-28)
+
+El cliente se actualiza en la misma transacción que la modificación. Corregir datos deshace todo si un artículo no se puede cambiar. Antes, en los dos casos, quedaban datos cambiados aunque el aviso dijera que no. Pruebas: `tests/Interfaz/modificar_conserva.cjs` y `tests/Financiero/cierre_contratos.php`.

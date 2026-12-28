@@ -32,7 +32,7 @@ const ver = (t, ok, d = '') => {
         );
     const base = () =>
         sql(
-            `select compra_valactual::int||'|'||(select string_agg(deco_descrip||' '||deco_valor::int, ', ' order by deco_conse) from dipei.deco where fk_compra=compra_id and deco_estado) from dipei.compra where compra_id=${id}`,
+            `select compra_valactual::int||'|'||(select string_agg(deco_descrip||' '||deco_valor::int, ', ' order by deco_conse) from dipei.deco where fk_compra=compra_id and deco_estado)||'|'||(select persona_telefono from dipei.persona where persona_id=fk_persona) from dipei.compra where compra_id=${id}`,
         );
     const antes = base();
     const s = await abrir({ nueva: !process.env.ACTUAL, escala: dir ? 2 : 1, alto: 1000 });
@@ -47,6 +47,8 @@ const ver = (t, ok, d = '') => {
     await p.fill('#valor2', '250000');
     await p.press('#valor2', 'Tab');
     await p.locator('[name=Observacion_Modifiacion]').fill('PRUEBA DE LABORATORIO');
+    // El cliente va en la misma operación: si se rechaza, tampoco cambia (WCD-FIX-038)
+    await p.locator('[name=Telefono_Cliente]').fill('3109876543');
     const enviar = async () => {
         const nav = p.waitForNavigation({ waitUntil: 'load', timeout: 20000 }).catch(() => 0);
         await p.evaluate(() => {
@@ -78,7 +80,7 @@ const ver = (t, ok, d = '') => {
         await p.screenshot({ path: `${dir}/modificar-2-recuperado.png` });
     }
     await enviar();
-    ver('corregido, se guarda', /^650000\|/.test(base()) && /ANILLO CON ESMERALDA 250000/.test(base()), base());
+    ver('corregido, se guarda', /^650000\|/.test(base()) && /ANILLO CON ESMERALDA 250000/.test(base()) && /\|3109876543$/.test(base()), base());
     await p.goto(B + 'modificar_compras', { waitUntil: 'networkidle' });
     await p.waitForTimeout(800);
     ver('al volver, la pantalla está limpia', (await p.inputValue('#compra_compra')) === '');

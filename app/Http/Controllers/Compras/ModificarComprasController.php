@@ -19,6 +19,7 @@ use App\Support\Respuestas;
 use App\Support\Vista;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use stdClass;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -106,8 +107,8 @@ class ModificarComprasController extends Controller
     }
 
     /**
-     * POST actualizar_compras: cliente (contratos; queda guardado aunque la modificación falle, como en CodeIgniter),
-     * dipei.fn_compra_modificar con los artículos nuevos y los inactivados, y el valor mínimo del administrador con su
+     * POST actualizar_compras: cliente (contratos) y dipei.fn_compra_modificar con los artículos nuevos y los inactivados,
+     * todo o nada (WCD-FIX-038: antes el cliente cambiaba aunque la modificación se rechazara), y el valor mínimo del administrador con su
      * evento. Contratos van a imprimir el contrato; compra directa vuelve con "Compra modificada.".
      */
     public function guardar(Request $request): Response
@@ -139,8 +140,8 @@ class ModificarComprasController extends Controller
             if ($cantidadDetalles > 0 && $tipoCompra != 4) {
                 self::exigirValoresValidos($post->all());
             }
-            $parametros = $this->cabecera($post->all(), $tipoCompra, $valorTotal, $inactivar);
-            $resultado = $this->modificar->modificar($parametros, $articulos, $tipoCompra, $idCompra);
+            $resultado = DB::transaction(fn (): int|string => $this->modificar->modificar(
+                $this->cabecera($post->all(), $tipoCompra, $valorTotal, $inactivar), $articulos, $tipoCompra, $idCompra));
         } catch (ModificacionRechazada $error) {
             $resultado = 'Error';
             $rechazo = $error->getMessage();

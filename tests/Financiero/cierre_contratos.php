@@ -13,6 +13,7 @@
  */
 
 use App\Services\Compras\LiquidacionRenovacionService;
+use App\Services\Compras\ModificarComprasService;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -209,6 +210,24 @@ try {
     $modificar = fn (string $fecha): mixed => $uno("SELECT dipei.fn_compra_modificar(?::integer, ?::integer, ?::integer, ?::integer, ?::date, 4, 1000000, 10, 'PRUEBA', NULL, ?, '')::text", [$id, DUENO, USUARIO, AVALUADOR, $fecha, PERSONA]);
     verificar('modificar con otra fecha: rechazado', str_contains($rechazo(fn () => $modificar('2026-06-30')), 'no se puede cambiar'));
     verificar('modificar con su fecha: se guarda', $rechazo(fn () => $modificar('2026-01-31')), '');
+
+    // ---------------------------------------------------------------- 5. Corregir datos: todo o nada (WCD-FIX-038)
+    $id = $contrato(++$numero, '2026-01-31');
+    $modificarServicio = app(ModificarComprasService::class);
+    $foto = fn (): array => (array) DB::selectOne('SELECT c.compra_obser, p.persona_telefono, d.deco_descrip, d.fk_subgrupo, (SELECT count(*) FROM dipei.evento e WHERE e.evento_compra = c.compra_id AND e.evento_descripcion = \'CORRIGE DATOS COMPRA\') AS eventos
+        FROM dipei.compra c JOIN dipei.persona p ON p.persona_id = c.fk_persona JOIN dipei.deco d ON d.fk_compra = c.compra_id WHERE c.compra_id = ?', [$id]);
+    $corregir = function (int $subgrupo, string $telefono) use ($modificarServicio, $numero): array {
+        $c = $modificarServicio->compraCorregible(DUENO, $numero, 1);
+
+        return $modificarServicio->corregir($c, ['avaluador' => (int) $c->fk_avaluador, 'observacion' => 'OTRA OBSERVACION', 'vehiculo' => null, 'motivo' => 'PRUEBA DE CORRECCION',
+            'cliente' => ['persona_telefono' => $telefono, 'persona_direccion' => 'CALLE 301', 'persona_email' => 'cliente@prueba.local', 'fk_ciudad' => 66001], 'usuario' => USUARIO, 'negocio' => DUENO,
+            'articulos' => [(int) $modificarServicio->articulos($c->compra_id)[0]->deco_id => ['descrip' => 'ANILLO', 'subgrupo' => $subgrupo, 'peso' => '3', 'peso_oro' => null]]]);
+    };
+    $antes = $foto();
+    verificar('corregir con un subgrupo de otro grupo: rechazado', $corregir(10, '3019999999')['ok'], false);
+    verificar('  y no cambió la observación, el teléfono ni el artículo', $foto(), $antes);
+    verificar('corregir con datos válidos: se guarda', $corregir(47, '3019999999')['ok'], true);
+    verificar('  con su registro de cambios', [$foto()['compra_obser'], $foto()['persona_telefono'], $foto()['eventos'] - $antes['eventos']], ['OTRA OBSERVACION', '3019999999', 1]);
 } finally {
     DB::rollBack();
     foreach ($secuencias as $s) {
