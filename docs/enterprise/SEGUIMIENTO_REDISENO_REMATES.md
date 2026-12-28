@@ -6,20 +6,22 @@ El porcentaje es la cantidad de requisitos verificados con una prueba dividida e
 
 | Componente | Remates |
 |---|---|
-| Funcionalidades | 🟠 88 % (14 de 16) |
+| Funcionalidades | ⚪ 94 % (15 de 16) |
+| Reglas comerciales | 🟠 83 % (5 de 6) |
 | Diseño visual | 🟠 83 % (5 de 6) |
 | Matemáticas financieras | 🟢 100 % (4 de 4) |
 | Inventario | 🟢 100 % (4 de 4) |
 | Caja | 🟢 100 % (3 de 3) |
 | Permisos | 🟠 75 % (3 de 4) |
-| Historial | 🟢 100 % (3 de 3) |
+| Historial | 🟢 100 % (4 de 4) |
 | Impresión | 🟠 67 % (2 de 3) |
 | Integraciones | 🟢 100 % (5 de 5) |
-| Pruebas automatizadas | 🟢 100 % (3 de 3) |
+| Pruebas automatizadas | 🟢 100 % (2 de 2) |
 | Pruebas en navegador | 🟢 100 % (2 de 2) |
+| Rendimiento | 🟢 100 % (2 de 2) |
 | Laboratorio Windows | 🟡 0 % (0 de 1) |
-| Documentación | 🟢 100 % (4 de 4) |
-| **AVANCE TOTAL** | **🟡 90 % (52 de 58)** |
+| Documentación | 🟢 100 % (5 de 5) |
+| **AVANCE TOTAL** | **🟡 91 % (61 de 67)** |
 
 ## Requisitos y evidencia
 
@@ -30,7 +32,7 @@ El porcentaje es la cantidad de requisitos verificados con una prueba dividida e
 | Preparar bajo demanda, con fecha de evaluación y sin calendario obligatorio | 🟢 Verificado | `tests/Financiero/remates.php` |
 | Clasificación automática de todos los contratos, con el porqué de cada uno | 🟢 Verificado | `tests/Financiero/remates.php` |
 | Cuatro meses de calendario, cinco de referencia y más de cinco como caso especial | 🟢 Verificado | `tests/Financiero/remates.php` |
-| Desde qué fecha corre el plazo de una renovación | 🟠 Depende de otra persona | Pregunta 072. Se conserva la regla de hoy: cada mes pagado corre el plazo un mes |
+| Aviso en la pantalla abierta cuando alguien paga mientras se prepara el remate | 🟢 Verificado | `tests/Interfaz/pago_durante_remate.cjs` |
 | Elegir uno, varios o todos los elegibles, con totales al instante | 🟢 Verificado | `tests/Interfaz/centro_remates.cjs` |
 | Dieciséis motivos de aplazamiento con observación y fechas rápidas | 🟢 Verificado | `tests/Financiero/remates.php` |
 | Aplazar uno o varios a la vez | 🟢 Verificado | `tests/Financiero/remates.php` |
@@ -44,12 +46,23 @@ El porcentaje es la cantidad de requisitos verificados con una prueba dividida e
 | Informes, gráficas, actas e historial | 🟢 Verificado | `tests/Interfaz/centro_remates.cjs` |
 | Mayores y vehículos dentro del Centro | ⚪ Sin iniciar | Hoy se avisan y se abren en sus pantallas; el retiro automático de la base no los admite |
 
+### Reglas comerciales
+
+| Requisito | Estado | Evidencia |
+|---|---|---|
+| Pagar al menos un mes saca el contrato de remate en la misma operación: los once casos | 🟢 Verificado | `tests/Financiero/salida_remate.php` |
+| Queda debiendo lo que falta, con ese mismo número de meses hábiles, y el capital no cambia | 🟢 Verificado | `tests/Financiero/salida_remate.php` |
+| Ninguna lista, nueva o de siempre, lo vuelve a incluir mientras tenga meses hábiles | 🟢 Verificado | `tests/Financiero/salida_remate.php` |
+| Anular la renovación devuelve los meses y, si el remate sigue abierto, el contrato vuelve a él | 🟢 Verificado | `tests/Financiero/salida_remate.php` |
+| Un pago rechazado, incompleto o interrumpido no saca el contrato de remate | 🟢 Verificado | `tests/Financiero/salida_remate.php` |
+| Cómo bajan los meses hábiles con el tiempo | 🟠 Depende de otra persona | Pregunta 073. Mientras tanto bajan uno por mes |
+
 ### Diseño visual
 
 | Requisito | Estado | Evidencia |
 |---|---|---|
 | Ocho tamaños de pantalla, de 360 × 800 a 1920 × 1080, sin nada cortado | 🟢 Verificado | `tests/Interfaz/centro_remates.cjs` |
-| Aumento de 125, 150 y 200 % | 🟢 Verificado | `tests/Interfaz/centro_remates.cjs` |
+| Aumento de 125, 150, 175 y 200 % | 🟢 Verificado | `tests/Interfaz/centro_remates.cjs` |
 | Letra desde 16 px | 🟢 Verificado | `tests/Interfaz/centro_remates.cjs` |
 | Confirmar siempre a la vista | 🟢 Verificado | `tests/Interfaz/centro_remates.cjs` |
 | Uso con teclado y foco visible | 🟢 Verificado | `tests/Interfaz/centro_remates.cjs` |
@@ -69,7 +82,7 @@ El porcentaje es la cantidad de requisitos verificados con una prueba dividida e
 | Requisito | Estado | Evidencia |
 |---|---|---|
 | Los cinco artículos quedan en remate a la vez | 🟢 Verificado | `tests/Interfaz/recorrido_remate.cjs` |
-| Compras 5, 4, 3 y 0, con descripción, peso y categoría iguales | 🟢 Verificado | `tests/Interfaz/recorrido_remate.cjs` |
+| Compras de dos, uno y dos juntos: quedan 5, 3, 2 y 0, con descripción, peso y categoría iguales | 🟢 Verificado | `tests/Interfaz/recorrido_remate.cjs` |
 | Comprar dos veces el mismo artículo se rechaza | 🟢 Verificado | `tests/Interfaz/recorrido_remate.cjs` |
 | Si falla un artículo no queda nada a medias | 🟢 Verificado | `tests/Financiero/remates.php` |
 
@@ -94,6 +107,7 @@ El porcentaje es la cantidad de requisitos verificados con una prueba dividida e
 
 | Requisito | Estado | Evidencia |
 |---|---|---|
+| Entradas y salidas de remate de cada contrato, con el pago que lo sacó | 🟢 Verificado | `tests/Interfaz/pago_durante_remate.cjs` |
 | Quién registró, quién autorizó, cuándo, motivo y próxima revisión | 🟢 Verificado | `tests/Interfaz/recorrido_remate.cjs` |
 | Cambios de motivo y aplazamientos seguidos conservan lo anterior | 🟢 Verificado | `tests/Financiero/remates.php` |
 | Cambios de configuración con fecha y persona | 🟢 Verificado | `tests/Financiero/remates.php` |
@@ -112,17 +126,16 @@ El porcentaje es la cantidad de requisitos verificados con una prueba dividida e
 |---|---|---|
 | Pagos, renovaciones y abonos sacan al contrato del remate | 🟢 Verificado | `tests/Financiero/remates.php` |
 | Pago en otra sucursal: confirmado, por verificar y en conciliación | 🟢 Verificado | `tests/Financiero/remates.php` |
-| Las pantallas de siempre siguen iguales al programa actual | 🟢 Verificado | Paridad: 135 de 135 |
+| Las pantallas de siempre siguen iguales al programa actual | 🟢 Verificado | Comparación con el programa actual sin diferencias: remates, compras vencidas, renovaciones y anular |
 | Las pantallas de siempre respetan los aplazamientos | 🟢 Verificado | `tests/Financiero/remates.php` |
-| Recorrido de un mismo contrato desde precontrato hasta la última compra | 🟢 Verificado | `recorrido_cliente.cjs` (WolfCore PR 57) y `recorrido_remate.cjs`, con las dos ramas unidas en el laboratorio |
+| Recorrido de un mismo contrato desde precontrato hasta la última compra | 🟢 Verificado | tests/Interfaz/recorrido_cliente.cjs y tests/Interfaz/recorrido_remate.cjs |
 
 ### Pruebas automatizadas
 
 | Requisito | Estado | Evidencia |
 |---|---|---|
 | Los 65 casos de la orden | 🟢 Verificado | tests/Financiero/remates.php y tests/Interfaz/centro_remates.cjs |
-| Pruebas completas del programa | 🟢 Verificado | 562 de 562 |
-| Medición con 100 y 500 contratos | 🟢 Verificado | `tests/Rendimiento/remates_antes_despues.cjs` |
+| Pruebas completas del programa | 🟢 Verificado | 574 de 574 |
 
 ### Pruebas en navegador
 
@@ -130,6 +143,13 @@ El porcentaje es la cantidad de requisitos verificados con una prueba dividida e
 |---|---|---|
 | Cajera, gerencia y administrador hacen el proceso completo | 🟢 Verificado | `tests/Interfaz/recorrido_remate.cjs` |
 | Sin conexión, doble clic, dos personas y borrador | 🟢 Verificado | `tests/Interfaz/centro_remates.cjs` |
+
+### Rendimiento
+
+| Requisito | Estado | Evidencia |
+|---|---|---|
+| Medición con 100 y 500 contratos | 🟢 Verificado | `tests/Rendimiento/remates_antes_despues.cjs` |
+| Clasificar todos los contratos de una sede en menos de dos segundos | 🟢 Verificado | `tests/Financiero/remates.php` |
 
 ### Laboratorio Windows
 
@@ -144,6 +164,7 @@ El porcentaje es la cantidad de requisitos verificados con una prueba dividida e
 | Ficha técnica del módulo | 🟢 Verificado | `docs/modulos/4-centro-remates.md` |
 | Manual para la cajera y la gerencia | 🟢 Verificado | `docs/manuales/remates.md` |
 | Comparación de procesos y ahorro medido | 🟢 Verificado | Informe ejecutivo en PDF |
+| Reglas de contratos, renovaciones y remates | 🟢 Verificado | `docs/enterprise/REGLAS_COMERCIALES_CONTRATOS_RENOVACIONES_REMATES.md` |
 | Plan de reversión, ensayado en la copia | 🟢 Verificado | `database/sql/reversion/2026-12_centro_remates_revertir.sql` |
 
 ## Tablero de la primera orden (19 componentes)
@@ -187,7 +208,7 @@ Comprar cada contrato rematado: en «Compras Vencidas Almacén» hay seis datos 
 
 ## Pendiente
 
-* Pregunta 072: desde cuándo corren los cuatro meses en un contrato renovado. Decide dirección.
+* Pregunta 073: cómo bajan los meses hábiles después de pagar. Mientras tanto bajan uno por mes. Decide dirección.
 * Quién compra los artículos rematados: el perfil ADMINISTRADOR no tiene hoy el permiso de compra (35). No se cambió.
 * Mayores y vehículos: el Centro avisa cuántos hay y abre sus pantallas. La base no admite su retiro automático.
 * Pantallas en el laboratorio de Windows (falta copiar allí Proyectodiamantes), impresión en papel y prueba con usuarios de una sucursal.

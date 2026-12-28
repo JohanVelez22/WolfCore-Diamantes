@@ -11,8 +11,9 @@ Confirmadas por dirección (Alejandra) el 28 de diciembre de 2026:
 * Cinco meses es la referencia habitual, no un límite. Más de cinco es un caso especial: se remata solo con una justificación escrita.
 * La gerencia decide los aplazamientos. La cajera los registra y quedan por autorizar.
 * El contrato se remata completo. Los artículos se compran después, de a uno o juntos.
+* **Pagar al menos un mes saca el contrato de remate** en la misma operación (WCD-REQ-012, respuesta 072). Queda debiendo lo que falta y tiene ese mismo número de meses hábiles. No vuelve a entrar mientras los tenga.
 
-Pendiente, pregunta 072: si una renovación reinicia los cuatro meses. Se conserva la regla de hoy: el plazo corre desde el contrato original y cada mes pagado lo aleja un mes.
+Pendiente, pregunta 073: cómo bajan los meses hábiles. Mientras tanto baja uno por mes. Fórmulas, casos y ejemplos: `docs/enterprise/REGLAS_COMERCIALES_CONTRATOS_RENOVACIONES_REMATES.md`.
 
 | Estado | Cuándo | Qué se puede hacer |
 |---|---|---|
@@ -46,6 +47,9 @@ El sobrecosto son los meses, contando el mes empezado, por el capital y por la t
 * Base: `database/sql/2026-12_centro_remates.sql`. Tablas `remate_*`, funciones `fn_remate_*`, menús 159 a 169.
 * Rutas: `routes/ci/4-centro-remates.php`. Servicios: `app/Services/Remates`. Vistas: `resources/views/remates`.
 * Confirmar es una sola transacción. Lleva una huella de la lista: si alguien pagó, renovó o aplazó después del resumen, no se remata nada y se pide revisar otra vez. Repetir la confirmación devuelve la misma acta.
+* Al renovar, `tr_remate_a_renovacion` guarda en `remate_renovacion` la foto de los meses dentro del mismo pago. `fn_contrato_meses(compra, fecha, meses)` da los meses y simula un pago sin guardar; `fn_contrato_remates(compra)` da las entradas y salidas. Las usan los tres módulos.
+* Con meses hábiles, ninguna pantalla lo vuelve a poner en remate ni lo retira por vencido. `fn_compras_vencidas`, que usan los dos programas, deja de listarlo: es la única función existente que cambia.
+* Con un remate abierto, la pantalla pregunta cada 30 segundos si alguien pagó, avisa y quita el contrato de la selección.
 * Un disparador cumple la promesa cuando el cliente paga y la reabre si se anula el pago. Otro impide que las pantallas de siempre retiren un contrato aplazado.
 
 | Permiso | Para qué | Quién lo recibe |
@@ -61,10 +65,12 @@ El sobrecosto son los meses, contando el mes empezado, por el capital y por la t
 | Prueba | Resultado (28 de diciembre de 2026, copia de laboratorio) |
 |---|---|
 | `php tests/Financiero/remates.php` | 64 de 64, con el usuario del programa y no con el administrador. Todo en una transacción que se deshace. Las sedes 13 y 16 no pueden tener un remate abierto |
-| `node tests/Interfaz/centro_remates.cjs` | 48 de 48. Diez combinaciones de tamaño y aumento, sin conexión, doble clic, dos personas |
-| `node tests/Interfaz/recorrido_remate.cjs` | 24 de 24. Un contrato de cinco artículos, de la renovación a la última compra. Con `CONTRATO_ID=<id>` sigue el que deja `recorrido_cliente.cjs` |
+| `php tests/Financiero/salida_remate.php` | 42 de 42. Los once casos de la respuesta 072, renovaciones seguidas, otra sucursal, anulación, pagos que fallan, día 31 y bisiesto |
+| `node tests/Interfaz/pago_durante_remate.cjs` | 9 de 9. Alguien paga mientras la gerencia prepara el remate |
+| `node tests/Interfaz/centro_remates.cjs` | 51 de 51. Once combinaciones de tamaño y aumento, sin conexión, doble clic, dos personas |
+| `node tests/Interfaz/recorrido_remate.cjs` | 31 de 31. Un contrato de cinco artículos entra a remate, paga un mes, sale, vuelve a los cuatro meses, se aplaza, se remata y se compra. Con `CONTRATO_ID=<id>` sigue el que deja `recorrido_cliente.cjs` |
 | `node tests/Rendimiento/remates_antes_despues.cjs` | Compara clics, datos y espera con 100 y 500 contratos |
-| Paridad `4-remates`, `4-compras-vencidas` y `1-compras-vencidas` | 135 de 135: las pantallas de siempre no cambiaron |
+| Paridad `4-remates`, `4-compras-vencidas`, `1-compras-vencidas`, `4-renovaciones` y `4-anular` | Sin diferencias |
 
 Los casos 18, 19, 20, 26, 27, 38 y 39 de la orden están en la prueba de navegador; el resto de los 65, en la financiera.
 

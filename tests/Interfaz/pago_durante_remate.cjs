@@ -1,7 +1,7 @@
 // WCD-QA-014 · Un cliente paga mientras la gerencia prepara el remate: el contrato sale solo de la lista, se quita de la selección, no vuelve
 // a entrar al actualizar, y la ficha dice cuánto debe, hasta cuándo tiene plazo y cuándo entró y salió. Al anular el pago, vuelve.
 //
-//   node tests/Interfaz/salida_remate.cjs      (CAPTURAS=/carpeta guarda las imágenes)
+//   node tests/Interfaz/pago_durante_remate.cjs      (CAPTURAS=/carpeta guarda las imágenes)
 //
 // Solo contra una copia _prueba. Crea un contrato sintético que debe cinco meses. El pago entra por la función de siempre; las pantallas de
 // Renovaciones tienen su propia prueba.

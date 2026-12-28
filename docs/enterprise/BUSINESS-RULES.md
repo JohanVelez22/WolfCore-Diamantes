@@ -111,4 +111,5 @@ Dadas por Alejandra. Aplican solo en el Centro de Remates (WCD-REQ-011); las pan
 | REM-03 | Los aplazamientos los decide la gerencia. La cajera los registra. |
 | REM-04 | El contrato se remata completo. Los artículos se compran después, de a uno o juntos. |
 | REM-05 | Aplazar no cambia capital, intereses, vencimiento, caja ni inventario. |
-| 072 | **Pendiente**: si una renovación reinicia los cuatro meses. Se conserva la regla de hoy: cada mes pagado aleja el plazo un mes. |
+| 072 | **Respondida (28-dic-2026, dirección)**: renovar no reinicia los meses. Pagar al menos un mes saca el contrato de remate en la misma operación. Meses pendientes = debidos menos pagados; meses hábiles = pendientes. El capital no cambia. Hecho en WCD-REQ-012; detalle en `REGLAS_COMERCIALES_CONTRATOS_RENOVACIONES_REMATES.md`. |
+| 073 | **Pendiente**: cómo bajan los meses hábiles después de pagar. Mientras tanto baja uno por cada mes cumplido desde el pago, y el contrato vuelve a consideración cuando se acaban y además debe cuatro meses. |

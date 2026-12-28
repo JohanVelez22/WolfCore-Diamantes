@@ -27,6 +27,7 @@ const PANTALLAS = [
     ['360 × 800', 360, 800],
     ['1366 × 768 al 125 %', 1093, 614],
     ['1366 × 768 al 150 %', 911, 512],
+    ['1366 × 768 al 175 %', 781, 439],
     ['1366 × 768 al 200 %', 683, 384],
 ];
 /** Lo que se sale de la pantalla, botones cortados y letra menor de 16 px. */
