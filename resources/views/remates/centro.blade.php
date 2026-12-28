@@ -11,6 +11,7 @@
 				<ol class="rm-pasos" id="rmPasos"><li><strong>Preparar y revisar</strong></li><li><strong>Aplazar excepciones</strong></li><li><strong>Confirmar remate</strong></li></ol>
 			</div>
 			<div class="rm-cabeza"><div id="rmFechaCaja"><label for="rmFecha">Evaluar al</label><input type="date" class="form-control" id="rmFecha"></div><dl id="rmCabeza"></dl><button type="button" class="btn rm-boton rm-suave" id="rmActualizar"><i class="fa fa-rotate" aria-hidden="true"></i> <span></span></button></div>
+			<p class="rm-aviso" id="rmPagaron" role="status" hidden></p>
 			<div class="rm-aviso" id="rmPrevia" hidden>
 				<p id="rmPreviaT"></p>
 				<button type="button" class="btn btn-primary rm-boton" id="rmPreparar"><i class="fa fa-play" aria-hidden="true"></i> Preparar remate</button>

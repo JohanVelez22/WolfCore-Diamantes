@@ -56,9 +56,12 @@ class CentroRematesController extends Controller
         ]);
     }
 
-    /** GET ?fecha=: con otra fecha de evaluación solo se consulta. */
+    /** GET ?fecha=: con otra fecha de evaluación solo se consulta. ?pagos=1: solo la marca que dice si alguien pagó mientras se prepara. */
     public function datos(Request $request): Response
     {
+        if ($request->query('pagos') === '1') {
+            return Respuestas::json(['pagos' => $this->remates->pagos($this->negocio())]);
+        }
         $fecha = (string) $request->query('fecha');
 
         return Respuestas::json($this->remates->datos($this->negocio(), $this->usuario(), $this->hoy(), $this->fechaValida($fecha) ? $fecha : null));

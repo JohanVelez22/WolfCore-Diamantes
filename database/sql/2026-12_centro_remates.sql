@@ -14,10 +14,13 @@
 -- Reglas definidas por Alejandra (dirección) el 28-dic-2026: candidato a los 4 meses de calendario sin pagar; 5 meses es
 -- referencia, no límite; nada se remata solo; decide la gerencia; el contrato se remata completo. Reemplazan, solo aquí, los
 -- «5 meses completos» y el corte del día 17 de las pantallas de siempre, que siguen igual.
--- Sin confirmar (pregunta 072): si una renovación reinicia los 4 meses. Se conserva la regla de hoy: cada mes pagado corre el
--- plazo un mes, contado desde el día del contrato original.
+-- Renovación (dirección, 28-dic-2026, responde la 072; WCD-REQ-012): pagar al menos un mes saca el contrato de remate en la misma
+-- operación. Queda debiendo lo que falta y con ese mismo número de meses hábiles: no vuelve a entrar hasta que se acaben.
+-- Supuesto sin confirmar (pregunta 073): los hábiles bajan uno por cada mes cumplido desde el pago, y para volver a entrar deben
+-- cumplirse las dos cosas: hábiles en cero y cuatro meses debidos.
 --
--- Agrega tablas, funciones, disparadores, ajustes y menús 159 a 169. No cambia ninguna función existente de dipei.
+-- Agrega tablas, funciones, disparadores, ajustes y menús 159 a 169. De lo existente solo cambia dipei.fn_compras_vencidas: deja de
+-- listar los contratos con meses hábiles.
 -- Requiere (Proyectodiamantes) 2026-11_remates, _diamante_remate_conceptos y _diamante_remate_auto; y (WolfCore)
 -- 2026-12_prorrogas_entre_sedes, 2026-12_abono_capital_mismo_contrato y 2026-12_reglas_caja_bajas_permisos.
 -- Idempotente. Como postgres. Aplicada solo en la base de laboratorio. Producción: requiere autorización de dirección.
@@ -190,6 +193,28 @@ CREATE TABLE IF NOT EXISTS dipei.remate_regla (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS ux_remate_regla_alcance ON dipei.remate_regla (COALESCE(fk_negocio, 0), COALESCE(fk_grupo, 0));
 
+-- La foto de cada renovación: qué debía, qué pagó y cómo quedó. La escribe el disparador de dipei.prorroga dentro del mismo pago.
+CREATE TABLE IF NOT EXISTS dipei.remate_renovacion (
+	fk_prorroga     integer PRIMARY KEY REFERENCES dipei.prorroga (prorroga_id) ON DELETE CASCADE,
+	fk_compra       integer NOT NULL REFERENCES dipei.compra (compra_id) ON DELETE CASCADE,
+	fecha           date NOT NULL,
+	estado_antes    varchar(12) NOT NULL,
+	estado_despues  varchar(12) NOT NULL,
+	sale            boolean NOT NULL,
+	fk_lote         integer REFERENCES dipei.remate_lote (lote_id),
+	debidos         integer NOT NULL,
+	pagados         integer NOT NULL,
+	pendientes      integer NOT NULL CHECK (pendientes >= 0),
+	habiles         integer CHECK (habiles >= 0),
+	habiles_hasta   date,
+	remate_desde    date,
+	reconstruida    boolean NOT NULL DEFAULT false,
+	creado          timestamptz NOT NULL DEFAULT now(),
+	anulada         timestamptz
+);
+CREATE INDEX IF NOT EXISTS ix_remate_renovacion_compra ON dipei.remate_renovacion (fk_compra, fk_prorroga DESC) WHERE anulada IS NULL;
+COMMENT ON TABLE dipei.remate_renovacion IS 'Meses debidos, pagados, pendientes y hábiles de cada renovación, y si sacó el contrato de remate (WCD-REQ-012).';
+
 DO $$
 DECLARE
 	t record;
@@ -217,7 +242,8 @@ INSERT INTO dipei.configuracion (clave, grupo, orden, nombre, descripcion, tipo,
 	('remate_meses', 'operaciones', 11, 'Remate: meses para ser candidato', 'Meses de calendario sin pagar para que un contrato aparezca como candidato en el Centro de Remates. Dirección definió 4.', 'entero', '4', '4', 1, 36, 'meses'),
 	('remate_meses_referencia', 'operaciones', 11, 'Remate: meses de referencia', 'Al llegar a estos meses el contrato pide atención prioritaria y, si los pasa, una justificación para rematarlo. No es un límite. Dirección definió 5.', 'entero', '5', '5', 1, 36, 'meses'),
 	('remate_gracia_dias', 'operaciones', 12, 'Remate: días de gracia', 'Días que se esperan de más antes de que un contrato entre al remate. Con 0 no hay gracia, como hoy.', 'entero', '0', '0', 0, 90, 'días'),
-	('remate_aplazamientos_alerta', 'operaciones', 13, 'Remate: avisar por aplazamientos repetidos', 'Desde cuántos aplazamientos seguidos, sin que el cliente pague, se avisa. Con 0 no avisa.', 'entero', '0', '0', 0, 50, 'veces')
+	('remate_aplazamientos_alerta', 'operaciones', 13, 'Remate: avisar por aplazamientos repetidos', 'Desde cuántos aplazamientos seguidos, sin que el cliente pague, se avisa. Con 0 no avisa.', 'entero', '0', '0', 0, 50, 'veces'),
+	('renovacion_resultado', 'operaciones', 14, 'Renovación: mostrar cómo queda el contrato', 'Mostrar en la renovación los meses que quedan y si sale de remate. 1 lo muestra, 0 lo oculta. No cambia lo que se cobra ni la salida de remate.', 'entero', '1', '1', 0, 1, NULL)
 ON CONFLICT (clave) DO UPDATE SET nombre = EXCLUDED.nombre, descripcion = EXCLUDED.descripcion, minimo = EXCLUDED.minimo, maximo = EXCLUDED.maximo;
 
 CREATE OR REPLACE FUNCTION dipei.fn_remate_ajuste(clavex varchar) RETURNS integer LANGUAGE sql STABLE SET search_path = dipei, pg_temp AS $f$
@@ -228,6 +254,119 @@ $f$;
 CREATE OR REPLACE FUNCTION dipei.fn_remate_gerencia(usuarioid integer) RETURNS boolean LANGUAGE sql STABLE SET search_path = dipei, pg_temp AS $f$
 	SELECT EXISTS (SELECT 1 FROM dipei.usuario u JOIN dipei.perfil p ON p.perfil_id = u.fk_perfil WHERE u.usuario_id = usuarioid AND u.usuario_estado
 		AND (dipei.fn_usuario_administrador(usuarioid) OR substr(p.perfil_control, 168, 1) = '1'));
+$f$;
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- 2b. Meses debidos, pendientes y hábiles (WCD-REQ-012). Aquí está la fórmula; las pantallas de los tres módulos solo la leen.
+--     Debidos y pendientes salen de fn_compra_liquidacion, lo que ve y cobra la cajera: el mes empezado cuenta completo.
+--     Para ser candidato cuentan los meses cumplidos, igual que en fn_remate_evaluar.
+-- ---------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION dipei.fn_remate_cumplidos(desde date, hasta date) RETURNS integer LANGUAGE sql IMMUTABLE SET search_path = dipei, pg_temp AS $f$
+	SELECT m - (desde + make_interval(months => m) > hasta)::integer
+	  FROM (SELECT ((date_part('year', hasta) - date_part('year', desde)) * 12 + date_part('month', hasta) - date_part('month', desde))::integer AS m) q;
+$f$;
+
+-- Hasta cuándo tiene meses hábiles un contrato, o NULL. Manda la última renovación sin anular.
+CREATE OR REPLACE FUNCTION dipei.fn_remate_habiles_hasta(comprax integer, dia date) RETURNS date LANGUAGE sql STABLE SET search_path = dipei, pg_temp AS $f$
+	SELECT u.habiles_hasta FROM (SELECT r.habiles, r.habiles_hasta FROM dipei.remate_renovacion r WHERE r.fk_compra = comprax AND r.anulada IS NULL ORDER BY r.fk_prorroga DESC LIMIT 1) u
+	 WHERE u.habiles > 0 AND u.habiles_hasta > dia;
+$f$;
+
+-- meses_a_pagar = 0: cómo está hoy. Con 1 o más: cómo quedaría al pagarlos, sin guardar nada.
+CREATE OR REPLACE FUNCTION dipei.fn_contrato_meses(comprax integer, hoy date, meses_a_pagar integer DEFAULT 0)
+RETURNS TABLE (debidos integer, pagados integer, pendientes integer, habiles integer, habiles_hasta date, remate_desde date, estado_antes varchar, estado_despues varchar, sale_remate boolean, ultima_renovacion date)
+LANGUAGE plpgsql STABLE SET search_path = dipei, pg_temp AS $f$
+DECLARE
+	c dipei.compra;
+	l record;
+	u dipei.remate_renovacion;
+	n integer = GREATEST(0, COALESCE(meses_a_pagar, 0));
+	ya integer = 0;
+	pide integer;
+	gracia integer = dipei.fn_remate_ajuste('remate_gracia_dias');
+	con_habiles boolean;
+	cumple boolean;
+BEGIN
+	SELECT * INTO c FROM dipei.compra x WHERE x.compra_id = comprax AND x.fk_tipo_compra IN (1, 3, 4);
+	IF c.compra_id IS NULL THEN
+		RETURN;
+	END IF;
+	SELECT * INTO l FROM dipei.fn_compra_liquidacion(comprax, hoy);
+	debidos = 0;
+	IF l.valor_mes > 0 THEN
+		ya = round(l.pagado / l.valor_mes);
+		debidos = GREATEST(0, ceil(l.meses - l.pagado / l.valor_mes - 0.0001));
+	END IF;
+	pagados = n;
+	pendientes = GREATEST(0, debidos - n);
+	SELECT max(p.prorroga_fecha) INTO ultima_renovacion FROM dipei.prorroga p WHERE p.fk_compra = comprax AND p.prorroga_activa;
+	SELECT r.* INTO u FROM dipei.remate_renovacion r WHERE r.fk_compra = comprax AND r.anulada IS NULL ORDER BY r.fk_prorroga DESC LIMIT 1;
+	con_habiles = COALESCE(u.habiles > 0 AND u.habiles_hasta > hoy, false);
+	pide = COALESCE((SELECT max((SELECT g.meses FROM dipei.remate_regla g WHERE g.activa AND COALESCE(g.fk_negocio, c.fk_negocio) = c.fk_negocio AND COALESCE(g.fk_grupo, s.fk_grupo) = s.fk_grupo
+			  ORDER BY (g.fk_negocio IS NOT NULL)::integer + (g.fk_grupo IS NOT NULL)::integer DESC, g.meses DESC LIMIT 1))
+		  FROM dipei.deco x LEFT JOIN dipei.subgrupo s ON s.subgrupo_id = x.fk_subgrupo WHERE x.fk_compra = comprax AND x.deco_estado), dipei.fn_remate_ajuste('remate_meses'));
+	-- Mayores y vehículos no pasan por el Centro: solo cuentan como en remate si alguna pantalla los puso en ese estado
+	cumple = c.fk_tipo_compra = 1 AND l.valor_mes > 0 AND NOT con_habiles AND dipei.fn_remate_cumplidos(c.compra_fechaco, hoy - gracia) - ya >= pide AND c.compra_fecvenci <= hoy - gracia;
+	estado_antes = CASE
+		WHEN NOT c.compra_estado OR c.fk_estado_compra NOT IN (1, 8) THEN 'CERRADO'
+		WHEN (cumple OR c.fk_estado_compra = 8) AND EXISTS (SELECT 1 FROM dipei.remate_aplazamiento a WHERE a.fk_compra = comprax AND a.estado = 'VIGENTE') THEN 'APLAZADO'
+		WHEN c.fk_estado_compra = 8 THEN 'REMATE'
+		WHEN cumple THEN 'CANDIDATO'
+		WHEN debidos = 0 THEN 'AL_DIA'
+		WHEN con_habiles THEN 'DESBLOQUEADO'
+		ELSE 'VIGENTE' END;
+	sale_remate = n > 0 AND estado_antes IN ('REMATE', 'CANDIDATO', 'APLAZADO');
+	estado_despues = estado_antes;
+	IF n > 0 AND estado_antes <> 'CERRADO' THEN
+		estado_despues = CASE WHEN pendientes = 0 THEN 'AL_DIA' WHEN sale_remate OR con_habiles THEN 'DESBLOQUEADO' ELSE 'VIGENTE' END;
+		IF sale_remate OR con_habiles THEN
+			habiles = pendientes;
+			habiles_hasta = (hoy + make_interval(months => habiles))::date;
+		END IF;
+	ELSIF con_habiles THEN
+		habiles = GREATEST(0, u.habiles - dipei.fn_remate_cumplidos(u.fecha, hoy));
+		habiles_hasta = u.habiles_hasta;
+	ELSIF u.habiles > 0 AND estado_antes IN ('REMATE', 'CANDIDATO', 'APLAZADO') THEN
+		habiles = 0; -- los tuvo, se acabaron y volvió a consideración
+		habiles_hasta = u.habiles_hasta;
+	END IF;
+	IF c.fk_tipo_compra = 1 AND estado_antes <> 'CERRADO' THEN
+		remate_desde = GREATEST((c.compra_fechaco + make_interval(months => ya + n + pide))::date + gracia,
+			CASE WHEN n > 0 THEN dipei.fn_vencimiento_mover(c.compra_fechaco, c.compra_fecvenci, n) ELSE c.compra_fecvenci END + gracia, habiles_hasta);
+	END IF;
+	RETURN NEXT;
+END;
+$f$;
+
+-- Entradas, salidas y renovaciones de un contrato, de la más nueva a la más vieja. Las renovaciones traen la foto del momento.
+DROP FUNCTION IF EXISTS dipei.fn_contrato_remates(integer);
+CREATE OR REPLACE FUNCTION dipei.fn_contrato_remates(comprax integer)
+RETURNS TABLE (fecha date, movimiento varchar, motivo varchar, usuario varchar, sede varchar, fk_prorroga integer, debidos integer, pagados integer, pendientes integer, habiles integer, habiles_hasta date, remate_desde date, anulada boolean, momento timestamp)
+LANGUAGE sql STABLE SET search_path = dipei, pg_temp AS $f$
+	SELECT m.fecha, m.movimiento::varchar, m.motivo::varchar, u.usuario_usuario::varchar, dipei.fn_sede_nombre(m.negocio)::varchar, m.prorroga, m.debidos, m.pagados, m.pendientes, m.habiles, m.habiles_hasta, m.remate_desde, m.anulada, m.momento
+	  FROM (
+		SELECT r.fecha, r.creado AT TIME ZONE 'America/Bogota' AS momento, CASE WHEN r.sale THEN 'SALIDA' ELSE 'RENOVACION' END AS movimiento,
+			'Renovó ' || r.pagados || CASE WHEN r.pagados = 1 THEN ' mes' ELSE ' meses' END || CASE WHEN r.sale THEN ' y salió de remate' ELSE '' END || CASE WHEN r.anulada IS NOT NULL THEN '. Renovación anulada' ELSE '' END AS motivo,
+			p.fk_usuario AS quien, COALESCE((SELECT s.fk_negocio_recibe FROM dipei.prorroga_sede s WHERE s.fk_prorroga = p.prorroga_id LIMIT 1), p.fk_nego) AS negocio,
+			r.fk_prorroga AS prorroga, r.debidos, r.pagados, r.pendientes, r.habiles, r.habiles_hasta, r.remate_desde, r.anulada IS NOT NULL AS anulada
+		  FROM dipei.remate_renovacion r JOIN dipei.prorroga p ON p.prorroga_id = r.fk_prorroga WHERE r.fk_compra = comprax
+		UNION ALL
+		-- Lo que se hace en una misma operación queda con la misma hora: así se sabe qué lote o qué pago movió el estado
+		SELECT h.fecha_hora_modificacion::date, h.fecha_hora_modificacion, CASE WHEN h.estado_nuevo = '8' THEN 'ENTRADA' ELSE 'SALIDA' END,
+			CASE WHEN h.estado_nuevo = '8' AND v.fk_prorroga IS NOT NULL THEN 'Se anuló la renovación que lo había sacado'
+				WHEN h.estado_nuevo = '8' THEN 'Entró al proceso de remate'
+				WHEN h.estado_nuevo = '2' THEN 'Se retiró estando en remate'
+				ELSE 'Salió sin pago: no se seleccionó o se canceló el remate' END,
+			COALESCE(v.quien, a.fk_usuario, z.fk_usuario_cierre), c.fk_negocio, NULL, NULL, NULL, NULL, NULL, NULL, NULL, false
+		  FROM dipei.historial_estado_compra h JOIN dipei.compra c ON c.compra_id = h.compra_id
+		  LEFT JOIN LATERAL (SELECT x.fk_prorroga, (SELECT e.fk_usuario FROM dipei.evento e WHERE e.evento_tabla = 'prorroga' AND e.evento_key = x.fk_prorroga ORDER BY e.evento_id DESC LIMIT 1) AS quien
+			  FROM dipei.remate_renovacion x WHERE x.fk_compra = comprax AND x.anulada AT TIME ZONE 'America/Bogota' = h.fecha_hora_modificacion ORDER BY x.fk_prorroga DESC LIMIT 1) v ON h.estado_nuevo = '8'
+		  LEFT JOIN dipei.remate_lote a ON a.fk_negocio = c.fk_negocio AND a.lote_creado AT TIME ZONE 'America/Bogota' = h.fecha_hora_modificacion
+		  LEFT JOIN dipei.remate_lote z ON z.fk_negocio = c.fk_negocio AND z.lote_cerrado AT TIME ZONE 'America/Bogota' = h.fecha_hora_modificacion
+		 WHERE h.compra_id = comprax AND h.estado_anterior IS DISTINCT FROM h.estado_nuevo AND (h.estado_nuevo = '8' OR h.estado_anterior = '8')
+		   AND NOT (h.estado_anterior = '8' AND EXISTS (SELECT 1 FROM dipei.remate_renovacion r WHERE r.fk_compra = comprax AND r.creado AT TIME ZONE 'America/Bogota' = h.fecha_hora_modificacion))
+	  ) m LEFT JOIN dipei.usuario u ON u.usuario_id = m.quien
+	 ORDER BY m.momento DESC, m.prorroga DESC NULLS LAST;
 $f$;
 
 -- ---------------------------------------------------------------------------------------------------------------------
@@ -261,7 +400,7 @@ WITH base AS MATERIALIZED (
 ), medidos AS (
 	SELECT c.*, q.meses - (c.compra_fechaco + make_interval(months => q.meses) > c.mide)::integer AS transcurridos,
 		(c.compra_valpro / COALESCE(NULLIF(c.compra_valorico * c.compra_sobre, 0), 1))::integer AS pagados,
-		art.cuantos, art.meses_regla, pro.suma, pro.ultima, pro.otra_sede, abo.hay AS con_abono,
+		art.cuantos, art.meses_regla, pro.suma, pro.ultima, pro.otra_sede, abo.hay AS con_abono, hab.pendientes AS queda, hab.habiles, hab.habiles_hasta AS protegido,
 		a.aplazamiento_id AS ap_id, a.motivo AS ap_motivo, a.texto AS ap_texto, a.fecha_compromiso AS ap_fecha, a.bloquea AS ap_bloquea, a.es_promesa AS ap_promesa, COALESCE(a.estado = 'PROPUESTO', false) AS ap_propuesto,
 		(SELECT count(*) FROM dipei.remate_aplazamiento h WHERE h.fk_compra = c.compra_id AND h.estado NOT IN ('PROPUESTO', 'RECHAZADO') AND h.creado > COALESCE(pro.creada, '-infinity'))::integer AS seguidos,
 		EXISTS (SELECT 1 FROM dipei.retiro r WHERE r.fk_compra = c.compra_id AND r.retiro_estado) AS retirado
@@ -278,11 +417,15 @@ WITH base AS MATERIALIZED (
 			  ORDER BY ps.prorroga_sede_id DESC LIMIT 1) AS otra_sede
 		  FROM dipei.prorroga p WHERE p.fk_compra = c.compra_id AND p.prorroga_activa) pro ON true
 	  LEFT JOIN LATERAL (SELECT EXISTS (SELECT 1 FROM dipei.abono_capital b WHERE b.fk_compra = c.compra_id) AS hay) abo ON true
+	  -- Renovó estando en remate o para rematar: mientras tenga meses hábiles no es candidato (WCD-REQ-012)
+	  LEFT JOIN LATERAL (
+		SELECT u.* FROM (SELECT r.pendientes, r.habiles, r.habiles_hasta FROM dipei.remate_renovacion r WHERE r.fk_compra = c.compra_id AND r.anulada IS NULL ORDER BY r.fk_prorroga DESC LIMIT 1) u
+		 WHERE u.habiles > 0 AND u.habiles_hasta > c.fecha) hab ON true
 	  LEFT JOIN dipei.remate_aplazamiento a ON a.fk_compra = c.compra_id AND a.estado IN ('VIGENTE', 'PROPUESTO')
 ), regla AS (
 	SELECT m.*, m.transcurridos - m.pagados AS sin_pagar, r.pide, m.mide - (m.compra_fechaco + make_interval(months => m.transcurridos))::date AS sueltos,
 		-- Un festivo puede correr el vencimiento: mientras el cliente tenga plazo de pagar, no es candidato
-		m.transcurridos - m.pagados >= r.pide AND m.compra_fecvenci <= m.mide AS cumple,
+		m.transcurridos - m.pagados >= r.pide AND m.compra_fecvenci <= m.mide AND m.protegido IS NULL AS cumple,
 		-- Lo que no cuadra no se remata hasta corregirlo
 		CASE
 			WHEN COALESCE(m.cuantos, 0) = 0 THEN 'no tiene artículos registrados'
@@ -302,7 +445,7 @@ WITH base AS MATERIALIZED (
 			WHEN r.ap_id IS NOT NULL AND r.ap_bloquea AND (r.cumple OR r.fk_estado_compra = 8) THEN 'POR_VERIFICAR'
 			WHEN r.problema IS NOT NULL AND (r.cumple OR r.fk_estado_compra = 8) THEN 'INCONSISTENTE'
 			WHEN NOT r.cumple AND r.otra_sede IS NOT NULL AND r.ultima >= r.desde THEN 'PAGO_OTRA_SEDE'
-			WHEN NOT r.cumple AND r.ultima >= r.desde THEN 'RENOVADO'
+			WHEN NOT r.cumple AND (r.ultima >= r.desde OR r.protegido IS NOT NULL) THEN 'RENOVADO'
 			WHEN NOT r.cumple AND r.compra_fecvenci >= hoy THEN 'VIGENTE'
 			WHEN NOT r.cumple THEN 'EN_ESPERA'
 			WHEN r.ap_id IS NOT NULL AND r.ap_fecha < hoy THEN CASE WHEN r.ap_promesa THEN 'PROMESA_VENCIDA' ELSE 'PLAZO_VENCIDO' END
@@ -326,8 +469,8 @@ SELECT k.compra_id, k.compra_compra, k.fk_persona,
 		WHEN 'POR_AUTORIZAR' THEN 'Se pidió aplazarlo (' || lower(k.ap_motivo) || CASE WHEN k.ap_fecha IS NOT NULL THEN ', hasta el ' || to_char(k.ap_fecha, 'DD/MM/YYYY') ELSE '' END || ') y falta que la gerencia lo autorice.'
 		WHEN 'POR_VERIFICAR' THEN k.ap_motivo || '. ' || k.ap_texto || ' No se remata hasta que alguien lo verifique.'
 		WHEN 'INCONSISTENTE' THEN 'Hay información que no cuadra: ' || k.problema || '. No se remata hasta corregirla.'
-		WHEN 'PAGO_OTRA_SEDE' THEN 'Pagó en ' || k.otra_sede || ' el ' || to_char(k.ultima, 'DD/MM/YYYY') || '. El pago ya cuenta, aunque el dinero no haya llegado. No se remata.'
-		WHEN 'RENOVADO' THEN 'Renovó el ' || to_char(k.ultima, 'DD/MM/YYYY') || ' y ahora vence el ' || to_char(k.compra_fecvenci, 'DD/MM/YYYY') || '. No se remata.'
+		WHEN 'PAGO_OTRA_SEDE' THEN 'Pagó en ' || k.otra_sede || ' el ' || to_char(k.ultima, 'DD/MM/YYYY') || '. El pago ya cuenta, aunque el dinero no haya llegado. No se remata.' || CASE WHEN k.protegido IS NULL THEN '' ELSE ' Queda debiendo ' || k.queda || CASE WHEN k.queda = 1 THEN ' mes' ELSE ' meses' END || ', con plazo hasta el ' || to_char(k.protegido, 'DD/MM/YYYY') || '.' END
+		WHEN 'RENOVADO' THEN 'Renovó el ' || to_char(k.ultima, 'DD/MM/YYYY') || ' y ahora vence el ' || to_char(k.compra_fecvenci, 'DD/MM/YYYY') || '. No se remata.' || CASE WHEN k.protegido IS NULL THEN '' ELSE ' Queda debiendo ' || k.queda || CASE WHEN k.queda = 1 THEN ' mes' ELSE ' meses' END || ', con plazo hasta el ' || to_char(k.protegido, 'DD/MM/YYYY') || '.' END
 		WHEN 'VIGENTE' THEN 'Está al día: vence el ' || to_char(k.compra_fecvenci, 'DD/MM/YYYY') || '.'
 		WHEN 'EN_ESPERA' THEN 'Venció el ' || to_char(k.compra_fecvenci, 'DD/MM/YYYY') || '. Lleva ' || GREATEST(k.sin_pagar, 0) || ' de los ' || k.pide || ' meses sin pagar que se piden para el remate.'
 		WHEN 'PROMESA_VENCIDA' THEN 'Prometió para el ' || to_char(k.ap_fecha, 'DD/MM/YYYY') || ' (' || lower(k.ap_motivo) || ') y no ha pagado. Decida si se aplaza otra vez o se incluye.'
@@ -850,6 +993,8 @@ CREATE OR REPLACE FUNCTION dipei.fn_remate_proteger_aplazado() RETURNS trigger L
 BEGIN
 	IF EXISTS (SELECT 1 FROM dipei.remate_aplazamiento a WHERE a.fk_compra = NEW.fk_compra AND a.estado IN ('VIGENTE', 'PROPUESTO')) THEN
 		RAISE EXCEPTION 'REMATE: el contrato % tiene un aplazamiento sin cerrar. Ciérrelo en el Centro de Remates antes de rematarlo', NEW.retiro_compra;
+	ELSIF dipei.fn_remate_habiles_hasta(NEW.fk_compra, NEW.retiro_fecha) IS NOT NULL THEN
+		RAISE EXCEPTION 'REMATE: el contrato % renovó y salió de remate. Tiene plazo hasta el %', NEW.retiro_compra, to_char(dipei.fn_remate_habiles_hasta(NEW.fk_compra, NEW.retiro_fecha), 'DD/MM/YYYY');
 	END IF;
 	RETURN NEW;
 END;
@@ -870,6 +1015,94 @@ END;
 $f$;
 DROP TRIGGER IF EXISTS tr_remate_arrastrar_aplazados ON dipei.remate_lote;
 CREATE TRIGGER tr_remate_arrastrar_aplazados AFTER INSERT OR UPDATE OF lote_contratos ON dipei.remate_lote FOR EACH ROW WHEN (NEW.lote_estado = 'A') EXECUTE FUNCTION dipei.fn_remate_arrastrar_aplazados();
+
+-- WCD-REQ-012 · La renovación saca el contrato de remate. fn_prorroga_nueva ya lo devuelve a vigente; aquí, dentro del mismo pago, queda
+-- la foto de los meses, que es lo que impide que la siguiente lista lo vuelva a incluir. Si el pago falla, no queda nada.
+CREATE OR REPLACE FUNCTION dipei.fn_remate_renovacion_guardar() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = dipei, pg_temp AS $f$
+BEGIN
+	-- El contrato todavía no tiene sumado este pago: se ve como estaba antes
+	INSERT INTO dipei.remate_renovacion (fk_prorroga, fk_compra, fecha, estado_antes, estado_despues, sale, fk_lote, debidos, pagados, pendientes, habiles, habiles_hasta, remate_desde)
+	SELECT NEW.prorroga_id, NEW.fk_compra, NEW.prorroga_fecha, m.estado_antes, m.estado_despues, m.sale_remate,
+		(SELECT o.lote_id FROM dipei.compra c JOIN dipei.remate_lote o ON o.fk_negocio = c.fk_negocio AND o.fk_tipo_compra = c.fk_tipo_compra AND o.lote_estado = 'A' WHERE c.compra_id = NEW.fk_compra AND c.fk_estado_compra = 8),
+		m.debidos, m.pagados, m.pendientes, m.habiles, m.habiles_hasta, m.remate_desde
+	  FROM dipei.fn_contrato_meses(NEW.fk_compra, NEW.prorroga_fecha, NEW.prorroga_meses) m
+	ON CONFLICT (fk_prorroga) DO NOTHING;
+	RETURN NULL;
+END;
+$f$;
+DROP TRIGGER IF EXISTS tr_remate_a_renovacion ON dipei.prorroga; -- la «a» la hace correr antes de cerrar el aplazamiento
+CREATE TRIGGER tr_remate_a_renovacion AFTER INSERT ON dipei.prorroga FOR EACH ROW WHEN (NEW.prorroga_activa) EXECUTE FUNCTION dipei.fn_remate_renovacion_guardar();
+
+-- Anular esa renovación: se van los meses hábiles. Vuelve al remate de donde salió solo si sigue abierto y no hay otra renovación después;
+-- si no, la siguiente lista lo evalúa con lo que deba.
+CREATE OR REPLACE FUNCTION dipei.fn_remate_renovacion_anular() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = dipei, pg_temp AS $f$
+DECLARE
+	r dipei.remate_renovacion;
+BEGIN
+	UPDATE dipei.remate_renovacion SET anulada = now() WHERE fk_prorroga = NEW.prorroga_id AND anulada IS NULL RETURNING * INTO r;
+	IF r.fk_lote IS NOT NULL AND EXISTS (SELECT 1 FROM dipei.remate_lote o WHERE o.lote_id = r.fk_lote AND o.lote_estado = 'A')
+	   AND NOT EXISTS (SELECT 1 FROM dipei.prorroga p WHERE p.fk_compra = NEW.fk_compra AND p.prorroga_activa AND p.prorroga_id > NEW.prorroga_id) THEN
+		UPDATE dipei.remate_decision SET activo = false WHERE fk_lote = r.fk_lote AND fk_compra = NEW.fk_compra AND activo AND decision_origen = 'PRORROGA';
+		UPDATE dipei.compra SET fk_estado_compra = 8 WHERE compra_id = NEW.fk_compra AND fk_estado_compra = 1 AND compra_estado;
+	END IF;
+	RETURN NULL;
+END;
+$f$;
+DROP TRIGGER IF EXISTS tr_remate_a_renovacion_anular ON dipei.prorroga;
+CREATE TRIGGER tr_remate_a_renovacion_anular AFTER UPDATE OF prorroga_activa ON dipei.prorroga FOR EACH ROW WHEN (OLD.prorroga_activa AND NOT NEW.prorroga_activa) EXECUTE FUNCTION dipei.fn_remate_renovacion_anular();
+
+-- Con el contrato ya retirado o rematado, o con otra renovación hecha contando con esta, anularla dejaría cuentas que no cuadran:
+-- primero se anula lo que vino después
+CREATE OR REPLACE FUNCTION dipei.fn_remate_renovacion_proteger() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = dipei, pg_temp AS $f$
+BEGIN
+	IF EXISTS (SELECT 1 FROM dipei.retiro t WHERE t.fk_compra = NEW.fk_compra AND t.retiro_estado) THEN
+		RAISE EXCEPTION 'DL: El contrato ya se retiró o se remató después de esta renovación. Anule primero ese retiro. No se anuló nada.' USING ERRCODE = 'P0001';
+	ELSIF EXISTS (SELECT 1 FROM dipei.remate_renovacion r WHERE r.fk_compra = NEW.fk_compra AND r.fk_prorroga > NEW.prorroga_id AND r.anulada IS NULL AND r.habiles IS NOT NULL) THEN
+		RAISE EXCEPTION 'DL: Hay otra renovación más nueva y sus meses hábiles dependen de esta. Anule primero la más nueva. No se anuló nada.' USING ERRCODE = 'P0001';
+	END IF;
+	RETURN NEW;
+END;
+$f$;
+DROP TRIGGER IF EXISTS tr_remate_renovacion_proteger ON dipei.prorroga;
+CREATE TRIGGER tr_remate_renovacion_proteger BEFORE UPDATE OF prorroga_activa ON dipei.prorroga FOR EACH ROW WHEN (OLD.prorroga_activa AND NOT NEW.prorroga_activa) EXECUTE FUNCTION dipei.fn_remate_renovacion_proteger();
+
+-- Ninguna pantalla, vieja o nueva, vuelve a poner en remate un contrato con meses hábiles
+CREATE OR REPLACE FUNCTION dipei.fn_remate_proteger_habiles() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = dipei, pg_temp AS $f$
+BEGIN
+	IF dipei.fn_remate_habiles_hasta(NEW.compra_id, (now() AT TIME ZONE 'America/Bogota')::date) IS NOT NULL THEN
+		NEW.fk_estado_compra = OLD.fk_estado_compra;
+	END IF;
+	RETURN NEW;
+END;
+$f$;
+DROP TRIGGER IF EXISTS tr_remate_proteger_habiles ON dipei.compra;
+CREATE TRIGGER tr_remate_proteger_habiles BEFORE UPDATE OF fk_estado_compra ON dipei.compra FOR EACH ROW WHEN (OLD.fk_estado_compra = 1 AND NEW.fk_estado_compra = 8) EXECUTE FUNCTION dipei.fn_remate_proteger_habiles();
+
+-- Y las listas de vencidos de siempre (los dos programas usan esta función) tampoco los muestran
+DO $$
+DECLARE
+	f text = pg_get_functiondef('dipei.fn_compras_vencidas(date,integer,integer,integer,integer,integer,integer,date,boolean)'::regprocedure);
+	ancla text = 'AND compra_fecvenci < fechaCorte';
+BEGIN
+	IF position('fn_remate_habiles_hasta' IN f) = 0 THEN
+		IF position(ancla IN f) = 0 THEN
+			RAISE EXCEPTION 'dipei.fn_compras_vencidas no es la esperada: revise antes de seguir';
+		END IF;
+		EXECUTE replace(f, ancla, ancla || ' AND dipei.fn_remate_habiles_hasta(compra_id, fechaReal) IS NULL');
+	END IF;
+END
+$$;
+
+-- Los que ya habían renovado debiendo cuatro meses o más, antes de esta regla: se calcula su última renovación, sin tocar el contrato
+INSERT INTO dipei.remate_renovacion (fk_prorroga, fk_compra, fecha, estado_antes, estado_despues, sale, debidos, pagados, pendientes, habiles, habiles_hasta, reconstruida, creado)
+SELECT q.prorroga_id, q.compra_id, q.prorroga_fecha, 'CANDIDATO', CASE WHEN q.queda = 0 THEN 'AL_DIA' ELSE 'DESBLOQUEADO' END, true, q.queda + q.prorroga_meses, q.prorroga_meses, q.queda, q.queda, (q.prorroga_fecha + make_interval(months => q.queda))::date, true, q.prorroga_fecha_creacion
+  FROM (SELECT c.compra_id, p.*, GREATEST(0, ceil(l.meses - l.pagado / l.valor_mes - 0.0001))::integer AS queda
+	  FROM dipei.compra c
+	  JOIN LATERAL (SELECT x.prorroga_id, x.prorroga_fecha, x.prorroga_meses, x.prorroga_fecha_creacion FROM dipei.prorroga x WHERE x.fk_compra = c.compra_id AND x.prorroga_activa ORDER BY x.prorroga_id DESC LIMIT 1) p ON true
+	  CROSS JOIN LATERAL dipei.fn_compra_liquidacion(c.compra_id, p.prorroga_fecha) l
+	 WHERE c.compra_estado AND c.fk_estado_compra IN (1, 8) AND c.fk_tipo_compra = 1 AND l.valor_mes > 0 AND p.prorroga_meses > 0
+	   AND dipei.fn_remate_cumplidos(c.compra_fechaco, p.prorroga_fecha) - round(l.pagado / l.valor_mes) + p.prorroga_meses >= dipei.fn_remate_ajuste('remate_meses')) q
+ON CONFLICT (fk_prorroga) DO NOTHING;
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- 9. Menú y permisos, según el cuadro de dirección del 28-dic-2026: la cajera consulta, prepara, marca y registra aplazamientos;
@@ -907,9 +1140,9 @@ DO $$
 DECLARE
 	r record;
 	f text;
-	tablas text = 'dipei.remate_plantilla, dipei.remate_aplazamiento, dipei.remate_borrador, dipei.remate_acta, dipei.remate_acta_detalle, dipei.remate_articulo, dipei.remate_sede, dipei.remate_regla';
+	tablas text = 'dipei.remate_plantilla, dipei.remate_aplazamiento, dipei.remate_borrador, dipei.remate_acta, dipei.remate_acta_detalle, dipei.remate_articulo, dipei.remate_sede, dipei.remate_regla, dipei.remate_renovacion';
 BEGIN
-	FOR f IN SELECT p.oid::regprocedure::text FROM pg_proc p WHERE p.pronamespace = 'dipei'::regnamespace AND p.prosecdef AND p.proname LIKE 'fn\_remate\_%' LOOP
+	FOR f IN SELECT p.oid::regprocedure::text FROM pg_proc p WHERE p.pronamespace = 'dipei'::regnamespace AND p.prosecdef AND p.proname ~ '^fn_(remate_|contrato_meses$|contrato_remates$)' LOOP
 		EXECUTE 'REVOKE EXECUTE ON FUNCTION ' || f || ' FROM PUBLIC';
 	END LOOP;
 	FOR r IN SELECT DISTINCT grantee FROM information_schema.role_table_grants
@@ -917,10 +1150,20 @@ BEGIN
 	            AND grantee NOT LIKE '%\_dueno' LOOP
 		EXECUTE format('REVOKE ALL ON %s FROM %I', tablas, r.grantee);
 		EXECUTE format('GRANT SELECT ON %s TO %I', tablas, r.grantee);
-		FOR f IN SELECT p.oid::regprocedure::text FROM pg_proc p WHERE p.pronamespace = 'dipei'::regnamespace AND p.proname LIKE 'fn\_remate\_%' LOOP
+		FOR f IN SELECT p.oid::regprocedure::text FROM pg_proc p WHERE p.pronamespace = 'dipei'::regnamespace AND p.proname ~ '^fn_(remate_|contrato_meses$|contrato_remates$)' LOOP
 			EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO %I', f, r.grantee);
 		END LOOP;
 	END LOOP;
+	-- Si rol_aplicacion.sql ya corrió, lo que se acaba de crear pasa al mismo dueño que lo demás: si no, las funciones no podrían leerlo
+	SELECT pg_get_userbyid(relowner) INTO f FROM pg_class WHERE oid = 'dipei.prorroga'::regclass;
+	IF f <> current_user THEN
+		FOR r IN SELECT c.oid::regclass::text AS nombre FROM pg_class c WHERE c.relnamespace = 'dipei'::regnamespace AND c.relkind = 'r' AND c.relname LIKE 'remate\_%' AND pg_get_userbyid(c.relowner) = current_user LOOP
+			EXECUTE format('ALTER TABLE %s OWNER TO %I', r.nombre, f);
+		END LOOP;
+		FOR r IN SELECT p.oid::regprocedure::text AS nombre FROM pg_proc p WHERE p.pronamespace = 'dipei'::regnamespace AND p.prosecdef AND p.proname LIKE 'fn\_remate\_%' AND pg_get_userbyid(p.proowner) = current_user LOOP
+			EXECUTE format('ALTER FUNCTION %s OWNER TO %I', r.nombre, f);
+		END LOOP;
+	END IF;
 END
 $$;
 

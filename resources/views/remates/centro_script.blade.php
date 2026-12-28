@@ -60,7 +60,24 @@
 	}
 	// Un botón que ya se oprimió no vuelve a enviar hasta que responda
 	function ocupar(b, promesa) { b.disabled = true; b.setAttribute('aria-busy', 'true'); return promesa.then(function (r) { b.disabled = false; b.removeAttribute('aria-busy'); return r; }); }
-	function recibir(nuevos) { var y = window.scrollY; datos = nuevos; fichas = {}; marcados.forEach(function (id) { if (!datos.filas.some(function (f) { return f.id === id; })) { marcados.delete(id); } }); preparar(); pintar(); window.scrollTo(0, y); }
+	function recibir(nuevos) {
+		var y = window.scrollY, pagaron = [];
+		datos = nuevos; fichas = {};
+		marcados.forEach(function (id) {
+			var f = datos.filas.find(function (x) { return x.id === id; });
+			if (!f || f.grupo === 'RENOVADO') { marcados.delete(id); if (f) { pagaron.push(f.numero); } }
+		});
+		if (pagaron.length) { $('rmPagaron').hidden = false; $('rmPagaron').textContent = (pagaron.length === 1 ? 'El contrato ' + pagaron[0] + ' renovó y salió de remate. Se quitó de la selección.' : 'Los contratos ' + pagaron.join(', ') + ' renovaron y salieron de remate. Se quitaron de la selección.'); }
+		preparar(); pintar(); window.scrollTo(0, y);
+	}
+	// Mientras se prepara el remate, avisa si alguien paga en cualquier sucursal. No interrumpe una ventana abierta: la confirmación también lo comprueba.
+	setInterval(function () {
+		if (!datos.lote || document.hidden || document.querySelector('dialog[open]')) { return; }
+		pedir('centro_remates_datos?pagos=1').then(function (r) {
+			if (r.error || r.pagos === datos.pagos) { return; }
+			pedir('centro_remates_datos').then(function (d) { if (!d.error && !document.querySelector('dialog[open]')) { recibir(d); } });
+		});
+	}, 30000);
 
 	// ---- Encabezado, pasos y tarjetas
 	function preparar() {
@@ -299,7 +316,8 @@
 			};
 			var tres = el('div', 'rm-tres rm-c-' + tono(f), col('Contrato original', [['Fecha', fecha(o.fecha)], ['Capital', pesos(o.capital)], ['Vencía', fecha(o.vence)], ['Tasa', tasa], ['Abonos', pesos(0)], ['Sucursal', d.contrato.sede]]),
 				u ? col('Última renovación', [['Fecha', fecha(u.fecha) + ' (N.º ' + u.numero + ')'], ['Capital', pesos(u.capital), u.capital !== o.capital], ['Vencía', fecha(u.vence)], ['Tasa', tasa], ['Abonos', pesos(u.abonos), u.abonos > 0], ['Pagó', pesos(u.valor) + ' por ' + plural(u.meses, 'mes', 'meses') + ' en ' + u.sede]]) : col('Última renovación', [['Renovaciones', 'Nunca ha renovado']]),
-				col('Hoy', [['Estado', fijos.casos[f.codigo]], ['Capital', pesos(d.contrato.capital), d.contrato.capital != (u ? u.capital : o.capital)], ['Vence', fecha(d.contrato.vence), u ? d.contrato.vence !== u.vence : d.contrato.vence !== o.vence], ['Tasa', tasa], ['Abonos', pesos(d.abonos), d.abonos !== (u ? u.abonos : 0)], ['Artículos', String(d.articulos.length)], ['Sin pagar', tiempo(f)]]));
+				col('Hoy', [['Estado', fijos.casos[f.codigo]], ['Capital', pesos(d.contrato.capital), d.contrato.capital != (u ? u.capital : o.capital)], ['Vence', fecha(d.contrato.vence), u ? d.contrato.vence !== u.vence : d.contrato.vence !== o.vence], ['Tasa', tasa], ['Abonos', pesos(d.abonos), d.abonos !== (u ? u.abonos : 0)], ['Artículos', String(d.articulos.length)], ['Sin pagar', tiempo(f)]].concat(!d.meses ? [] : [['Debe', d.meses.pendientes ? plural(d.meses.pendientes, 'mes', 'meses') + ' (el empezado cuenta)' : 'Al día'],
+					['Meses hábiles', d.meses.habiles === null ? 'No aplica' : d.meses.habiles + (d.meses.habiles ? ', hasta el ' + fecha(d.meses.habiles_hasta) : '')], ['A remate desde', d.meses.remate_desde ? fecha(d.meses.remate_desde) : 'No aplica']])));
 			var fotos = el('div', 'rm-fotos');
 			d.fotos.forEach(function (n) { var a = el('a'), i = el('img'); i.src = base_url('imagenes/C_Imagenes/foto?idCompra=' + f.id + '&n=' + n); i.alt = 'Foto ' + (n || 1) + ' del contrato ' + f.numero; i.loading = 'lazy'; a.href = i.src; a.target = '_blank'; a.rel = 'noopener'; a.append(i); fotos.append(a); });
 			var linea = el('ol', 'rm-linea');
