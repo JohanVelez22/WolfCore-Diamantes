@@ -195,7 +195,8 @@ const medir = (p, raiz) =>
         }
         ver('[39] ' + ruta.replace(/\?.*/, '') + ': nada cortado', !malos.length, malos);
     }
-    const errores = err.concat(otra.err).filter((e) => !/ERR_INTERNET_DISCONNECTED/.test(e));
+    // El 422 es el borrador que una pestaña intenta guardar cuando la otra persona ya confirmó: la base lo rechaza y está bien
+    const errores = err.concat(otra.err).filter((e) => !/ERR_INTERNET_DISCONNECTED|status of 422/.test(e));
     ver('sin errores en el navegador ni en el servidor', !errores.length, errores);
     await otra.b.close();
     await b.close();
