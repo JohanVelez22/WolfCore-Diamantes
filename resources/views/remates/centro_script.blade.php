@@ -288,14 +288,14 @@
 		c.scrollTop = 0;
 		ficha(f.id).then(function (d) {
 			if (d.error) { c.replaceChildren(el('p', 'rm-error', d.error)); return; }
-			var o = d.original, u = d.ultima, col = function (titulo, filas) {
+			var o = d.original, u = d.ultima, tasa = Number(d.contrato.tasa * 100).toLocaleString('es-CO') + ' % mensual', col = function (titulo, filas) {
 				var dl = el('dl');
 				filas.forEach(function (p) { dl.append(el('dt', '', p[0]), el('dd', p[2] ? 'rm-cambio' : '', p[1])); });
 				return el('section', '', el('h3', '', titulo), dl);
 			};
-			var tres = el('div', 'rm-tres rm-c-' + tono(f), col('Contrato original', [['Fecha', fecha(o.fecha)], ['Capital', pesos(o.capital)], ['Vencía', fecha(o.vence)], ['Tasa', Number(d.contrato.tasa * 100).toLocaleString('es-CO') + ' % mensual']]),
-				u ? col('Última renovación', [['Fecha', fecha(u.fecha) + ' (N.º ' + u.numero + ')'], ['Capital', pesos(u.capital), u.capital !== o.capital], ['Vencía', fecha(u.vence)], ['Pagó', pesos(u.valor) + ' por ' + plural(u.meses, 'mes', 'meses') + ' en ' + u.sede]]) : col('Última renovación', [['Renovaciones', 'Nunca ha renovado']]),
-				col('Hoy', [['Estado', fijos.casos[f.codigo]], ['Capital', pesos(d.contrato.capital), d.contrato.capital != (u ? u.capital : o.capital)], ['Vence', fecha(d.contrato.vence), u ? d.contrato.vence !== u.vence : d.contrato.vence !== o.vence], ['Meses sin pagar', f.meses + (f.regla ? ' (la regla pide ' + f.regla + ')' : '')]]));
+			var tres = el('div', 'rm-tres rm-c-' + tono(f), col('Contrato original', [['Fecha', fecha(o.fecha)], ['Capital', pesos(o.capital)], ['Vencía', fecha(o.vence)], ['Tasa', tasa], ['Abonos', pesos(0)], ['Sucursal', d.contrato.sede]]),
+				u ? col('Última renovación', [['Fecha', fecha(u.fecha) + ' (N.º ' + u.numero + ')'], ['Capital', pesos(u.capital), u.capital !== o.capital], ['Vencía', fecha(u.vence)], ['Tasa', tasa], ['Abonos', pesos(u.abonos), u.abonos > 0], ['Pagó', pesos(u.valor) + ' por ' + plural(u.meses, 'mes', 'meses') + ' en ' + u.sede]]) : col('Última renovación', [['Renovaciones', 'Nunca ha renovado']]),
+				col('Hoy', [['Estado', fijos.casos[f.codigo]], ['Capital', pesos(d.contrato.capital), d.contrato.capital != (u ? u.capital : o.capital)], ['Vence', fecha(d.contrato.vence), u ? d.contrato.vence !== u.vence : d.contrato.vence !== o.vence], ['Tasa', tasa], ['Abonos', pesos(d.abonos), d.abonos !== (u ? u.abonos : 0)], ['Artículos', String(d.articulos.length)], ['Sin pagar', tiempo(f)]]));
 			var fotos = el('div', 'rm-fotos');
 			d.fotos.forEach(function (n) { var a = el('a'), i = el('img'); i.src = base_url('imagenes/C_Imagenes/foto?idCompra=' + f.id + '&n=' + n); i.alt = 'Foto ' + (n || 1) + ' del contrato ' + f.numero; i.loading = 'lazy'; a.href = i.src; a.target = '_blank'; a.rel = 'noopener'; a.append(i); fotos.append(a); });
 			var linea = el('ol', 'rm-linea');
@@ -382,6 +382,15 @@
 	$('rmResumen').addEventListener('click', function () { ventanaResumen(false); });
 	$('rmConfirmar').addEventListener('click', function () { ventanaResumen(true); });
 	$('rmAplazarVarios').addEventListener('click', function () { ventanaAplazar(datos.filas.filter(function (f) { return marcados.has(f.id); })); });
+	// Para apartar varios seguidos sin soltar el teclado: escribir el número, Enter lo marca y queda listo para el siguiente
+	$('rmBuscar').addEventListener('keydown', function (e) {
+		if (e.key !== 'Enter') { return; }
+		e.preventDefault(); clearTimeout(espera); filtro.texto = this.value; visibles = PAGINA; pintar();
+		var f = lista.length === 1 && this.value.trim() !== '' ? lista[0] : null;
+		if (!f || !puedeAplazar(f)) { $('rmBuscarNota').textContent = f ? 'El contrato ' + f.numero + ' no se puede marcar.' : lista.length ? 'Hay ' + lista.length + ' contratos. Escriba el número completo para marcar uno.' : 'No se encontró.'; return; }
+		var si = !marcados.has(f.id); marcados[si ? 'add' : 'delete'](f.id); pintar(); guardarSolo(); this.select();
+		$('rmBuscarNota').textContent = 'Contrato ' + f.numero + (si ? ' marcado.' : ' sin marcar.');
+	});
 	$('rmVerMas').addEventListener('click', function () { visibles += PAGINA; pintar(); });
 	$('rmTodos').addEventListener('change', function () { var si = this.checked; lista.slice(0, visibles).filter(puedeAplazar).forEach(function (f) { marcados[si ? 'add' : 'delete'](f.id); }); pintar(); guardarSolo(); });
 	var CAMPOS = { rmVer: 'ver', rmBuscar: 'texto', rmCategoria: 'categoria', rmOrden: 'orden', rmMotivo: 'motivo', rmDesde: 'desde', rmHasta: 'hasta', rmMin: 'min', rmMax: 'max' }, espera;

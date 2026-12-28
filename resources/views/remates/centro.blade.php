@@ -10,14 +10,14 @@
 				<div><h1>Centro de Remates</h1><strong>{{ $sede }}</strong></div>
 				<ol class="rm-pasos" id="rmPasos"><li><strong>Preparar y revisar</strong></li><li><strong>Aplazar excepciones</strong></li><li><strong>Confirmar remate</strong></li></ol>
 			</div>
-			<div class="rm-cabeza"><div id="rmFechaCaja"><label for="rmFecha">Fecha de evaluación</label><input type="date" class="form-control" id="rmFecha"></div><dl id="rmCabeza"></dl><button type="button" class="btn rm-boton rm-suave" id="rmActualizar"><i class="fa fa-rotate" aria-hidden="true"></i> <span></span></button></div>
+			<div class="rm-cabeza"><div id="rmFechaCaja"><label for="rmFecha">Evaluar al</label><input type="date" class="form-control" id="rmFecha"></div><dl id="rmCabeza"></dl><button type="button" class="btn rm-boton rm-suave" id="rmActualizar"><i class="fa fa-rotate" aria-hidden="true"></i> <span></span></button></div>
 			<div class="rm-aviso" id="rmPrevia" hidden>
 				<p id="rmPreviaT"></p>
 				<button type="button" class="btn btn-primary rm-boton" id="rmPreparar"><i class="fa fa-play" aria-hidden="true"></i> Preparar remate</button>
 			</div>
 			<div class="rm-tarjetas" id="rmTarjetas" role="group" aria-label="Filtrar por estado"></div>
 			<div class="rm-filtros">
-				<div><label for="rmBuscar">Buscar</label><input type="search" class="form-control" id="rmBuscar" autocomplete="off" placeholder="Contrato, cédula, nombre o artículo"></div>
+				<div><label for="rmBuscar">Buscar</label><input type="search" class="form-control" id="rmBuscar" autocomplete="off" placeholder="Contrato, cédula, nombre o artículo" aria-describedby="rmBuscarNota"></div>
 				<div><label for="rmVer">Mostrar</label>
 					<select class="form-control" id="rmVer">
 						<option value="">Lo que pide decisión</option>
@@ -37,7 +37,7 @@
 				<div><label for="rmMotivo">Motivo del aplazamiento</label><select class="form-control" id="rmMotivo"><option value="">Todos</option></select></div>
 				<div class="align-self-end"><button type="button" class="btn rm-boton rm-suave w-100" id="rmLimpiar">Quitar filtros</button></div>
 			</div>
-			<div class="rm-cuenta"><p id="rmCuenta" role="status" aria-live="polite"></p><div class="rm-acciones"><button type="button" class="btn rm-boton rm-suave" id="rmElegibles"></button><button type="button" class="btn rm-boton rm-suave" id="rmBorrador">Guardar borrador</button></div></div>
+			<div class="rm-cuenta"><div><p id="rmCuenta" role="status" aria-live="polite"></p><p><span id="rmBuscarNota" role="status">Número y Enter: marca uno.</span> <span id="rmGuardado"></span></p></div><div class="rm-acciones"><button type="button" class="btn rm-boton rm-suave" id="rmElegibles"></button><button type="button" class="btn rm-boton rm-suave" id="rmBorrador">Guardar borrador</button></div></div>
 			<table class="rm-tabla" aria-describedby="rmCuenta">
 				<caption class="sr-only">Contratos del remate</caption>
 				<thead><tr><th scope="col"><input type="checkbox" id="rmTodos" aria-label="Marcar todos los que se muestran"></th><th scope="col">Contrato</th><th scope="col">Cliente</th><th scope="col">Artículo</th><th scope="col" class="rm-num">Capital</th><th scope="col">Sin pagar</th><th scope="col">Estado</th><th scope="col">Acción</th></tr></thead>
@@ -46,7 +46,7 @@
 			<div class="text-center mt-3"><button type="button" class="btn rm-boton rm-suave" id="rmVerMas" hidden></button></div>
 			<p class="mt-3" id="rmOtros" hidden></p>
 			<div class="rm-barra">
-				<p><strong id="rmMarcados"></strong><span class="rm-guardado d-block" id="rmGuardado"></span></p>
+				<p><strong id="rmMarcados"></strong></p>
 				<button type="button" class="btn btn-warning rm-boton" id="rmAplazarVarios" hidden>Aplazar seleccionados</button>
 				<button type="button" class="btn rm-boton rm-suave" id="rmResumen">Revisar resumen</button>
 				<button type="button" class="btn btn-success rm-boton" id="rmConfirmar" @if (! $puedeConfirmar) data-sin-permiso="1" @endif><i class="fa fa-check" aria-hidden="true"></i> Confirmar remate</button>

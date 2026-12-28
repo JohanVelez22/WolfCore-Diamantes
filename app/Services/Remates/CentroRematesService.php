@@ -216,7 +216,9 @@ class CentroRematesService
         return [
             'contrato' => $c, 'estado' => $estado, 'articulos' => $articulos, 'aplazamientos' => array_reverse($aplazamientos), 'linea' => $linea,
             'original' => ['fecha' => $c->original, 'capital' => (float) $capitalOriginal, 'vence' => $c->vence_original],
-            'ultima' => $ultima === null ? null : ['numero' => $ultima->numero, 'fecha' => $ultima->fecha, 'capital' => (float) $capitalUltima, 'vence' => $ultima->vence, 'valor' => (float) $ultima->valor, 'meses' => (int) $ultima->meses, 'sede' => $ultima->otra_sede ?? $c->sede],
+            'ultima' => $ultima === null ? null : ['numero' => $ultima->numero, 'fecha' => $ultima->fecha, 'capital' => (float) $capitalUltima, 'vence' => $ultima->vence, 'valor' => (float) $ultima->valor, 'meses' => (int) $ultima->meses, 'sede' => $ultima->otra_sede ?? $c->sede,
+                'abonos' => (float) array_sum(array_map(fn (stdClass $a): float => $a->fecha > $ultima->fecha ? 0.0 : (float) $a->valor, $abonos))],
+            'abonos' => (float) array_sum(array_map(fn (stdClass $a): float => (float) $a->valor, $abonos)),
             'renovaciones' => count($prorrogas), 'fotos' => $this->fotos($negocio, $id),
         ];
     }

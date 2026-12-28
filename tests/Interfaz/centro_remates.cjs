@@ -91,6 +91,13 @@ const medir = (p, raiz) =>
     ver('con el teclado se abre la ventana', await p.isVisible('#rmVAplazar[open]'));
     await p.keyboard.press('Escape');
     ver('al cerrar, el foco vuelve al botón', (await p.evaluate(() => document.activeElement.textContent)) === 'Aplazar');
+    const numero = (await p.locator('#rmFilas .rm-numero').first().innerText()).replace(/\D/g, '');
+    await p.fill('#rmBuscar', numero);
+    await p.press('#rmBuscar', 'Enter');
+    ver('escribir el número y Enter marca el contrato', /: 1 contrato,/.test(await p.innerText('#rmMarcados')) && /marcado/.test(await p.innerText('#rmBuscarNota')), await p.innerText('#rmBuscarNota'));
+    await p.press('#rmBuscar', 'Enter');
+    await p.fill('#rmBuscar', '');
+    await p.press('#rmBuscar', 'Enter');
 
     // ---- [27] borrador
     const cajas = p.locator('#rmFilas input[type=checkbox]');
