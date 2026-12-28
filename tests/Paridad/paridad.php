@@ -52,6 +52,10 @@ $resultados = [];
 /** @return array{codigo: int, cabeceras: array<string, string>, cuerpo: string, cookies: array<string, string>} */
 function pedir(string $metodo, string $url, array $cookies = [], array $datos = [], array $extra = []): array
 {
+    // Las rutas de dinero exigen el campo que agrega seguridad.js; cada envío lleva uno distinto (WCD-SEC-016)
+    if ($metodo === 'POST' && $datos && preg_match('#/guardar_(compras|renovacion|retroventa|retroventa_vencida)$#', $url)) {
+        $datos += ['dl_envio' => vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex(random_bytes(16)), 4))];
+    }
     $ch = curl_init($url);
     $cab = [];
     curl_setopt_array($ch, [

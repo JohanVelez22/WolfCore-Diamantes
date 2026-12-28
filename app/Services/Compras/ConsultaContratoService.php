@@ -30,13 +30,21 @@ class ConsultaContratoService
      */
     public function buscar(string $texto, int $negocio, int $tipo, bool $soloAbiertos): array
     {
-        $condicion = $soloAbiertos ? ' AND c.fk_estado_compra IN (1, 8)' : '';
+        $condicion = $soloAbiertos ? ' AND c.fk_estado_compra IN (1, 8) AND c.compra_estado' : '';
         $valores = [$negocio, $tipo];
         $orden = '(c.fk_estado_compra IN (1, 8)) DESC, c.compra_fechaco DESC, c.compra_id DESC';
         if (ctype_digit($texto)) {
-            $condicion .= " AND (c.compra_compra::text = ? OR p.persona_cedula LIKE ? || '%')";
+            if ($soloAbiertos || strlen($texto) < 3) {
+                $condicion .= " AND (c.compra_compra::text = ? OR p.persona_cedula LIKE ? || '%')";
+                array_push($valores, $texto, $texto);
+            } else {
+                // Un camino por el número y otro por el documento, cada uno con su índice: el OR entre las dos tablas recorría todos los contratos de la sede
+                $condicion .= " AND c.compra_id IN (SELECT n.compra_id FROM dipei.compra n WHERE n.fk_negocio = ? AND n.fk_tipo_compra = ? AND n.compra_compra = ?::integer
+                    UNION ALL SELECT k.compra_id FROM dipei.persona d JOIN dipei.compra k ON k.fk_persona = d.persona_id WHERE d.persona_cedula LIKE ? || '%' AND k.fk_negocio = ? AND k.fk_tipo_compra = ?)";
+                array_push($valores, $negocio, $tipo, (string) (int) $texto === $texto && (int) $texto <= 2147483647 ? (int) $texto : -1, $texto, $negocio, $tipo);
+            }
             $orden = "c.compra_compra::text = ? DESC, $orden";
-            array_push($valores, $texto, $texto, $texto);
+            $valores[] = $texto;
         } else {
             foreach (array_slice(preg_split('/\s+/u', $texto, -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 4) as $palabra) {
                 $condicion .= " AND concat_ws(' ', p.persona_nombre, p.persona_apellido, p.persona_cedula) ILIKE ?";

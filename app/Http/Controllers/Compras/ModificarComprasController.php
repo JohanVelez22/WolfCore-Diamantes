@@ -72,6 +72,8 @@ class ModificarComprasController extends Controller
         $post = $request->request;
         if (empty($post->all()['compra'] ?? null) || empty($post->all()['tipo'] ?? null)) {
             $respuesta = ['error' => csp_script(' contrato_no_enviado();')];
+        } elseif (! $this->puedeConsultar($post->get('tipo'))) {
+            return Respuestas::denegar($request, 'dashboard');
         } else {
             $fila = $this->modificar->compra($post->get('compra'), $this->sesion->get('negocioId'), $post->get('tipo'));
             $respuesta = $fila ? [
@@ -121,6 +123,12 @@ class ModificarComprasController extends Controller
         $inactivar = $cantidadDetalles > 0 ? implode(',', self::articulosMarcados($post->all())) : '';
         $idCompra = $post->get('idCompra');
         $tipoCompra = $post->get('tipo_compra');
+        // El permiso y las reglas son los del tipo guardado, no los del tipo que envía el formulario (WCD-SEC-016)
+        if ($this->modificar->tipo($idCompra, $this->sesion->get('negocioId')) !== (int) $tipoCompra) {
+            $this->sesion->flash('error', 'La compra no es del tipo de esta pantalla. No se registró ningún cambio.');
+
+            return Respuestas::redirigir(self::RUTA_TIPO[(int) $tipoCompra] ?? 'dashboard');
+        }
         $valorTotal = str_replace(['.', ','], '', (string) $post->get('Valor_Compra'));
         $articulos = $cantidadDetalles > 0 ? $this->compras->detalle($post->all(), $tipoCompra) : null;
         try {
@@ -358,9 +366,8 @@ class ModificarComprasController extends Controller
         if (in_array($tipoCompra, [2, 5], false)) {
             $idPersona = $this->sesion->get('negocioPer');
         } else {
-            $idPersona = empty($campo('idCliente')) ? 0 : $campo('idCliente');
             $cedula = $campo('Cedula_Cliente');
-            $datosPersona = [
+            $idPersona = $this->compras->guardarClienteContrato($campo('idCliente'), [
                 'persona_cedula' => $cedula,
                 'persona_nombre' => strtoupper((string) $campo('Nombres_Cliente')),
                 'persona_apellido' => strtoupper((string) $campo('Apellidos_Cliente')),
@@ -369,17 +376,7 @@ class ModificarComprasController extends Controller
                 'persona_telefono' => empty($campo('Telefono_Cliente')) ? '' : $campo('Telefono_Cliente'),
                 'persona_email' => empty($campo('Email_Cliente')) ? '' : $campo('Email_Cliente'),
                 'documento_tipo' => strpos((string) $cedula, '-') ? '2' : '1',
-            ];
-            if (! empty($idPersona) && $idPersona > 0) {
-                $this->compras->actualizarCliente($idPersona, $datosPersona);
-            } else {
-                $idPersona = $this->compras->idCliente($cedula);
-                if ($idPersona == null) {
-                    $idPersona = $this->compras->crearCliente($datosPersona);
-                } else {
-                    $this->compras->actualizarCliente($idPersona, $datosPersona);
-                }
-            }
+            ]);
         }
 
         return [
@@ -391,13 +388,21 @@ class ModificarComprasController extends Controller
         ];
     }
 
+    /** El permiso de Modificar del tipo o, donde existe, el modo revisión: la respuesta trae los datos del cliente. */
+    private function puedeConsultar(mixed $tipo): bool
+    {
+        $permiso = self::PERMISO_TIPO[(int) $tipo] ?? null;
+
+        return $permiso !== null && (app(Permisos::class)->tiene($permiso) || (isset(Revision::PANTALLAS[$permiso]) && Revision::disponible()));
+    }
+
     /**
      * Modo revisión (WCD-REQ-003): sin el permiso del tipo de compra, en el diseño nuevo y con la bandeja prendida. Se revisa
      * el permiso del tipo (no solo cualquiera de 43-47) para que nadie aplique directo lo que abrió en revisión.
      */
     private function enRevision(Request $request): bool
     {
-        $permiso = [1 => 43, 3 => 44, 4 => 45, 2 => 46, 5 => 47][(int) $request->request->get('tipo_compra')] ?? null;
+        $permiso = self::PERMISO_TIPO[(int) $request->request->get('tipo_compra')] ?? null;
 
         return Revision::activa($request) || ($permiso !== null && Revision::disponible() && ! app(Permisos::class)->tiene($permiso));
     }

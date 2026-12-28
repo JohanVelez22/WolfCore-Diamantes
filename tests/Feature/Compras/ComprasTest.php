@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Compras;
 
+use App\Http\Middleware\EnvioUnico;
 use App\Services\Clientes\ClientesService;
 use App\Services\Compras\ComprasService;
 use App\Support\CodeIgniter\SesionCi;
@@ -28,6 +29,7 @@ class ComprasTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->withoutMiddleware(EnvioUnico::class); // El envío único se prueba en EnvioUnicoTest
         $this->carpeta = sys_get_temp_dir().DIRECTORY_SEPARATOR.'wolfcore_compras_'.bin2hex(random_bytes(4));
         $this->fotos = $this->carpeta.'_publica';
         mkdir($this->carpeta);
@@ -127,6 +129,37 @@ class ComprasTest extends TestCase
             $this->guardar(['tipo_compra' => $tipo])->assertHeader('Refresh', '0;url=http://wolfcore.test/dashboard');
         }
         $this->assertSame([], $falso->llamadas);
+    }
+
+    /** El número automático lo pone el sistema; el contrato de origen solo existe en las compras vencidas (WCD-SEC-016). */
+    public function test_el_numero_y_el_origen_no_se_toman_del_formulario(): void
+    {
+        $falso = $this->falso(resultado: 990500);
+        $this->guardar(['Numero_Compra' => '5000000', 'Compra_Origen' => '12']);
+        $this->assertSame(['777', null, 'false'], [$falso->parametros[4], $falso->parametros[13], $falso->parametros[14]]);
+    }
+
+    public function test_un_contrato_no_entra_como_compra_vencida_para_saltarse_la_fecha(): void
+    {
+        $falso = $this->falso(resultado: 990500);
+        $this->guardar(['compraVencida' => 'true', 'Fecha_Compra' => '2020-01-01']);
+        $this->assertSame('Su usuario no puede registrar compras vencidas de este tipo.', $this->aviso());
+        $this->assertSame([], $falso->llamadas);
+    }
+
+    public function test_el_id_de_otro_cliente_no_cambia_sus_datos(): void
+    {
+        $falso = $this->falso(resultado: 990500);
+        $this->guardar(['idCliente' => '9']);
+        $this->assertSame(['5'], $falso->actualizados);
+        $this->assertSame('5', $falso->parametros[0]);
+        $ajax = ['X-Requested-With' => 'XMLHttpRequest'];
+        $this->conSesion()->post('/compras/C_GuardarCompras/actualizarDatosCliente', ['csrf_diamond' => 'ficha', 'idCliente' => '9', 'cedula' => '123', 'nombre' => 'X'], $ajax)
+            ->assertStatus(422);
+        $this->assertSame(['5'], $falso->actualizados);
+        $this->conSesion()->post('/compras/C_GuardarCompras/actualizarDatosCliente', ['csrf_diamond' => 'ficha', 'idCliente' => '9', 'cedula' => '999', 'nombre' => 'X'], $ajax)
+            ->assertOk()->assertExactJson(['respuesta' => 'ok']);
+        $this->assertSame(['5', '9'], $falso->actualizados);
     }
 
     public function test_aviso_de_validacion_conserva_el_precontrato(): void
@@ -300,6 +333,29 @@ class ComprasTest extends TestCase
                 $this->precontrato = $datos;
             }
 
+            /** @var array<int|string, string> cédulas guardadas por persona_id */
+            public array $cedulas = ['5' => '123', '9' => '999'];
+
+            /** @var list<mixed> */
+            public array $actualizados = [];
+
+            public function numeroContrato(int $tipoCompra, mixed $negocio): int
+            {
+                return 777;
+            }
+
+            public function cedulaCliente(mixed $idPersona): ?string
+            {
+                return $this->cedulas[$idPersona] ?? null;
+            }
+
+            public function idCliente(mixed $cedula): ?string
+            {
+                $id = array_search($cedula, $this->cedulas, true);
+
+                return $id === false ? null : (string) $id;
+            }
+
             public function eliminarPrecontrato(mixed $idTemporal, mixed $tipoCompra): void
             {
                 $this->llamadas[] = 'precontrato';
@@ -308,6 +364,7 @@ class ComprasTest extends TestCase
             public function actualizarCliente(mixed $idPersona, array $datos): void
             {
                 $this->llamadas[] = 'cliente';
+                $this->actualizados[] = (string) $idPersona;
             }
 
             public function guardarCompra(array $parametros, ?array $articulos, mixed $tipoCompra): int|string

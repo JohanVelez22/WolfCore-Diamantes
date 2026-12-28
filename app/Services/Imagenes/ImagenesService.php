@@ -42,7 +42,7 @@ class ImagenesService
      */
     public function ultimoNumero(string $carpeta, int $idCompra): int
     {
-        $maximo = 0;
+        $maximo = -1; // Sin fotos la primera es la 0 (<id>_.jpg), como al crear el contrato
         foreach (glob($carpeta."/{$idCompra}_*.jpg") ?: [] as $archivo) {
             if (preg_match("/{$idCompra}_(\\d*)\\.jpg$/", $archivo, $m)) {
                 $maximo = max($maximo, isset($m[1]) ? intval($m[1]) : 0);
@@ -50,6 +50,26 @@ class ImagenesService
         }
 
         return $maximo;
+    }
+
+    /**
+     * Aparta el siguiente nombre libre después de $maximo creando el archivo vacío: si otra persona sube una foto de la
+     * misma compra a la vez, cada una queda con su número y ninguna tapa a la otra (WCD-FIX-033).
+     *
+     * @return array{int, string} número y nombre del archivo
+     */
+    public function apartarNombre(string $carpeta, int $idCompra, int $maximo): array
+    {
+        do {
+            $maximo++;
+            $nombre = $maximo === 0 ? "{$idCompra}_.jpg" : "{$idCompra}_{$maximo}.jpg";
+            $apartado = @fopen($carpeta.'/'.$nombre, 'x');
+        } while ($apartado === false && file_exists($carpeta.'/'.$nombre));
+        if ($apartado !== false) {
+            fclose($apartado);
+        }
+
+        return [$maximo, $nombre];
     }
 
     /**

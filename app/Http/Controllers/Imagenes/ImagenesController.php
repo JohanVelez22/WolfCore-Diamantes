@@ -76,8 +76,6 @@ class ImagenesController extends Controller
                 if (! $archivo instanceof UploadedFile || $archivo->getClientOriginalName() === '') {
                     continue;
                 }
-                $siguiente = $maximo + 1;
-                $nombre = ($siguiente == 1) ? "{$idCompra}_.jpg" : "{$idCompra}_{$siguiente}.jpg";
                 $motivo = '';
                 if (! ImagenesService::imagenValida($archivo->getPathname(), $archivo->getError(), $motivo, ! $archivo->isValid())) {
                     Log::error("Imagen rechazada para la compra {$idCompra}: {$motivo}.");
@@ -85,11 +83,14 @@ class ImagenesController extends Controller
 
                     continue;
                 }
+                [$maximo, $nombre] = $this->imagenes->apartarNombre($carpeta, $idCompra, $maximo);
                 try {
                     $archivo->move($carpeta, $nombre);
-                    $maximo = $siguiente;
                     $this->sesion->flash('ok', 'Imagen almacenada correctamente.');
                 } catch (FileException) {
+                    if (@filesize($carpeta.'/'.$nombre) === 0) {
+                        @unlink($carpeta.'/'.$nombre); // el nombre apartado quedó vacío
+                    }
                     Log::error("Error al mover {$nombre} con move_uploaded_file().");
                     $this->sesion->flash('alerta', 'Error al subir la imagen.');
                 }

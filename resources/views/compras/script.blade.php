@@ -31,7 +31,7 @@
 		if (typeof estado2 !== 'undefined' && estado2 == 'exito') {
 			swal('¡Modificado!', 'La modificación se guardó correctamente.', 'success')
 		}
-		SubGrupo.ajaxSubgrupo('{!! base_url() !!}consultar_subgrupo', 1, 3, 47);
+		if ($('#subgrupo1').length) { SubGrupo.ajaxSubgrupo('{!! base_url() !!}consultar_subgrupo', 1, 3, 47); }
 		//La búsqueda del cliente por cédula la hace consultaClientes.js (ruta consultarCliente);
 		//aquí se llamaba además a 'consultar_clientes', una ruta que no existe (404 en cada búsqueda).
 		$(function () {
@@ -333,7 +333,7 @@
 			});
 			if (!bool) {
 				enviarPrecontrato(idCliente);
-				actualizarDatosCliente(idCliente, idCiudad, nombres, apellidos, direccion, telefono, email);
+				actualizarDatosCliente(idCliente, cedula, idCiudad, nombres, apellidos, direccion, telefono, email);
 			} else {
 				swal('Faltan datos', 'Complete los campos obligatorios (marcados en rojo) antes de continuar.', 'warning');
 			}
@@ -342,11 +342,11 @@
 	});
 
 	// Modifica los datos del cliente por si se llega a actualizar alguno, no modifica ni la cedula ni la fecha de creación del cliente y tampoco el tipo de documento
-	function actualizarDatosCliente(idCliente, idCiudad, nombre, apellido, direccion, telefono, email) {
+	function actualizarDatosCliente(idCliente, cedula, idCiudad, nombre, apellido, direccion, telefono, email) {
 		$.ajax({
 			type: 'post',
 			url: base_url() + 'compras/C_GuardarCompras/actualizarDatosCliente',
-			data: { idCliente, idCiudad, nombre, apellido, direccion, telefono, email }
+			data: { idCliente, cedula, idCiudad, nombre, apellido, direccion, telefono, email }
 		}).done(function (data) {
 		});
 	}
@@ -980,7 +980,7 @@
 			}
 		});
 		$(function () {
-			$('#comprasVigentesProrrogasRetiros').on('blur change', '#compra_compra', function () {
+			$('#comprasVigentesProrrogasRetiros').on('change', '#compra_compra', function () {
 				var compra_numero = $("#compra_compra").val();
 				var tipo_compra = $("#tipo_compra").val();
 				var negocioId = $("#negocio_id").val() ?? null;
@@ -1031,7 +1031,7 @@
 			}
 		});
 		$(function () {
-			$('#comprasVigentesProrrogasRetiros').on('blur change', '#compra_compra', function () {
+			$('#comprasVigentesProrrogasRetiros').on('change', '#compra_compra', function () {
 				var compra_numero = $("#compra_compra").val();
 				var tipo_compra = $("#tipo_compra").val();
 				operarCompraVigente(compra_numero, tipo_compra);
@@ -1080,7 +1080,7 @@
 			}
 		});
 		$(function () {
-			$('#comprasAlmacenVentas').on('blur change', '#compra_compra', function () {
+			$('#comprasAlmacenVentas').on('change', '#compra_compra', function () {
 				var compra_numero = $("#compra_compra").val();
 				var tipo_compra = $("#tipo_compra").val();
 				ventaCompraAlmacen(compra_numero, tipo_compra);
@@ -1115,7 +1115,7 @@
 			}
 		});
 		$(function () {
-			$('#comprasAlmacenVentas').on('blur change', '#compra_compra', function () {
+			$('#comprasAlmacenVentas').on('change', '#compra_compra', function () {
 				var compra_numero = $("#compra_compra").val();
 				var tipo_compra = $("#tipo_compra").val();
 				ventaCompraAlmacen(compra_numero, tipo_compra);
@@ -1174,7 +1174,7 @@
 			}
 		});
 		$(function () {
-			$('#comprasAlmacenAbonos').on('blur change', '#compra_compra', function () {
+			$('#comprasAlmacenAbonos').on('change', '#compra_compra', function () {
 				var compra_numero = $("#compra_compra").val();
 				var tipo_compra = $("#tipo_compra").val();
 				abonoCompraAlmacen(compra_numero, tipo_compra);

@@ -72,6 +72,15 @@ const ver = (t, ok, d = '') => {
         await pag.waitForTimeout(700);
     };
 
+    // Espera hasta 5 s a que la base tenga el valor: con el equipo ocupado, la página puede terminar de guardar después
+    const llega = async (consulta, valor) => {
+        for (let i = 0; i < 25; i++) {
+            if (sql(consulta) === valor) return true;
+            await q.waitForTimeout(200);
+        }
+        return false;
+    };
+
     const buscar = async (pag, k) => {
         await pag.goto(B + 'renovacion_compras?limpiarSessionStorage=ok', { waitUntil: 'networkidle' });
         await pag.fill('#rnTexto', k.numero);
@@ -91,6 +100,8 @@ const ver = (t, ok, d = '') => {
         const nav = q.waitForNavigation({ waitUntil: 'load', timeout: 15000 }).catch(() => 0);
         await q.locator('.swal-overlay--show-modal .swal-button--confirm').click();
         await nav;
+        await q.waitForLoadState('networkidle'); // con el equipo ocupado, la carga de la página anterior también contaba
+        await q.waitForTimeout(300);
     };
     const jefe = await abrir({ ...opciones, usuario: 'prueba.admin' });
     const q = jefe.p;
@@ -205,7 +216,7 @@ const ver = (t, ok, d = '') => {
     await q.waitForTimeout(400);
     await q.locator('label:has(input[name="medio_pago"][value="BANCO"])').first().click();
     await enviar(q);
-    ver('por banco: al banco entran $170.000', sql(`select round(k.caja_valor_banco) from dipei.prorroga p join dipei.caja k on k.caja_id=p.fk_caja where p.fk_compra=${d.id}`) === '170000', await aviso(q));
+    ver('por banco: al banco entran $170.000', await llega(`select round(k.caja_valor_banco) from dipei.prorroga p join dipei.caja k on k.caja_id=p.fk_caja where p.fk_compra=${d.id}`, '170000'), await aviso(q));
     await cerrar(q);
 
     // ------------------------------------------------------------ 4. en el retiro
@@ -227,7 +238,7 @@ const ver = (t, ok, d = '') => {
     await q.goto(B + 'peticiones', { waitUntil: 'networkidle' });
     await aprobar(deRetiro, DIAS);
     await confirmarAprobar();
-    ver('y el administrador también da los días', sql(`select dias_gracia||'|'||to_char(vence,'DD/MM/YYYY') from dipei.retiro_descuento where fk_compra=${e.id}`) === `${DIAS}|${HASTA}`, await aviso(q));
+    ver('y el administrador también da los días', await llega(`select dias_gracia||'|'||to_char(vence,'DD/MM/YYYY') from dipei.retiro_descuento where fk_compra=${e.id}`, `${DIAS}|${HASTA}`), await aviso(q));
 
     const errores = [...caja.err, ...jefe.err].filter((x) => !/Failed to load resource|favicon/.test(x));
     ver('sin errores de JavaScript ni del servidor', errores.length === 0, errores.join(' | '));

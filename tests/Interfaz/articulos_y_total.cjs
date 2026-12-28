@@ -1,7 +1,7 @@
 /**
  * WCD-FIX-015 y WCD-UX-015: reconteo de artículos y dinero, y su camino completo.
  * Anillo 100.000, televisor 200.000 y cadena 300.000; se quita el televisor (2 por 400.000) y se agrega un reloj de
- * 80.000 (3 por 480.000). Revisa precontrato, rechazo sin guardar, contrato, consulta, caja, inventario e impresión.
+ * 80.000 (3 por 480.000); la cadena pasa a 320.000 (500.000); se quitan y recuperan el primero, el último y el del medio. Revisa precontrato, rechazo sin guardar, contrato, consulta, caja, inventario e impresión.
  *
  *   node tests/Interfaz/articulos_y_total.cjs            diseño nuevo
  *   ACTUAL=1 node tests/Interfaz/articulos_y_total.cjs   diseño de siempre
@@ -132,7 +132,27 @@ const ver = (t, ok, d = '') => {
     await fila(1).locator('[name^=Valor_Articulo]').fill('310000');
     t = await pie();
     ver('editar un valor', /\$ 490\.000/.test(t), t);
-    await fila(1).locator('[name^=Valor_Articulo]').fill('300000');
+    await fila(1).locator('[name^=Valor_Articulo]').fill('320000');
+    t = await pie();
+    ver('cadena a 320.000: 3 por 500.000', /Artículos registrados 3 Valor total \$ 500\.000 Todos/.test(t), t);
+    // Quitar el primero, el último y varios seguidos, y recuperar cada uno en su lugar
+    const completos = await tabla();
+    const deshacer = async () => {
+        await p.click('#avisoQuitado button');
+        await p.waitForTimeout(500);
+    };
+    for (const [cual, i, queda] of [
+        ['el primero', 0, '400\\.000'],
+        ['el último', 2, '420\\.000'],
+        ['el del medio', 1, '180\\.000'],
+    ]) {
+        await fila(i).locator('[id=EliminarFila]').click();
+        t = await pie();
+        ver(`quitar ${cual}`, new RegExp(`Artículos registrados 2 Valor total \\$ ${queda}`).test(t), t);
+        await deshacer();
+        t = await pie();
+        ver('  y recuperarlo en su lugar', /\$ 500\.000/.test(t) && JSON.stringify(await tabla()) === JSON.stringify(completos), t + JSON.stringify(await tabla()));
+    }
     d = await tabla();
     ver('numeración seguida', d.map((x) => x.split('|').pop()).join() === 'Valor_Articulo1,Valor_Articulo2,Valor_Articulo3', d.join('  '));
     // precontrato
@@ -145,9 +165,9 @@ const ver = (t, ok, d = '') => {
         `select compra_valactual::int||'|'||json_array_length(deco_tmp::json->'Articulos')||'|'||(select string_agg(a->>'detalle'||'='||(a->>'valor'),',') from json_array_elements(deco_tmp::json->'Articulos') a) from dipei.compra_tmp join dipei.persona on persona_id=fk_persona where persona_cedula='${ced}'`,
     );
     ver(
-        'precontrato 3 por 480.000',
-        r.split('|').slice(0, 2).join() === '480000,3' &&
-            r.split('|')[2].replace(/(\d),(\d{3})/g, '$1$2') === 'ANILLO=100000,CADENA=300000,RELOJ=80000',
+        'precontrato 3 por 500.000',
+        r.split('|').slice(0, 2).join() === '500000,3' &&
+            r.split('|')[2].replace(/(\d),(\d{3})/g, '$1$2') === 'ANILLO=100000,CADENA=320000,RELOJ=80000',
         r,
     );
     ver('el precontrato no toca el inventario', inv === deco());
@@ -158,7 +178,7 @@ const ver = (t, ok, d = '') => {
     }, id);
     await p.waitForTimeout(2500);
     t = await pie();
-    ver('precontrato retomado', /Artículos registrados 3 Valor total \$ 480\.000 Todos/.test(t), t + JSON.stringify(await tabla()));
+    ver('precontrato retomado', /Artículos registrados 3 Valor total \$ 500\.000 Todos/.test(t), t + JSON.stringify(await tabla()));
     // envío que no coincide: no guarda, conserva el formulario y el precontrato
     const compras = () => sql(`select count(*) from dipei.compra join dipei.persona on persona_id=fk_persona where persona_cedula='${ced}'`);
     const enviar = async () => {
@@ -223,7 +243,7 @@ const ver = (t, ok, d = '') => {
         let n = await p.locator('#tablaArticulos tbody tr').count();
         if (n === 2) {
             const x = await tabla();
-            if (!/CADENA/.test(x.join())) await llenar(1, 'CADENA', '300000', 7);
+            if (!/CADENA/.test(x.join())) await llenar(1, 'CADENA', '320000', 7);
             await agregar();
             await grupo(2, '3');
             await llenar(2, 'RELOJ', '80000', 3);
@@ -233,10 +253,10 @@ const ver = (t, ok, d = '') => {
                 .evaluate((e) => {
                     e.disabled = false;
                 });
-            await llenar(1, 'CADENA', '300000', 7);
+            await llenar(1, 'CADENA', '320000', 7);
         }
         t = await pie();
-        ver('  corregido: 3 por 480.000', /Artículos registrados 3 Valor total \$ 480\.000 Todos/.test(t), t + JSON.stringify(await tabla()));
+        ver('  corregido: 3 por 500.000', /Artículos registrados 3 Valor total \$ 500\.000 Todos/.test(t), t + JSON.stringify(await tabla()));
     }
     await enviar();
     await p.waitForTimeout(800);
@@ -244,11 +264,11 @@ const ver = (t, ok, d = '') => {
         `select compra_id||'|'||compra_compra||'|'||compra_valactual::int||'|'||compra_valorico::int from dipei.compra join dipei.persona on persona_id=fk_persona where persona_cedula='${ced}'`,
     );
     const [cid, num, va, vi] = r.split('|');
-    ver('contrato guardado por 480.000', va === '480000' && vi === '480000', r);
+    ver('contrato guardado por 500.000', va === '500000' && vi === '500000', r);
     r = sql(
         `select string_agg(deco_conse||':'||trim(deco_descrip)||'='||deco_valor::int||'/'||coalesce(deco_peso::text,''),',' order by deco_conse) from dipei.deco where fk_compra=${cid} and deco_estado`,
     );
-    ver('artículos en inventario', /^1:ANILLO=100000\/5[.0]*,2:CADENA=300000\/7[.0]*,3:RELOJ=80000\/3[.0]*$/.test(r), r);
+    ver('artículos en inventario', /^1:ANILLO=100000\/5[.0]*,2:CADENA=320000\/7[.0]*,3:RELOJ=80000\/3[.0]*$/.test(r), r);
     const pide = (ruta, datos) =>
         p.evaluate(
             ({ u, d }) =>
@@ -260,7 +280,7 @@ const ver = (t, ok, d = '') => {
             { u: B + ruta, d: datos },
         );
     r = JSON.parse(await pide('compras/C_ConsultaCompras/consultarDetallesCompra', { compra: cid }));
-    ver('consulta', r.length === 3 && r.reduce((a, x) => a + Number(x.valor), 0) === 480000, JSON.stringify(r));
+    ver('consulta', r.length === 3 && r.reduce((a, x) => a + Number(x.valor), 0) === 500000, JSON.stringify(r));
     const hoy = sql(`select compra_fechaco from dipei.compra where compra_id=${cid}`);
     r = await pide('informe_caja', { cajaDiaria: 'detallada', tipoInforme: '1', fechaDesde: hoy });
     let i = r.indexOf(num);
@@ -268,7 +288,7 @@ const ver = (t, ok, d = '') => {
         .slice(Math.max(0, i - 400), i + 900)
         .replace(/<[^>]+>/g, ' ')
         .replace(/\s+/g, ' ');
-    ver('caja diaria', i > 0 && /480[.,]000/.test(trozo), i + ' ' + trozo);
+    ver('caja diaria', i > 0 && /500[.,]000/.test(trozo), i + ' ' + trozo);
     r = await pide('inventario_detallado', {
         tipoInventario: '1',
         tipoCompras: '1',
@@ -285,9 +305,21 @@ const ver = (t, ok, d = '') => {
     const txt = execFileSync('pdftotext', ['-layout', PDF, '-']).toString();
     ver(
         'impresión',
-        ['ANILLO', 'CADENA', 'RELOJ'].every((x) => txt.includes(x)) && /480[.,]000/.test(txt) && !/TELEVISOR/.test(txt),
+        ['ANILLO', 'CADENA', 'RELOJ'].every((x) => txt.includes(x)) && /500[.,]000/.test(txt) && !/TELEVISOR/.test(txt),
         txt.slice(0, 900),
     );
+    // Anular desde la pantalla: el contrato, sus artículos y su salida de caja
+    await p.goto(B + 'anular', { waitUntil: 'networkidle' });
+    await p.locator('label:has(#compra)').click();
+    await p.selectOption('#tipoOperacion', '1');
+    await p.fill('#numeroAnulado', num);
+    await p.click('button:has-text("Información")');
+    await p.waitForSelector('#modalAnular.show', { timeout: 10000 }).catch(() => 0);
+    await p.waitForTimeout(400);
+    await p.fill('#modalAnular textarea[name=observacion]', 'PRUEBA DE LABORATORIO');
+    await Promise.all([p.waitForNavigation({ waitUntil: 'load' }), p.click('#btnConfirmarAnular')]);
+    r = sql(`select c.compra_estado||'|'||(select count(*) from dipei.deco where fk_compra=c.compra_id and deco_estado)||'|'||(select coalesce(sum(caja_egreso),0)::int from dipei.caja where fk_compra=c.compra_id and caja_activa) from dipei.compra c where compra_id=${cid}`);
+    ver('anulado: sin contrato activo ni salida de caja', /^(f|false)\|\d+\|0$/.test(r), r);
     console.log(
         malas ? malas + ' fallas' : 'TODO OK',
         s.err.filter((e) => !/Failed to load/.test(e)),

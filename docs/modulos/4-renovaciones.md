@@ -170,4 +170,4 @@ La pantalla del diseño nuevo envía `verificar_vencimientos`. Si falta el `venc
 
 ## Orden de las migraciones (WCD-FIX-030, 2026-12-28)
 
-`peticiones`, `reglas_caja_bajas_permisos`, `dias_atras`, `renovacion_adelantada`, `abono_capital_mismo_contrato`, `contrato_alto_y_precontratos`, `contrato_valor_sugerido`, `descuento_retiro`, `descuento_dias_gracia`, `prorrogas_entre_sedes`, `inventario_traslados_faltantes`. Se pueden repetir. Una base cuyas funciones se crearon desde Windows trae otro fin de línea y cinco de ellas se detenían con «no es la versión esperada»; ya no.
+`peticiones`, `reglas_caja_bajas_permisos`, `dias_atras`, `renovacion_adelantada`, `abono_capital_mismo_contrato`, `contrato_alto_y_precontratos`, `contrato_valor_sugerido`, `descuento_retiro`, `descuento_dias_gracia`, `prorrogas_entre_sedes`, `inventario_traslados_faltantes`, `controles_contratos`. Se pueden repetir. Una base cuyas funciones se crearon desde Windows trae otro fin de línea y cinco de ellas se detenían con «no es la versión esperada»; ya no.

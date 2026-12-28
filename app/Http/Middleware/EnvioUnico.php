@@ -19,13 +19,18 @@ use Symfony\Component\HttpFoundation\Response;
  * agrega a cada formulario POST normal el campo dl_envio con un UUID. Se registra en la MISMA tabla que usa
  * CodeIgniter (dipei.envio_formulario, llave primaria): un formulario recibido por una aplicación tampoco lo
  * acepta la otra. Si ya estaba, vuelve a la pantalla de origen con el aviso, sin llegar al controlador.
- * Sin el campo, por AJAX, sin sesión o con un valor que no es UUID, no hace nada (igual que CodeIgniter).
+ * En las rutas de dinero de contratos el campo es obligatorio. En las demás, sin el campo, por AJAX, sin sesión o con un valor que no es UUID, no hace nada (igual que CodeIgniter).
  */
 class EnvioUnico
 {
     public const CAMPO = 'dl_envio';
 
     public const AVISO = 'Este formulario ya se había enviado: la operación no se registró dos veces. Revise el resultado antes de repetirla.';
+
+    public const AVISO_SIN_CAMPO = 'La pantalla no terminó de cargar bien y no se registró nada. Actualícela con la tecla F5 e intente de nuevo.';
+
+    /** Rutas de dinero que no se aceptan sin el campo: sin él no se puede saber si el envío está repetido (WCD-SEC-016). */
+    public const OBLIGATORIO = ['guardar_compras', 'guardar_renovacion', 'guardar_retroventa', 'guardar_retroventa_vencida'];
 
     private const PATRON = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/';
 
@@ -34,12 +39,21 @@ class EnvioUnico
     public function handle(Request $request, Closure $next): Response
     {
         $valor = $request->request->get(self::CAMPO);
-        if ($request->getRealMethod() !== 'POST' || ! is_string($valor) || $valor === '') {
+        if ($request->getRealMethod() !== 'POST') {
             return $next($request);
+        }
+        $obligatorio = in_array(trim($request->path(), '/'), self::OBLIGATORIO, true);
+        if (! is_string($valor) || ! preg_match(self::PATRON, strtolower(trim($valor)))) {
+            if ($obligatorio && $this->sesion->has('usuarioId')) {
+                return $this->rechazar($request, self::AVISO_SIN_CAMPO);
+            }
+            if (! is_string($valor) || $valor === '') {
+                return $next($request);
+            }
         }
         $token = strtolower(trim($valor));
         $request->request->remove(self::CAMPO); // Los controladores no lo ven (algunos recorren todo el POST)
-        if (Vista::esAjax($request) || ! $this->sesion->has('usuarioId') || ! preg_match(self::PATRON, $token)) {
+        if ((Vista::esAjax($request) && ! $obligatorio) || ! $this->sesion->has('usuarioId') || ! preg_match(self::PATRON, $token)) {
             return $next($request);
         }
         $usuario = (int) $this->sesion->get('usuarioId');
@@ -53,12 +67,18 @@ class EnvioUnico
         }
         if (! $nuevo) {
             Log::info('Envío repetido rechazado: '.$ruta.' usuario '.$usuario);
-            $this->sesion->flash('error', self::AVISO);
 
-            return Respuestas::redirigir($this->rutaOrigen($request));
+            return $this->rechazar($request, self::AVISO);
         }
 
         return $next($request);
+    }
+
+    private function rechazar(Request $request, string $aviso): Response
+    {
+        $this->sesion->flash('error', $aviso);
+
+        return Respuestas::redirigir($this->rutaOrigen($request));
     }
 
     /** Ruta interna de la página que envió el formulario (Referer), o el tablero. */

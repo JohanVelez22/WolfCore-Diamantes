@@ -33,6 +33,14 @@ class RetroventasService
         ])?->retiro;
     }
 
+    /** Tipo de compra guardado del contrato (null si no existe): el permiso se revisa con él y no con lo que envía la pantalla. */
+    public function tipoContrato(mixed $compra): ?int
+    {
+        $tipo = ConsultaCi::fila('SELECT fk_tipo_compra FROM dipei.compra WHERE compra_id = ?', [ComprasService::numero($compra)])?->fk_tipo_compra;
+
+        return $tipo === null ? null : (int) $tipo;
+    }
+
     /** dipei.fn_compra_vencida_retiro_manual: retiro manual de un contrato vencido; devuelve el id del retiro (<= 0 si no). */
     public function vencida(mixed $compra, mixed $negocio, mixed $usuario, mixed $fecha, mixed $valor, mixed $meses, mixed $sobrecosto): int
     {

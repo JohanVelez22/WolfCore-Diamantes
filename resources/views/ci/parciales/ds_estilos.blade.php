@@ -39,5 +39,23 @@
 		.ds .ds-tabla td[data-t]::before { content: attr(data-t); font-weight: 600; }
 		.ds .ds-tabla td.ds-num { font-weight: 700; }
 	}
+	/* WCD-UX-024, diseño nuevo: valores a la misma altura aunque el nombre ocupe dos renglones, letra de 18 px y menú en dos filas parejas */
+	.wc-nueva .ds-datos > div { display: flex; flex-direction: column; }
+	.wc-nueva .ds-datos:not(:has(dd:not(.ds-valor))) > div { justify-content: space-between; }
+	.wc-nueva .ds label { font-size: 1rem !important; }
+	@media (min-width: 1500px) { html:not([data-wc-letra="extragrande"]) .wc-nueva .ds .ds-tabla td { font-size: 1rem !important; } }
+	/* Por debajo de 1500 px las ocho columnas se acercan para que el valor no quede por fuera a la derecha */
+	@media (min-width: 1100px) and (max-width: 1499.98px) {
+		.wc-nueva .ds .ds-tabla :is(td, th) { padding-left: .35rem !important; padding-right: .35rem !important; }
+		.wc-nueva .ds .ds-tabla th { letter-spacing: 0; white-space: normal; }
+		/* Con la letra más grande no caben: cada fila pasa a tarjeta, igual que en pantallas angostas */
+		html[data-wc-letra="extragrande"] .wc-nueva .ds .ds-tabla, html[data-wc-letra="extragrande"] .wc-nueva .ds .ds-tabla :is(tbody, tfoot, tr, th[scope=row], td) { display: block; width: 100%; }
+		html[data-wc-letra="extragrande"] .wc-nueva .ds .ds-tabla thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+		html[data-wc-letra="extragrande"] .wc-nueva .ds .ds-tabla tr { margin-bottom: 12px; padding: 8px 14px; border: 1px solid var(--dl-borde, #c5d0dc); border-radius: 12px; }
+		html[data-wc-letra="extragrande"] .wc-nueva .ds .ds-tabla :is(td, th[scope=row]) { padding: 6px 0; border: 0; text-align: left; white-space: normal; }
+		html[data-wc-letra="extragrande"] .wc-nueva .ds .ds-tabla td[data-t] { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px; }
+		html[data-wc-letra="extragrande"] .wc-nueva .ds .ds-tabla td[data-t]::before { content: attr(data-t); font-weight: 600; }
+	}
+	@media (min-width: 1200px) { .wc-nueva .ds-menu { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 	.ds :focus-visible { outline: 3px solid #175cd3; outline-offset: 2px; }
 </style>

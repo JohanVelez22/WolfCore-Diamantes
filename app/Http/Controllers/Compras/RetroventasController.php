@@ -211,7 +211,7 @@ class RetroventasController extends Controller
      * transacción y vuelve con el comprobante del último retiro. La fecha la valida antes el middleware
      * ci.fecha_operacion (gancho Fecha_operacion de CodeIgniter).
      */
-    public function guardarVencida(Request $request, MedioPago $medioPago): Response
+    public function guardarVencida(Request $request, MedioPago $medioPago, Permisos $permisos): Response
     {
         $post = $request->request;
         if ($post->count() === 0) {
@@ -230,8 +230,19 @@ class RetroventasController extends Controller
             }
             $tope = (int) $post->get('numeroContratos');
             for ($i = 1; $i <= $tope; $i++) {
+                $permiso = [1 => 31, 3 => 32, 4 => 33][$this->retroventas->tipoContrato($post->get('numContrato_'.$i))] ?? null;
+                if ($permiso !== null && ! $permisos->tiene($permiso)) {
+                    DB::rollBack();
+
+                    return $this->volver($ruta.'?limpiarSessionStorage=ok', 'Su usuario no puede retirar ese tipo de contrato. No se registró ningún cambio.');
+                }
                 $retiro = $this->retroventas->vencida($post->get('numContrato_'.$i), $negocio, $usuario, $post->get('fechaRetiro'),
                     $post->get('valorContrato_'.$i), $post->get('numMeses_'.$i), $post->get('sobreContrato_'.$i));
+                if ($retiro <= 0) { // se retiran todos o ninguno; antes solo se miraba el último (WCD-FIX-033)
+                    DB::rollBack();
+
+                    return $this->volver($ruta.'?limpiarSessionStorage=ok', 'No se pudo guardar la retroventa.');
+                }
             }
             if ($medioPago->cerrar($request) !== '' || $retiro <= 0) {
                 DB::rollBack();
@@ -243,7 +254,7 @@ class RetroventasController extends Controller
             DB::rollBack();
             report($e);
 
-            return $this->volver($ruta.'?limpiarSessionStorage=ok', 'No se pudo guardar la retroventa.');
+            return $this->volver($ruta.'?limpiarSessionStorage=ok', ErrorOperacion::mensaje($e, 'No se pudo guardar la retroventa.'));
         } catch (\Throwable $e) {
             if (DB::transactionLevel() > 0) {
                 DB::rollBack();
@@ -275,8 +286,14 @@ class RetroventasController extends Controller
         if (! $retiros) {
             return Respuestas::redirigir('imprimir_vencidos?respuesta=0');
         }
-        $datos = DB::transaction(fn (): ?string => $this->retroventas->vencidosAutomatica($retiros, $this->sesion->get('negocioId'),
-            $this->sesion->get('usuarioId'), $post->get('fechaVencidos'), '0'));
+        try {
+            $datos = DB::transaction(fn (): ?string => $this->retroventas->vencidosAutomatica($retiros, $this->sesion->get('negocioId'),
+                $this->sesion->get('usuarioId'), $post->get('fechaVencidos'), '0'));
+        } catch (QueryException $e) {
+            report($e);
+
+            return $this->volver('imprimir_vencidos', ErrorOperacion::mensaje($e, 'No se pudieron facturar los retiros. No se registró ningún cambio.'));
+        }
         if (is_null($datos)) {
             return response('Error al guardar', 200, ['Content-Type' => 'text/html; charset=UTF-8']);
         }

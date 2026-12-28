@@ -145,3 +145,14 @@ Vale en los dos diseños y en las dos aplicaciones:
 * Los valores aceptan coma o punto de miles; una cifra a medias (`100.00`) no se guarda. Un vehículo sin datos o sin valor tampoco.
 * En el diseño nuevo, la caja vacía de Diamantes AI contaba como campo obligatorio y no dejaba guardar el precontrato de un cliente ya registrado.
 * Prueba: `tests/Interfaz/precontrato_cliente.cjs`.
+
+## 16. Controles del servidor y de la base (WCD-SEC-016, 2026-12-28)
+
+Vale en los dos diseños y en las dos aplicaciones. Ninguna fórmula ni regla cambió:
+
+* Crear y modificar exigen el permiso del tipo de contrato guardado (normal, mayores o vehículos), no el que diga la pantalla.
+* El número lo asigna siempre el sistema. La fecha se comprueba siempre contra el rango de trabajo y no cambia al modificar.
+* Retirar un vencido y facturarlo comprueba sucursal, estado, tipo, capital, sobrecosto y meses con `fn_compra_liquidacion`, y el contrato queda bloqueado mientras se guarda (`2026-12_controles_contratos.sql`, al final del orden).
+* Las operaciones de dinero exigen el número de envío del formulario (`dl_envio`): una sola vez por formulario, también con doble clic o al recargar.
+* Una foto guardada no se reemplaza: la nueva toma el siguiente número.
+* Pruebas: `tests/Financiero/cierre_contratos.php`, `tests/Interfaz/recorrido_cliente.cjs`, `tests/Feature/Compras` y `tests/Feature/Sistema/EnvioUnicoTest.php`.

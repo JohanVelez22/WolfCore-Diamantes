@@ -11,6 +11,7 @@ use App\Http\Middleware\RequierePermisoORevision;
 use App\Http\Middleware\RequiereSesion;
 use App\Http\Middleware\SesionCodeIgniter;
 use App\Http\Middleware\ValidarDocumento;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -18,6 +19,7 @@ use Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull;
 use Illuminate\Foundation\Http\Middleware\TrimStrings;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -64,6 +66,13 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->ajax() || $request->expectsJson(),
         );
+        // Un error de la base se registra sin los valores de la consulta ni su DETAIL: traen cédulas, nombres y teléfonos (WCD-SEC-016)
+        $exceptions->report(function (QueryException $e): void {
+            $lugar = collect($e->getTrace())->first(fn (array $paso): bool => str_starts_with($paso['file'] ?? '', app_path()));
+            Log::error('Error de la base: '.trim((string) preg_replace('/^\s*(DETAIL|DETALLE|LINE \d+|LÍNEA \d+|CONTEXT|CONTEXTO):.*$/msu', '', (string) $e->getPrevious()?->getMessage())), [
+                'codigo' => $e->getCode(), 'consulta' => $e->getSql(), 'lugar' => $lugar ? basename($lugar['file']).':'.($lugar['line'] ?? '') : null,
+            ]);
+        })->stop();
         // show_404() de CodeIgniter: ruta inexistente, o una ruta ['get'] pedida por POST (para CodeIgniter tampoco
         // existe). Misma página para todos, también por AJAX. Otros métodos (PUT, DELETE...) siguen en 405 (D-03).
         $exceptions->render(function (NotFoundHttpException|MethodNotAllowedHttpException $e, Request $request) {
