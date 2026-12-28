@@ -93,6 +93,7 @@ class EnvioUnicoTest extends TestCase
         });
         Route::middleware(['ci', 'ci.sesion'])->group(function (): void {
             Route::post('prueba_envio', fn (Request $r) => response((string) json_encode($r->request->all())));
+            Route::post('guardar_compras', fn (Request $r) => response((string) json_encode($r->request->all())));
             Route::post('prueba_fecha', fn (Request $r) => response((string) json_encode($r->request->all())))
                 ->middleware('ci.fecha_operacion:fechaVenta');
         });
@@ -162,6 +163,17 @@ class EnvioUnicoTest extends TestCase
         $this->assertSame('', $r->getContent());
         $this->assertSame(EnvioUnico::AVISO, $this->leerSesion($id)['error'] ?? null);
         $this->assertSame(1, DB::selectOne('SELECT count(*) AS n FROM dipei.envio_formulario')->n);
+    }
+
+    public function test_una_ruta_de_dinero_sin_el_campo_no_se_atiende_y_por_ajax_tampoco_se_repite(): void
+    {
+        $id = $this->sesion();
+        foreach ([[], ['dl_envio' => ''], ['dl_envio' => 'no-es-uuid']] as $campo) {
+            $this->enviar($id, 'guardar_compras', ['valor' => '1'] + $campo)->assertStatus(303)->assertHeader('Location', 'http://wolfcore.test/ventas');
+            $this->assertSame(EnvioUnico::AVISO_SIN_CAMPO, $this->leerSesion($id)['error'] ?? null);
+        }
+        $this->enviar($id, 'guardar_compras', ['valor' => '1', 'dl_envio' => self::TOKEN], ajax: true)->assertOk()->assertExactJson(['valor' => '1']);
+        $this->enviar($id, 'guardar_compras', ['valor' => '1', 'dl_envio' => self::TOKEN], ajax: true)->assertStatus(303);
     }
 
     public function test_ajax_o_un_valor_que_no_es_uuid_no_se_registran_pero_el_campo_se_quita(): void

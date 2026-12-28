@@ -77,7 +77,7 @@ class ImagenesController extends Controller
                     continue;
                 }
                 $siguiente = $maximo + 1;
-                $nombre = ($siguiente == 1) ? "{$idCompra}_.jpg" : "{$idCompra}_{$siguiente}.jpg";
+                $nombre = ($siguiente === 0) ? "{$idCompra}_.jpg" : "{$idCompra}_{$siguiente}.jpg";
                 $motivo = '';
                 if (! ImagenesService::imagenValida($archivo->getPathname(), $archivo->getError(), $motivo, ! $archivo->isValid())) {
                     Log::error("Imagen rechazada para la compra {$idCompra}: {$motivo}.");

@@ -87,6 +87,17 @@ class ContratoAltoService
             AND fk_compra IS NULL AND NOT reemplazado', [$negocio, $persona, $tipoCompra])?->valor ?? 0);
     }
 
+    /**
+     * Valor aprobado y sin usar de cada cliente en la sede y el tipo (lista de precontratos).
+     *
+     * @return array<int, float> por persona_id
+     */
+    public function aprobados(int $negocio, int $tipoCompra): array
+    {
+        return array_map(floatval(...), array_column(ConsultaCi::filas('SELECT fk_persona, valor FROM dipei.contrato_alto WHERE fk_negocio = ? AND fk_tipo_compra = ?
+            AND fk_compra IS NULL AND NOT reemplazado', [$negocio, $tipoCompra]), 'valor', 'fk_persona'));
+    }
+
     /** Guarda la aprobación. Reemplaza la que ese cliente tuviera sin usar: nunca quedan dos vigentes. */
     public function autorizar(int $persona, int $negocio, int $tipoCompra, int $valor, int $administrador, int $peticion): void
     {

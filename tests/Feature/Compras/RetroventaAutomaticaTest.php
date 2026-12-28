@@ -6,8 +6,10 @@ use App\Services\Compras\RetroventasService;
 use App\Services\Imprimibles\TiquetesService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\File;
 use Illuminate\Testing\TestResponse;
+use PDOException;
 use stdClass;
 use Tests\TestCase;
 
@@ -57,6 +59,14 @@ class RetroventaAutomaticaTest extends TestCase
         $this->assertSame(['55,44'], $retroventas->listas);
     }
 
+    public function test_un_retiro_que_la_base_rechaza_vuelve_con_su_motivo(): void
+    {
+        $this->falsos()->rechazo = 'ERROR:  DL: Uno de los retiros no es de esta sede. Vuelva a buscarlos.';
+        $this->guardar(['idRetiro1' => '44'])->assertStatus(303)->assertHeader('Location', 'http://wolfcore.test/imprimir_vencidos');
+        $sesion = SesionCi::decodificar((string) file_get_contents($this->carpeta.DIRECTORY_SEPARATOR.'ci_session_diamond'.str_repeat('7', 32)));
+        $this->assertSame('Uno de los retiros no es de esta sede. Vuelva a buscarlos. No se registró ningún cambio.', $sesion['error'] ?? null);
+    }
+
     public function test_sin_permiso_37_no_entra(): void
     {
         $retroventas = $this->falsos();
@@ -87,9 +97,14 @@ class RetroventaAutomaticaTest extends TestCase
             /** @var list<string> */
             public array $listas = [];
 
+            public ?string $rechazo = null;
+
             public function vencidosAutomatica(string $retiros, mixed $negocio, mixed $usuario, mixed $fecha, string $iva): ?string
             {
                 $this->listas[] = $retiros;
+                if ($this->rechazo !== null) {
+                    throw new QueryException('pgsql', 'SELECT dipei.fn_retiro_vencidos_tico1(...)', [], new PDOException($this->rechazo));
+                }
 
                 return '[0:1]={101,102}';
             }

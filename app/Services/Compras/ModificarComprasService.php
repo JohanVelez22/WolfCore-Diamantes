@@ -25,6 +25,15 @@ class ModificarComprasService
         return app(ConsultaComprasService::class)->compra($numero, $negocio, $tipoCompra);
     }
 
+    /** Tipo guardado de la compra si es de esa sede; null si no existe allí. */
+    public function tipo(mixed $idCompra, mixed $negocio): ?int
+    {
+        $tipo = ctype_digit((string) $idCompra)
+            ? ConsultaCi::fila('SELECT fk_tipo_compra FROM dipei.compra WHERE compra_id = ? AND fk_negocio = ?', [$idCompra, (int) $negocio])?->fk_tipo_compra : null;
+
+        return $tipo === null ? null : (int) $tipo;
+    }
+
     /**
      * dipei.fn_compra_modificar y, si devolvió un id, los artículos nuevos (o el vehículo con placa), todo o nada.
      * Los errores de la base suben como QueryException. Si el valor de la compra no queda igual a la suma de sus artículos

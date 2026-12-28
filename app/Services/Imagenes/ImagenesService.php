@@ -42,7 +42,7 @@ class ImagenesService
      */
     public function ultimoNumero(string $carpeta, int $idCompra): int
     {
-        $maximo = 0;
+        $maximo = -1; // Sin fotos la primera es la 0 (<id>_.jpg), como al crear el contrato
         foreach (glob($carpeta."/{$idCompra}_*.jpg") ?: [] as $archivo) {
             if (preg_match("/{$idCompra}_(\\d*)\\.jpg$/", $archivo, $m)) {
                 $maximo = max($maximo, isset($m[1]) ? intval($m[1]) : 0);

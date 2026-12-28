@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Movimientos;
 
+use App\Http\Middleware\EnvioUnico;
 use App\Services\Compras\RenovacionesService;
 use App\Services\Movimientos\CuentasSedesService;
 use App\Support\CodeIgniter\SesionCi;
@@ -25,6 +26,7 @@ class CuentasSedesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->withoutMiddleware(EnvioUnico::class); // El envío único se prueba en EnvioUnicoTest
         $this->carpeta = sys_get_temp_dir().DIRECTORY_SEPARATOR.'wolfcore_sedes_'.bin2hex(random_bytes(4));
         mkdir($this->carpeta);
         config(['wolfcore.sesion.ruta' => $this->carpeta, 'wolfcore.url_base' => 'http://wolfcore.test/']);

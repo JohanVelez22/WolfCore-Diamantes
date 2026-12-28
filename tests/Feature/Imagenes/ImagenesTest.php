@@ -58,15 +58,27 @@ class ImagenesTest extends TestCase
             ->assertStatus(303)->assertHeader('Location', 'http://wolfcore.test/subir_imagenes?idCompra=500');
         $fotos = $this->publica.'/public/imagen/13/compras/500/';
         $this->assertFileExists($fotos.'500_.jpg');
-        $this->assertFileExists($fotos.'500_2.jpg');
-        $this->assertFileDoesNotExist($fotos.'500_3.jpg');
+        $this->assertFileExists($fotos.'500_1.jpg');
+        $this->assertFileDoesNotExist($fotos.'500_2.jpg');
         $sesion = $this->archivoSesion();
         $this->assertStringContainsString('El archivo no es una imagen válida (jpg, png).', $sesion);
         $this->assertStringContainsString('Imagen almacenada correctamente.', $sesion);
 
         $this->conSesion([1])->post('/imagenes/C_Imagenes/subirImagen', ['csrf_diamond' => 'ficha', 'idCompra' => '500',
             'imagen' => [UploadedFile::fake()->image('c.jpg', 20, 20)]]);
-        $this->assertFileExists($fotos.'500_3.jpg');
+        $this->assertFileExists($fotos.'500_2.jpg');
+    }
+
+    /** El contrato nace con su foto en 500_.jpg: la que se sube después no la reemplaza (WCD-SEC-016). */
+    public function test_la_foto_del_contrato_no_se_reemplaza_al_subir_otra(): void
+    {
+        $fotos = $this->publica.'/public/imagen/13/compras/500/';
+        mkdir($fotos, 0777, true);
+        file_put_contents($fotos.'500_.jpg', 'foto original');
+        $this->conSesion([1])->post('/imagenes/C_Imagenes/subirImagen', ['csrf_diamond' => 'ficha', 'idCompra' => '500',
+            'imagen' => [UploadedFile::fake()->image('otra.jpg', 20, 20)]])->assertStatus(303);
+        $this->assertSame('foto original', file_get_contents($fotos.'500_.jpg'));
+        $this->assertFileExists($fotos.'500_1.jpg');
     }
 
     public function test_compra_ajena_o_sin_archivos_no_escribe(): void

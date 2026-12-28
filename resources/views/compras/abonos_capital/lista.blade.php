@@ -23,6 +23,9 @@
 		.ac-tabla td[data-t] { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px; text-align: right; }
 		.ac-tabla td[data-t]::before { content: attr(data-t); font-weight: 600; }
 		.ac-tabla td[data-t] > * { margin-left: auto; }
+		.wc-nueva .ac-tabla td[data-t] { flex-wrap: nowrap; }
+		.wc-nueva .ac-tabla td[data-t]::before { flex: none; }
+		.wc-nueva .ac-tabla td[data-t] > * { min-width: 0; }
 	}
 </style>
 <section class="section-container">

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Compras;
 
+use App\Http\Middleware\EnvioUnico;
 use App\Services\Compras\RetroventasService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
@@ -27,6 +28,7 @@ class RetroventasTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->withoutMiddleware(EnvioUnico::class); // El envío único se prueba en EnvioUnicoTest
         $this->carpeta = sys_get_temp_dir().DIRECTORY_SEPARATOR.'wolfcore_retroventas_'.bin2hex(random_bytes(4));
         mkdir($this->carpeta);
         config(['wolfcore.sesion.ruta' => $this->carpeta, 'wolfcore.url_base' => 'http://wolfcore.test/']);

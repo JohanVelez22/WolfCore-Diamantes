@@ -194,6 +194,24 @@ class PeticionesService
     }
 
     /**
+     * La última petición de contrato de valor alto de cada cliente, en una sola consulta (lista de precontratos).
+     *
+     * @param  list<int>  $personas
+     * @return array<int, stdClass> por persona_id
+     */
+    public function ultimasDeContratoAlto(array $personas, int $tipoCompra, int $negocio): array
+    {
+        if ($personas === []) {
+            return [];
+        }
+        $marcas = implode(',', array_fill(0, count($personas), '?'));
+
+        return DB::table($this->tabla())->where('fk_negocio', $negocio)->where('peticion_tipo', TipoPeticion::ContratoAlto->value)
+            ->whereRaw("peticion_datos::jsonb ->> 'tipo_compra' = ? AND (peticion_datos::jsonb ->> 'persona_id')::integer IN ($marcas)", [(string) $tipoCompra, ...$personas])
+            ->orderBy('peticion_id')->selectRaw("*, (peticion_datos::jsonb ->> 'persona_id')::integer AS persona_id")->get()->keyBy('persona_id')->all();
+    }
+
+    /**
      * Diferencias de caja por aprobar en otras sedes del administrador (R-006: también se decide desde la oficina).
      *
      * @param  list<int>  $sedes

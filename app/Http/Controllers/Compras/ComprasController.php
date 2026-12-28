@@ -200,13 +200,15 @@ class ComprasController extends Controller
         $tipo = (int) $request->query('tipo');
         $negocio = (int) $this->sesion->get('negocioId');
         $filas = $this->compras->listaPrecontratos($tipo, $negocio, $this->configuracion->entero('precontrato_dias_visible', 8));
+        $pedidas = $this->peticiones->ultimasDeContratoAlto(array_column($filas, 'persona'), $tipo, $negocio);
+        $aprobados = $pedidas === [] ? [] : $this->altos->aprobados($negocio, $tipo);
         foreach ($filas as &$fila) {
-            $pedida = $this->peticiones->ultimaDeContratoAlto($fila['persona'], $tipo, $negocio);
+            $pedida = $pedidas[$fila['persona']] ?? null;
             // Por debajo del valor alto solo cuenta la petición de ese mismo valor (R-015)
             if ($pedida !== null && ! $this->altos->exigeAprobacion($tipo, $fila['valor']) && (int) (json_decode((string) $pedida->peticion_datos, true)['valor'] ?? 0) !== $fila['valor']) {
                 $pedida = null;
             }
-            $fila['aprobacion'] = $pedida === null ? '' : ($this->altos->aprobado($fila['persona'], $negocio, $tipo) >= $fila['valor'] ? 'aprobado'
+            $fila['aprobacion'] = $pedida === null ? '' : (($aprobados[$fila['persona']] ?? 0.0) >= $fila['valor'] ? 'aprobado'
                 : ($pedida->peticion_estado === PeticionesService::APROBADA ? '' : $pedida->peticion_estado));
             unset($fila['persona']);
         }
@@ -318,6 +320,10 @@ class ComprasController extends Controller
             return response('');
         }
         $post = $request->request;
+        // La cédula acompaña al id para no cambiar los datos de otra persona (WCD-SEC-016)
+        if ($this->compras->cedulaCliente($post->get('idCliente')) !== trim((string) $post->get('cedula'))) {
+            return Respuestas::json(['error' => 'El cliente no corresponde a la cédula. Vuelva a consultarlo.'], 422);
+        }
         $this->compras->actualizarCliente($post->get('idCliente'), [
             'fk_ciudad' => $post->get('idCiudad'),
             'persona_nombre' => $post->get('nombre'),
@@ -428,7 +434,7 @@ class ComprasController extends Controller
                 $this->sesion->flash('alerta', 'swal("¡Error!", "No se pudo subir una de las imágenes.", "info")');
             }
         }
-        $origen = $request->request->get('Compra_Origen');
+        $origen = $request->request->get('compraVencida') != '' ? $request->request->get('Compra_Origen') : null;
         if (is_scalar($origen) && ctype_digit((string) $origen)) {
             $imagenes->heredarFotos((int) $idNegocio, (int) $origen, (int) $idCompra);
         }
@@ -464,7 +470,7 @@ class ComprasController extends Controller
     }
 
     /**
-     * C_GuardarCompras::validarCompra(): tipo 1–5, fecha dentro del rango (salvo contratos vencidos), valores
+     * C_GuardarCompras::validarCompra(): tipo 1–5, fecha dentro del rango, compra vencida solo directa y con su permiso, valores
      * enteros no negativos, porcentaje 0–100 y plazo 0–120.
      *
      * @param  array<string, mixed>  $post
@@ -474,7 +480,10 @@ class ComprasController extends Controller
         if (! in_array((int) $tipoCompra, [1, 2, 3, 4, 5], true)) {
             return 'Tipo de compra no válido.';
         }
-        if (($post['compraVencida'] ?? null) == '' && FechaOperacion::validar($post['Fecha_Compra'] ?? '', $this->sesion->get('fechaMin'), $this->sesion->get('fechaMax')) === null) {
+        if (($post['compraVencida'] ?? null) != '' && ! $this->puedeVencida((int) $tipoCompra)) {
+            return 'Su usuario no puede registrar compras vencidas de este tipo.';
+        }
+        if (FechaOperacion::validar($post['Fecha_Compra'] ?? '', $this->sesion->get('fechaMin'), $this->sesion->get('fechaMax')) === null) {
             return FechaOperacion::aviso($this->sesion);
         }
         foreach (ComprasService::filasArticulos($post) as $i) {
@@ -496,6 +505,14 @@ class ComprasController extends Controller
         return '';
     }
 
+    /** Compras vencidas: solo compra directa (2 y 5) y con el permiso de su pantalla (35 y 36). */
+    private function puedeVencida(int $tipoCompra): bool
+    {
+        $permiso = [2 => 35, 5 => 36][$tipoCompra] ?? null;
+
+        return $permiso !== null && app(Permisos::class)->tiene($permiso);
+    }
+
     /**
      * C_GuardarCompras::cabeceraCompra(): crea o actualiza el cliente (contratos) y arma los 16 parámetros de
      * dipei.fn_compra_nueva en su orden. Compra directa: cliente = persona del negocio, plazo y porcentaje 0,
@@ -514,7 +531,10 @@ class ComprasController extends Controller
         }
         $observacion = empty($campo('Observacion_Compra')) ? null : strtoupper((string) $campo('Observacion_Compra'));
         $vencida = $campo('compraVencida') != '' ? 'true' : 'false';
-        $compraOrigen = $campo('Compra_Origen') != '' ? $campo('Compra_Origen') : 'NULL';
+        // Solo las vencidas traen contrato de origen; el número automático lo pone el sistema y no el formulario (WCD-SEC-016)
+        $compraOrigen = $vencida === 'true' && $campo('Compra_Origen') != '' ? $campo('Compra_Origen') : 'NULL';
+        $numeroCompra = $vencida === 'false' && $this->sesion->get('manual') == 'f'
+            ? $this->compras->numeroContrato((int) $tipoCompra, $this->sesion->get('negocioId')) : $campo('Numero_Compra');
         if (in_array($tipoCompra, [2, 5], false)) {
             $idPersona = $this->sesion->get('negocioPer');
             $plazo = 0;
@@ -530,7 +550,7 @@ class ComprasController extends Controller
         return [
             ComprasService::numero($idPersona), ComprasService::numero($this->sesion->get('negocioId')),
             ComprasService::numero($this->sesion->get('usuarioId')), ComprasService::numero($campo('Avaluador_Articulo')),
-            ComprasService::numero($campo('Numero_Compra')), ComprasService::numero($campo('tipo_compra')),
+            ComprasService::numero($numeroCompra), ComprasService::numero($campo('tipo_compra')),
             ComprasService::fecha($campo('Fecha_Compra')), ComprasService::numero($plazo),
             ComprasService::numero($valorTotal, false), ComprasService::numero($porcentaje, false),
             $observacion, $descripcionCaja, ComprasService::numero($estado), ComprasService::numero($compraOrigen),
@@ -546,9 +566,9 @@ class ComprasController extends Controller
     private function cliente(array $post): mixed
     {
         $campo = fn (string $nombre): mixed => $post[$nombre] ?? null;
-        $idPersona = empty($campo('idCliente')) ? 0 : $campo('idCliente');
         $cedula = $campo('Cedula_Cliente');
-        $datosPersona = [
+
+        return $this->compras->guardarClienteContrato($campo('idCliente'), [
             'persona_cedula' => $cedula,
             'persona_nombre' => strtoupper((string) $campo('Nombres_Cliente')),
             'persona_apellido' => strtoupper((string) $campo('Apellidos_Cliente')),
@@ -557,18 +577,6 @@ class ComprasController extends Controller
             'persona_telefono' => empty($campo('Telefono_Cliente')) ? '' : $campo('Telefono_Cliente'),
             'persona_email' => empty($campo('Email_Cliente')) ? '' : $campo('Email_Cliente'),
             'documento_tipo' => strpos((string) $cedula, '-') ? '2' : '1',
-        ];
-        if (isset($idPersona) && ! empty($idPersona) && $idPersona > 0) {
-            $this->compras->actualizarCliente($idPersona, $datosPersona);
-        } else {
-            $idPersona = $this->compras->idCliente($cedula);
-            if ($idPersona == null) {
-                $idPersona = $this->compras->crearCliente($datosPersona);
-            } else {
-                $this->compras->actualizarCliente($idPersona, $datosPersona);
-            }
-        }
-
-        return $idPersona;
+        ]);
     }
 }

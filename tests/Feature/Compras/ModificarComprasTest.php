@@ -59,6 +59,25 @@ class ModificarComprasTest extends TestCase
         $this->assertSame(['1234', '13', '25', '166', '2026-12-21', '0', '450000', '0', 'ajuste', null, '305', '1'], $modificar->parametros);
     }
 
+    /** Un contrato (tipo 1) enviado desde la pantalla de compra directa se rechaza: manda el tipo guardado (WCD-SEC-016). */
+    public function test_el_tipo_del_formulario_debe_ser_el_guardado(): void
+    {
+        $modificar = $this->falso(77);
+        foreach (['1235', '99', 'x'] as $compra) {
+            $this->conSesion(46)->post('/actualizar_compras', ['idCompra' => $compra] + $this->almacen())->assertRedirect('http://wolfcore.test/modificar_compras_almacen');
+            $this->assertSame('La compra no es del tipo de esta pantalla. No se registró ningún cambio.', $this->flash('error'));
+        }
+        $this->assertSame([], $modificar->parametros);
+    }
+
+    public function test_consultar_para_modificar_exige_el_permiso_del_tipo(): void
+    {
+        $this->falso(77);
+        $this->conSesion(46)->withHeader('X-Requested-With', 'XMLHttpRequest')
+            ->post('/compras/C_ModificarCompras/consultarCompras', ['csrf_diamond' => 'ficha', 'compra' => '1', 'tipo' => '1'])
+            ->assertStatus(403)->assertExactJson(['error' => 'Sin permiso']);
+    }
+
     public function test_corregir_datos_sin_ajax_no_existe(): void
     {
         $this->falso(77);
@@ -98,6 +117,11 @@ class ModificarComprasTest extends TestCase
                 }
 
                 return $this->resultado;
+            }
+
+            public function tipo(mixed $idCompra, mixed $negocio): ?int
+            {
+                return [1234 => 2, 1235 => 1][$idCompra] ?? null;
             }
 
             public function valorMinimoAdmin(mixed $idCompra): ?stdClass

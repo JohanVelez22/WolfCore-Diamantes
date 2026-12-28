@@ -162,6 +162,112 @@ body.wc-nueva .dl-avisos { top: 6.5rem; bottom: auto; }
 @media (max-width: 400px) { .wc-confirmar .wc-resumen { padding: 0; border: 0; } }
 .wc-confirmar footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; padding: 1rem 1.4rem 1.3rem; border-top: 1px solid var(--dl-borde, #d5dde6); }
 .wc-confirmar footer .btn { min-height: 3.25rem; font-size: 1.05rem; font-weight: 700; }
+
+/* ---------- Totales a la vista, listas en un renglón y ventanas más claras (WCD-UX-024) ----------
+   1. El total del resumen y de la confirmación va primero y en su franja: antes quedaba en medio de los demás datos */
+.wc-resumen .wc-resumen-total { grid-column: 1 / -1; order: -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem 1.25rem; padding: .6rem 1rem; border-radius: 12px; background: rgba(23, 92, 211, .09); }
+.wc-resumen .wc-resumen-total dt { font-size: 1.1rem; font-weight: 700; color: var(--dl-texto); }
+.wc-resumen .wc-resumen-total dd { font-size: 1.75rem; line-height: 1.25; }
+[data-tema="oscuro"] .wc-resumen .wc-resumen-total { background: rgba(143, 179, 232, .16); }
+/* Varios contratos: uno por renglón y su valor a la derecha */
+.wc-resumen .wc-resumen-renglon { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .9rem; max-width: 52rem; padding-bottom: .5rem; border-bottom: 1px solid var(--dl-borde, #d5dde6); font-variant-numeric: tabular-nums; }
+.wc-resumen .wc-resumen-renglon dt { flex: 0 0 auto; font-size: 1rem; color: var(--dl-texto); }
+.wc-resumen .wc-resumen-renglon dd { flex: 1 1 16rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1rem .5rem; font-size: 1.0625rem; font-weight: 600; }
+.wc-resumen .wc-resumen-renglon dd strong { margin-left: auto; font-size: 1.15rem; font-weight: 800; white-space: nowrap; }
+.content-wrapper .wc-resumen { margin: 1rem 1.25rem; }
+@media (min-width: 576px) and (max-width: 1199.98px) { .content-wrapper .wc-resumen dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1200px) { .content-wrapper .wc-resumen dl { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 575.98px) {
+	.content-wrapper .wc-resumen { margin: 1rem .75rem; padding: 1rem; }
+	/* Celular: cada dato en un renglón, nombre a la izquierda y dato a la derecha. La ventana cabe sin desplazarse tanto */
+	.wc-resumen dl { grid-template-columns: minmax(0, 1fr); gap: .35rem; }
+	.wc-resumen dl > div:not(.wc-resumen-total, .wc-resumen-renglon, .wc-resumen-adelanto) { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; }
+	.wc-resumen dl > div:not(.wc-resumen-total, .wc-resumen-renglon, .wc-resumen-adelanto) > dd { margin-left: auto; font-size: 1.0625rem; text-align: right; }
+	.wc-confirmar header { padding: .8rem 1.1rem; } .wc-confirmar .wc-confirmar-cuerpo { padding: .8rem 1.1rem; }
+	.wc-confirmar footer { gap: .6rem; padding: .8rem 1.1rem 1rem; } .wc-confirmar footer .btn { flex: 1 1 100%; }
+}
+body.wc-renovacion .wc-confirmar { width: min(780px, calc(100vw - 24px)); }
+.wc-confirmar .wc-resumen .wc-resumen-renglon { padding-bottom: .3rem; }
+@media (min-width: 576px) { .wc-resumen .wc-resumen-renglon dd { flex-wrap: nowrap; } .wc-confirmar .wc-resumen .wc-resumen-renglon dd { font-size: 1rem; } .wc-confirmar .wc-resumen dl { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .55rem 1.25rem; } }
+/* «Volver y corregir» se veía como texto suelto: borde visible */
+.wc-confirmar footer .btn-outline-secondary { border: 2px solid var(--dl-borde-campo, #6b7a88) !important; }
+
+/* 2. El total también en la barra de abajo, al lado del botón de guardar, mientras se escribe o se elige (repite lo que ya se lee en la pantalla) */
+.wc-pie-total { display: none; margin: 0 .5rem; color: #fff; line-height: 1.2; text-align: right; white-space: nowrap; }
+.wc-pie-total span { display: block; font-size: .95rem; font-weight: 600; }
+.wc-pie-total strong { display: block; font-size: 1.4rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+@media (min-width: 1200px) { html[data-wc-letra="normal"] .wc-pie-total:not([hidden]) { display: block; } }
+@media (min-width: 1700px) { .wc-pie-total:not([hidden]) { display: block; } }
+
+/* 3. Barra de botones igual en contratos, renovación, retroventa y modificar: limpiar o cancelar a la izquierda y guardar a la derecha.
+   En retroventa y modificar el último botón era Limpiar o Cancelar, justo donde las otras pantallas tienen el de guardar */
+body.wc-nueva:is(:has(#datosRetroventa), :has(#btnCorregirDatos)) .card-footer .dl-acciones { display: flex !important; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .75rem; width: 100%; }
+body.wc-nueva:is(:has(#datosRetroventa), :has(#btnCorregirDatos)) .card-footer .dl-acciones > .btn { margin: 0 !important; }
+body.wc-nueva:is(:has(#datosRetroventa), :has(#btnCorregirDatos)) .card-footer .dl-acciones > .btn-secondary { order: -1; margin-right: auto !important; }
+body.wc-nueva:is(:has(#datosRetroventa), :has(#btnCorregirDatos)) .card-footer .dl-acciones > button[type="submit"] { order: 9; min-width: min(100%, 13rem); }
+@media (max-width: 767.98px) { body.wc-nueva:has(#btnCorregirDatos) .card-footer .dl-acciones > .btn.btn { flex: 1 1 100%; min-width: 0; margin: 0 !important; } }
+/* Tableta: tres renglones de botones tapaban la cuarta parte de la pantalla; quedan dos */
+@media (min-width: 768px) and (max-width: 991.98px) {
+	body.wc-nueva:is(.wc-contrato, .wc-renovacion, :has(#datosRetroventa)) .card-footer .dl-acciones { display: grid !important; grid-template-columns: auto minmax(0, 1fr); gap: .5rem; }
+	body.wc-nueva:is(.wc-contrato, .wc-renovacion, :has(#datosRetroventa)) .card-footer .dl-acciones > .btn { width: 100%; min-width: 0; margin: 0 !important; padding-left: .6rem; padding-right: .6rem; font-size: 1rem; white-space: normal; }
+	body.wc-nueva:is(.wc-contrato, .wc-renovacion, :has(#datosRetroventa)) .card-footer .dl-acciones > button[type="submit"] { grid-column: 1 / -1; }
+}
+
+/* 4. Lista de contratos por renovar: un renglón por contrato. Quitar ocupaba otro renglón, con un recuadro vacío al lado */
+.wc-nueva :is(#datosRenovacion, #datosRetroventa) > tr > td:last-child { position: static; background: none; box-shadow: none; }
+.wc-nueva .table:has(> #datosRenovacion) > thead th:nth-child(5), .wc-nueva #datosRenovacion > tr > .dl-importe { text-align: right; }
+.wc-nueva .table:has(> #datosRetroventa) > thead th:is(:nth-child(4), :nth-child(5), :nth-child(6), :nth-child(7)), .wc-nueva #datosRetroventa > tr > .dl-importe { text-align: right; }
+@container operacion (max-width: 58rem) {
+	.wc-nueva :is(#datosRenovacion, #datosRetroventa) > tr { grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr)); column-gap: .6rem; margin-bottom: .75rem; padding: .85rem 1rem; }
+	.wc-nueva :is(#datosRenovacion, #datosRetroventa) > tr > td { white-space: nowrap; }
+	.wc-nueva :is(#datosRenovacion, #datosRetroventa) > tr > .dl-importe { text-align: left; }
+}
+@container operacion (max-width: 24rem) { .wc-nueva :is(#datosRenovacion, #datosRetroventa) > tr { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); column-gap: .5rem; } }
+@container operacion (max-width: 15rem) { .wc-nueva :is(#datosRenovacion, #datosRetroventa) > tr { grid-template-columns: minmax(0, 1fr); } }
+@container operacion (min-width: 38rem) and (max-width: 58rem) {
+	.wc-nueva #datosRenovacion > tr { grid-template-columns: 1.3fr .6fr 1.2fr 1fr auto; align-items: center; }
+	.wc-nueva #datosRenovacion > tr > .dl-importe { text-align: right; }
+	.wc-nueva #datosRenovacion > tr > td:last-child { grid-column: auto; padding: 0 0 0 1rem; border-top: 0; }
+}
+.wc-nueva.wc-renovacion .card:has(> .card-body #datosRenovacion) .row:has(#datosRenovacion) { margin-bottom: 0 !important; }
+.wc-nueva.wc-renovacion #comprasVigentesProrrogasRetiros { padding-bottom: 0; }
+
+/* 5. Avisos de dinero entre sucursales: el botón a la derecha. Tres avisos sacaban de la pantalla la búsqueda del contrato */
+@media (min-width: 992px) {
+	.wc-nueva .content-wrapper .alert:has(> a.btn[href*="cuentas_sedes"]) { position: relative; margin-bottom: .6rem; padding: .7rem 14rem .7rem 1.25rem; min-height: 4.1rem; display: flow-root; }
+	.wc-nueva .content-wrapper .alert > a.btn[href*="cuentas_sedes"] { position: absolute; right: .9rem; top: 50%; transform: translateY(-50%); width: 12rem; white-space: normal; }
+}
+@media (min-width: 1600px) { .wc-nueva .content-wrapper .alert:has(> a.btn[href*="cuentas_sedes"]) { padding-top: 1.15rem; padding-bottom: 1.15rem; } }
+
+/* 6. Artículos en pantalla ancha: el nombre del peso cabe en una línea y todos los campos quedan a la misma altura */
+@container operacion (min-width: 78rem) {
+	.wc-letra #tablaArticulos > tbody > tr:not(:has([name^="ValorMinimo_Articulo"])) { grid-template-columns: 2.2fr 2fr 3.9fr 10.25rem 8.75rem 2fr; }
+}
+/* La casilla de sugerir el valor era un punto de color: ahora es una casilla con su chulo */
+.wc-contrato .custom-switch { min-height: 2.75rem; padding-left: 2.4rem; display: flex; align-items: center; }
+.wc-contrato .custom-switch .custom-control-label { min-height: 2.75rem; display: flex; align-items: center; font-size: 1rem; cursor: pointer; }
+.wc-contrato .custom-switch .custom-control-label::before { left: -2.4rem; top: .55rem; width: 1.65rem; height: 1.65rem; border: 2px solid var(--dl-borde-campo, #6b7a88); border-radius: 7px; }
+.wc-contrato .custom-switch .custom-control-label::after { left: -2.4rem; top: .55rem; width: 1.65rem; height: 1.65rem; background: none; transform: none !important; }
+.wc-contrato .custom-switch .custom-control-input:checked ~ .custom-control-label::after { content: "✓"; display: grid; place-items: center; color: #fff; font-size: 1.15rem; font-weight: 800; line-height: 1; }
+/* Observaciones: sin las rayas que se confundían con texto tachado */
+.wc-letra textarea.form-control, .wc-nueva:has(#btnCorregirDatos) textarea.form-control { background-image: none !important; line-height: 1.5; min-height: 5rem; }
+
+/* 7. El número del contrato es lo que más se compara con el papel: más grande que los demás datos (medía menos) */
+.wc-nueva .content-wrapper .input-group > :is(#compra_compra, #numero).form-control { font-size: 1.25rem !important; font-weight: 800; font-variant-numeric: tabular-nums; }
+.wc-nueva:has(#btnCorregirDatos) .content-wrapper label.col-form-label, .wc-letra .dl-medio-banco label, .wc-letra #abonoGuia label { font-size: 1rem !important; }
+
+/* 8. Fotos: los dos botones juntos y el recuadro vacío más bajo */
+.wc-cupo-botones { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: auto; }
+.wc-contrato .wc-cupo .wc-cupo-botones .btn, .wc-contrato .wc-cupo .wc-cupo-botones .btn + .btn { flex: 1 1 7.5rem; margin: 0 !important; padding-left: .3rem !important; padding-right: .3rem !important; white-space: nowrap; }
+.wc-cupo:not(.wc-cupo-lista) .wc-cupo-marco { height: 5.5rem; }
+
+/* 9. El contrato encontrado recibe el foco para el lector de pantalla, pero no es un campo: sin el marco negro alrededor de toda la ficha */
+html.wc-ui #rnContrato:focus-visible, html.wc-ui #cfContrato:focus-visible { outline: 0 !important; box-shadow: none !important; }
+/* El último botón de la consulta quedaba encima del pie de página */
+body.wc-nueva:has(#cfContrato) .content-wrapper { padding-bottom: 3.5rem; }
+/* «Buscar en el menú» se cortaba detrás de la tecla «/» */
+.wc-nueva .dl-menu-buscar > .dl-kbd { display: none; }
+.wc-nueva .dl-menu-buscar .dl-menu-buscar-campo { padding-right: .35rem; font-size: .8125rem; }
 </style>
 <script nonce="{{ csp_nonce() }}">
 (function () {
@@ -172,7 +278,15 @@ body.wc-nueva .dl-avisos { top: 6.5rem; bottom: auto; }
 	function valor(id) { var c = document.getElementById(id); return c ? String(c.value || '').trim() : ''; }
 	function texto(id) { var c = document.getElementById(id); if (!c) { return ''; } if (c.tagName === 'SELECT') { var o = c.options[c.selectedIndex]; return o ? o.text.trim() : ''; } return String(c.value || '').trim(); }
 	function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
-	function filas(pares) { return pares.map(function (p) { return '<div' + (p[2] ? ' class="' + p[2] + '"' : '') + '><dt>' + esc(p[0]) + '</dt><dd>' + esc(p[1] || '—') + '</dd></div>'; }).join(''); }
+	function filas(pares) { return pares.map(function (p) { return '<div' + (p[2] ? ' class="' + p[2] + '"' : '') + '><dt>' + esc(p[0]) + '</dt><dd>' + esc(p[1] || '—') + (p[3] ? ' <strong>' + esc(p[3]) + '</strong>' : '') + '</dd></div>'; }).join(''); }
+
+	/** Total en la barra de abajo (WCD-UX-024). El lector de pantalla no lo repite: ya lo lee en el resumen. */
+	function totalEnLaBarra(boton, nombre) {
+		var acciones = boton && boton.closest('.dl-acciones'); if (!acciones) { return function () {}; }
+		var p = document.createElement('p'), rotulo = document.createElement('span'), cifra = document.createElement('strong');
+		p.className = 'wc-pie-total'; p.setAttribute('aria-hidden', 'true'); p.hidden = true; rotulo.textContent = nombre; p.append(rotulo, cifra); acciones.appendChild(p);
+		return function (dice) { p.hidden = !dice; if (cifra.textContent !== dice) { cifra.textContent = dice; } };
+	}
 
 	/** Mensaje grande debajo del campo por corregir; se quita al escribir. También lo usa el abono a capital. */
 	function avisarCampo(campo, mensaje) {
@@ -324,8 +438,10 @@ body.wc-nueva .dl-avisos { top: 6.5rem; bottom: auto; }
 					caja.append(boton('Quitar', 'fa-times-circle', 'btn-outline-danger', function () { window.borrarFoto(fotos.indexOf(foto)); aviso.textContent = 'Se quitó la foto ' + (n + 1) + '.'; }));
 				} else {
 					marco.innerHTML = '<i class="fa fa-camera" aria-hidden="true"></i>';
-					if (hayCamara) { caja.append(boton('Tomar foto', 'fa-camera', 'btn-primary', function () { activo = n; abrirOriginal(); rotular(); })); }
-					caja.append(boton('Adjuntar', 'fa-paperclip', 'btn-outline-primary', function () { activo = n; archivos.click(); }));
+					var botones = document.createElement('div'); botones.className = 'wc-cupo-botones';
+					if (hayCamara) { botones.append(boton('Tomar foto', 'fa-camera', 'btn-primary', function () { activo = n; abrirOriginal(); rotular(); })); }
+					botones.append(boton('Adjuntar', 'fa-paperclip', 'btn-outline-primary', function () { activo = n; archivos.click(); }));
+					caja.append(botones);
 				}
 				return caja;
 			}));
@@ -414,6 +530,7 @@ body.wc-nueva .dl-avisos { top: 6.5rem; bottom: auto; }
 			if (!/^\d+$/.test(plazo.value.trim()) || Number(plazo.value) > 120) { return [plazo, 'El plazo debe ser un número de meses entre 0 y 120.']; }
 			return null;
 		}
+		var enLaBarra = totalEnLaBarra(boton, 'Valor del contrato');
 		var caja = document.createElement('section'); caja.className = 'wc-resumen'; caja.setAttribute('aria-live', 'polite'); caja.setAttribute('aria-labelledby', 'wcResumenContrato');
 		caja.innerHTML = '<h2 id="wcResumenContrato"><i class="fa fa-file-signature" aria-hidden="true"></i> Resumen del contrato</h2><dl></dl>'
 			+ '<p class="wc-resumen-nota">El vencimiento exacto lo calcula el sistema al guardar: si cae en domingo o festivo pasa al siguiente día hábil.</p>';
@@ -421,6 +538,7 @@ body.wc-nueva .dl-avisos { top: 6.5rem; bottom: auto; }
 		function pintar() {
 			etiquetar(); caja.querySelector('dl').innerHTML = resumen();
 			var d = datos(); marcas[0].classList.toggle('wc-paso-listo', !!(d.cedula && d.cliente)); marcas[1].classList.toggle('wc-paso-listo', d.total > 0);
+			enLaBarra(d.total ? formato(d.total) : '');
 		}
 		boton.form.addEventListener('input', pintar); boton.form.addEventListener('change', pintar);
 		if (tabla && window.MutationObserver) { new MutationObserver(pintar).observe(tabla.tBodies[0], { childList: true }); }
@@ -479,7 +597,7 @@ body.wc-nueva .dl-avisos { top: 6.5rem; bottom: auto; }
 			var primero = document.querySelector('input[name^="numContrato_"]'), dueno = primero && vistos[primero.value] || { cliente: d.cliente, cedula: d.cedula };
 			var pares = [['Cliente', dueno.cliente], ['Documento', dueno.cedula]];
 			if (d.renglones.length > 1) {
-				d.renglones.forEach(function (x) { pares.push(['Contrato ' + x.contrato, x.meses + (x.meses === 1 ? ' mes' : ' meses') + ' · nuevo vencimiento ' + x.vence + ' · ' + formato(pesos(x.valor))]); });
+				d.renglones.forEach(function (x) { pares.push(['Contrato ' + x.contrato, x.meses + (x.meses === 1 ? ' mes' : ' meses') + ' · nuevo vencimiento ' + x.vence, 'wc-resumen-renglon', formato(pesos(x.valor))]); });
 			} else {
 				var x = d.renglones[0] || {}, enPantalla = !x.contrato || x.contrato === d.contrato; // el agregado puede ser otro contrato del cliente
 				pares.push(['Contrato N.º', x.contrato || d.contrato]);
@@ -501,6 +619,7 @@ body.wc-nueva .dl-avisos { top: 6.5rem; bottom: auto; }
 		caja.innerHTML = '<h2 id="wcResumenRenovacion"><i class="fa fa-rotate" aria-hidden="true"></i> Resumen de la renovación</h2><dl></dl>'
 			+ '<p class="wc-resumen-nota">El nuevo vencimiento definitivo lo calcula el sistema al guardar y sale en el comprobante.</p>';
 		var pie = boton.closest('.card-footer'); pie.parentNode.insertBefore(caja, pie);
+		var enLaBarra = totalEnLaBarra(boton, 'Total a pagar');
 		var menos = document.createElement('p'); menos.className = 'wc-menos-gracia'; menos.id = 'wcMenosGracia'; menos.hidden = true; menos.setAttribute('role', 'status');
 		lista.closest('table').parentNode.insertAdjacentElement('afterend', menos);
 		function pintar() {
@@ -510,6 +629,7 @@ body.wc-nueva .dl-avisos { top: 6.5rem; bottom: auto; }
 			if (menos.textContent !== dice) { menos.textContent = dice; }
 			caja.hidden = !d.cliente && !d.renglones.length; // sin contrato solo mostraría rayas
 			marcas[0].classList.toggle('wc-paso-listo', !!(d.contrato && d.cliente)); marcas[1].classList.toggle('wc-paso-listo', d.meses > 0);
+			enLaBarra(d.total ? formato(d.total - d.descuento) : '');
 		}
 		document.addEventListener('input', pintar); document.addEventListener('change', pintar);
 		if (window.MutationObserver) { new MutationObserver(pintar).observe(lista, { childList: true, subtree: true }); }

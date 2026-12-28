@@ -208,6 +208,32 @@ class ComprasService
     }
 
     /**
+     * Cliente de un contrato: actualiza el de idCliente solo si su cédula es la del formulario; si no, lo busca o lo crea por
+     * la cédula. Así un idCliente equivocado no cambia los datos de otra persona (WCD-SEC-016).
+     *
+     * @param  array<string, mixed>  $datos
+     */
+    public function guardarClienteContrato(mixed $idCliente, array $datos): mixed
+    {
+        $cedula = $datos['persona_cedula'];
+        $idPersona = ! empty($idCliente) && $idCliente > 0 && $this->cedulaCliente($idCliente) === trim((string) $cedula) ? $idCliente : $this->idCliente($cedula);
+        if ($idPersona == null) {
+            return $this->crearCliente($datos);
+        }
+        $this->actualizarCliente($idPersona, $datos);
+
+        return $idPersona;
+    }
+
+    /** Cédula guardada del cliente; null si no existe. */
+    public function cedulaCliente(mixed $idPersona): ?string
+    {
+        $cedula = ctype_digit((string) $idPersona) ? ConsultaCi::fila('SELECT persona_cedula FROM dipei.persona WHERE persona_id = ?', [$idPersona])?->persona_cedula : null;
+
+        return $cedula === null ? null : trim((string) $cedula);
+    }
+
+    /**
      * M_GlobalMisc::actualizarCliente().
      *
      * @param  array<string, mixed>  $datos

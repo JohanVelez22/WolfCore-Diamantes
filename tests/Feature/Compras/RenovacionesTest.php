@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Compras;
 
+use App\Http\Middleware\EnvioUnico;
 use App\Services\Compras\DescuentoGraciaService;
 use App\Services\Compras\LiquidacionRenovacionService;
 use App\Services\Compras\RenovacionesService;
@@ -30,6 +31,7 @@ class RenovacionesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->withoutMiddleware(EnvioUnico::class); // El envío único se prueba en EnvioUnicoTest
         $this->carpeta = sys_get_temp_dir().DIRECTORY_SEPARATOR.'wolfcore_renovaciones_'.bin2hex(random_bytes(4));
         mkdir($this->carpeta);
         config(['wolfcore.sesion.ruta' => $this->carpeta, 'wolfcore.url_base' => 'http://wolfcore.test/']);

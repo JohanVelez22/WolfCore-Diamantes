@@ -29,6 +29,11 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ### Contratos
 
+* WCD-SEC-016 · Contratos y Renovaciones comprueban en el servidor y en la base lo que antes dependía de la pantalla: sucursal, estado, tipo de contrato y su permiso, capital, meses, fecha y número. Una foto guardada no se reemplaza. Las operaciones de dinero solo se aceptan una vez por formulario (requiere `2026-12_controles_contratos.sql` y actualizar también Proyectodiamantes).
+* WCD-FIX-031 · Al recuperar una lista de renovaciones se vuelve a comprobar cada contrato, y la pantalla no falla si el cliente viene vacío (requiere actualizar también Proyectodiamantes).
+* WCD-UX-024 · Contratos, Renovaciones, Retroventa y Consulta se leen completos desde celulares pequeños hasta monitores grandes, y con zoom del navegador hasta 200 %.
+* WCD-PERF-003 · Consultar un contrato y abrir la pantalla de Contratos hacen menos trabajo en la base. Los archivos del diseño se descargan comprimidos.
+* WCD-QA-011 · Pruebas nuevas: la vida completa de un contrato desde el precontrato hasta la lista de remate, los intereses con cada tasa del 4 al 10 %, y el día de corte a 12, 24 y 36 meses.
 * WCD-FIX-028 · Precontratos: el doble clic ya no guarda dos ni repite el cliente; al abrir uno, el contrato queda a nombre de su dueño aunque hubiera otro cliente escrito; 1.200.000 con puntos ya no se guarda como 1; y en el diseño nuevo se puede guardar el de un cliente ya registrado, que estaba bloqueado (requiere actualizar también Proyectodiamantes).
 * WCD-FIX-029 · Una renovación del diseño nuevo no se cobra si la pantalla perdió el vencimiento de alguno de los contratos: pide buscarlo de nuevo.
 * WCD-FIX-030 · Cinco migraciones de diciembre se detenían en bases cuyas funciones se crearon desde Windows. Ya se aplican, y el preparador de la comparación las corre en el orden correcto.
