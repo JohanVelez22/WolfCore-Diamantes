@@ -533,7 +533,7 @@ class ComprasController extends Controller
         $vencida = $campo('compraVencida') != '' ? 'true' : 'false';
         // Solo las vencidas traen contrato de origen; el número automático lo pone el sistema y no el formulario (WCD-SEC-016)
         $compraOrigen = $vencida === 'true' && $campo('Compra_Origen') != '' ? $campo('Compra_Origen') : 'NULL';
-        $numeroCompra = $vencida === 'false' && $this->sesion->get('manual') == 'f'
+        $numeroCompra = $this->sesion->get('manual') == 'f'
             ? $this->compras->numeroContrato((int) $tipoCompra, $this->sesion->get('negocioId')) : $campo('Numero_Compra');
         if (in_array($tipoCompra, [2, 5], false)) {
             $idPersona = $this->sesion->get('negocioPer');
