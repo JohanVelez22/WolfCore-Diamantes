@@ -104,6 +104,18 @@ const ver = (t, ok, d = '') => {
     const visto = await p.evaluate(() => [$('#cedula').val().trim(), $('#detalle1').val(), $('#tablaArticulos > tbody > tr').length, $('#idPreContrato').val()].join('|'));
     ver('dos precontratos elegidos seguidos: quedan los datos del último', visto === `${b}|NEVERA DE BERTA|1|${tb}`, visto);
 
+    // Mientras se guarda uno no se abre otro: al terminar quedaría a medias
+    await p.goto(B + 'compras', { waitUntil: 'networkidle' });
+    await cliente(b);
+    await articulo('LICUADORA DE BERTA', 50000);
+    await p.click('#btnPrecontrato');
+    await elegir(ta);
+    await p.waitForTimeout(3500);
+    await quieto();
+    const libre = await p.evaluate(() => [$('#cedula').val(), $('#idCliente').val(), $('#idPreContrato').val(), $('#listaPreContratos').prop('disabled'), $('#btnPrecontrato').prop('disabled')].join('|'));
+    ver('no se abre otro mientras se guarda, y al terminar queda libre', libre === '||0|false|false' && precontratos(b) === 2, libre + ' ' + precontratos(b));
+    await cerrar();
+
     // Ana está escrita y se abre el precontrato de Berta
     await p.goto(B + 'compras', { waitUntil: 'networkidle' });
     await cliente(a);
@@ -121,7 +133,7 @@ const ver = (t, ok, d = '') => {
     ver('el contrato queda a nombre del dueño del precontrato', deQuien === `${b} BERTA 300000`, deQuien);
     const nombres = sql(`select string_agg(trim(persona_nombre), ',' order by persona_cedula) from dipei.persona where persona_cedula in ('${a}','${b}')`);
     ver('y no cambian los datos del otro cliente', nombres === 'ANA,BERTA', nombres);
-    ver('el precontrato usado sale de la lista', precontratos(b) === 0 && precontratos(a) === 2, `${precontratos(a)} ${precontratos(b)}`);
+    ver('el precontrato usado sale de la lista', precontratos(b) === 1 && precontratos(a) === 2, `${precontratos(a)} ${precontratos(b)}`);
 
     const errores = s.err.filter((e) => !/Failed to load|cámara/.test(e));
     console.log(malas ? malas + ' FALLAS' : 'TODO OK', errores.slice(0, 5));

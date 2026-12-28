@@ -265,10 +265,11 @@
 @endif
 
 	// Un solo guardado a la vez: con la red lenta, el segundo clic repetía el precontrato o el cliente (WCD-FIX-028)
-	var precontratoEnCurso = false;
+	var precontratoEnCurso = false, consultaPrecontrato = 0;
 	function ocuparPrecontrato(ocupado) {
+		if (ocupado) { consultaPrecontrato++; } // Uno que se estuviera abriendo ya no cambia lo que se guarda
 		precontratoEnCurso = ocupado;
-		$('#btnPrecontrato').prop('disabled', ocupado);
+		$('#btnPrecontrato, #listaPreContratos').prop('disabled', ocupado);
 	}
 	document.addEventListener('click', function (e) {
 		if (precontratoEnCurso && $(e.target).closest('#guardarContrato').length) {
@@ -628,8 +629,12 @@
 
 	//Al momento de seleccionar cualquier option, pinta los datos del precontrato. 
 	$(document).ready(function () {
-		var consultaPrecontrato = 0;
 		$('#listaPreContratos').change(function () {
+			if (precontratoEnCurso) { // El botón Abrir de la lista también llega aquí
+				$(this).val('0').trigger('change.select2');
+				swal('Se está guardando el precontrato', 'Espere la confirmación antes de abrir otro.', 'info');
+				return;
+			}
 			var consulta = ++consultaPrecontrato;
 			var compraTmpId = $('#listaPreContratos').val() != '' ? $('#listaPreContratos').val() : '0';
 			var tipoCompra = $('#tipo_compra').val();
