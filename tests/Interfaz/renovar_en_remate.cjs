@@ -234,6 +234,19 @@ const meses = (n) => n + (n === 1 ? ' mes' : ' meses');
     }
     ver('  una sola salida de remate en la historia', sql(`select count(*) from dipei.fn_contrato_remates(${c.id}) where movimiento='SALIDA'`) === '1');
 
+    // ---------- La pantalla anterior de vencidos no lo vuelve a incluir (entrega de Codex, continuidad67) ----------
+    const [pago1, sinPagar] = [crear(7), crear(7)]; // Con siete meses, el corte de esa pantalla los trae a los dos aunque uno pague
+    await abrirPantalla();
+    await pagar(pago1, 1);
+    await terminar();
+    await cerrar();
+    const lista = await p.evaluate(
+        (hoy) => $.post(base_url('rematar'), { tiposVencidos: 1, fechaVencidos: hoy }).then((t) => t),
+        sql('select current_date'),
+    );
+    ver('Proceso de Remate en la pantalla anterior: entra el que no pagó y no el que acaba de pagar', base(sinPagar) === '8|1000000|0|0|0|7' && base(pago1) === '1|1000000|1|70000|0|6', `${base(sinPagar)} ${base(pago1)} ${lista}`);
+    await p.evaluate(() => $.post(base_url('cancelar_remate')).then(() => 1));
+
     // ---------- Corte de conexión y pago que no alcanza un mes ----------
     c = crear(5);
     await abrirPantalla();
