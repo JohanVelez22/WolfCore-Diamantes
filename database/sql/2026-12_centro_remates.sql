@@ -704,7 +704,7 @@ BEGIN
 	          GROUP BY x.compra, x.origen, CASE WHEN juntos THEN 0 ELSE p.id END ORDER BY x.origen, min(p.id) LOOP
 		numerox = (SELECT COALESCE(max(c.compra_compra), 0) + 1 FROM dipei.compra c WHERE c.fk_negocio = negocioid AND c.fk_tipo_compra = 2);
 		nueva = dipei.fn_compra_nueva((SELECT n.fk_persona FROM dipei.negocio n WHERE n.negocio_id = negocioid), negocioid, usuarioid, (SELECT c.fk_avaluador FROM dipei.compra c WHERE c.compra_id = r.compra),
-			numerox, 2, hoy, 0, r.costo, 0, NULL, '', 3, r.origen, true, r.precio);
+			numerox, 2, hoy, 0, r.costo, 0, NULL, '', 3, (SELECT COALESCE(max(x.compra_id), -999) FROM dipei.compra x WHERE x.compra_id = r.origen), true, r.precio);
 		INSERT INTO dipei.deco (deco_conse, fk_compra, fk_subgrupo, deco_descrip, deco_peso, deco_peso_oro, deco_valor, deco_valminven, deco_estado, deco_valor_min_admin)
 		SELECT row_number() OVER (ORDER BY d.deco_conse), nueva, d.fk_subgrupo, d.deco_descrip, d.deco_peso, d.deco_peso_oro, d.deco_valor, d.deco_valor, true, d.deco_valor FROM dipei.deco d WHERE d.deco_id = ANY (r.ids);
 		UPDATE dipei.remate_articulo q SET fk_compra_nueva = nueva, fk_usuario = usuarioid, comprado = now(), precio = p.precio
