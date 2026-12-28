@@ -124,6 +124,7 @@
 			<span class="raya"></span>
 		</div>
 @include('imprimibles.tiquetes.adelantos', ['adelantos' => $data['adelantos'] ?? []])
+@include('imprimibles.tiquetes.salida_remate', ['salidas' => $data['salidas'] ?? []])
 		<br>
 		<div class="centro">
 			@php $inicio=$data['factura']->res_fecha;

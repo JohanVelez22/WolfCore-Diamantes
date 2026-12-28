@@ -38,6 +38,8 @@
 	.rn-tabla th, .rn-tabla td { padding: 10px 12px; border-bottom: 1px solid var(--dl-borde, #c5d0dc); vertical-align: top; }
 	.rn-anulada td { text-decoration: line-through; } .rn-anulada td:first-child { text-decoration: none; }
 	.rn summary { min-height: 52px; padding: 12px 0; font-size: 1.1875rem; font-weight: 700; cursor: pointer; }
+	.rn-estado { display: inline-block; margin-left: 8px; padding: 4px 14px; border-radius: 999px; background: #175cd3; color: #fff; font-size: 1.0625rem; font-weight: 700; vertical-align: middle; }
+	.rn-estado[data-e="REMATE"] { background: #b42318; } .rn-estado[data-e="CANDIDATO"] { background: #8a4b08; } .rn-estado[data-e="APLAZADO"] { background: #5b3f9e; } .rn-estado[data-e="DESBLOQUEADO"], .rn-estado[data-e="AL_DIA"] { background: #157347; }
 	.rn-gracia { border-left: 8px solid #175cd3; scroll-margin-top: 150px; } .rn-gracia[data-estado="aprobado"] { border-left-color: #157347; } .rn-gracia[data-estado="pendiente"] { border-left-color: #b54708; }
 	.rn-gracia-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 20px; align-items: end; margin-top: 14px; } .rn-gracia-campos[hidden] { display: none; }
 	.rn-gracia-campos label { display: block; margin: 0 0 4px; font-weight: 700; } .rn-gracia-campos .form-control { min-height: 52px; font-size: 1.1875rem; }
@@ -144,7 +146,9 @@
 			var alDia = c.meses_debe > 0 && o.meses === c.meses_debe;
 			return crear('button', { type: 'button', class: 'rn-mes' + (alDia ? ' rn-mes-aldia' : ''), disabled: enLista(c.id), click: function () { agregar(c, o.meses); } },
 				[crear('strong', {}, 'Pagar ' + meses(o.meses)), crear('strong', { class: 'rn-num' }, pesos(o.valor)),
-					c.descuento && o.meses >= c.meses_debe ? crear('strong', { class: 'rn-num rn-neto' }, 'Con el descuento: ' + pesos(o.valor - Math.min(c.descuento.valor, o.valor))) : '', alDia ? crear('span', { class: 'd-block rn-adelanto' }, [icono('fa-circle-check'), ' Queda al día']) : '', 'Queda hasta el ' + fecha(o.corte),
+					c.descuento && o.meses >= c.meses_debe ? crear('strong', { class: 'rn-num rn-neto' }, 'Con el descuento: ' + pesos(o.valor - Math.min(c.descuento.valor, o.valor))) : '', alDia ? crear('span', { class: 'd-block rn-adelanto' }, [icono('fa-circle-check'), ' Queda al día']) : '',
+					o.resultado && o.resultado.sale_remate ? crear('span', { class: 'd-block rn-adelanto' }, [icono('fa-lock-open'), ' Sale de remate']) : '',
+					o.resultado && o.resultado.pendientes ? crear('span', { class: 'd-block' }, 'Queda debiendo ' + meses(o.resultado.pendientes) + (o.resultado.habiles === null ? '' : ' · ' + o.resultado.habiles + (o.resultado.habiles === 1 ? ' mes hábil' : ' meses hábiles'))) : '', 'Queda hasta el ' + fecha(o.corte),
 					o.vence === o.corte ? '' : crear('span', { class: 'd-block' }, 'Es domingo o festivo: vence el ' + fecha(o.vence)),
 					o.adelanto ? crear('span', { class: 'd-block rn-adelanto' }, 'Incluye ' + adelantados(o.adelanto) + ': no se devuelve' + (o.adelanto === 1 ? '' : 'n')) : '']);
 		}
@@ -173,7 +177,8 @@
 		function pintar() {
 			if (!actual) { panel.hidden = dg.hidden = true; vueltaG++; clearTimeout(relojG); return; }
 			var c = actual.contrato, abierto = panel.querySelector('details[open]');
-			var hijos = [crear('h2', {}, 'Contrato ' + c.numero + ' · ' + c.cliente),
+			var hoy = c.situacion;
+			var hijos = [crear('h2', {}, ['Contrato ' + c.numero + ' · ' + c.cliente, hoy ? crear('span', { class: 'rn-estado', 'data-e': hoy.estado_antes }, hoy.estado_antes_nombre) : '']),
 				datos('rn-cliente', [['Cédula', c.cedula], ['Teléfono', c.telefono], ['Artículos', c.articulos], ['Estado', c.estado]]),
 				datos('', [['Capital', pesos(c.capital)], ['Interés de un mes', pesos(c.valor_mes) + ' (' + c.porcentaje.toLocaleString('es-CO') + ' %)'], ['Fecha del contrato', fecha(c.fecha)], ['Vence', fecha(c.vence)]]),
 				//Los mismos nombres de la pantalla de siempre (WCD-UX-022)
@@ -182,7 +187,7 @@
 				hijos.push(crear('p', { class: 'rn-debe' }, 'Este contrato no se puede renovar porque su estado es ' + c.estado + '.'));
 			} else {
 				hijos.push(c.meses_debe
-					? crear('p', { class: 'rn-debe' }, ['Debe ', crear('strong', {}, meses(c.meses_debe) + ': ' + pesos(c.debe)), ' a la fecha de pago.'])
+					? crear('p', { class: 'rn-debe' }, ['Debe ', crear('strong', {}, meses(c.meses_debe) + ': ' + pesos(c.debe)), ' a la fecha de pago.', hoy && (hoy.estado_antes === 'REMATE' || hoy.estado_antes === 'CANDIDATO') ? crear('span', { class: 'd-block' }, hoy.estado_antes === 'REMATE' ? 'Está en remate. Con pagar un mes sale automáticamente.' : 'Ya puede entrar a remate. Con pagar un mes queda protegido.') : ''])
 					: crear('p', { class: 'rn-debe rn-aldia' }, [icono('fa-circle-check'), ' El contrato está al día. No tiene meses por pagar a esta fecha.' + (c.adelantados ? ' Ya tiene ' + adelantados(c.adelantados) + '.' : '')]));
 			}
 			if (estadoG && estadoG.puede && estadoG.id === c.id) {

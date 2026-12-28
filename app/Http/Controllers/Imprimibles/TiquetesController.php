@@ -39,6 +39,7 @@ class TiquetesController extends Controller
             'tipo' => $request->query('tipo'),
             'pago' => $request->query('tipo') === 'PRORROGA' && Interfaz::nueva($request) ? $this->tiquetes->pagoRenovacion($idFactura) : null,
             'adelantos' => $request->query('tipo') === 'PRORROGA' ? $this->tiquetes->adelantos($idFactura) : [],
+            'salidas' => $request->query('tipo') === 'PRORROGA' ? $this->tiquetes->salidasRemate($idFactura) : [],
         ]]);
     }
 
@@ -78,6 +79,7 @@ class TiquetesController extends Controller
             'comprobante' => $comprobante, 'tipo' => $tipo, 'result' => $detalles,
             'pago' => in_array($tipo, ['Renovación', 'PRORROGA'], true) && Interfaz::nueva($request) ? $this->tiquetes->pagoRenovacion(null, $idTipo, $request->query('tico'), $negocio) : null,
             'adelantos' => in_array($tipo, ['Renovación', 'PRORROGA'], true) ? $this->tiquetes->adelantos(null, $idTipo, $request->query('tico'), $negocio) : [],
+            'salidas' => in_array($tipo, ['Renovación', 'PRORROGA'], true) ? $this->tiquetes->salidasRemate(null, $idTipo, $request->query('tico'), $negocio) : [],
         ]]);
     }
 

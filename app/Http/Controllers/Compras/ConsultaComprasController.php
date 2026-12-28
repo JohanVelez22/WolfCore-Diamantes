@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Compras;
 use App\Http\Controllers\Controller;
 use App\Services\Compras\ConsultaComprasService;
 use App\Services\Compras\ConsultaContratoService;
+use App\Services\Compras\MesesContratoService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Permisos;
 use App\Support\Respuestas;
@@ -74,6 +75,7 @@ class ConsultaComprasController extends Controller
             'cardColor' => $pantalla['cardColor'],
             'tipo_compra' => $tipoCompra,
             'sinMasScripts' => false,
+            'mesesHabiles' => in_array($tipoCompra, [1, 3, 4], true) && app(MesesContratoService::class)->activo(),
         ];
         if ($pantalla['numero']) {
             // ?numero= con valor abre la pantalla con ese contrato (get_post lee primero el GET)

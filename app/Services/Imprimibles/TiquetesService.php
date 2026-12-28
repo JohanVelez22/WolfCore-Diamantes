@@ -3,6 +3,7 @@
 namespace App\Services\Imprimibles;
 
 use App\Services\Compras\DescuentoGraciaService;
+use App\Services\Compras\MesesContratoService;
 use App\Support\CodeIgniter\ConsultaCi;
 use InvalidArgumentException;
 use stdClass;
@@ -14,7 +15,7 @@ use stdClass;
  */
 class TiquetesService
 {
-    public function __construct(private DescuentoGraciaService $gracia) {}
+    public function __construct(private DescuentoGraciaService $gracia, private MesesContratoService $meses) {}
 
     /**
      * getFactura con el filtro de negocios permitidos (null: sin filtro, como la llama el retiro automático de vencidos).
@@ -100,6 +101,23 @@ class TiquetesService
             FROM dipei.prorroga_adelanto a JOIN dipei.prorroga p ON p.prorroga_id = a.fk_prorroga JOIN dipei.compra c ON c.compra_id = p.fk_compra
             WHERE p.prorroga_activa AND '.($porFactura ? 'p.fk_factura = ?' : 'p.prorroga_key = ? AND p.fk_tipo_compra = ? AND p.fk_nego = ?').' ORDER BY p.prorroga_id',
             $porFactura ? [$idFactura] : [$llave, $tipoCompra, $negocio]);
+    }
+
+    /**
+     * WCD-UX-026 · Contratos que esta renovación sacó de remate, por factura o por la llave del comprobante.
+     *
+     * @return list<stdClass>
+     */
+    public function salidasRemate(mixed $idFactura, mixed $llave = null, mixed $tipoCompra = null, ?int $negocio = null): array
+    {
+        $porFactura = ctype_digit((string) $idFactura);
+        if (! $porFactura && ! ctype_digit((string) $llave)) {
+            return [];
+        }
+        $filas = ConsultaCi::filas('SELECT p.prorroga_id AS id FROM dipei.prorroga p WHERE p.prorroga_activa AND '.($porFactura ? 'p.fk_factura = ?' : 'p.prorroga_key = ? AND p.fk_tipo_compra = ? AND p.fk_nego = ?'),
+            $porFactura ? [$idFactura] : [$llave, $tipoCompra, $negocio]);
+
+        return $this->meses->salidasDe(array_map(fn (stdClass $f): int => (int) $f->id, $filas));
     }
 
     /** getProrroga: comprobante de una renovación por su llave, tipo y negocio. */

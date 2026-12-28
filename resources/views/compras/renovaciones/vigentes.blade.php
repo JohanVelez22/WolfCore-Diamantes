@@ -695,6 +695,7 @@
 								</div>
 
 								@include('compras.medio_pago') {{-- Efectivo, banco o mixto --}}
+@includeWhen($mesesHabiles, 'compras.renovaciones.resultado')
 								<div class="card-footer bg-{!! html_escape($cardColor) !!}">
 									<div class="dl-acciones">
 										<button type="submit" class="btn btn-success btn-lg">

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Imprimibles;
 
 use App\Services\Compras\DescuentoGraciaService;
+use App\Services\Compras\MesesContratoService;
 use App\Services\Imprimibles\TiquetesService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
@@ -70,7 +71,7 @@ class TiquetesTest extends TestCase
 
     public function test_el_comprobante_de_una_renovacion_dice_como_se_pago_solo_en_el_diseno_nuevo(): void
     {
-        $this->app->instance(TiquetesService::class, new class(app(DescuentoGraciaService::class)) extends TiquetesService
+        $this->app->instance(TiquetesService::class, new class(app(DescuentoGraciaService::class), app(MesesContratoService::class)) extends TiquetesService
         {
             public function prorroga(mixed $llave, mixed $tipoCompra, int $negocio): ?stdClass
             {
@@ -91,9 +92,15 @@ class TiquetesTest extends TestCase
             {
                 return [(object) ['numero' => '1', 'meses' => '2', 'valor' => '200000']];
             }
+
+            public function salidasRemate(mixed $idFactura, mixed $llave = null, mixed $tipoCompra = null, ?int $negocio = null): array
+            {
+                return [(object) ['numero' => '1', 'pendientes' => '3', 'habiles' => '3', 'remate_desde' => '23/04/2027']];
+            }
         });
         $ruta = '/comprobantePOS?idTipo=5&tipo=PRORROGA&tico=3';
         $this->conSesion([3])->get($ruta)->assertOk()->assertDontSee('Efectivo:')
+            ->assertSeeInOrder(['SALIÓ DE REMATE', 'debe 3 meses', 'Meses hábiles: 3', 'puede volver a remate desde el 23/04/2027'])
             ->assertSee('Contrato 1: 2 meses ($200.000)', false)->assertSee('Los meses adelantados no se devuelven.');
         $this->conSesion([3])->withUnencryptedCookie('wc_interfaz', 'nueva')->get($ruta)->assertOk()
             ->assertSee('Efectivo: $300.000')->assertSee('Banco: $200.000');
@@ -112,7 +119,7 @@ class TiquetesTest extends TestCase
 
     private function falso(): TiquetesService
     {
-        $falso = new class(app(DescuentoGraciaService::class)) extends TiquetesService
+        $falso = new class(app(DescuentoGraciaService::class), app(MesesContratoService::class)) extends TiquetesService
         {
             /** @var list<list<int>> */
             public array $negociosConsultados = [];

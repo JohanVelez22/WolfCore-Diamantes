@@ -13,6 +13,7 @@ Las de la §5 del plan v3, más las vigentes del proyecto:
 * Base `dipei` intacta; dinero por `dipei.fn_*` (ADR-002). Comandos destructivos bloqueados fuera de bases desechables (WCD-SEC-002).
 * Nada de datos reales en Git, capturas o documentos compartidos.
 * Ninguna fórmula ni regla financiera sin confirmación ([`BUSINESS-RULES.md`](BUSINESS-RULES.md) §Preguntas).
+* Las dudas comerciales se le preguntan a dirección juntas, numeradas y por módulo. Cada una trae un ejemplo de la compraventa con fechas y dinero, opciones A a D, lo que hace hoy el programa, una recomendación y las consecuencias. Antes se revisa si ya está respondida. Lo técnico no se pregunta, y el trabajo sigue mientras responden. El registro de decisiones se lleva fuera de este repositorio público.
 * Nada en producción, ningún mensaje real y nada de Mekano sin aprobación expresa.
 * Cada cambio: id `WCD-*`, prueba, commit pequeño, `CHANGELOG.md` y [`STATE.md`](STATE.md).
 

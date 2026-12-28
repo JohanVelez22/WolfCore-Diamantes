@@ -290,6 +290,11 @@ function sesionArchivo(string $id): ?array
 }
 
 $bases = [$urlCi, $urlLv];
+// WCD-UX-026: los meses que quedan al renovar no existen en CodeIgniter; se apagan mientras se compara y al terminar vuelven
+if (sqlPrueba(["SELECT valor FROM dipei.configuracion WHERE clave = 'renovacion_resultado' AND valor = '1'"]) !== []) {
+    sqlPrueba(["UPDATE dipei.configuracion SET valor = '0' WHERE clave = 'renovacion_resultado'"]);
+    register_shutdown_function(fn () => sqlPrueba(["UPDATE dipei.configuracion SET valor = '1' WHERE clave = 'renovacion_resultado'"]));
+}
 echo "== Paridad $instancia: CodeIgniter $urlCi  ↔  Laravel $urlLv\n\n";
 
 // ------------------------------------------------------------------ 1. Login en CodeIgniter y en Laravel: misma sesión

@@ -14,6 +14,7 @@ Route::middleware('ci.sesion')->group(function () {
     // WCD-REN-001: búsqueda, liquidación e historial para la pantalla (JSON, solo lectura)
     Route::get('renovacion_buscar', [RenovacionesController::class, 'buscar'])->middleware('ci.permiso:9,10,11');
     Route::get('renovacion_liquidar', [RenovacionesController::class, 'liquidar'])->middleware('ci.permiso:9,10,11');
+    Route::get('renovacion_resultado', [RenovacionesController::class, 'resultado'])->middleware('ci.permiso:9,10,11'); // WCD-UX-026
     // WCD-FIN-019: descuento por días de gracia (no existe en CodeIgniter)
     Route::get('renovacion_gracia', [DescuentoGraciaController::class, 'estado'])->middleware('ci.permiso:9,10,11');
     Route::post('renovacion_gracia_pedir', [DescuentoGraciaController::class, 'pedir'])->middleware('ci.permiso:9,10,11');

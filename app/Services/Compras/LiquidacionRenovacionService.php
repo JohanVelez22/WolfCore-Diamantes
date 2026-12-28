@@ -31,7 +31,7 @@ class LiquidacionRenovacionService
         CROSS JOIN LATERAL dipei.fn_compra_liquidacion(c.compra_id, ?::date) l
         WHERE c.fk_negocio = ? AND c.fk_tipo_compra = ? AND c.compra_estado";
 
-    public function __construct(private Configuracion $configuracion, private DescuentoGraciaService $gracia) {}
+    public function __construct(private Configuracion $configuracion, private DescuentoGraciaService $gracia, private MesesContratoService $meses) {}
 
     /** Meses que el cliente puede pagar por adelantado, sin devolución (WCD-FIN-013). 0 = no se reciben. */
     public function adelanto(): int
@@ -75,13 +75,14 @@ class LiquidacionRenovacionService
             return null;
         }
         $renovable = in_array((int) $fila->estado, [1, 8], true);
+        $efectos = $renovable ? $this->meses->porMeses((int) $fila->id, $fecha, $this->maximo($fila)) : [];
         $otros = $renovable ? ConsultaCi::filas(self::CONTRATO.' AND c.fk_estado_compra IN (1, 8) AND c.fk_persona = ? AND c.compra_id <> ? ORDER BY c.compra_fecvenci LIMIT '.self::LIMITE,
             [$fecha, $negocio, $tipo, (int) $fila->persona, (int) $fila->id]) : [];
 
         return [
-            'contrato' => $this->resumen($fila) + ['original' => (float) $fila->original, 'telefono' => $fila->telefono, 'pagado' => (float) $fila->pagado, 'meses' => (int) $fila->meses],
+            'contrato' => $this->resumen($fila) + ['original' => (float) $fila->original, 'telefono' => $fila->telefono, 'pagado' => (float) $fila->pagado, 'meses' => (int) $fila->meses, 'situacion' => $efectos[0] ?? null],
             'renovable' => $renovable,
-            'opciones' => $renovable ? $this->opciones($fila) : [],
+            'opciones' => $renovable ? array_map(fn (array $o): array => $o + ['resultado' => $efectos[$o['meses']] ?? null], $this->opciones($fila)) : [],
             'otros' => array_values(array_filter(array_map($this->resumen(...), $otros), fn (array $c): bool => $c['meses_debe'] > 0)),
             'historial' => $this->historial((int) $fila->id),
         ];
