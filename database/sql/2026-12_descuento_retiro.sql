@@ -84,7 +84,7 @@ $function$;
 
 DO $parche$
 DECLARE
-	def    text = pg_get_functiondef((SELECT oid FROM pg_proc WHERE proname = 'fn_retiro_nuevo' AND pronamespace = 'dipei'::regnamespace));
+	def    text = replace(pg_get_functiondef((SELECT oid FROM pg_proc WHERE proname = 'fn_retiro_nuevo' AND pronamespace = 'dipei'::regnamespace)), E'\r\n', E'\n');
 	ancla  text = '\t\t\tretiro\[0\] = retiroId;\n';
 BEGIN
 	IF position('fn_retiro_descuento_usar' IN def) > 0 THEN

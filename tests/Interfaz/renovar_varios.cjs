@@ -122,6 +122,7 @@ const miles = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
     await igual('deshacer los dos: 150.000', con);
     await quitar(2);
     await p.reload({ waitUntil: 'networkidle' });
+    await p.waitForFunction((n) => document.querySelectorAll('#datosRenovacion .btnEliminarFila').length >= n, cuatro.length, { timeout: 15000 }).catch(() => {}); // Vuelve sola, contrato por contrato
     await igual('la lista sigue igual al recargar', cuatro);
 
     await p.waitForFunction(() => document.querySelector('#nombres').value !== '', null, { timeout: 10000 }); // La ficha vuelve a cargarse sola

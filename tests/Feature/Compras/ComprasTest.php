@@ -201,6 +201,7 @@ class ComprasTest extends TestCase
         return [
             'faltan artículos' => [['totalFilas' => '3']],
             'un artículo sin valor' => [['valorArticulos' => ['100,000', '']]],
+            'una cifra a medias' => [['valorArticulos' => ['100.00', '300,000'], 'articulos' => [['valor' => '100.00'], ['valor' => '300,000']]]],
             'el detalle y el total no cuadran' => [['valorArticulos' => ['100,000', '900,000']]],
         ];
     }
@@ -210,6 +211,29 @@ class ComprasTest extends TestCase
         $falso = $this->falso();
         $this->precontrato()->assertOk();
         $this->assertSame(400000, $falso->precontrato['compra_valactual']);
+    }
+
+    /** WCD-FIX-028: con punto de miles, 1.200.000 se guardaba como 1. */
+    public function test_precontrato_entiende_los_miles_con_punto(): void
+    {
+        $falso = $this->falso();
+        $this->precontrato(['valorArticulos' => ['1.200.000', '80.000'], 'articulos' => [['valor' => '1.200.000'], ['valor' => '80.000']]])->assertOk();
+        $this->assertSame(1280000, $falso->precontrato['compra_valactual']);
+    }
+
+    /** @param array<string, mixed> $cambios */
+    #[DataProvider('vehiculosIncompletos')]
+    public function test_precontrato_de_vehiculo_sin_datos_o_sin_valor_no_se_guarda(array $cambios): void
+    {
+        $falso = $this->falso();
+        $this->precontrato($cambios + ['tipoCompra' => '4', 'valor' => '3,500,000', 'artVehiculo' => [['placa' => 'ABC123']]])->assertStatus(409);
+        $this->assertSame([], $falso->precontrato);
+    }
+
+    /** @return array<string, array{array<string, mixed>}> */
+    public static function vehiculosIncompletos(): array
+    {
+        return ['sin datos' => [['artVehiculo' => '']], 'sin valor' => [['valor' => '0']], 'valor que no es cifra' => [['valor' => '3.5']]];
     }
 
     /** @param array<string, mixed> $cambios */

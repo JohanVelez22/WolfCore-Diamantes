@@ -5,10 +5,14 @@
 	<title>Tiquete</title>
 	<style>
 		/* Tiquete de 80 mm (antes etiquetas font, b y center y atributos align: mismo aspecto con esta hoja) */
-		#imprimible { width: 300px; padding: 10px; font-family: Helvetica, Arial, sans-serif; font-size: medium; font-weight: bold; }
+		body { margin: 0; }
+		#imprimible { box-sizing: border-box; width: 72mm; margin: 0 auto; padding: 8px 2px; overflow-wrap: break-word; font-family: Helvetica, Arial, sans-serif; font-size: medium; font-weight: bold; }
 		.centro { text-align: center; }
 		.der { text-align: right; }
-		table.bordes { border: 1px solid; }
+		.raya { display: block; border-top: 1px solid; margin: 4px 0; }
+		tr { break-inside: avoid; }
+		.fecha { white-space: nowrap; }
+		table.bordes { width: 100%; border: 1px solid; border-collapse: collapse; font-size: 12px; }
 		table.bordes td, table.bordes th { border: 1px solid; }
 		.salto { page-break-after: always; break-after: page; }
 	</style>
@@ -20,7 +24,7 @@
 			NIT{!! html_escape($data['factura']->nit) !!}<br>
 			{!! html_escape($data['factura']->negocio) !!}<br>
 			{!! html_escape($data['factura']->direccion) !!}<br>
-			_________________________________
+			<span class="raya"></span>
 		</div>
 		<table>
 			<tr>
@@ -29,7 +33,7 @@
 			</tr>
 			<tr>
 				<td>Fecha:</td>
-				<td>{!! html_escape($data['factura']->fecha) !!}</td>
+				<td class="fecha">{!! html_escape($data['factura']->fecha) !!}</td>
 			</tr>
 			<!--tr>
 				<td>CC/NIT:</td>
@@ -41,7 +45,7 @@
 			</tr-->
 		</table>
 		<div class="centro">
-			_________________________________
+			<span class="raya"></span>
 		</div>
 		<br>
 		<table class="bordes">
@@ -76,7 +80,7 @@
 			</tbody>
 		</table>
 		<div class="centro">
-			_________________________________
+			<span class="raya"></span>
 		</div>
 		<br>
 		@php $subtotal= $totalGrabado - $totalIva; @endphp
@@ -103,7 +107,7 @@
 			</tr>
 		</table>
 		<div class="centro">
-			__________________________________
+			<span class="raya"></span>
 			<br>
 			<strong>Medios de pago:</strong>
 			<br>
@@ -117,7 +121,7 @@
 				} else {
 					echo "No hay medios de pago registrados.";
 				} @endphp
-			__________________________________
+			<span class="raya"></span>
 		</div>
 @include('imprimibles.tiquetes.adelantos', ['adelantos' => $data['adelantos'] ?? []])
 		<br>
@@ -131,7 +135,7 @@
 				$intervalAnios = $interval->format("%y")*12;
 				$meses=$intervalMeses+$intervalAnios; @endphp
 			{!! html_escape($data['factura']->regimen).'<br> Res. POS '.html_escape($data['factura']->resolucion).'<br>de '.html_escape($data['factura']->res_fecha).' Vigencia '.$meses.' meses<br> Rango Autorizado del '.html_escape($data['factura']->inicio).'<br>al '.html_escape($data['factura']->fin)."<br>" !!}
-			_________________________________
+			<span class="raya"></span>
 			<br>
 			@php if($data['factura']->resolucion_tipo == 'V')
 					$pie = explode("-e-", $data['factura']->pie_legal_gravados);
@@ -140,7 +144,7 @@
 				foreach ($pie as $key => $value) {
 					echo html_escape($value)."<br>";
 				} @endphp
-			_________________________________
+			<span class="raya"></span>
 			<br>
 			<br>
 			<br>

@@ -142,6 +142,9 @@ try {
     // WCD-FIX-017: el vencimiento que vio la pantalla ya no es el del contrato (se renovó en otra pestaña)
     $cambio = fn (?string $visto): string => app(RenovacionesService::class)->contratoCambiado(['numContrato_1' => (string) $id] + ($visto === null ? [] : ['vencia_1' => $visto]), 1, DUENO);
     verificar('la pantalla vio el vencimiento actual, o no lo envía: sigue', [$cambio($ultima($id)['contrato']), $cambio(null)], ['', '']);
+    $todos = fn (array $post): string => app(RenovacionesService::class)->contratoCambiado($post + ['numContrato_1' => (string) $id, 'verificar_vencimientos' => '1'], 1, DUENO);
+    verificar('la pantalla los comprueba todos: sin vencimiento visto no renueva', str_contains($todos([]), 'No se pudo comprobar el vencimiento'));
+    verificar('  y con el vencimiento actual sigue', $todos(['vencia_1' => $ultima($id)['contrato']]), '');
     verificar('la pantalla vio un vencimiento viejo: avisa y no cobra', str_contains($cambio($l['contrato']['vence']), 'cambió después de que lo buscó'));
     verificar('repetir la misma renovación: rechazado', str_contains($rechazo(fn () => $renovar($id, '2026-04-30', 300000, 3)), 'no tiene renovaciones pendientes'));
 

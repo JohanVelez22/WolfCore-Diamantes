@@ -110,7 +110,7 @@ class ComprasService
      */
     public function datosPrecontrato(mixed $tipoCompra, mixed $idTemporal): array
     {
-        return ConsultaCi::filas('SELECT ct.compra_tmp_id,ct.compra_fechaco,ct.fk_avaluador,ct.compra_plazo,ct.compra_sobre_tmp,ct.compra_obser, ct.deco_tmp, ct.compra_valactual,p.persona_cedula, p.persona_telefono,p.persona_nombre, p.persona_apellido, p.persona_direccion, p.persona_email, p.fk_ciudad, c.fk_estado
+        return ConsultaCi::filas('SELECT ct.compra_tmp_id,ct.fk_persona,ct.compra_fechaco,ct.fk_avaluador,ct.compra_plazo,ct.compra_sobre_tmp,ct.compra_obser, ct.deco_tmp, ct.compra_valactual,p.persona_cedula, p.persona_telefono,p.persona_nombre, p.persona_apellido, p.persona_direccion, p.persona_email, p.fk_ciudad, c.fk_estado
             FROM dipei.compra_tmp ct JOIN dipei.persona p ON p.persona_id = ct.fk_persona JOIN dipei.ciudad c ON c.ciudad_id = p.fk_ciudad
             WHERE '.self::igual('ct.fk_tipo_compra', $tipoCompra).' AND '.self::igual('ct.compra_tmp_id', $idTemporal).' AND ct.fk_negocio = ?',
             array_merge(self::valores($tipoCompra), self::valores($idTemporal), [$this->sesion->get('negocioId')]));

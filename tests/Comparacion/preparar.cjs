@@ -71,9 +71,10 @@ else {
     // El orden de las migraciones es el de la lista de despliegue; las de WolfCore van después
     const migraciones = [...fs.readFileSync(path.join(pd, 'DEPLOY_CHECKLIST.md'), 'utf8').matchAll(/^psql .*-d <base> -f (sql\/\S+\.sql)/gm)].map((m) => path.join(pd, m[1]));
     const propias = path.join(__dirname, '..', '..', 'database', 'sql');
-    // El descuento con aprobación usa funciones de las reglas de caja: va después de todas
-    const alFinal = (f) => +f.includes('descuento_retiro');
-    migraciones.push(...fs.readdirSync(propias).filter((f) => f.endsWith('.sql')).sort((a, b) => alFinal(a) - alFinal(b) || a.localeCompare(b)).map((f) => path.join(propias, f)));
+    // WCD-FIX-030: primero las que otras necesitan (alfabético no sirve: se paran por falta de una función); una nueva sin lugar aquí va al final
+    const orden = ['peticiones', 'reglas_caja', 'dias_atras', 'renovacion_adelantada', 'abono_capital', 'contrato_alto', 'contrato_valor', 'descuento_retiro', 'descuento_dias_gracia', 'prorrogas_entre', 'inventario_traslados'];
+    const puesto = (f) => (orden.findIndex((n) => f.includes(n)) + orden.length + 1) % (orden.length + 1);
+    migraciones.push(...fs.readdirSync(propias).filter((f) => f.endsWith('.sql')).sort((a, b) => puesto(a) - puesto(b) || a.localeCompare(b)).map((f) => path.join(propias, f)));
     if (migraciones.length < 10) throw new Error('No se encontró la lista de migraciones en DEPLOY_CHECKLIST.md de Proyectodiamantes');
     const [po, pn] = [plantilla(original), plantilla(nuevo)];
     crear(po);

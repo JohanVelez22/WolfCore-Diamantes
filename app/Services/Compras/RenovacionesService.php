@@ -63,7 +63,8 @@ class RenovacionesService
     /**
      * WCD-FIX-017: el diseño nuevo envía en vencia_N el vencimiento que tenía cada contrato al agregarlo. Si ya no es ese
      * (se renovó en otra pestaña o en otro equipo) no se cobra otro mes sin que lo sepan: devuelve el aviso. Bloquea las
-     * filas hasta terminar la operación; las de otro negocio las rechaza la base. Sin vencia_N (CodeIgniter y diseño de siempre) no revisa nada.
+     * filas hasta terminar la operación; las de otro negocio las rechaza la base. Sin vencia_N ni
+     * verificar_vencimientos (CodeIgniter y diseño de siempre) no revisa nada.
      *
      * @param  array<string, mixed>  $post
      */
@@ -76,14 +77,27 @@ class RenovacionesService
                 $vistos[(int) ($post['numContrato_'.$i] ?? 0)] = $vencia;
             }
         }
-        if ($vistos === []) {
+        // El diseño nuevo avisa que los comprueba todos: uno sin vencimiento visto también se revisa (WCD-FIX-029)
+        $contratos = [];
+        for ($i = 1; $i <= $tope; $i++) {
+            $contratos[] = (int) ($post['numContrato_'.$i] ?? 0);
+        }
+        $contratos = array_values(array_unique(array_filter($contratos)));
+        if ($contratos === [] || ($vistos === [] && empty($post['verificar_vencimientos']))) {
             return '';
         }
         // Primero el turno del negocio y después las filas, en el mismo orden que dipei.fn_prorroga_nueva: así no se traban dos operaciones
         DB::select('SELECT dipei.fn_consecutivo_esperar(?::integer)', [$negocio]);
         $filas = DB::select('SELECT compra_id, compra_compra, compra_fecvenci::date AS vence FROM dipei.compra WHERE compra_id IN ('
-            .implode(',', array_fill(0, count($vistos), '?')).') AND fk_negocio = ? ORDER BY compra_id FOR UPDATE', [...array_keys($vistos), $negocio]);
+            .implode(',', array_fill(0, count($contratos), '?')).') AND fk_negocio = ? ORDER BY compra_id FOR UPDATE', [...$contratos, $negocio]);
         foreach ($filas as $fila) {
+            if (! isset($vistos[$fila->compra_id])) {
+                if ($fila->vence === null) {
+                    continue; // Tampoco tiene vencimiento en la base: no hay nada que comparar
+                }
+
+                return "No se pudo comprobar el vencimiento del contrato {$fila->compra_compra}. No se guardó nada. Quítelo de la lista y búsquelo de nuevo.";
+            }
             if ($fila->vence !== $vistos[$fila->compra_id]) {
                 $dia = fn (?string $f): string => $f === null ? 'sin fecha' : date('d/m/Y', (int) strtotime($f));
 

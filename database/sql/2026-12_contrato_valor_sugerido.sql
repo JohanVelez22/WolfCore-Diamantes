@@ -107,7 +107,7 @@ CREATE TRIGGER tr_contrato_sugerido AFTER INSERT ON dipei.deco
 
 DO $parche$
 DECLARE
-	def    text = pg_get_functiondef((SELECT oid FROM pg_proc WHERE proname = 'fn_compra_nueva' AND pronamespace = 'dipei'::regnamespace));
+	def    text = replace(pg_get_functiondef((SELECT oid FROM pg_proc WHERE proname = 'fn_compra_nueva' AND pronamespace = 'dipei'::regnamespace)), E'\r\n', E'\n');
 	ancla  text = '\t--R-013: un contrato de valor alto lo aprueba un administrador \(';
 BEGIN
 	IF position('dipei.contrato_revisa' IN def) = 0 THEN
@@ -119,7 +119,7 @@ BEGIN
 \&$sql$);
 	END IF;
 
-	def = pg_get_functiondef((SELECT oid FROM pg_proc WHERE proname = 'fn_compra_modificar' AND pronamespace = 'dipei'::regnamespace));
+	def = replace(pg_get_functiondef((SELECT oid FROM pg_proc WHERE proname = 'fn_compra_modificar' AND pronamespace = 'dipei'::regnamespace)), E'\r\n', E'\n');
 	ancla = '\t--Guardar estado actual:\n';
 	IF position('dipei.contrato_revisa' IN def) = 0 THEN
 		IF (SELECT count(*) FROM regexp_matches(def, ancla, 'g')) <> 1 THEN

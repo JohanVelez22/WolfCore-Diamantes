@@ -178,7 +178,7 @@ CREATE TRIGGER tr_movimiento_descuento_cuidar BEFORE UPDATE OF movimiento_activo
 
 DO $parche$
 DECLARE
-	def    text = pg_get_functiondef((SELECT oid FROM pg_proc WHERE proname = 'fn_retiro_nuevo' AND pronamespace = 'dipei'::regnamespace));
+	def    text = replace(pg_get_functiondef((SELECT oid FROM pg_proc WHERE proname = 'fn_retiro_nuevo' AND pronamespace = 'dipei'::regnamespace)), E'\r\n', E'\n');
 	ancla  text = '\t\t\t\tUPDATE dipei.retiro SET fk_movimiento= movimientoId WHERE retiro_id= retiroId;\n';
 BEGIN
 	IF position('fn_caja_descuento_banco' IN def) > 0 THEN

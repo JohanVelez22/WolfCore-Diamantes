@@ -134,3 +134,14 @@ Solo en el diseño nuevo, en Contratos, Renovaciones y Retroventa:
 * Los nombres de los campos pasan de 15 a 18 px, el mismo tamaño de los datos.
 * «Peso estimado (oro)» y «Peso real (total)» recuerdan los nombres del programa original: Peso Oro y Peso Total.
 * Renovaciones muestra meses transcurridos, renovaciones pagadas, renovaciones por pagar y el total si retira hoy, y resalta la opción que deja el contrato al día. El campo «Meses a Pagar» y su botón Agregar aparecen al abrir la ficha completa.
+
+## 15. Precontratos seguros (WCD-FIX-028, 2026-12-28)
+
+Vale en los dos diseños y en las dos aplicaciones:
+
+* Guardar precontrato queda ocupado hasta que el servidor responde: el doble clic no crea otro ni repite el cliente. Mientras tanto no se envía el contrato.
+* Al abrir un precontrato, la pantalla toma también el cliente que lo guardó (`idCliente` en `listarPreContrato`). Antes conservaba el que estuviera escrito: el contrato quedaba a nombre de esa persona y sus datos se cambiaban por los de la otra.
+* Si se eligen dos seguidos, vale el último aunque la respuesta del primero llegue después.
+* Los valores aceptan coma o punto de miles; una cifra a medias (`100.00`) no se guarda. Un vehículo sin datos o sin valor tampoco.
+* En el diseño nuevo, la caja vacía de Diamantes AI contaba como campo obligatorio y no dejaba guardar el precontrato de un cliente ya registrado.
+* Prueba: `tests/Interfaz/precontrato_cliente.cjs`.

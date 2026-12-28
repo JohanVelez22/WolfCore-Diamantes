@@ -527,8 +527,9 @@ body.wc-nueva .dl-avisos { top: 6.5rem; bottom: auto; }
 			try { sessionStorage.setItem('wcVistos', JSON.stringify(vistos)); } catch (x) { /* sin almacenamiento */ }
 		}, true);
 		form.addEventListener('submit', function () {
-			form.querySelectorAll('[name^="vencia_"], [name^="descuento_"]').forEach(function (c) { c.remove(); });
+			form.querySelectorAll('[name^="vencia_"], [name^="descuento_"], [name="verificar_vencimientos"]').forEach(function (c) { c.remove(); });
 			descuentos().forEach(function (d) { var h = document.createElement('input'); h.type = 'hidden'; h.name = 'descuento_' + d.item; h.value = d.valor; form.appendChild(h); });
+			var todos = document.createElement('input'); todos.type = 'hidden'; todos.name = 'verificar_vencimientos'; todos.value = '1'; form.appendChild(todos);
 			document.querySelectorAll('input[name^="numContrato_"]').forEach(function (c) {
 				if (!vistos[c.value] || !vistos[c.value].vence) { return; }
 				var h = document.createElement('input'); h.type = 'hidden'; h.name = c.name.replace('numContrato', 'vencia'); h.value = vistos[c.value].vence; form.appendChild(h);
