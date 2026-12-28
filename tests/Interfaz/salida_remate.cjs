@@ -284,10 +284,11 @@ const meses = (n) => n + (n === 1 ? ' mes' : ' meses');
         await p.fill('#modalAnular textarea[name=observacion]', 'PRUEBA DE LABORATORIO');
         await Promise.all([p.waitForNavigation({ waitUntil: 'load' }), p.click('#btnConfirmarAnular')]);
     }
-    ver('al anular el pago vuelve a remate y a deber cinco meses', base(c) === '8|1000000|0|0|0|5', base(c) + ' ' + (await aviso()));
+    // Sin un remate abierto que lo reclame queda como candidato (estado 1); con él vuelve al 8 (tests/Financiero/remates.php)
+    ver('al anular el pago vuelve a ser de remate y a deber cinco meses', base(c) === '1|1000000|0|0|0|5' && sql(`select estado_antes from dipei.fn_contrato_meses(${c.id}, current_date, 0)`) === 'CANDIDATO', base(c) + ' ' + (await aviso()));
     await cerrar();
     const f = await ficha(c);
-    ver('  la ficha conserva la salida y dice que el pago se anuló', /En remate/.test(f) && /Salió de remate \(pago anulado\)/.test(f), f);
+    ver('  la ficha conserva la salida y dice que el pago se anuló', /Candidato a remate/.test(f) && /Salió de remate \(pago anulado\)/.test(f), f);
     await foto('contrato-pago-anulado', nueva ? '#cfContrato h3' : '#mesesContrato');
 
     const errores = s.err.filter((e) => !/Failed to load|ERR_INTERNET/.test(e));

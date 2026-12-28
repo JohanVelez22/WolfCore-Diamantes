@@ -98,7 +98,7 @@ class RematesTest extends TestCase
     /** @return array<string, array{string}> */
     public static function fechasAnteriores(): array
     {
-        return ['con barras' => ['2026/12/20'], 'día de una cifra' => ['2026-12-9'], 'mes de una cifra' => ['2026-2-5']];
+        return ['con barras' => ['2026/12/20'], 'día de una cifra' => ['2026-12-9'], 'mes de una cifra' => ['2026-2-5'], 'ya bien escrita' => ['2026-12-20']];
     }
 
     #[DataProvider('fechasPermitidas')]
