@@ -39,7 +39,7 @@ Envía la solicitud desde la misma pantalla. Cuando la aprueben, el contrato se 
 
 ## Consultar, modificar y anular
 
-* **Consultar:** busca por número, cédula o nombre. Muestra capital, lo que debe, vencimiento e historia.
+* **Consultar:** busca por número, cédula o nombre. Muestra capital, lo que debe, vencimiento e historia. En «Meses y remate» ves los meses pagados y pendientes, la última renovación y cuándo entró o salió de remate.
 * **Modificar:** exige permiso para ese tipo de contrato. La fecha no se cambia.
 * **Anular:** en Anular, busca el número, revisa los datos y escribe el motivo. La salida de caja y el inventario quedan sin efecto. Un contrato con renovaciones o abonos no se anula hasta anular primero esos pagos.
 

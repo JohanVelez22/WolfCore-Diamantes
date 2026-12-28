@@ -31,6 +31,8 @@
 	.cf-estado { display: inline-block; padding: 6px 16px; border-radius: 999px; font-weight: 700; color: #fff; background: #44546a; }
 	.cf-estado[data-estado="1"] { background: #175cd3; } .cf-estado[data-estado="2"] { background: #157347; }
 	.cf-estado[data-estado="8"] { background: #8a4b08; } .cf-estado[data-estado="7"] { background: #b42318; }
+	.cf-remate { display: inline-block; padding: 3px 12px; border-radius: 999px; background: #175cd3; color: #fff; font-weight: 700; }
+	.cf-remate[data-e="REMATE"] { background: #b42318; } .cf-remate[data-e="CANDIDATO"] { background: #8a4b08; } .cf-remate[data-e="APLAZADO"] { background: #5b3f9e; } .cf-remate[data-e="DESBLOQUEADO"], .cf-remate[data-e="AL_DIA"] { background: #157347; }
 	.cf-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px 24px; margin: 0; }
 	.cf-datos dt { font-size: 1rem; font-weight: 600; color: var(--dl-texto-suave, #44546a); } .cf-datos dd { margin: 0; overflow-wrap: anywhere; }
 	.cf-cifras { margin-top: 16px; }
@@ -149,13 +151,27 @@
 			var hijos = [crear('div', { class: 'cf-cabeza' }, [crear('h2', {}, 'Contrato ' + c.numero + ' · ' + c.cliente), crear('span', { class: 'cf-estado', 'data-estado': c.estado_id }, c.estado)]),
 				datos('', [['Cédula', c.cedula], ['Teléfono', c.telefono], ['Dirección', c.direccion], ['Avaluador', c.avaluador]]),
 				datos('cf-cifras', [['Capital', pesos(c.capital)], ['Interés de un mes', pesos(c.valor_mes) + ' (' + c.porcentaje.toLocaleString('es-CO') + ' %)'], ['Fecha del contrato', fecha(c.fecha)], ['Vence', fecha(c.vence)]]
-					.concat(c.original !== c.capital ? [['Valor inicial', pesos(c.original)]] : []))];
+					.concat(c.original !== c.capital || r.situacion ? [['Capital original', pesos(r.historial[r.historial.length - 1].valor)]] : []))];
 			if (!c.abierto) {
 				hijos.push(crear('p', { class: 'cf-debe cf-bien' }, 'Este contrato está ' + c.estado.toLowerCase().replace(/ada$/, 'ado') + '. No tiene meses por pagar.'));
 			} else if (c.meses_debe) {
 				hijos.push(crear('p', { class: 'cf-debe' }, ['Debe ', crear('strong', {}, meses(c.meses_debe) + ': ' + pesos(c.debe)), '. Para retirar hoy paga ', crear('strong', {}, pesos(c.retirar)), '.']));
 			} else {
 				hijos.push(crear('p', { class: 'cf-debe cf-bien' }, [icono('fa-circle-check'), ' Está al día. Para retirar hoy paga ', crear('strong', {}, pesos(c.retirar)), '.']));
+			}
+			//WCD-UX-026 · Meses, estado frente al remate y sus entradas y salidas (regla del 28-dic-2026)
+			var hoy = r.situacion;
+			if (hoy) {
+				hijos.push(crear('h3', {}, 'Meses y remate'), datos('', [['Estado actual', crear('span', { class: 'cf-remate', 'data-e': hoy.estado_antes }, hoy.estado_antes_nombre)], ['Meses transcurridos', String(c.meses)],
+					['Meses pagados', String(r.historial.reduce(function (n, h) { return n + (h.clase === 'RENOVACION' && h.activo ? h.meses : 0); }, 0))], ['Meses pendientes', String(hoy.debidos)]]
+					.concat(hoy.habiles === null ? [] : [['Meses hábiles', hoy.habiles + (hoy.habiles_hasta ? ' (hasta el ' + fecha(hoy.habiles_hasta) + ')' : '')]])
+					.concat([['Última renovación', hoy.ultima_renovacion ? fecha(hoy.ultima_renovacion) : 'Ninguna']])
+					.concat(hoy.remate_desde ? [['Puede ir a remate desde', fecha(hoy.remate_desde)]] : [])));
+			}
+			if (r.remates && r.remates.length) {
+				hijos.push(crear('h3', {}, 'Entradas y salidas de remate'), tabla('Entradas y salidas de remate', ['Qué pasó', 'Fecha', 'Motivo', 'Meses pendientes', 'Sucursal', 'Usuario'], r.remates.map(function (m) {
+					return { celdas: [m.movimiento, fecha(m.fecha), m.motivo, m.pendientes === null ? '' : String(m.pendientes), m.sede, m.usuario] };
+				})));
 			}
 			var acciones = [];
 			if (c.abierto && puede.renovar) { acciones.push(crear('button', { type: 'button', class: 'btn btn-primary cf-boton', click: function () { enviar('cfRenovar', c.numero); } }, [icono('fa-rotate'), ' Renovar este contrato'])); }

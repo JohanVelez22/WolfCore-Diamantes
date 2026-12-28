@@ -171,3 +171,20 @@ La pantalla del diseño nuevo envía `verificar_vencimientos`. Si falta el `venc
 ## Orden de las migraciones (WCD-FIX-030, 2026-12-28)
 
 `peticiones`, `reglas_caja_bajas_permisos`, `dias_atras`, `renovacion_adelantada`, `abono_capital_mismo_contrato`, `contrato_alto_y_precontratos`, `contrato_valor_sugerido`, `descuento_retiro`, `descuento_dias_gracia`, `prorrogas_entre_sedes`, `inventario_traslados_faltantes`, `controles_contratos`. Se pueden repetir. Una base cuyas funciones se crearon desde Windows trae otro fin de línea y cinco de ellas se detenían con «no es la versión esperada»; ya no.
+
+## Meses que quedan y salida de remate (WCD-UX-026, 2026-12-28)
+
+Regla 072 de Alejandra: un contrato en remate que paga al menos un mes sale en la misma operación. Los meses pendientes son los que debe menos los que paga; el capital no cambia, el contador no empieza de nuevo y la historia se conserva.
+
+| Dónde | Qué muestra |
+|---|---|
+| Renovación, antes de cobrar | Meses que debía, que paga y que quedan, meses hábiles, valor y si sale de remate |
+| Aviso al guardar | Lo que quedó de verdad en la base. Si no salió de remate, no lo dice |
+| Comprobante | «Salió de remate», con la cuenta del día del pago, igual en un duplicado |
+| Consulta del contrato | Estado, meses, última renovación, desde cuándo puede ir a remate y las entradas y salidas |
+
+La cuenta es de la base: `fn_contrato_meses` y `fn_contrato_remates`, en `2026-12_centro_remates.sql`. `MesesContratoService` solo las lee. Sin esas funciones o con `renovacion_resultado` en 0, las pantallas quedan como antes.
+
+`GET renovacion_resultado?contratos=id:meses,...` da el resultado de la lista. Es una ruta nueva: en una instalación hay que regenerar la lista de Nginx (`php artisan wolfcore:nginx --regex`).
+
+Pruebas: `tests/Interfaz/salida_remate.cjs` (los dos diseños) y `tests/Feature/Compras/RenovacionesTest.php`.

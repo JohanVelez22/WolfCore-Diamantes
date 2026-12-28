@@ -58,7 +58,15 @@ Los pide la cajera con un motivo y los aprueba un administrador. Los días de gr
 
 ## Remate
 
-Cada mes pagado aleja un mes la entrada a remate. Un abono a capital solo cuenta por los meses que paga. Ningún contrato se remata solo.
+Un contrato que está en remate sale solo cuando paga al menos un mes. No hay que hacer nada más.
+
+1. Busca el contrato. Arriba dice «En remate».
+2. Elige cuántos meses paga. Antes de cobrar ves cuántos quedan pendientes y el aviso de que saldrá de remate.
+3. Cobra. El aviso y el comprobante lo confirman.
+
+Los meses que no pagó se siguen debiendo. Si debía 5 y paga 1, quedan 4. El capital es el mismo.
+
+Si el pago no se guarda o se anula, el contrato no sale de remate. Ningún contrato se remata solo.
 
 ## Si algo falla
 

@@ -720,6 +720,7 @@
 					<!-- END card-footer-->
 				</div>
 				<!-- END card-->
+				@includeWhen($mesesHabiles && ! \App\Support\Interfaz::nueva(), 'compras.consultas.meses')
 
 			</div>
 </section>

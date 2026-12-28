@@ -14,6 +14,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ### Reglas del dueño
 
+* WCD-UX-026 · Al renovar, antes de cobrar se ve cuántos meses debía el contrato, cuántos paga, cuántos quedan y si sale de remate. Lo repiten el aviso, el comprobante y la consulta del contrato, que además guarda las entradas y salidas de remate. En los dos diseños (requiere repetir `2026-12_centro_remates.sql`).
 * WCD-REQ-011 · Centro de Remates: revisar, aplazar y confirmar en una sola pantalla. Candidatos a los cuatro meses, 16 motivos, autorización de la gerencia, contrato completo y compra posterior de los artículos (requiere `2026-12_centro_remates.sql`). Las pantallas de siempre no cambian.
 * WCD-UX-025 · En el Centro de Remates se marca un contrato escribiendo su número y Enter, y al aplazar hay fechas rápidas para hoy y hasta los cinco meses.
 * WCD-FIX-034 · Un contrato rematado cuyo retiro se anuló se puede volver a rematar: antes la base rechazaba el remate completo. Si su artículo ya se compró, lo dice y no cambia nada (repetir `2026-12_centro_remates.sql`).

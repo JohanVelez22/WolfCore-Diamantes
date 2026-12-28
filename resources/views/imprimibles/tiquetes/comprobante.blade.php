@@ -150,6 +150,7 @@
 		<div class="centro">@include('imprimibles.tiquetes.pago_renovacion', $data['pago'] + ['conVencimiento' => false])</div>
 @endif
 @include('imprimibles.tiquetes.adelantos', ['adelantos' => $data['adelantos'] ?? []])
+@include('imprimibles.tiquetes.salida_remate', ['salidas' => $data['salidas'] ?? []])
 		<br>
 	</div>
 	<script nonce="{!! csp_nonce() !!}">

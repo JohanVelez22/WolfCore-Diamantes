@@ -7,6 +7,7 @@ use App\Http\Middleware\FechaOperacion;
 use App\Services\Compras\AbonoCapitalService;
 use App\Services\Compras\DescuentoGraciaService;
 use App\Services\Compras\LiquidacionRenovacionService;
+use App\Services\Compras\MesesContratoService;
 use App\Services\Compras\RenovacionesService;
 use App\Services\Movimientos\CuentasSedesService;
 use App\Support\CodeIgniter\SesionCi;
@@ -44,7 +45,7 @@ class RenovacionesController extends Controller
     private const SIN_ACCESO = 'No puede consultar contratos de esa sucursal o de ese tipo.';
 
     public function __construct(private RenovacionesService $renovaciones, private SesionCi $sesion, private CuentasSedesService $cuentas,
-        private AbonoCapitalService $abonos, private DescuentoGraciaService $gracia) {}
+        private AbonoCapitalService $abonos, private DescuentoGraciaService $gracia, private MesesContratoService $meses) {}
 
     /** GET renovacion_compras (9), _mayores (10), _vehiculos (11). El permiso lo revisa la ruta. */
     public function pantalla(Request $request, int $tipo): Response
@@ -113,6 +114,20 @@ class RenovacionesController extends Controller
         }
 
         return $resultado === null ? $this->json(['error' => 'No hay un contrato con ese número en la sucursal elegida.'], 404) : $this->json($resultado);
+    }
+
+    /** GET renovacion_resultado?contratos=id:meses,id:meses&tipo=&negocio_id=&fecha=: cómo queda cada contrato de la lista antes de cobrar (WCD-UX-026). */
+    public function resultado(Request $request, Permisos $permisos): JsonResponse
+    {
+        $datos = $this->consultaDe($request, $permisos);
+        if ($datos === []) {
+            return $this->json(['error' => self::SIN_ACCESO], 403);
+        }
+        [$tipo, $negocio, $fecha] = $datos;
+        preg_match_all('/(?:^|,)(\d{1,9}):(\d{1,3})(?=,|$)/D', (string) $request->string('contratos'), $partes);
+        $pagos = array_slice(array_combine(array_map(intval(...), $partes[1]), array_map(intval(...), $partes[2])), 0, 100, true);
+
+        return $this->json(['contratos' => $this->meses->resultado($pagos, $negocio, $tipo, $fecha)]);
     }
 
     /**
@@ -214,6 +229,11 @@ class RenovacionesController extends Controller
 
                 return Respuestas::redirigir($ruta);
             }
+            $pagos = [];
+            for ($i = 1; $i <= $tope; $i++) {
+                $pagos[(int) $post->get('numContrato_'.$i)] = min(999, max(0, (int) $post->get('numMeses_'.$i)));
+            }
+            $antes = $this->meses->resultado($pagos, (int) $negocio, null, $fecha);
             for ($i = 1; $i <= $tope; $i++) {
                 $resultado = (string) $this->renovaciones->nueva($negocio, $usuario, $post->get('numContrato_'.$i), $fecha,
                     $post->get('valor_'.$i), $post->get('numMeses_'.$i), $factura, $prorroga);
@@ -238,6 +258,7 @@ class RenovacionesController extends Controller
 
                 return Respuestas::redirigir($ruta);
             }
+            $hecho = $antes === [] ? '' : MesesContratoService::aviso($antes, $this->meses->resultado(array_map(fn (): int => 0, $pagos), (int) $negocio, null, $fecha));
             DB::commit();
         } catch (QueryException $e) {
             DB::rollBack();
@@ -250,9 +271,12 @@ class RenovacionesController extends Controller
             throw $e;
         }
         $cuerpo = '';
+        if ($hecho !== '' && ! $otraSede) {
+            $this->sesion->flash('ok', $hecho);
+        }
         if ($otraSede) {
             $sede = isset($permitidos[(int) $negocio]) ? html_entity_decode($permitidos[(int) $negocio], ENT_QUOTES) : 'la sucursal del contrato';
-            $avisos = [];
+            $avisos = array_filter([$hecho]);
             if ($recibido['efectivo'] > 0) {
                 $avisos[] = 'Recibió $'.number_format($recibido['efectivo'], 0, ',', '.')." que NO son de esta sucursal: son de $sede. Apártelos y registre la entrega cuando se los lleve el mensajero.";
             }
@@ -303,6 +327,7 @@ class RenovacionesController extends Controller
             'ruta' => $ruta,
             'sinMasScripts' => false,
             'cuentasSedes' => $this->cuentas->resumen((int) $this->sesion->get('negocioId')),
+            'mesesHabiles' => $this->meses->activo(),
             'cobroOtraSede' => $this->cuentas->activo(),
             'abonoMismoContrato' => $tipo !== 4 && $this->abonos->mismoContrato(),
         ]);

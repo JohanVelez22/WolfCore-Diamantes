@@ -5,6 +5,7 @@ namespace Tests\Feature\Compras;
 use App\Http\Middleware\EnvioUnico;
 use App\Services\Compras\DescuentoGraciaService;
 use App\Services\Compras\LiquidacionRenovacionService;
+use App\Services\Compras\MesesContratoService;
 use App\Services\Compras\RenovacionesService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
@@ -137,6 +138,7 @@ class RenovacionesTest extends TestCase
         return [
             'sede que no es del usuario' => ['/renovacion_liquidar?numero=181730&tipo=1&negocio_id=99'],
             'tipo sin permiso' => ['/renovacion_liquidar?numero=181730&tipo=3'],
+            'resultado en otra sede' => ['/renovacion_resultado?contratos=7:1&tipo=1&negocio_id=99'],
             'búsqueda en otra sede' => ['/renovacion_buscar?q=181730&tipo=1&negocio_id=99'],
         ];
     }
@@ -145,6 +147,46 @@ class RenovacionesTest extends TestCase
     {
         $this->mock(LiquidacionRenovacionService::class, fn (MockInterface $m) => $m->shouldNotReceive('buscar'));
         $this->conSesion()->get('/renovacion_buscar?q=ma&tipo=1')->assertOk()->assertExactJson(['contratos' => []]);
+    }
+
+    /** WCD-UX-026: el resultado se consulta para los contratos de la sede pedida y nada más. */
+    public function test_el_resultado_de_la_lista_lee_contratos_y_meses(): void
+    {
+        $this->mock(MesesContratoService::class, fn (MockInterface $m) => $m->shouldReceive('resultado')->once()->with([7 => 1, 8 => 3], 13, 1, '2026-12-21')->andReturn([['id' => 7]]));
+        $this->conSesion()->get('/renovacion_resultado?contratos=7:1,8:3,x:2,9:-1&tipo=1&fecha=2026-12-21')->assertOk()->assertExactJson(['contratos' => [['id' => 7]]]);
+    }
+
+    /** @param array{0: array<string, mixed>, 1: array<string, mixed>} $contrato antes y después de guardar */
+    #[DataProvider('salidasDeRemate')]
+    public function test_despues_de_guardar_dice_si_salio_de_remate(array $contrato, string $aviso): void
+    {
+        $this->falsos();
+        $this->mock(MesesContratoService::class, fn (MockInterface $m) => $m->shouldReceive('resultado')->twice()->andReturn([$contrato[0]], [$contrato[1]]));
+        $this->guardar()->assertStatus(303);
+        $this->assertSame($aviso, $this->aviso('ok'));
+    }
+
+    /** @return array<string, array{array{0: array<string, mixed>, 1: array<string, mixed>}, string}> */
+    public static function salidasDeRemate(): array
+    {
+        $antes = ['id' => 7, 'numero' => 181730, 'sale_remate' => true];
+
+        return [
+            'sale y sigue debiendo' => [[$antes, ['id' => 7, 'debidos' => 3, 'estado_antes' => 'DESBLOQUEADO']], 'Renovación realizada correctamente. El contrato salió de remate y conserva 3 meses pendientes.'],
+            'sale con un solo mes' => [[$antes, ['id' => 7, 'debidos' => 1, 'estado_antes' => 'DESBLOQUEADO']], 'Renovación realizada correctamente. El contrato salió de remate y conserva 1 mes pendiente.'],
+            'sale al día' => [[$antes, ['id' => 7, 'debidos' => 0, 'estado_antes' => 'AL_DIA']], 'Renovación realizada correctamente. El contrato salió de remate y se encuentra al día.'],
+            'no estaba en remate' => [[['sale_remate' => false] + $antes, ['id' => 7, 'debidos' => 0, 'estado_antes' => 'AL_DIA']], 'Renovación realizada correctamente. El contrato se encuentra al día.'],
+            'la base no lo sacó: no se anuncia' => [[$antes, ['id' => 7, 'debidos' => 3, 'estado_antes' => 'REMATE']], 'Renovación realizada correctamente. El contrato queda con 3 meses pendientes.'],
+        ];
+    }
+
+    public function test_si_la_renovacion_falla_no_se_anuncia_la_salida_de_remate(): void
+    {
+        $this->falsos(error: 'SQLSTATE[P0001]: Raise exception: 7 ERROR:  DL: La caja está cerrada.');
+        $this->mock(MesesContratoService::class, fn (MockInterface $m) => $m->shouldReceive('resultado')->once()->andReturn([['id' => 7, 'numero' => 181730, 'sale_remate' => true]]));
+        $this->guardar()->assertStatus(303);
+        $this->assertNull($this->aviso('ok'));
+        $this->assertStringContainsString('La caja está cerrada.', (string) $this->aviso());
     }
 
     /** @param array<string, string> $cambios */
@@ -224,11 +266,11 @@ class RenovacionesTest extends TestCase
         return [$renovaciones, $mekano];
     }
 
-    private function aviso(): ?string
+    private function aviso(string $clave = 'error'): ?string
     {
         $datos = SesionCi::decodificar((string) file_get_contents($this->carpeta.DIRECTORY_SEPARATOR.'ci_session_diamond'.str_repeat('7', 32))) ?? [];
 
-        return $datos['error'] ?? null;
+        return $datos[$clave] ?? null;
     }
 
     private function conSesion(): static

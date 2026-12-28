@@ -21,7 +21,7 @@ class ConsultaContratoService
 
     private const TIPOS_RETIRO = ['C' => 'Retiro del cliente', 'R' => 'Retiro por remate', 'D' => 'Retiro dual', 'M' => 'Retiro migrado', 'V' => 'Venta', 'B' => 'Baja'];
 
-    public function __construct(private LiquidacionRenovacionService $liquidacion) {}
+    public function __construct(private LiquidacionRenovacionService $liquidacion, private MesesContratoService $meses) {}
 
     /**
      * Contratos de la sede y el tipo por número, documento o nombre; los abiertos primero y luego los más nuevos.
@@ -100,6 +100,8 @@ class ConsultaContratoService
                 'observaciones' => $c->observaciones, 'avaluador' => $c->avaluador, 'cedula' => $c->cedula, 'cliente' => $c->cliente, 'telefono' => $c->telefono, 'direccion' => $c->direccion,
                 'viene_de' => $c->viene_de === null ? null : (int) $c->viene_de, 'sigue_en' => $c->sigue_en === null ? null : (int) $c->sigue_en,
             ],
+            'situacion' => $abierto ? $this->meses->porMeses((int) $c->id, (string) ComprasService::fecha($fecha), 0)[0] ?? null : null,
+            'remates' => $this->meses->remates((int) $c->id),
             'articulos' => $tipo === 4 ? [] : $this->articulos((int) $c->id),
             'vehiculo' => $tipo === 4 ? $this->vehiculo((int) $c->id) : null,
             'historial' => $this->historial($c, $negocio),
