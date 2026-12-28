@@ -22,9 +22,9 @@
 	.rn-cliente dd { font-size: 1.125rem; font-weight: 400; } .rn-cliente { margin-bottom: 14px; }
 	.rn-debe { margin: 16px 0 0; padding: 12px 16px; border-left: 8px solid #b54708; border-radius: 10px; background: rgba(181, 71, 8, .1); }
 	.rn-debe.rn-aldia { border-left-color: #157347; background: rgba(21, 115, 71, .1); }
-	.rn-meses { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
-	.rn-mes { display: flex; flex-direction: column; min-height: 104px; padding: 12px 16px; text-align: left; font-size: 1.125rem; border: 2px solid #175cd3; border-radius: 12px; background: transparent; color: inherit; }
-	.rn-mes strong { display: block; font-size: 1.3125rem; }
+	.rn-meses { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 12px; }
+	.rn-mes { min-width: 0; overflow-wrap: anywhere; display: flex; flex-direction: column; min-height: 104px; padding: 12px 16px; text-align: left; font-size: 1.125rem; border: 2px solid #175cd3; border-radius: 12px; background: transparent; color: inherit; }
+	.rn-mes strong { display: block; white-space: normal; font-size: 1.3125rem; }
 	.rn-mes:hover:not(:disabled) { background: rgba(23, 92, 211, .1); }
 	.rn-mes:disabled { border-color: var(--dl-borde, #c5d0dc); border-style: dashed; }
 	.rn-mes-aldia { border-color: #157347; border-width: 3px; background: rgba(21, 115, 71, .08); }
