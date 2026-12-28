@@ -97,7 +97,8 @@ class RematesController extends Controller
                     return self::error('La fecha solo aplica al aplazar');
                 }
                 try {
-                    $fecha = ComprasService::fecha($fecha);
+                    // Con ceros y guiones: sin esto 2026/12/20 pasaba por posterior al 2026-12-21 (WCD-FIX-032)
+                    $fecha = date('Y-m-d', (int) strtotime(ComprasService::fecha($fecha)));
                 } catch (InvalidArgumentException) {
                     return self::error('Fecha de aplazamiento no válida');
                 }

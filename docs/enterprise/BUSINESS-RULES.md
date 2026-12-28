@@ -99,3 +99,16 @@ Respondidas por Johan Velez con la numeración del texto maestro. Valen para el 
 | Q-05 | Fórmula de caja esperada y arqueo que usa hoy el cierre | Fase 7 | `M_CierreCaja`, `C_CierreCaja` (B-02) |
 | Q-06 | H-01: ¿qué debe mostrar "Acumulado propio"? | Cambia cifras visibles | Dueño, por empresa |
 | Q-07 | ¿Zona horaria de negocio America/Bogota en todas las sedes? | Fase 21 y cierres de caja | Dueño |
+
+## Remates: reglas de dirección (28 de diciembre de 2026)
+
+Dadas por Alejandra. Aplican solo en el Centro de Remates (WCD-REQ-011); las pantallas de siempre conservan sus cinco meses y su corte del día 17.
+
+| Id | Regla |
+|---|---|
+| REM-01 | Se remata bajo demanda, sin calendario obligatorio. Nada se remata solo. |
+| REM-02 | Candidato a los cuatro meses de calendario. Cinco es referencia, no límite. Más de cinco es caso especial. |
+| REM-03 | Los aplazamientos los decide la gerencia. La cajera los registra. |
+| REM-04 | El contrato se remata completo. Los artículos se compran después, de a uno o juntos. |
+| REM-05 | Aplazar no cambia capital, intereses, vencimiento, caja ni inventario. |
+| 072 | **Pendiente**: si una renovación reinicia los cuatro meses. Se conserva la regla de hoy: cada mes pagado aleja el plazo un mes. |

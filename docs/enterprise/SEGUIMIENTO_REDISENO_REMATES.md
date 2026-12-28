@@ -1,0 +1,194 @@
+# Seguimiento del rediseño de Remates
+
+Corte: 28 de diciembre de 2026. Solo laboratorio, con una copia de prueba. Producción sin autorizar y sin tocar.
+
+El porcentaje es la cantidad de requisitos verificados con una prueba dividida entre el total. Lo hecho sin comprobar y lo que depende de otra persona no suma.
+
+| Componente | Remates |
+|---|---|
+| Funcionalidades | 🟠 88 % (14 de 16) |
+| Diseño visual | 🟠 83 % (5 de 6) |
+| Matemáticas financieras | 🟢 100 % (4 de 4) |
+| Inventario | 🟢 100 % (4 de 4) |
+| Caja | 🟢 100 % (3 de 3) |
+| Permisos | 🟠 75 % (3 de 4) |
+| Historial | 🟢 100 % (3 de 3) |
+| Impresión | 🟠 67 % (2 de 3) |
+| Integraciones | 🟡 80 % (4 de 5) |
+| Pruebas automatizadas | 🟢 100 % (3 de 3) |
+| Pruebas en navegador | 🟢 100 % (2 de 2) |
+| Laboratorio Windows | ⚪ 0 % (0 de 1) |
+| Documentación | 🟢 100 % (4 de 4) |
+| **AVANCE TOTAL** | **🟡 88 % (51 de 58)** |
+
+## Requisitos y evidencia
+
+### Funcionalidades
+
+| Requisito | Estado | Evidencia |
+|---|---|---|
+| Preparar bajo demanda, con fecha de evaluación y sin calendario obligatorio | 🟢 Verificado | `tests/Financiero/remates.php` |
+| Clasificación automática de todos los contratos, con el porqué de cada uno | 🟢 Verificado | `tests/Financiero/remates.php` |
+| Cuatro meses de calendario, cinco de referencia y más de cinco como caso especial | 🟢 Verificado | `tests/Financiero/remates.php` |
+| Desde qué fecha corre el plazo de una renovación | 🟠 Depende de otra persona | Pregunta 072. Se conserva la regla de hoy: cada mes pagado corre el plazo un mes |
+| Elegir uno, varios o todos los elegibles, con totales al instante | 🟢 Verificado | `tests/Interfaz/centro_remates.cjs` |
+| Dieciséis motivos de aplazamiento con observación y fechas rápidas | 🟢 Verificado | `tests/Financiero/remates.php` |
+| Aplazar uno o varios a la vez | 🟢 Verificado | `tests/Financiero/remates.php` |
+| Promesas de pago: vigente, cumplida y vencida | 🟢 Verificado | `tests/Financiero/remates.php` |
+| Borrador que se recupera al volver | 🟢 Verificado | `tests/Interfaz/centro_remates.cjs` |
+| Comparador de original, renovación y hoy, con línea de tiempo y fotos | 🟢 Verificado | `tests/Interfaz/recorrido_remate.cjs` |
+| Actualizar la lista con el remate abierto | 🟢 Verificado | `tests/Interfaz/recorrido_remate.cjs` |
+| Remate completo del contrato, todo o nada | 🟢 Verificado | `tests/Financiero/remates.php` |
+| Compras posteriores de a uno o juntas, sin repetir artículos | 🟢 Verificado | `tests/Interfaz/recorrido_remate.cjs` |
+| Configurar motivos, fechas y reglas, con historial | 🟢 Verificado | `tests/Financiero/remates.php` |
+| Informes, gráficas, actas e historial | 🟢 Verificado | `tests/Interfaz/centro_remates.cjs` |
+| Mayores y vehículos dentro del Centro | ⚪ Sin iniciar | Hoy se avisan y se abren en sus pantallas; el retiro automático de la base no los admite |
+
+### Diseño visual
+
+| Requisito | Estado | Evidencia |
+|---|---|---|
+| Ocho tamaños de pantalla, de 360 × 800 a 1920 × 1080, sin nada cortado | 🟢 Verificado | `tests/Interfaz/centro_remates.cjs` |
+| Aumento de 125, 150 y 200 % | 🟢 Verificado | `tests/Interfaz/centro_remates.cjs` |
+| Letra desde 16 px | 🟢 Verificado | `tests/Interfaz/centro_remates.cjs` |
+| Confirmar siempre a la vista | 🟢 Verificado | `tests/Interfaz/centro_remates.cjs` |
+| Uso con teclado y foco visible | 🟢 Verificado | `tests/Interfaz/centro_remates.cjs` |
+| Revisión con usuarios mayores de la empresa | 🟠 Depende de otra persona | Necesita una persona de la sucursal |
+
+### Matemáticas financieras
+
+| Requisito | Estado | Evidencia |
+|---|---|---|
+| Aplazar no cambia capital, tasa, vencimiento ni pagos | 🟢 Verificado | `tests/Interfaz/recorrido_remate.cjs` |
+| El remate deja el mismo retiro y la misma caja que la pantalla de siempre | 🟢 Verificado | `tests/Financiero/remates.php` |
+| Fechas del 29, 30, 31 y año bisiesto | 🟢 Verificado | `tests/Financiero/remates.php` |
+| El abono a capital no altera la antigüedad y baja el capital evaluado | 🟢 Verificado | `tests/Financiero/remates.php` |
+
+### Inventario
+
+| Requisito | Estado | Evidencia |
+|---|---|---|
+| Los cinco artículos quedan en remate a la vez | 🟢 Verificado | `tests/Interfaz/recorrido_remate.cjs` |
+| Compras 5, 4, 3 y 0, con descripción, peso y categoría iguales | 🟢 Verificado | `tests/Interfaz/recorrido_remate.cjs` |
+| Comprar dos veces el mismo artículo se rechaza | 🟢 Verificado | `tests/Interfaz/recorrido_remate.cjs` |
+| Si falla un artículo no queda nada a medias | 🟢 Verificado | `tests/Financiero/remates.php` |
+
+### Caja
+
+| Requisito | Estado | Evidencia |
+|---|---|---|
+| Un ingreso por contrato rematado | 🟢 Verificado | `tests/Interfaz/centro_remates.cjs` |
+| Una salida por cada compra, por el costo de sus artículos | 🟢 Verificado | `tests/Interfaz/recorrido_remate.cjs` |
+| Doble clic, dos personas y reintento no duplican dinero | 🟢 Verificado | `tests/Interfaz/centro_remates.cjs` |
+
+### Permisos
+
+| Requisito | Estado | Evidencia |
+|---|---|---|
+| La cajera consulta, prepara, marca y propone | 🟢 Verificado | `tests/Interfaz/recorrido_remate.cjs` |
+| Solo la gerencia autoriza y confirma | 🟢 Verificado | `tests/Feature/Remates/CentroRematesTest.php` |
+| Sin permiso no entra ni por la dirección | 🟢 Verificado | `tests/Feature/Remates/CentroRematesTest.php` |
+| Quién compra los artículos: el perfil ADMINISTRADOR no tiene hoy ese permiso | 🟠 Depende de otra persona | Decide dirección; no se cambió |
+
+### Historial
+
+| Requisito | Estado | Evidencia |
+|---|---|---|
+| Quién registró, quién autorizó, cuándo, motivo y próxima revisión | 🟢 Verificado | `tests/Interfaz/recorrido_remate.cjs` |
+| Cambios de motivo y aplazamientos seguidos conservan lo anterior | 🟢 Verificado | `tests/Financiero/remates.php` |
+| Cambios de configuración con fecha y persona | 🟢 Verificado | `tests/Financiero/remates.php` |
+
+### Impresión
+
+| Requisito | Estado | Evidencia |
+|---|---|---|
+| Resumen en PDF y Excel con los mismos totales de la pantalla | 🟢 Verificado | `tests/Interfaz/centro_remates.cjs` |
+| Reimprimir el acta no repite movimientos | 🟢 Verificado | `tests/Interfaz/centro_remates.cjs` |
+| Impresión en papel en la sucursal | 🟠 Depende de otra persona | Necesita la impresora de la sucursal |
+
+### Integraciones
+
+| Requisito | Estado | Evidencia |
+|---|---|---|
+| Pagos, renovaciones y abonos sacan al contrato del remate | 🟢 Verificado | `tests/Financiero/remates.php` |
+| Pago en otra sucursal: confirmado, por verificar y en conciliación | 🟢 Verificado | `tests/Financiero/remates.php` |
+| Las pantallas de siempre siguen iguales al programa actual | 🟢 Verificado | Paridad: 135 de 135 |
+| Las pantallas de siempre respetan los aplazamientos | 🟢 Verificado | `tests/Financiero/remates.php` |
+| Recorrido de un mismo contrato desde precontrato hasta la última compra | 🟡 En curso | Falta encadenarlo con el contrato del módulo de Contratos y Renovaciones |
+
+### Pruebas automatizadas
+
+| Requisito | Estado | Evidencia |
+|---|---|---|
+| Los 65 casos de la orden | 🟢 Verificado | tests/Financiero/remates.php y tests/Interfaz/centro_remates.cjs |
+| Pruebas completas del programa | 🟢 Verificado | 562 de 562 |
+| Medición con 100 y 500 contratos | 🟢 Verificado | `tests/Rendimiento/remates_antes_despues.cjs` |
+
+### Pruebas en navegador
+
+| Requisito | Estado | Evidencia |
+|---|---|---|
+| Cajera, gerencia y administrador hacen el proceso completo | 🟢 Verificado | `tests/Interfaz/recorrido_remate.cjs` |
+| Sin conexión, doble clic, dos personas y borrador | 🟢 Verificado | `tests/Interfaz/centro_remates.cjs` |
+
+### Laboratorio Windows
+
+| Requisito | Estado | Evidencia |
+|---|---|---|
+| Instalado y probado en el equipo con Windows | ⚪ Sin iniciar | Se hace con la versión fusionada |
+
+### Documentación
+
+| Requisito | Estado | Evidencia |
+|---|---|---|
+| Ficha técnica del módulo | 🟢 Verificado | `docs/modulos/4-centro-remates.md` |
+| Manual para la cajera y la gerencia | 🟢 Verificado | `docs/manuales/remates.md` |
+| Comparación de procesos y ahorro medido | 🟢 Verificado | Informe ejecutivo en PDF |
+| Plan de reversión, ensayado en la copia | 🟢 Verificado | `database/sql/reversion/2026-12_centro_remates_revertir.sql` |
+
+## Tablero de la primera orden (19 componentes)
+
+| Componente | Estado |
+|---|---|
+| Comparación con el sistema anterior | 🟢 |
+| Pantalla única | 🟢 |
+| Clasificación automática | 🟢 |
+| Plantillas de aplazamiento | 🟢 |
+| Aplazamiento individual | 🟢 |
+| Aplazamiento masivo | 🟢 |
+| Comparador de contrato y renovación | 🟢 |
+| Promesas de pago | 🟢 |
+| Pagos entre sucursales | 🟢 |
+| Confirmación del remate | 🟢 |
+| Inventario | 🟢 |
+| Caja | 🟢 |
+| Autorizaciones y permisos | 🟢 |
+| Compras posteriores | 🟢 |
+| Configuración | 🟢 |
+| Reportes y gráficas | 🟢 |
+| Actas e historial | 🟢 |
+| Pruebas | 🟢 |
+| Documentación | 🟢 |
+
+## Medición: el mismo remate, antes y después
+
+Contratos sintéticos de un artículo. Uno de cada diez se aplaza hasta fin de mes; el resto se remata.
+
+| Contratos | Proceso | Clics | Datos escritos | Pantallas | Espera del programa |
+|---|---|---|---|---|---|
+| 100 | De siempre | 25 | 14 | 2 | 6,7 s |
+| 100 | Centro de Remates | 9 | 11 | 2 | 2,5 s |
+| 500 | De siempre | 65 | 54 | 2 | 10,7 s |
+| 500 | Centro de Remates | 9 | 51 | 2 | 6,5 s |
+
+La espera es lo que tarda el programa, medido una vez en el laboratorio. **No** incluye lo que tarda una persona en leer y decidir: eso hay que medirlo en una sucursal.
+
+Comprar cada contrato rematado: en «Compras Vencidas Almacén» hay seis datos obligatorios en blanco (avaluador, contrato, detalle, peso, valor y valor mínimo). En «Artículos Rematados» se escribe uno, el precio de venta.
+
+## Pendiente
+
+* Pregunta 072: desde cuándo corren los cuatro meses en un contrato renovado. Decide dirección.
+* Quién compra los artículos rematados: el perfil ADMINISTRADOR no tiene hoy el permiso de compra (35). No se cambió.
+* Mayores y vehículos: el Centro avisa cuántos hay y abre sus pantallas. La base no admite su retiro automático.
+* Recorrido encadenado con el contrato que deja la prueba de Contratos y Renovaciones.
+* Laboratorio de Windows, impresión en papel y prueba con usuarios de una sucursal.

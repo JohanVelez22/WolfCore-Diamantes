@@ -27,6 +27,7 @@
 		.wc-nueva .ac-tabla td[data-t]::before { flex: none; }
 		.wc-nueva .ac-tabla td[data-t] > * { min-width: 0; }
 	}
+	@media (max-width: 359px) { .wc-nueva .ac-tabla td[data-t] { flex-wrap: wrap; } }
 </style>
 <section class="section-container">
 	<div class="content-wrapper">
