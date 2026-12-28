@@ -1,0 +1,57 @@
+# Manual de Remates
+
+Para la cajera y la gerente. Se practica primero en el laboratorio, con clientes ficticios. Entra por **Operaciones › Remates › Preparar Remate**.
+
+## 1. Preparar y revisar
+
+1. Mira la sucursal y la fecha. Si solo quieres consultar otra fecha, cámbiala antes de preparar.
+2. Pulsa **Preparar remate**. No mueve dinero.
+3. Las tarjetas dicen cuántos contratos hay con 4 meses, 5 meses y más de 5. Púlsalas para ver solo esos.
+4. Toca el número de un contrato para ver sus datos. **Comparar** muestra el contrato original, la última renovación, cómo está hoy, sus fotos y su historia.
+
+Si alguien renueva mientras trabajas, pulsa **Actualizar lista**.
+
+## 2. Aplazar las excepciones
+
+1. Escribe el número del contrato en **Buscar** y pulsa Enter: queda marcado. Escribe el siguiente y repite.
+2. Pulsa **Aplazar seleccionados**, o **Aplazar** en un solo contrato.
+3. Elige el motivo y la fecha: mañana, quincena, fin de mes, un mes o la que quieras. Lee el texto que se va a guardar.
+4. Pulsa **Guardar**.
+
+Lo que registra la cajera dice **Falta autorizar**. La gerente entra con su usuario y pulsa **Autorizar** o **No autorizar**. Lo que registra la gerente queda autorizado de una vez.
+
+Aplazar no cambia el capital, los intereses, el vencimiento ni la caja.
+
+Cuando pasa la fecha y el cliente no pagó, el contrato vuelve como **Promesa vencida**. Se aplaza otra vez o la gerente lo **Incluye** en el remate.
+
+## 3. Confirmar el remate
+
+Solo la gerente.
+
+1. Pulsa **Seleccionar elegibles** o marca los contratos uno por uno. Los de más de 5 meses se marcan a mano.
+2. Pulsa **Confirmar remate** y lee el resumen: contratos, artículos y dinero.
+3. Si hay contratos de más de 5 meses, escribe por qué se rematan.
+4. Marca la casilla y confirma. Se abre el acta para imprimir.
+
+Cada contrato se remata con todos sus artículos. Los que no se marcaron vuelven a quedar vigentes y salen en el próximo remate.
+
+Si el programa dice que algo cambió, revisa el resumen nuevo y confirma otra vez. No se remató nada todavía.
+
+## 4. Comprar los artículos
+
+Es aparte y puede ser otro día. Necesita el permiso «Compras Vencidas Almacén».
+
+1. Entra a **Artículos Rematados**.
+2. Marca uno o varios y escribe el precio de venta de cada uno. El costo ya está.
+3. Si son del mismo contrato puedes marcar **Una sola compra por contrato**.
+4. Pulsa **Comprar**. La caja baja por el costo y el artículo queda para vender.
+
+## Si algo no sale
+
+| Mensaje | Qué hacer |
+|---|---|
+| No hay conexión | No se guardó. Lo que escribiste sigue ahí: vuelve a pulsar |
+| Falta autorizar | Pídele a la gerente que lo apruebe con su usuario |
+| Por verificar | El cliente dice que pagó en otra sucursal. Llama, compruébalo y pulsa **Ya se verificó** |
+| Datos por corregir | El capital no coincide con los abonos, o no tiene artículos. No se puede rematar hasta corregirlo |
+| Este artículo ya se compró | No se hizo nada. Míralo en Artículos Rematados |

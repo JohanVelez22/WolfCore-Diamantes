@@ -7,6 +7,7 @@ use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
 use Illuminate\Support\Facades\File;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use stdClass;
 use Tests\TestCase;
 
@@ -83,6 +84,35 @@ class RematesTest extends TestCase
         $this->decidir(['compras' => ['10', '10', 'x', '-3', '12'], 'decision' => 'no'])
             ->assertExactJson(['ok' => true, 'cantidad' => 2, 'mensaje' => '2 contrato(s) marcados: NO se rematan']);
         $this->assertSame(['loteActual', ['decidir', 7, [10, 12], 'NO', null, null]], $remates->llamadas);
+    }
+
+    #[DataProvider('fechasAnteriores')]
+    public function test_aplazar_rechaza_una_fecha_anterior_aunque_venga_en_otro_formato(string $fecha): void
+    {
+        $remates = $this->falso(7, 1);
+        $this->decidir(['compras' => '10', 'decision' => 'APLAZAR', 'motivo' => 'Viene a pagar', 'fechaAplazamiento' => $fecha])
+            ->assertExactJson(['ok' => false, 'mensaje' => 'La fecha de aplazamiento no puede ser anterior a hoy']);
+        $this->assertSame([], $remates->llamadas);
+    }
+
+    /** @return array<string, array{string}> */
+    public static function fechasAnteriores(): array
+    {
+        return ['con barras' => ['2026/12/20'], 'día de una cifra' => ['2026-12-9'], 'mes de una cifra' => ['2026-2-5']];
+    }
+
+    #[DataProvider('fechasPermitidas')]
+    public function test_aplazar_guarda_la_fecha_con_un_solo_formato(string $fecha, string $guardada): void
+    {
+        $remates = $this->falso(7, 1);
+        $this->decidir(['compras' => '10', 'decision' => 'APLAZAR', 'motivo' => 'Viene a pagar', 'fechaAplazamiento' => $fecha])->assertJsonPath('ok', true);
+        $this->assertSame(['decidir', 7, [10], 'APLAZAR', 'Viene a pagar', $guardada], $remates->llamadas[1]);
+    }
+
+    /** @return array<string, array{string, string}> */
+    public static function fechasPermitidas(): array
+    {
+        return ['hoy con barras' => ['2026/12/21', '2026-12-21'], 'sin ceros' => ['2027-1-2', '2027-01-02'], 'bisiesto' => ['2028/2/29', '2028-02-29']];
     }
 
     /** @param  array<string, mixed>  $datos */

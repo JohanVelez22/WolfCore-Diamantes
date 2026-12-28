@@ -1,0 +1,79 @@
+# Centro de Remates (WCD-REQ-011)
+
+Una sola pantalla para revisar, aplazar las excepciones y confirmar. No existe en CodeIgniter. Las pantallas de siempre («Con Restricción» y «Retirar Vencidos») siguen iguales.
+
+## 1. Reglas
+
+Confirmadas por dirección (Alejandra) el 28 de diciembre de 2026:
+
+* Se remata cuando se decide. Ninguna fecha es obligatoria y nada se remata solo.
+* Un contrato es candidato a los **cuatro meses de calendario** sin pagar. Del 31 de octubre se cumplen el 28 o 29 de febrero.
+* Cinco meses es la referencia habitual, no un límite. Más de cinco es un caso especial: se remata solo con una justificación escrita.
+* La gerencia decide los aplazamientos. La cajera los registra y quedan por autorizar.
+* El contrato se remata completo. Los artículos se compran después, de a uno o juntos.
+
+Pendiente, pregunta 072: si una renovación reinicia los cuatro meses. Se conserva la regla de hoy: el plazo corre desde el contrato original y cada mes pagado lo aleja un mes.
+
+| Estado | Cuándo | Qué se puede hacer |
+|---|---|---|
+| Vigente | Menos de cuatro meses | Nada |
+| Disponible, En consideración | De cuatro a cinco meses | Rematar o aplazar |
+| Prioritario | Cinco meses cumplidos | Rematar o aplazar |
+| Caso especial | Más de cinco meses | Aplazar, o rematar con justificación |
+| Falta autorizar | La cajera propuso un aplazamiento | La gerencia aprueba o no |
+| Aplazado | Aplazamiento autorizado y vigente | Esperar; la gerencia puede incluirlo |
+| Promesa vencida, Reevaluar | Pasó la fecha del aplazamiento | Decidir otra vez |
+| Renovado, Pagó en otra sucursal | Hay un pago que lo protege | Nada |
+| Por verificar, Datos por corregir | Falta comprobar algo | Resolverlo antes de rematar |
+
+`dipei.fn_remate_evaluar` es la única que clasifica. La usan la pantalla, el resumen, la confirmación y los informes.
+
+## 2. Qué hace cada operación heredada
+
+| Operación | Qué cambia | Caja | Inventario | Qué se simplificó |
+|---|---|---|---|---|
+| Con Restricción › Proceso de Remate | Pone los vencidos en proceso de remate (estado 8) y abre el remate | No mueve | No mueve | «Preparar remate» hace lo mismo con la regla de cuatro meses |
+| Retirar Vencidos | Crea un retiro por contrato y lo deja retirado (estado 2). **Los que no se eligen vuelven a vigentes** | Entra capital más sobrecosto (tipo 22) | Los artículos salen del contrato | «Confirmar remate» llama a la misma función y deja el acta |
+| Retroventas Vencidas (normales, mayores, vehículos) | El mismo retiro, contrato por contrato | Igual, uno por uno | Igual | Para contratos normales ya no hace falta: se comprobó que queda el mismo retiro y la misma caja |
+| Imprimir Vencidos | Marca los retiros como impresos y factura el sobrecosto si la sede factura | Cambia el tipo de movimiento de 22 a 19 | No mueve | Se conserva |
+| Compras Vencidas Almacén | Crea la compra del artículo para vender, a nombre de la sede | Sale el costo (tipo 6) | El artículo entra al almacén | «Artículos Rematados» hace la misma compra sin volver a digitar contrato, artículo, peso ni costo |
+| Compras Vencidas Mayores | Lo mismo para contratos de mayores | Sale el costo | Entra al almacén | Se conserva: la base no admite retiro automático de mayores |
+
+El sobrecosto son los meses, contando el mes empezado, por el capital y por la tasa. El Centro no calcula dinero: usa las funciones de siempre (ADR-002).
+
+## 3. Implementación
+
+* Base: `database/sql/2026-12_centro_remates.sql`. Tablas `remate_*`, funciones `fn_remate_*`, menús 159 a 169.
+* Rutas: `routes/ci/4-centro-remates.php`. Servicios: `app/Services/Remates`. Vistas: `resources/views/remates`.
+* Confirmar es una sola transacción. Lleva una huella de la lista: si alguien pagó, renovó o aplazó después del resumen, no se remata nada y se pide revisar otra vez. Repetir la confirmación devuelve la misma acta.
+* Un disparador cumple la promesa cuando el cliente paga y la reabre si se anula el pago. Otro impide que las pantallas de siempre retiren un contrato aplazado.
+
+| Permiso | Para qué | Quién lo recibe |
+|---|---|---|
+| 160 a 165 y 169 | Consultar, preparar, marcar y proponer aplazamientos | Cajero, administrador y quien ya retiraba vencidos |
+| 168 | Autorizar y confirmar | Administrador y quien ya retiraba vencidos, menos los perfiles de cajero |
+| 166 | Informes y actas | Quien ya retiraba o consultaba vencidos |
+| 167 | Motivos, fechas y reglas | Quien ya entra al Centro de Configuración |
+| 35 (existente) | Comprar los artículos rematados | No cambió. El perfil ADMINISTRADOR no lo tiene |
+
+## 4. Pruebas
+
+| Prueba | Resultado (28 de diciembre de 2026, copia de laboratorio) |
+|---|---|
+| `php tests/Financiero/remates.php` | 62 de 62. Todo en una transacción que se deshace |
+| `node tests/Interfaz/centro_remates.cjs` | 48 de 48. Diez combinaciones de tamaño y aumento, sin conexión, doble clic, dos personas |
+| `node tests/Interfaz/recorrido_remate.cjs` | 24 de 24. Un contrato de cinco artículos, de la renovación a la última compra |
+| `node tests/Rendimiento/remates_antes_despues.cjs` | Compara clics, datos y espera con 100 y 500 contratos |
+| Paridad `4-remates`, `4-compras-vencidas` y `1-compras-vencidas` | 135 de 135: las pantallas de siempre no cambiaron |
+
+Los casos 18, 19, 20, 26, 27, 38 y 39 de la orden están en la prueba de navegador; el resto de los 65, en la financiera.
+
+## 5. Activación y reversión
+
+1. Respaldo probado de la base.
+2. Las migraciones que nombra la cabecera del SQL y luego `2026-12_centro_remates.sql`.
+3. Agregar al bloque de Laravel en Nginx las rutas del módulo (`php artisan wolfcore:nginx`).
+
+Para apagarlo: `database/sql/reversion/2026-12_centro_remates_revertir.sql`. Quita menús, permisos y disparadores y no borra datos. Ensayada en la copia: apagar, repetir y volver a encender. Al apagarlo, las pantallas de siempre dejan de respetar los aplazamientos; el archivo dice cuántos quedan.
+
+Producción necesita autorización de dirección.
