@@ -264,8 +264,39 @@
 	});
 @endif
 
+	// Un solo guardado a la vez: con la red lenta, el segundo clic repetía el precontrato o el cliente (WCD-FIX-028)
+	var precontratoEnCurso = false, consultaPrecontrato = 0;
+	function ocuparPrecontrato(ocupado) {
+		if (ocupado) { consultaPrecontrato++; } // Uno que se estuviera abriendo ya no cambia lo que se guarda
+		precontratoEnCurso = ocupado;
+		$('#btnPrecontrato, #listaPreContratos').prop('disabled', ocupado);
+	}
+	document.addEventListener('click', function (e) {
+		if (precontratoEnCurso && $(e.target).closest('#guardarContrato').length) {
+			e.preventDefault();
+			e.stopImmediatePropagation();
+			swal('Se está guardando el precontrato', 'Espere la confirmación antes de guardar el contrato.', 'info');
+		}
+	}, true);
+	function precontratoSinGuardar(respuesta) {
+		// El servidor no guardó nada: el formulario queda como estaba
+		swal('El precontrato no se guardó', respuesta.status == 409 ? respuesta.responseText : 'No hubo respuesta del sistema. Lo escrito sigue en la pantalla. Revise la lista de precontratos antes de intentar de nuevo.', 'warning');
+	}
+	function enviarPrecontrato(idCliente) {
+		var envio = guardarTemporal(idCliente);
+		if (!envio) { ocuparPrecontrato(false); return; }
+		ocuparPrecontrato(true);
+		envio.done(function () {
+			// Lo que sigue es otro contrato: no hereda ni el cliente ni el precontrato que estaba abierto
+			$('#idCliente').val('');
+			$('#idPreContrato').val('0');
+			$('#listaPreContratos').val('0').trigger('change.select2');
+		}).fail(precontratoSinGuardar).always(function () { ocuparPrecontrato(false); });
+	}
+
 	//Al precionar el boton guardar, se crea el preContrato
 	$('#btnPrecontrato').click(function () {
+		if (precontratoEnCurso) { return; }
 		let idCliente = $('#idCliente').val();
 		let cedula = $('#cedula').val();
 		let nombres = $('#nombres').val();
@@ -277,26 +308,31 @@
 		let dpto = $('#idEstado').val();
 		if (idCliente == '') {
 			if (cedula != '' && telefono != '' && nombres != '' && apellidos != '' && direccion != '' && email != '' && dpto != '' && idCiudad != '') {
+				ocuparPrecontrato(true);
 				$.ajax({
 					type: 'post',
 					url: base_url() + 'compras/C_GuardarCompras/crearPersonaPreContrato',
 					data: { cedula, nombres, apellidos, idCiudad, direccion, telefono, email }
 				}).done(function (data) {
-					guardarTemporal(data);
 					$('#idCliente').val(data);
+					enviarPrecontrato(data);
+				}).fail(function (respuesta) {
+					ocuparPrecontrato(false);
+					precontratoSinGuardar(respuesta);
 				});
 			} else {
 				swal('Faltan datos', 'Complete los campos obligatorios (marcados en rojo) antes de continuar.', 'warning');
 			}
 		} else {
 			var bool = false;
-			$("form input, select").each(function (e) {
+			// Solo el formulario del contrato: la caja vacía del asistente impedía guardar (WCD-FIX-028)
+			$('#cedula').closest('form').find('input, select').each(function (e) {
 				if ($(this).attr('required') == 'required' && $(this).val() == '') {
 					bool = true;
 				}
 			});
 			if (!bool) {
-				guardarTemporal(idCliente);
+				enviarPrecontrato(idCliente);
 				actualizarDatosCliente(idCliente, idCiudad, nombres, apellidos, direccion, telefono, email);
 			} else {
 				swal('Faltan datos', 'Complete los campos obligatorios (marcados en rojo) antes de continuar.', 'warning');
@@ -315,7 +351,7 @@
 		});
 	}
 
-	//Guarda los datos de las compras, temporamente en la tabla compra_tmp
+	//Guarda los datos de las compras, temporamente en la tabla compra_tmp. Devuelve el envío, o nada si faltan datos
 	function guardarTemporal(idCliente) {
 		if ($('#cedula').val() != '' && idCliente != '' && $('#avaluador').val() != '' && $('#tipo_compra').val() != '' && $('#plazo').val() && $('#porcentaje').val() && $('#valor1').val() != '') {
 			var fechaContrato = $('#fecha').val();
@@ -360,7 +396,7 @@
 					artVehiculo = [];
 					artVehiculo.push(objDecoV);
 
-					$.ajax({
+					return $.ajax({
 						type: 'post',
 						url: base_url() + 'compras/C_Compras/compraTemporal',
 						data: { idCliente, fechaContrato, avaluador, plazo, porcentaje, observacion, artVehiculo, valor, tipoCompra }
@@ -418,7 +454,7 @@
 					articulos.push(objDeco);//Guarda los detalles de los articulos como grupo,subgrupo, detalle, peso y valor
 					valorArticulos.push($('#valor' + (index + 1)).val());
 				}
-				$.ajax({
+				return $.ajax({
 					type: 'post',
 					url: base_url() + 'compras/C_Compras/compraTemporal',
 					data: { idCliente, fechaContrato, avaluador, plazo, porcentaje, observacion, totalFilas, articulos, valorArticulos, tipoCompra }
@@ -451,9 +487,6 @@
 						$('#peso1').val('');
 						$('#valor1').val('');
 					}
-				}).fail(function (respuesta) {
-					// El servidor no guardó nada: el formulario queda como estaba
-					swal('El precontrato no se guardó', respuesta.status == 409 ? respuesta.responseText : 'No hubo respuesta del sistema. Lo escrito sigue en la pantalla; intente de nuevo.', 'warning');
 				});
 			}
 		} else {
@@ -560,7 +593,9 @@
 	});
 
 	/* Pone en la tabla los artículos de un precontrato o de una compra que el servidor devolvió. */
+	var pintadaArticulos = 0;
 	function pintarArticulos(articulos, tipoCompra) {
+		var pintada = ++pintadaArticulos;
 		avisoQuitado.olvidar();
 		articulos.forEach(function (articulo, index) {
 			// Una fila sin grupo elegido muestra los subgrupos de joyería (3), como al agregarla (WCD-FIX-015)
@@ -571,6 +606,7 @@
 		});
 		var grupos = articulos.map(function (articulo) { return articulo.grupo || '3'; });
 		listarSubGrupos('', grupos.toString()).then(function (data) {
+			if (pintada !== pintadaArticulos) { return; } // Ya se abrió otro: estos subgrupos y pesos no son suyos
 			let subGrupos = JSON.parse(data);
 			for (var row in subGrupos) {
 				let grupos_sub = subGrupos[row];
@@ -594,9 +630,15 @@
 	//Al momento de seleccionar cualquier option, pinta los datos del precontrato. 
 	$(document).ready(function () {
 		$('#listaPreContratos').change(function () {
+			if (precontratoEnCurso) { // El botón Abrir de la lista también llega aquí
+				$(this).val('0').trigger('change.select2');
+				swal('Se está guardando el precontrato', 'Espere la confirmación antes de abrir otro.', 'info');
+				return;
+			}
+			var consulta = ++consultaPrecontrato;
 			var compraTmpId = $('#listaPreContratos').val() != '' ? $('#listaPreContratos').val() : '0';
 			var tipoCompra = $('#tipo_compra').val();
-			$('#idPreContrato').val(compraTmpId);
+			$('#idPreContrato').val('0'); // Hasta que lleguen sus datos no hay precontrato abierto (WCD-FIX-028)
 			//Esa variable valor hace referencial compra_id_tmp de la tabla compra_tmp. Se requiere que se envie ese valor para consultar todos los datos asociados a la compra_id_tmp
 
 			$.ajax({
@@ -604,9 +646,13 @@
 				url: base_url() + 'compras/C_Compras/listarPreContrato',
 				data: { compraTmpId, tipoCompra }
 			}).done(function (data) {
+				if (consulta !== consultaPrecontrato) { return; } // Respuesta atrasada de otro precontrato
 
 				var preContrato = JSON.parse(data);
 
+				// El contrato es del dueño del precontrato, no del cliente que estaba escrito
+				$('#idCliente').val(preContrato.idCliente);
+				$('#idPreContrato').val(compraTmpId);
 				$('#cedula').val(preContrato.cedula);
 				$('#telefono').val(preContrato.telefono);
 				$('#nombres').val(preContrato.nombres);
@@ -644,6 +690,8 @@
 				$('#porcentaje').val(preContrato.porcentaje);
 				$('#avaluador').val(preContrato.avaluador);
 				$('#Observacion_Compra').val(preContrato.observacn);
+			}).fail(function () {
+				if (consulta === consultaPrecontrato) { swal('No se abrió el precontrato', 'No hubo respuesta del sistema. Elíjalo de nuevo en la lista.', 'warning'); }
 			});
 		})
 	});

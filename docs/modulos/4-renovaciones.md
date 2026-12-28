@@ -163,3 +163,11 @@ Regla R-019 del dueño. Un contrato que pasa su corte, aunque sea un día, debe 
 | `POST renovacion_gracia_pedir` | Crear la petición, o darlo si es administrador |
 
 Pruebas: `tests/Financiero/dias_gracia.php` y `tests/Interfaz/dias_gracia.cjs`.
+
+## Vencimiento comprobado en todos (WCD-FIX-029, 2026-12-28)
+
+La pantalla del diseño nuevo envía `verificar_vencimientos`. Si falta el `vencia_N` de un contrato (por ejemplo, el navegador perdió lo que tenía guardado), no se cobra nada y se pide buscarlo de nuevo; antes ese contrato pasaba sin revisar. El diseño de siempre no lo envía y sigue igual.
+
+## Orden de las migraciones (WCD-FIX-030, 2026-12-28)
+
+`peticiones`, `reglas_caja_bajas_permisos`, `dias_atras`, `renovacion_adelantada`, `abono_capital_mismo_contrato`, `contrato_alto_y_precontratos`, `contrato_valor_sugerido`, `descuento_retiro`, `descuento_dias_gracia`, `prorrogas_entre_sedes`, `inventario_traslados_faltantes`. Se pueden repetir. Una base cuyas funciones se crearon desde Windows trae otro fin de línea y cinco de ellas se detenían con «no es la versión esperada»; ya no.

@@ -7,9 +7,12 @@
 	<title>Tiquete</title>
 	<style>
 		/* Tiquete de 80 mm (antes etiquetas font, b y center y atributos align: mismo aspecto con esta hoja) */
-		#imprimible { width: 300px; padding: 10px; font-family: Helvetica, Arial, sans-serif; font-size: medium; font-weight: bold; }
+		body { margin: 0; }
+		#imprimible { box-sizing: border-box; width: 72mm; margin: 0 auto; padding: 8px 2px; overflow-wrap: break-word; font-family: Helvetica, Arial, sans-serif; font-size: medium; font-weight: bold; }
 		.centro { text-align: center; }
 		.der { text-align: right; }
+		.raya { display: block; border-top: 1px solid; margin: 4px 0; }
+		tr { break-inside: avoid; }
 		table.bordes { border: 1px solid; }
 		table.bordes td, table.bordes th { border: 1px solid; }
 		.salto { page-break-after: always; break-after: page; }
@@ -19,7 +22,7 @@
 	<div id="imprimible">
 		<div class="centro">
 			{!! html_escape($data['comprobante']->negocio) !!}<br>
-			_________________________________
+			<span class="raya"></span>
 		</div>
 		<table>
 			<tr>
@@ -28,7 +31,7 @@
 			</tr>
 			<tr>
 				<td>Fecha:</td>
-				<td>{!! html_escape($data['comprobante']->fecha) !!}</td>
+				<td>{!! html_escape(strlen((string) $data['comprobante']->fecha) === 10 ? date('d/m/Y', strtotime($data['comprobante']->fecha)) : $data['comprobante']->fecha) !!}</td>
 			</tr>
 		</table>
 		@php $total = 0; @endphp
@@ -63,9 +66,9 @@
 				@if ($data['tipo']!='Abono')
 				@foreach ($data['result'] as $row)
 					@php $date      = new DateTime($row->hasta); @endphp
-					@php $date      = date_format($date, 'y-m-d'); @endphp
+					@php $date      = date_format($date, 'd/m/Y'); @endphp
 					@php $dateVence = new DateTime($row->vence); @endphp
-					@php $dateVence = date_format($dateVence, 'y-m-d'); @endphp
+					@php $dateVence = date_format($dateVence, 'd/m/Y'); @endphp
 					<tr>
 						<td>{!! html_escape($data['tipo']) !!}:</td>
 						<td class="der">{!! html_escape($row->numero) !!}</td>
@@ -115,6 +118,8 @@
 						<tr>
 							<td>Hasta:</td>
 							<td class="der">{!! html_escape($date) !!}</td>
+						</tr>
+						<tr>
 							<td>Vence:</td>
 							<td class="der">{!! html_escape($dateVence) !!}</td>
 						</tr>

@@ -45,7 +45,7 @@ $function$;
 -- Se cambia solo el control de meses y se anota el adelanto; el resto de la función queda como está en la base.
 DO $parche$
 DECLARE
-	def     text = pg_get_functiondef((SELECT oid FROM pg_proc WHERE proname = 'fn_prorroga_nueva' AND pronamespace = 'dipei'::regnamespace));
+	def     text = replace(pg_get_functiondef((SELECT oid FROM pg_proc WHERE proname = 'fn_prorroga_nueva' AND pronamespace = 'dipei'::regnamespace)), E'\r\n', E'\n');
 	control text = '\t\tIF mesesDebe <= 0 THEN\s.*?END IF;\s+IF meses > ceil\(mesesDebe - 0\.0001\) THEN\s.*?END IF;\n';
 	anota   text = '\t\tprorrogaId = \(SELECT LASTVAL\(\)\);\n';
 BEGIN

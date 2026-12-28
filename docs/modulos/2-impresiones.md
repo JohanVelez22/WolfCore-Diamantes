@@ -57,3 +57,10 @@
 ## 6. Verificación y activación
 
 * **2026-12-21, Diamantes, laboratorio:** fechas 3/3 iguales (214 fechas); Duplicados 28/28 iguales; consulta por QR 20/20 iguales; tiquetes POS 20/20 iguales; PDF 16/16 iguales (con H-10 resuelto en el laboratorio de CodeIgniter con enlaces) (con H-09 corregido en el CodeIgniter del laboratorio).
+
+## 7. Papel de 80 mm (WCD-UX-023, 2026-12-28)
+
+* Comprobante, factura e historial miden 72 mm, el ancho útil del papel; antes medían 84,7 mm y el navegador los encogía o cortaba. Las fechas salen completas en día/mes/año, y «Hasta» y «Vence» en filas aparte.
+* La tabla de la factura usa letra de 12 px para que código, detalle, meses y total quepan. En el historial, el teléfono salía fuera de la tabla.
+* Zeta, informe diario y facturas de vencidos conservan su ancho anterior: son de Caja.
+* Prueba: `tests/Interfaz/tiquetes_80mm.cjs` (hoja y PDF del navegador). Falta comprobarlo en una impresora física.

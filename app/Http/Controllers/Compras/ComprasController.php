@@ -108,18 +108,21 @@ class ComprasController extends Controller
         $valor = 0;
         $completos = 0;
         foreach ($valores as $i => $texto) {
-            $pesos = intval(str_replace(',', '', (string) $texto));
+            $pesos = $this->pesosPrecontrato($texto);
             $valor += $pesos;
-            $completos += $pesos > 0 && intval(str_replace(',', '', (string) ($articulos[$i]['valor'] ?? ''))) === $pesos ? 1 : 0;
+            $completos += $pesos > 0 && $this->pesosPrecontrato($articulos[$i]['valor'] ?? '') === $pesos ? 1 : 0;
         }
         // No se guarda un precontrato con menos artículos o con otro total del que se veía (WCD-UX-015)
         if ((int) $post->get('tipoCompra') !== 4 && ($completos !== count($articulos) || $completos !== count($valores) || $completos !== (int) $post->get('totalFilas'))) {
             return response('Encontramos una diferencia en el precontrato: los artículos que llegaron no coinciden con los de la pantalla o falta algún valor. Revise los artículos antes de continuar. Su información se ha conservado.', 409);
         }
         $detalle = ['Articulos' => $request->post('articulos')];
-        $vehiculo = $request->post('artVehiculo');
-        if ((int) $post->get('tipoCompra') === 4 && is_array($vehiculo)) {
-            $valor = max(0, ComprasService::valorPesos($post->get('valor')));
+        if ((int) $post->get('tipoCompra') === 4) {
+            $vehiculo = $request->post('artVehiculo');
+            $valor = $this->pesosPrecontrato($post->get('valor'));
+            if (! is_array($vehiculo) || empty($vehiculo[0]) || $valor <= 0) {
+                return response('Faltan los datos o el valor del vehículo. Revíselos antes de continuar. Su información se ha conservado.', 409);
+            }
             $detalle = ['Vehiculo' => $vehiculo];
         }
         $this->compras->guardarPrecontrato([
@@ -139,6 +142,17 @@ class ComprasController extends Controller
         return response('');
     }
 
+    /**
+     * Pesos de un artículo del precontrato, con coma o punto de miles. Lo que no es una cifra completa vale 0 y no se guarda:
+     * antes 1.200.000 quedaba en 1 (WCD-FIX-028).
+     */
+    private function pesosPrecontrato(mixed $texto): int
+    {
+        $texto = trim(is_scalar($texto) ? (string) $texto : '');
+
+        return preg_match('/^(?:[0-9]+|[0-9]{1,3}([., ])[0-9]{3}(?:\1[0-9]{3})*)$/D', $texto) ? ComprasService::valorPesos($texto) : 0;
+    }
+
     /** AJAX listarPreContrato: datos del precontrato elegido (o los valores por defecto). */
     public function listarPrecontrato(Request $request): Response
     {
@@ -152,6 +166,7 @@ class ComprasController extends Controller
         }
 
         return response((string) json_encode([
+            'idCliente' => $fila?->fk_persona ?? '',
             'cedula' => $fila?->persona_cedula ?? '',
             'telefono' => $fila?->persona_telefono ?? '',
             'nombres' => $fila?->persona_nombre ?? '',

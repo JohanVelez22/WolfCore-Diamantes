@@ -29,6 +29,11 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ### Contratos
 
+* WCD-FIX-028 · Precontratos: el doble clic ya no guarda dos ni repite el cliente; al abrir uno, el contrato queda a nombre de su dueño aunque hubiera otro cliente escrito; 1.200.000 con puntos ya no se guarda como 1; y en el diseño nuevo se puede guardar el de un cliente ya registrado, que estaba bloqueado (requiere actualizar también Proyectodiamantes).
+* WCD-FIX-029 · Una renovación del diseño nuevo no se cobra si la pantalla perdió el vencimiento de alguno de los contratos: pide buscarlo de nuevo.
+* WCD-FIX-030 · Cinco migraciones de diciembre se detenían en bases cuyas funciones se crearon desde Windows. Ya se aplican, y el preparador de la comparación las corre en el orden correcto.
+* WCD-UX-023 · Comprobante, factura e historial de renovaciones caben en los 72 mm útiles del papel de 80 mm, con las fechas completas en día/mes/año (requiere actualizar también Proyectodiamantes).
+* WCD-QA-010 · Los 30 casos cruzados corren también en el diseño de siempre. Pruebas nuevas de precontratos y de tiquetes. Las pruebas de dinero terminan en error si algo las detiene; antes parecían aprobadas.
 * WCD-FIN-018 · Un artículo recibido por su valor sugerido o por menos necesita la aprobación de un administrador; por encima, la pantalla solo avisa. Usa la misma solicitud de los contratos de valor alto. Se apaga en Configuración (requiere `2026-12_contrato_valor_sugerido.sql`).
 * WCD-UX-022 · Contratos, Renovaciones y Retroventa: los nombres de los campos tienen la misma letra grande que los datos. Los pesos conservan las palabras del programa anterior. Renovaciones muestra meses transcurridos, renovaciones pagadas y por pagar, y resalta la opción que deja el contrato al día.
 * WCD-FIN-017 · El cliente paga los meses que debe y abona a capital en una sola operación. El cajero escribe cuánto dinero trae y la pantalla lo reparte: primero los intereses y el resto a capital. Antes había que renovar primero.

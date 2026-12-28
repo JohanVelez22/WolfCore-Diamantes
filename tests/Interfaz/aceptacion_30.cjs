@@ -2,7 +2,8 @@
  * WCD-UX-017: prueba de aceptación del dueño (orden del 2026-12-24, §12): 30 pasos de Contratos y Renovaciones, en
  * orden, en el navegador y con la misma versión. Incluye la secuencia de artículos de $1.500.000 a $1.250.000 (§4.3).
  *
- *   node tests/Interfaz/aceptacion_30.cjs     MOVIL=1 celular con letra extragrande     FOTOS=/carpeta     JSON=/ruta.json
+ *   node tests/Interfaz/aceptacion_30.cjs            diseño nuevo     MOVIL=1 celular con letra extragrande     FOTOS=/carpeta     JSON=/ruta.json
+ *   ACTUAL=1 node tests/Interfaz/aceptacion_30.cjs   diseño de siempre (WCD-QA-010): los mismos 30 pasos por sus pantallas
  *
  * Necesita contratos recién creados con `php artisan wolfcore:demostracion` y pdftotext. Solo en una copia _prueba.
  */
@@ -13,6 +14,7 @@ const fs = require('fs'),
     path = require('path');
 const dir = process.env.FOTOS,
     movil = !!process.env.MOVIL,
+    nueva = !process.env.ACTUAL,
     resultados = [];
 if (dir) fs.mkdirSync(dir, { recursive: true });
 const miles = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
@@ -24,7 +26,7 @@ const paso = (n, t, ok, detalle = '') => {
 };
 (async () => {
     const [propia, otra] = [sql("select fk_negocio_id from dipei.usuario where usuario_usuario='prueba.admin'"), process.env.OTRA || '22'];
-    const s = await abrir({ alto: 1000, movil, escala: dir ? 2 : 1 });
+    const s = await abrir({ alto: 1000, nueva, movil, escala: dir ? 2 : 1 });
     const p = s.p;
     const hoy = sql('select current_date');
     const ultimaCaja = +sql('select max(caja_id) from dipei.caja');
@@ -64,7 +66,7 @@ const paso = (n, t, ok, detalle = '') => {
 
     // 1 a 3
     paso(1, 'Iniciar sesión', !(await p.locator('#password').count()), p.url());
-    if (movil)
+    if (movil && nueva)
         await p.evaluate(() => localStorage.setItem('wc-pref', JSON.stringify({ letra: 'extragrande' })));
     await sede(propia);
     paso(2, 'Seleccionar la sucursal', (await p.evaluate(() => document.body.innerText)).length > 0 && (await p.locator('#avaluador option').count()) > 1);
@@ -174,15 +176,19 @@ const paso = (n, t, ok, detalle = '') => {
     r = await igual(3, 1250000);
     paso(10, 'Recuperar el precontrato: mismos artículos y valores', ...r);
     await foto('10-precontrato-recuperado', '#conteoArticulos');
-    await p.click('#guardarContrato');
-    await p.waitForSelector('dialog[open] [data-wc-confirmar]', { timeout: 6000 }).catch(async (e) => {
-        if (dir) await p.screenshot({ path: dir + '/falla.png' });
-        throw e;
-    });
-    const resumen = await p.innerText('dialog[open]');
-    await foto('11-confirmar-contrato');
+    // El diseño de siempre no tiene ventana de confirmación: el total que se ve antes de guardar es el del pie
+    let resumen = await p.innerText('#conteoArticulos');
+    if (nueva) {
+        await p.click('#guardarContrato');
+        await p.waitForSelector('dialog[open] [data-wc-confirmar]', { timeout: 6000 }).catch(async (e) => {
+            if (dir) await p.screenshot({ path: dir + '/falla.png' });
+            throw e;
+        });
+        resumen = await p.innerText('dialog[open]');
+    }
+    await foto('11-confirmar-contrato', nueva ? null : '#conteoArticulos');
     await envia(async () => {
-        await p.dblclick('dialog[open] [data-wc-confirmar]', { timeout: 2500 }).catch(() => {});
+        await p.dblclick(nueva ? 'dialog[open] [data-wc-confirmar]' : '#guardarContrato', { timeout: 2500 }).catch(() => {});
         await p.locator('.swal-button:has-text("Guardar sin foto")').click({ timeout: 4000 }).catch(() => {});
     });
     const compra = sql(`select compra_id||'|'||compra_compra||'|'||compra_valorico::int||'|'||compra_valactual::int from dipei.compra join dipei.persona on persona_id=fk_persona where persona_cedula='${ced}'`).split('\n');
@@ -197,13 +203,25 @@ const paso = (n, t, ok, detalle = '') => {
     paso(14, 'Imprimir el contrato: los tres artículos y el total', modelo.every((x) => impreso.includes(x.nombre)) && !/TELEVISOR|CADENA|ANILLO/.test(impreso) && impreso.replace(/[.,]/g, '').includes('1250000'), impreso);
     const consulta = async (n) => {
         await ir('consulta_compras');
+        if (!nueva) {
+            await p.fill('#compra_compra', n);
+            await p.press('#compra_compra', 'Tab');
+            await p.waitForTimeout(800);
+            await quieto();
+            await p.click('#dl-tab-rvaciones');
+            await p.waitForTimeout(300);
+            // Los datos van en campos de solo lectura: se leen junto con el texto, con los miles como en el diseño nuevo
+            const [texto, campos] = await p.evaluate(() => [document.querySelector('.section-container').innerText, [...document.querySelectorAll('.section-container input, .section-container textarea')].map((e) => e.value).join(' ')]);
+            return limpio(`${texto} ${campos}`).replace(/(\d),(?=\d{3})/g, '$1.');
+        }
         await p.fill('#cfTexto', n);
         await p.press('#cfTexto', 'Enter');
         await p.waitForSelector(`#cfContrato:not([hidden]) h2:has-text("${n}")`, { timeout: 12000 }).catch(() => {});
         return limpio(await p.locator('#cfContrato').innerText());
     };
+    const peso = nueva ? '$' : ' ';
     const ficha = await consulta(numero);
-    paso(15, 'Consultarlo: mismos artículos y valor', modelo.every((x) => ficha.includes(x.nombre) && ficha.includes('$' + miles(x.valor))) && ficha.includes('$1.250.000'), ficha);
+    paso(15, 'Consultarlo: mismos artículos y valor', modelo.every((x) => ficha.includes(x.nombre) && ficha.includes(peso + miles(x.valor))) && ficha.includes(peso + '1.250.000'), ficha);
     await foto('15-consulta');
 
     // 16 a 18: renovar un contrato de la demostración que debe meses
@@ -213,6 +231,13 @@ const paso = (n, t, ok, detalle = '') => {
     const viejo = deDemo(`${debe} >= 2*compra_valactual*compra_sobre`);
     const buscar = async (n, negocio) => {
         await ir('renovacion_compras');
+        if (!nueva) {
+            if (negocio) await p.selectOption('#negocio_id', negocio);
+            await p.fill('#compra_compra', n);
+            await p.press('#compra_compra', 'Tab');
+            await p.waitForTimeout(500);
+            return quieto();
+        }
         if (negocio) await p.selectOption('#rnSede', negocio);
         await p.fill('#rnTexto', n);
         await p.press('#rnTexto', 'Enter');
@@ -220,6 +245,12 @@ const paso = (n, t, ok, detalle = '') => {
         await quieto();
     };
     const renovar = async () => {
+        if (!nueva) {
+            await p.fill('#mesesRenovar', '1');
+            await p.click('#btnAgregar');
+            await p.waitForTimeout(500);
+            return Math.round(+(await p.locator('#datosRenovacion [name^=valor_]').first().inputValue()));
+        }
         const valor = digitos(await p.locator('.rn-mes:has-text("Pagar 1 mes") .rn-num').first().innerText());
         await p.locator('.rn-mes:has-text("Pagar 1 mes")').first().click();
         await p.waitForTimeout(500);
@@ -228,10 +259,11 @@ const paso = (n, t, ok, detalle = '') => {
         return valor;
     };
     await buscar(viejo[1]);
-    await foto('16-contrato-por-renovar', '#rnContrato');
+    await foto('16-contrato-por-renovar', nueva ? '#rnContrato' : '#compra_compra');
+    const confirmar = () => (nueva ? p.dblclick('dialog[open] [data-wc-confirmar]', { timeout: 2500 }) : p.locator('.card-footer button[type=submit]:visible').last().dblclick({ timeout: 2500 })).catch(() => {});
     const mes = await renovar();
     await foto('16-confirmar-renovacion');
-    await envia(() => p.dblclick('dialog[open] [data-wc-confirmar]', { timeout: 2500 }).catch(() => {}));
+    await envia(confirmar);
     const prorrogas = (c) => sql(`select count(*)||'|'||coalesce(sum(prorroga_valor),0)::int from dipei.prorroga where fk_compra=${c} and prorroga_activa and prorroga_fecha_creacion > now() - interval '3 minutes'`);
     const urlRenovacion = new URL(p.url()).searchParams;
     paso(16, 'Renovar un mes con doble clic: una sola renovación', prorrogas(viejo[0]) === `1|${mes}`, prorrogas(viejo[0]) + p.url());
@@ -242,9 +274,18 @@ const paso = (n, t, ok, detalle = '') => {
 
     // 19 a 21: abono a capital en un contrato del día 31
     const c31 = deDemo(`extract(day from compra_fechaco)=31 and ${debe}=0 and not exists (select from dipei.abono_capital where abono_capital.fk_compra=compra_id)`);
-    await buscar(c31[1]);
-    await envia(() => p.click('button:has-text("Abonar a capital")'));
-    await p.waitForTimeout(1800);
+    if (nueva) {
+        await buscar(c31[1]);
+        await envia(() => p.click('button:has-text("Abonar a capital")'));
+        await p.waitForTimeout(1800);
+    } else {
+        await ir('retroventa_compras');
+        await p.fill('#compra_compra', c31[1]);
+        await p.press('#compra_compra', 'Tab');
+        await p.waitForTimeout(500);
+        await quieto();
+        await p.check('#toggleAbono');
+    }
     await p.click('#abono');
     await p.press('#abono', 'ControlOrMeta+a');
     await p.keyboard.type('500000');
@@ -252,9 +293,11 @@ const paso = (n, t, ok, detalle = '') => {
     await p.waitForTimeout(1300);
     await foto('19-abono', '#abonoPanel');
     const cortes = limpio(await p.innerText('#abCortes'));
-    await p.click('button:has-text("Revisar y guardar el abono")');
-    await p.waitForSelector('dialog[open]');
-    await envia(() => p.dblclick('dialog[open] button.btn-success', { timeout: 2500 }).catch(() => {}));
+    if (nueva) {
+        await p.click('button:has-text("Revisar y guardar el abono")');
+        await p.waitForSelector('dialog[open]');
+        await envia(() => p.dblclick('dialog[open] button.btn-success', { timeout: 2500 }).catch(() => {}));
+    } else await envia(confirmar);
     const abono = sql(`select count(*)||'|'||sum(abono_valor)::int||'|'||min(capital_antes)::int||'|'||min(capital_despues)::int from dipei.abono_capital where fk_compra=${c31[0]} and abono_activo`);
     paso(19, 'Abonar $500.000 a capital con doble clic: un solo abono', abono.startsWith('1|500000|'), abono);
     await cerrar();
@@ -273,7 +316,7 @@ const paso = (n, t, ok, detalle = '') => {
     const pago = await renovar();
     const avisoOtra = limpio(await p.locator('#avisoOtraSede').innerText().catch(() => ''));
     await foto('22-pago-en-otra-sucursal');
-    await envia(() => p.dblclick('dialog[open] [data-wc-confirmar]', { timeout: 2500 }).catch(() => {}));
+    await envia(confirmar);
     await cerrar();
     const dinero = () => [neto(otra) - antes[1], +sql(`select coalesce(sum(valor),0)::int from dipei.traslado_sede where estado='TRANSITO' and entregado > now() - interval '5 minutes' and fk_negocio_recibe=${otra} and fk_negocio_dueno=${propia}`), neto(propia) - antes[0]].join('|');
     paso(22, `Renovar desde otra sucursal: $${miles(pago)} quedan allá`, dinero() === `${pago}|0|0` && prorrogas(viejo[0]) === `2|${mes + pago}`, dinero() + prorrogas(viejo[0]) + avisoOtra);
@@ -308,7 +351,7 @@ const paso = (n, t, ok, detalle = '') => {
     // 27 a 30
     const historia = await consulta(viejo[1]);
     await foto('27-historial', '#cfContrato');
-    paso(27, 'El historial muestra las dos renovaciones', (historia.match(/Renovación N/g) || []).length >= 2 && historia.includes('$' + miles(mes)), historia);
+    paso(27, 'El historial muestra las dos renovaciones', nueva ? (historia.match(/Renovación N/g) || []).length >= 2 && historia.includes('$' + miles(mes)) : (await p.locator('#bodyRenovacionesCompra tr').count()) >= 2 && historia.includes(peso + miles(mes)), historia);
     const tiquete = 'comprobantePOS?' + urlRenovacion.toString().replace(/tipo=[^&]*/, 'tipo=PRORROGA') + '&tico=1';
     const [t1, t2, c2] = [await papel(tiquete), await papel(tiquete), await papel('contrato?idCompra=' + id)];
     paso(28, 'Reimprimir el comprobante y el contrato: iguales', t1 === t2 && t1.includes(viejo[1]) && t1.includes('$ ' + miles(mes)) && c2 === impreso, t1);

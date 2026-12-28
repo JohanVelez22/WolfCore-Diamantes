@@ -6,6 +6,6 @@
 			Contrato {{ $adelanto->numero }}: {{ $adelanto->meses }} {{ $adelanto->meses == 1 ? 'mes' : 'meses' }} (${{ pesos($adelanto->valor) }})<br>
 @endforeach
 			Los meses adelantados no se devuelven.<br>
-			_________________________________
+			<span class="raya"></span>
 		</div>
 @endif

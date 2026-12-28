@@ -45,6 +45,11 @@ if (! str_ends_with((string) ($dsn['dbname'] ?? ''), '_prueba')) {
 require "$raiz/vendor/autoload.php";
 $app = require "$raiz/bootstrap/app.php";
 $app->make(Kernel::class)->bootstrap();
+// Un error que detiene la prueba termina con código 255; Laravel lo dejaba en 0, como si hubiera pasado (WCD-QA-010)
+set_exception_handler(function (Throwable $e): void {
+    fwrite(STDERR, $e."\n");
+    exit(255);
+});
 config(['database.default' => 'pgsql', 'database.connections.pgsql' => ['url' => null, 'host' => $dsn['host'] ?? '127.0.0.1', 'port' => $dsn['port'] ?? '5432', 'database' => $dsn['dbname'],
     'username' => $env['PARIDAD_PG_USUARIO'] ?? '', 'password' => $env['PARIDAD_PG_CLAVE'] ?? ''] + (array) config('database.connections.pgsql')]);
 DB::purge('pgsql');
