@@ -23,6 +23,7 @@
 -- listar los contratos con meses hábiles.
 -- Requiere (Proyectodiamantes) 2026-11_remates, _diamante_remate_conceptos y _diamante_remate_auto; y (WolfCore)
 -- 2026-12_prorrogas_entre_sedes, 2026-12_abono_capital_mismo_contrato y 2026-12_reglas_caja_bajas_permisos.
+-- Orden: va de ÚLTIMA. Si se corre rol_aplicacion.sql o cualquier otra migración después, se repite este archivo.
 -- Idempotente. Como postgres. Aplicada solo en la base de laboratorio. Producción: requiere autorización de dirección.
 -- Reversión: database/sql/reversion/2026-12_centro_remates_revertir.sql (apaga menús y disparadores; no borra datos).
 
@@ -1164,6 +1165,21 @@ BEGIN
 		FOR r IN SELECT p.oid::regprocedure::text AS nombre FROM pg_proc p WHERE p.pronamespace = 'dipei'::regnamespace AND p.prosecdef AND p.proname LIKE 'fn\_remate\_%' AND pg_get_userbyid(p.proowner) = current_user LOOP
 			EXECUTE format('ALTER FUNCTION %s OWNER TO %I', r.nombre, f);
 		END LOOP;
+		-- WCD-FIX-036: lo que crearon otras migraciones después de rol_aplicacion.sql sigue siendo del administrador, y las funciones de
+		-- remates corren como ese dueño. Se le da el uso (él no inicia sesión y rol_aplicacion.sql se lo daría igual, como propietario).
+		FOR r IN SELECT c.oid::regclass::text AS nombre, c.relkind FROM pg_class c
+		          WHERE c.relnamespace = 'dipei'::regnamespace AND c.relkind IN ('r', 'p', 'v', 'm', 'S') AND NOT pg_has_role(f, c.relowner, 'USAGE') LOOP
+			EXECUTE format(CASE r.relkind WHEN 'S' THEN 'GRANT USAGE, SELECT, UPDATE ON SEQUENCE %s TO %I' WHEN 'v' THEN 'GRANT SELECT ON %s TO %I' WHEN 'm' THEN 'GRANT SELECT ON %s TO %I'
+				ELSE 'GRANT SELECT, INSERT, UPDATE, DELETE ON %s TO %I' END, r.nombre, f);
+		END LOOP;
+		FOR r IN SELECT p.oid::regprocedure::text AS nombre FROM pg_proc p WHERE p.pronamespace = 'dipei'::regnamespace AND p.prokind = 'f' AND NOT pg_has_role(f, p.proowner, 'USAGE') LOOP
+			EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO %I', r.nombre, f);
+		END LOOP;
+		SELECT string_agg(c.relname, ', ') INTO r FROM pg_class c
+		 WHERE c.relnamespace = 'dipei'::regnamespace AND c.relkind IN ('r', 'p', 'v', 'm') AND NOT has_table_privilege(f, c.oid, 'SELECT');
+		IF r.string_agg IS NOT NULL THEN
+			RAISE EXCEPTION 'El dueño % no puede leer: %. Corra rol_aplicacion.sql (Proyectodiamantes) y repita este archivo', f, r.string_agg;
+		END IF;
 	END IF;
 END
 $$;

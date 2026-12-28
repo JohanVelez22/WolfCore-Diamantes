@@ -77,7 +77,7 @@ Los casos 18, 19, 20, 26, 27, 38 y 39 de la orden están en la prueba de navegad
 ## 5. Activación y reversión
 
 1. Respaldo probado de la base.
-2. Las migraciones que nombra la cabecera del SQL y luego `2026-12_centro_remates.sql`. Si después se corre `rol_aplicacion.sql`, hay que repetir este archivo: aquel le devuelve al programa la escritura directa en las tablas `remate_*`, y este se la quita.
+2. Las migraciones en el orden de `docs/enterprise/PLAN-DESPLIEGUE-REVERSION.md` §4.1: `2026-12_centro_remates.sql` va de última. Si después se corre `rol_aplicacion.sql` u otra migración, hay que repetirla: `rol_aplicacion.sql` le devuelve al programa la escritura directa en las tablas `remate_*`, y este archivo se la quita y le da a sus funciones acceso a lo nuevo.
 3. Agregar al bloque de Laravel en Nginx las rutas del módulo (`php artisan wolfcore:nginx`).
 
 Para apagarlo: `database/sql/reversion/2026-12_centro_remates_revertir.sql`. Quita menús, permisos y disparadores y no borra datos. Ensayada en la copia: apagar, repetir y volver a encender. Al apagarlo, las pantallas de siempre dejan de respetar los aplazamientos; el archivo dice cuántos quedan.
