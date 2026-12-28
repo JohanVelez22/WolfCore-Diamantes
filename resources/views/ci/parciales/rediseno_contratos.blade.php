@@ -401,7 +401,7 @@ body.wc-nueva:has(#cfContrato) .content-wrapper { padding-bottom: 3.5rem; }
 		var CUPOS = esVehiculo
 			? [['El vehículo completo', 'Que se vea entero.'], ['Otra foto', 'Opcional.'], ['Otra foto', 'Opcional.']]
 			: [['Todos los artículos', 'Juntos, que se vean completos.'], ['En la gramera', 'Que se lea el peso.'], ['Otra foto', 'Opcional: un detalle o una marca.']];
-		var activo = 0, hayCamara = !!navigator.mediaDevices, abrirOriginal = window.abrirCamara, urls = [];
+		var activo = 0, hayCamara = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia), abrirOriginal = window.abrirCamara, urls = [];
 		var archivos = document.createElement('input'); archivos.type = 'file'; archivos.accept = 'image/jpeg,image/png'; archivos.multiple = true; archivos.hidden = true;
 		var aviso = document.createElement('p'); aviso.className = 'wc-resumen-nota'; aviso.setAttribute('role', 'status'); aviso.textContent = 'Hasta 3 fotos. Con una basta.';
 		var rotulo = document.createElement('p'); rotulo.className = 'wc-cupo-rotulo'; rotulo.hidden = true; rotulo.setAttribute('role', 'status');
@@ -449,10 +449,14 @@ body.wc-nueva:has(#cfContrato) .content-wrapper { padding-bottom: 3.5rem; }
 		function rotular() {
 			rotulo.textContent = 'Foto ' + (activo + 1) + ': ' + CUPOS[activo][0] + '. ' + CUPOS[activo][1]; rotulo.hidden = false;
 			video.addEventListener('playing', function () { document.getElementById('btnCapturar').scrollIntoView({ block: 'center' }); }, { once: true });
-			navigator.mediaDevices.enumerateDevices().then(function (d) {
-				if (!d.some(function (x) { return x.kind === 'videoinput'; })) { rotulo.hidden = true; hayCamara = false; pintar(); aviso.textContent = 'No se encontró una cámara en este equipo. Puede adjuntar las fotos.'; }
-			});
 		}
+		// Sin permiso, ocupada o desconectada: se dice junto a los recuadros y siempre queda Adjuntar (WCD-UX-028)
+		window.camaraNoDisponible = function (error) {
+			rotulo.hidden = true;
+			if (error && error.name === 'NotFoundError') { hayCamara = false; pintar(); }
+			aviso.textContent = window.motivoCamara(error) + ' También puede adjuntar las fotos.';
+			aviso.scrollIntoView({ block: 'center' });
+		};
 		// La pregunta «La compra no tiene foto» abre la cámara sin decir cuál: es la primera que falte
 		window.abrirCamara = function () { if (libre() === undefined) { return; } activo = libre(); if (!hayCamara) { archivos.click(); return; } abrirOriginal(); rotular(); };
 		var cerrarOriginal = window.cerrarCamara;

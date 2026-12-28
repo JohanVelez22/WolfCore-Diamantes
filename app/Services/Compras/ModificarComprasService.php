@@ -164,8 +164,8 @@ class ModificarComprasService
     }
 
     /**
-     * Aplica la corrección en el mismo registro y deja el evento con el antes, el después y el motivo. Como en
-     * CodeIgniter, si un artículo no se puede cambiar lo ya escrito (cabecera, cliente) queda confirmado sin evento.
+     * Aplica la corrección en el mismo registro y deja el evento con el antes, el después y el motivo. Si un
+     * artículo no se puede cambiar no se guarda nada: antes el avaluador y el cliente cambiaban sin registro (WCD-FIX-038).
      *
      * @param  array{avaluador: int, observacion: string, cliente: ?array<string, mixed>, articulos: array<int, array<string, mixed>>, vehiculo: ?array<string, string>, motivo: string, usuario: int, negocio: int}  $nuevo
      * @return array<string, mixed> ok, mensaje y cambios
@@ -213,7 +213,7 @@ class ModificarComprasService
                 $cambio = [];
                 if ($n['descrip'] !== self::normalizar($a->deco_descrip)) {
                     if (self::verdadero($c->tiene_facturas)) {
-                        DB::commit();
+                        DB::rollBack();
 
                         return ['ok' => false, 'mensaje' => 'El artículo '.$a->deco_conse.' ya aparece en facturas: su descripción no se puede cambiar.'];
                     }
@@ -225,7 +225,7 @@ class ModificarComprasService
                         $valido = $valido || (int) $subgrupo->id === (int) $n['subgrupo'];
                     }
                     if (! $valido) {
-                        DB::commit();
+                        DB::rollBack();
 
                         return ['ok' => false, 'mensaje' => 'El subgrupo del artículo '.$a->deco_conse.' debe ser del mismo grupo ('.$a->grupo_nombre.').'];
                     }

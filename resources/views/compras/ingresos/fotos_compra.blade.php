@@ -44,6 +44,11 @@
 	let fotos = [];
 
 	function abrirCamara() {
+		// Sin conexión segura (https o el propio equipo) el navegador no ofrece la cámara (WCD-UX-028)
+		if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+			camaraNoDisponible({ name: 'NotSupportedError' });
+			return;
+		}
 		navigator.mediaDevices.getUserMedia({ video: true })
 			.then(mediaStream => {
 				stream = mediaStream;
@@ -55,7 +60,22 @@
 			})
 			.catch(error => {
 				console.error("Error al acceder a la cámara:", error);
+				camaraNoDisponible(error);
 			});
+	}
+
+	function motivoCamara(error) {
+		let motivos = {
+			NotAllowedError: 'El navegador no tiene permiso para usar la cámara. Pulse el candado junto a la dirección, permita la cámara e intente de nuevo.',
+			NotFoundError: 'No se encontró una cámara en este equipo. Revise que esté conectada.',
+			NotReadableError: 'Otro programa está usando la cámara. Ciérrelo e intente de nuevo.',
+			NotSupportedError: 'Este navegador no permite abrir la cámara en esta dirección.'
+		};
+		return motivos[error && error.name] || 'No se pudo abrir la cámara. Revise que esté conectada e intente de nuevo.';
+	}
+
+	function camaraNoDisponible(error) {
+		swal('No se pudo abrir la cámara', motivoCamara(error) + ' Lo escrito se conserva; también puede guardar sin foto y subirla después.', 'warning');
 	}
 
 	function cerrarCamara() {

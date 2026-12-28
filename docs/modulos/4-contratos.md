@@ -156,3 +156,9 @@ Vale en los dos diseños y en las dos aplicaciones. Ninguna fórmula ni regla ca
 * Las operaciones de dinero exigen el número de envío del formulario (`dl_envio`): una sola vez por formulario, también con doble clic o al recargar.
 * Una foto guardada no se reemplaza: la nueva toma el siguiente número.
 * Pruebas: `tests/Financiero/cierre_contratos.php`, `tests/Interfaz/recorrido_cliente.cjs`, `tests/Feature/Compras` y `tests/Feature/Sistema/EnvioUnicoTest.php`.
+
+## 17. Fotos y cámara que fallan (WCD-FIX-037 y WCD-UX-028, 2026-12-28)
+
+* Las fotos se guardan después de confirmar el contrato. Si la carpeta no se puede crear o escribir, el contrato se imprime y el aviso dice que solo faltan las fotos, para que nadie lo repita.
+* Si la cámara no abre, la pantalla dice el motivo y se puede adjuntar o guardar sin foto. El navegador solo ofrece la cámara con https o en el mismo equipo.
+* Pruebas: `ComprasTest` y `tests/Interfaz/camara_no_disponible.cjs`.

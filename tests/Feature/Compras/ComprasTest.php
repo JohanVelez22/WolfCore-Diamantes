@@ -81,6 +81,17 @@ class ComprasTest extends TestCase
         $this->assertDirectoryExists($this->fotos.'/public/imagen/13/compras/990500');
     }
 
+    /** WCD-FIX-037: el contrato ya está guardado; un error de la carpeta no puede parecer que no se guardó. */
+    public function test_si_la_carpeta_de_fotos_falla_el_contrato_se_imprime_y_se_avisa(): void
+    {
+        $falso = $this->falso(resultado: 990500);
+        file_put_contents($this->fotos, 'un archivo donde va la carpeta');
+        $this->guardar()->assertStatus(303)->assertHeader('Location', 'http://wolfcore.test/compras?print=contrato&idCompra=990500');
+        $this->assertSame(['cliente', 'compra', 'precontrato'], $falso->llamadas);
+        $this->assertStringContainsString('sí quedó guardada', (string) ($this->sesionGuardada()['alerta'] ?? ''));
+        unlink($this->fotos);
+    }
+
     /** WCD-FIX-022: las tasas son enteras, del 4 al 10. */
     #[DataProvider('porcentajesNoPermitidos')]
     public function test_un_porcentaje_fuera_de_la_regla_no_se_guarda(string $porcentaje): void
