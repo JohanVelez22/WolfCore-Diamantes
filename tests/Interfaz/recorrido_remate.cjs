@@ -75,9 +75,45 @@ const propio = () => {
         await p.click((await p.isVisible('#rmPreparar')) ? '#rmPreparar' : '#rmActualizar');
         await aviso(p);
         ver('a los cuatro meses sin pagar: es candidato', evaluar().split('|').slice(0, 2), ['EN_CONSIDERACION', '4']);
-        const dineroAntes = dinero();
         let fila = await buscar(p);
         ver('sale en el Centro de Remates', await fila.count(), 1);
+
+        // ---- Paga un mes en la pantalla de Renovaciones: sale solo del remate (WCD-REQ-012)
+        const estado = () => uno(`SELECT fk_estado_compra, (SELECT pendientes || '/' || COALESCE(habiles::text, 'no') || '/' || estado_antes FROM dipei.fn_contrato_meses(${id}, current_date)) FROM dipei.compra WHERE compra_id = ${id}`);
+        ver('entró a remate debiendo cinco meses, contando el empezado', estado(), '8|5/no/REMATE');
+        const capital = () => uno(`SELECT compra_valorico, compra_valactual, compra_sobre, (SELECT count(*) FROM dipei.deco WHERE fk_compra = compra_id AND deco_estado) FROM dipei.compra WHERE compra_id = ${id}`);
+        const capitalAntes = capital();
+        const renovaciones = L.sql(`SELECT prorroga_id FROM dipei.prorroga WHERE fk_compra = ${id} AND prorroga_activa`).split('\n');
+        await p.goto(L.B + 'renovacion_compras');
+        await p.fill('#rnTexto', numero);
+        await p.press('#rnTexto', 'Enter');
+        await p.waitForSelector(`#rnContrato h2:has-text("${numero}")`);
+        await p.locator('.rn-mes:has-text("Pagar 1 mes")').first().click();
+        await p.waitForTimeout(400);
+        await p.locator('.card-footer button[type=submit]:visible').last().click();
+        await Promise.all([p.waitForNavigation({ waitUntil: 'load' }).catch(() => {}), p.locator('dialog[open] [data-wc-confirmar]').click()]);
+        ver('paga un mes: sale de remate en esa misma operación, debe cuatro y tiene cuatro hábiles', estado(), '1|4/4/DESBLOQUEADO');
+        ver('el capital, la tasa y los cinco artículos no cambian', capital(), capitalAntes);
+        await p.goto(L.B + 'centro_remates');
+        await p.click('#rmActualizar');
+        await aviso(p);
+        ver('se actualiza la lista y no vuelve a entrar', [estado().split('|')[0], ['RENOVADO', 'PAGO_OTRA_SEDE'].includes(evaluar().split('|')[0])], ['1', true]);
+
+        // ---- Pasan cuatro meses: el mismo pago y otro de tres meses, hechos cuatro meses antes con las funciones del programa
+        const nuevas = L.sql(`SELECT fk_factura FROM dipei.prorroga WHERE fk_compra = ${id} AND prorroga_activa AND prorroga_id NOT IN (${renovaciones.join(',')})`).split('\n');
+        nuevas.forEach((f) => L.sql(`SELECT dipei.fn_prorroga_factura_inactivar(${f}, 101, ${sede}, 'RECORRIDO')`));
+        ver('si ese pago se anula, vuelve al remate abierto con sus cinco meses', estado(), '8|5/no/REMATE');
+        const atras = "- interval '4 months'";
+        L.sql(`SET dipei.abono_capital = 'on'; UPDATE dipei.compra SET compra_fechaco = (compra_fechaco ${atras})::date, compra_fechaorig = (compra_fechaorig ${atras})::date, compra_fecvenci = (compra_fecvenci ${atras})::date, compra_feculpago = (compra_feculpago ${atras})::date WHERE compra_id = ${id}`);
+        [1, 3].forEach((m) => L.sql(`SET diamond.usuario_id = '101'; SELECT dipei.fn_prorroga_nueva(${id}, ${sede}, 101, (current_date ${atras})::date, (SELECT compra_valactual * compra_sobre * ${m} FROM dipei.compra WHERE compra_id = ${id}), ${m})`));
+        ver('cuatro meses después se acabaron los hábiles y vuelve a consideración', [estado(), evaluar().split('|').slice(0, 2)], ['1|5/0/CANDIDATO', ['FUERA_DEL_LOTE', '4']]);
+        await p.goto(L.B + 'centro_remates');
+        await p.click('#rmActualizar');
+        await aviso(p);
+        ver('la cajera actualiza la lista y vuelve a entrar', [estado().split('|')[0], evaluar().split('|')[0]], ['8', 'EN_CONSIDERACION']);
+        fila = await buscar(p);
+
+        const dineroAntes = dinero();
         await fila.locator('button', { hasText: 'Comparar' }).click();
         await p.waitForSelector('#rmVComparar .rm-linea');
         const historia = await p.innerText('#rmVComparar');
@@ -143,15 +179,15 @@ const propio = () => {
             await Promise.all([p.waitForNavigation(), p.click('#rmComprar')]);
             return ids;
         };
-        const [primero] = await comprar(1);
-        ver('primera compra, de uno: quedan cuatro', estados(), 'COMPRADO|1 EN_REMATE|4');
+        const [primero] = await comprar(2);
+        ver('compra de dos artículos: quedan tres en remate y dos comprados', estados(), 'COMPRADO|2 EN_REMATE|3');
         await comprar(1);
-        ver('segunda compra, de uno: quedan tres', estados(), 'COMPRADO|2 EN_REMATE|3');
-        await comprar(3, true);
-        ver('última compra, de tres juntos: no queda ninguno', estados(), 'COMPRADO|5');
+        ver('compra de uno más: quedan dos y tres comprados', estados(), 'COMPRADO|3 EN_REMATE|2');
+        await comprar(2, true);
+        ver('compra conjunta de los dos últimos: no queda ninguno y cinco comprados', estados(), 'COMPRADO|5');
         const cajaFinal = caja();
         const costo = Number(uno(`SELECT sum(valor)::bigint FROM dipei.fn_remate_articulos(${sede}) WHERE compra = ${id}`));
-        ver('tres compras, tres salidas de caja por el costo de los cinco artículos', [cajaFinal[0] - cajaRemate[0], cajaFinal[2] - cajaRemate[2]], [3, costo]);
+        ver('tres artículos sueltos y uno conjunto: cuatro salidas de caja por el costo de los cinco', [cajaFinal[0] - cajaRemate[0], cajaFinal[2] - cajaRemate[2]], [4, costo]);
         ver('el inventario tiene los mismos cinco artículos, con su descripción, peso y categoría', uno(`SELECT count(*) FROM dipei.remate_articulo q JOIN dipei.deco v ON v.deco_id = q.fk_deco JOIN dipei.deco n ON n.fk_compra = q.fk_compra_nueva
             AND n.deco_descrip = v.deco_descrip AND n.deco_peso IS NOT DISTINCT FROM v.deco_peso AND n.fk_subgrupo = v.fk_subgrupo AND n.deco_valor = v.deco_valor AND n.deco_estado WHERE q.fk_compra = ${id}`), '5');
         const repetida = await p.evaluate(async (deco) => {

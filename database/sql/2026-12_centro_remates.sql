@@ -396,7 +396,7 @@ WITH base AS MATERIALIZED (
 		UNION ALL
 		SELECT v.* FROM dipei.remate_decision x JOIN dipei.compra v ON v.compra_id = x.fk_compra
 		 WHERE x.fk_lote = b.lote_id AND x.activo AND NOT (v.compra_estado AND v.fk_estado_compra IN (1, 8))) c ON true
-	  LEFT JOIN dipei.remate_decision d ON d.fk_lote = b.lote_id AND d.fk_compra = c.compra_id AND d.activo
+	  LEFT JOIN dipei.remate_decision d ON d.fk_lote = b.lote_id AND d.fk_compra = c.compra_id AND d.activo AND d.decision_origen IS DISTINCT FROM 'PRORROGA' -- el pago ya lo aparta con sus meses hábiles
 ), medidos AS (
 	SELECT c.*, q.meses - (c.compra_fechaco + make_interval(months => q.meses) > c.mide)::integer AS transcurridos,
 		(c.compra_valpro / COALESCE(NULLIF(c.compra_valorico * c.compra_sobre, 0), 1))::integer AS pagados,
@@ -516,7 +516,8 @@ BEGIN
 		RAISE EXCEPTION 'REMATE: hay un remate abierto de otro tipo de contrato en esta sucursal. Termínelo o cancélelo antes';
 	END IF;
 	nuevos = ARRAY(SELECT e.compra_id FROM dipei.fn_remate_evaluar(negocioid, CASE WHEN lote IS NULL THEN fechax ELSE hoy END) e WHERE NOT e.en_lote AND e.grupo IN ('CANDIDATO', 'APLAZADO', 'REVISAR')
-	                AND NOT EXISTS (SELECT 1 FROM dipei.remate_decision d WHERE d.fk_lote = lote AND d.fk_compra = e.compra_id AND d.activo));
+	                AND NOT EXISTS (SELECT 1 FROM dipei.remate_decision d WHERE d.fk_lote = lote AND d.fk_compra = e.compra_id AND d.activo AND d.decision_origen IS DISTINCT FROM 'PRORROGA'));
+	UPDATE dipei.remate_decision SET activo = false WHERE fk_lote = lote AND fk_compra = ANY (nuevos) AND activo AND decision_origen = 'PRORROGA';
 	IF lote IS NULL THEN
 		-- Igual que «Proceso de Remate»: lo que hubiera suelto en remate, de cualquier tipo, vuelve a vigente
 		UPDATE dipei.compra SET fk_estado_compra = 1 WHERE fk_negocio = negocioid AND fk_estado_compra = 8;
