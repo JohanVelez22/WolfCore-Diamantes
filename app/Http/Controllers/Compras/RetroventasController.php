@@ -238,6 +238,11 @@ class RetroventasController extends Controller
                 }
                 $retiro = $this->retroventas->vencida($post->get('numContrato_'.$i), $negocio, $usuario, $post->get('fechaRetiro'),
                     $post->get('valorContrato_'.$i), $post->get('numMeses_'.$i), $post->get('sobreContrato_'.$i));
+                if ($retiro <= 0) { // se retiran todos o ninguno; antes solo se miraba el último (WCD-FIX-033)
+                    DB::rollBack();
+
+                    return $this->volver($ruta.'?limpiarSessionStorage=ok', 'No se pudo guardar la retroventa.');
+                }
             }
             if ($medioPago->cerrar($request) !== '' || $retiro <= 0) {
                 DB::rollBack();

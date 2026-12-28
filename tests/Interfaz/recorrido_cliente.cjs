@@ -321,6 +321,8 @@ if (dir) fs.mkdirSync(dir, { recursive: true });
 
     const errores = s.err.filter((e) => !/Failed to load|favicon|cámara/.test(e));
     ver('sin errores de la página ni del servidor', !errores.length, errores.join(' | '));
+    // El contrato queda en la copia: la prueba del Centro de Remates lo toma desde aquí
+    console.log(`CONTRATO=${numero} ID=${id} SEDE=${propia}`);
     console.log(malas ? malas + ' FALLAS' : 'TODO OK');
     await s.b.close();
     process.exit(malas ? 1 : 0);

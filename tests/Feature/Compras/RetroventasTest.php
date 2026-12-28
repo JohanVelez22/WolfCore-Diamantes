@@ -90,6 +90,22 @@ class RetroventasTest extends TestCase
     }
 
     /** @param array<string, string> $cambios */
+    /** Antes solo se miraba el último retiro: si fallaba el primero, los demás se guardaban sin decirlo (WCD-FIX-033). */
+    public function test_vencidos_se_retiran_todos_o_ninguno(): void
+    {
+        [$retroventas] = $this->falsos();
+        $campos = ['csrf_diamond' => 'ficha', 'ruta' => 'vencidos_compras', 'fechaRetiro' => '2026-12-21', 'numeroContratos' => '2',
+            'numContrato_1' => '7', 'valorContrato_1' => '1000000', 'numMeses_1' => '5', 'sobreContrato_1' => '500000',
+            'numContrato_2' => '8', 'valorContrato_2' => '1000000', 'numMeses_2' => '5', 'sobreContrato_2' => '500000'];
+        $this->conSesion()->post('/guardar_retroventa_vencida', $campos)->assertStatus(303)
+            ->assertHeader('Location', 'http://wolfcore.test/vencidos_compras?limpiarSessionStorage=ok');
+        $this->assertSame(1, $retroventas->llamadas);
+        $this->assertSame('No se pudo guardar la retroventa.', $this->aviso());
+
+        $this->conSesion()->post('/guardar_retroventa_vencida', ['numContrato_1' => '9'] + $campos)->assertStatus(303)
+            ->assertHeader('Location', 'http://wolfcore.test/vencidos_compras?limpiarSessionStorage=ok&clase=comprobante&idTipo=41&tipo=Retiro');
+    }
+
     private function guardar(array $cambios = []): TestResponse
     {
         return $this->conSesion()->post('/guardar_retroventa', $cambios + [
@@ -122,6 +138,19 @@ class RetroventasTest extends TestCase
                 $this->facturas[] = $factura === 'null' ? null : $factura;
 
                 return '[0:2]={'.(30 + $this->llamadas).',55,'.($descuento > 0 ? 90 : 0).'}';
+            }
+
+            public function tipoContrato(mixed $compra): ?int
+            {
+                return 1;
+            }
+
+            /** El contrato 7 no se puede retirar; los demás sí. */
+            public function vencida(mixed $compra, mixed $negocio, mixed $usuario, mixed $fecha, mixed $valor, mixed $meses, mixed $sobrecosto): int
+            {
+                $this->llamadas++;
+
+                return (int) $compra === 7 ? 0 : 41;
             }
 
             public function contrato(mixed $compra): ?\stdClass
@@ -185,6 +214,7 @@ class RetroventasTest extends TestCase
     {
         $control = str_repeat('0', 140);
         $control[12] = '1'; // permiso 13: Retroventa de compras
+        $control[30] = '1'; // permiso 31: Retroventa de vencidos
         file_put_contents($this->carpeta.DIRECTORY_SEPARATOR.'ci_session_diamond'.str_repeat('7', 32), SesionCi::codificar([
             '__ci_last_regenerate' => time(), 'usuarioId' => '25', 'usuario' => 'prueba', 'negocioId' => '13', 'negocio' => 'NEGOCIO PRUEBA',
             'negocioCodigo' => '01', 'admin' => 'f', 'mayor' => 0, 'control' => $control, 'fechaUsuario' => '2026-12-21',

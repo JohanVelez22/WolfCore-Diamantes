@@ -81,6 +81,19 @@ class ImagenesTest extends TestCase
         $this->assertFileExists($fotos.'500_1.jpg');
     }
 
+    /** Otra persona subió una foto entre la cuenta y el guardado: cada una queda con su número (WCD-FIX-033). */
+    public function test_dos_subidas_a_la_vez_no_se_tapan(): void
+    {
+        $fotos = $this->publica.'/public/imagen/13/compras/500';
+        mkdir($fotos, 0777, true);
+        $servicio = app(ImagenesService::class);
+        $this->assertSame([0, '500_.jpg'], $servicio->apartarNombre($fotos, 500, -1));
+        $this->assertSame([1, '500_1.jpg'], $servicio->apartarNombre($fotos, 500, -1));
+        file_put_contents($fotos.'/500_2.jpg', 'foto de otra persona');
+        $this->assertSame([3, '500_3.jpg'], $servicio->apartarNombre($fotos, 500, 1));
+        $this->assertSame('foto de otra persona', file_get_contents($fotos.'/500_2.jpg'));
+    }
+
     public function test_compra_ajena_o_sin_archivos_no_escribe(): void
     {
         $this->conSesion([1])->post('/imagenes/C_Imagenes/subirImagen', ['csrf_diamond' => 'ficha', 'idCompra' => '77',

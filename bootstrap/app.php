@@ -69,7 +69,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // Un error de la base se registra sin los valores de la consulta ni su DETAIL: traen cédulas, nombres y teléfonos (WCD-SEC-016)
         $exceptions->report(function (QueryException $e): void {
             $lugar = collect($e->getTrace())->first(fn (array $paso): bool => str_starts_with($paso['file'] ?? '', app_path()));
-            Log::error('Error de la base: '.trim((string) preg_replace('/^\s*(DETAIL|LINE \d+|CONTEXT):.*$/ms', '', (string) $e->getPrevious()?->getMessage())), [
+            Log::error('Error de la base: '.trim((string) preg_replace('/^\s*(DETAIL|DETALLE|LINE \d+|LÍNEA \d+|CONTEXT|CONTEXTO):.*$/msu', '', (string) $e->getPrevious()?->getMessage())), [
                 'codigo' => $e->getCode(), 'consulta' => $e->getSql(), 'lugar' => $lugar ? basename($lugar['file']).':'.($lugar['line'] ?? '') : null,
             ]);
         })->stop();

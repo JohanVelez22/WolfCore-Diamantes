@@ -53,6 +53,26 @@ class ImagenesService
     }
 
     /**
+     * Aparta el siguiente nombre libre después de $maximo creando el archivo vacío: si otra persona sube una foto de la
+     * misma compra a la vez, cada una queda con su número y ninguna tapa a la otra (WCD-FIX-033).
+     *
+     * @return array{int, string} número y nombre del archivo
+     */
+    public function apartarNombre(string $carpeta, int $idCompra, int $maximo): array
+    {
+        do {
+            $maximo++;
+            $nombre = $maximo === 0 ? "{$idCompra}_.jpg" : "{$idCompra}_{$maximo}.jpg";
+            $apartado = @fopen($carpeta.'/'.$nombre, 'x');
+        } while ($apartado === false && file_exists($carpeta.'/'.$nombre));
+        if ($apartado !== false) {
+            fclose($apartado);
+        }
+
+        return [$maximo, $nombre];
+    }
+
+    /**
      * imagen_subida_valida(): archivo subido sin error, de 1 byte a 15 MB, imagen real JPG/PNG/GIF/WEBP por su
      * contenido y su tipo MIME, y sin código PHP incrustado. $motivo queda con la causa del rechazo.
      */

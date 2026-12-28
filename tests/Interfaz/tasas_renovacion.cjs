@@ -155,7 +155,7 @@ const comoTexto = (n) => String(n).replace('.', ',');
             },
             [valor, tasa, meses],
         );
-        ver(`${valor} al ${tasa} % por ${meses}: ${miles(debe)}`, da === debe, da);
+        ver(`${valor} al ${tasa} % por ${meses}: ${miles(debe)}`, da === debe, da + ' ' + (await aviso()) + JSON.stringify(await p.evaluate(() => ['compra_id', 'compra_compra', 'cedula', 'valor', 'porcentaje', 'mesesVencidos', 'vencimiento'].map((x) => document.getElementById(x).value))));
     }
     await p.evaluate(() => document.getElementById('btnLimpiar').click());
 
