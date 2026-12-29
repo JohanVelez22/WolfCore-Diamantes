@@ -29,6 +29,7 @@ DROP TRIGGER IF EXISTS tr_remate_a_renovacion ON dipei.prorroga;
 DROP TRIGGER IF EXISTS tr_remate_a_renovacion_anular ON dipei.prorroga;
 DROP TRIGGER IF EXISTS tr_remate_renovacion_proteger ON dipei.prorroga;
 DROP TRIGGER IF EXISTS tr_remate_proteger_habiles ON dipei.compra;
+DROP TRIGGER IF EXISTS tr_remate_retiro_proteger ON dipei.retiro;
 -- La lista de vencidos de siempre vuelve a su versión original
 DO $$
 BEGIN

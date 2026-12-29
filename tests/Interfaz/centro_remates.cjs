@@ -1,6 +1,6 @@
 // WCD-QA-012 · Centro de Remates en el navegador. El número entre corchetes es el caso de la lista de 65 de la orden (28-dic-2026); los demás
 // están en tests/Financiero/remates.php. Uso: node tests/Interfaz/centro_remates.cjs, solo contra una copia _prueba: deja un remate hecho
-// en la sede de prueba.admin. Necesita prueba.admin y prueba.jefe (perfil ADMINISTRADOR) en la misma sede.
+// en la sede de prueba.admin. ACTUAL=1 lo corre en el diseño de siempre. Necesita prueba.admin y prueba.jefe (perfil ADMINISTRADOR) en la misma sede.
 const L = require('./laboratorio.cjs');
 const { execFileSync } = require('child_process');
 const fs = require('fs');
@@ -30,7 +30,7 @@ const PANTALLAS = [
     ['1366 × 768 al 175 %', 781, 439],
     ['1366 × 768 al 200 %', 683, 384],
 ];
-/** Lo que se sale de la pantalla, botones cortados y letra menor de 16 px. */
+/** Lo que se sale de la pantalla, botones cortados, números o palabras partidos en dos renglones y letra menor de 16 px. */
 const medir = (p, raiz) =>
     p.evaluate((r) => {
         const ancho = document.documentElement.clientWidth,
@@ -45,12 +45,21 @@ const medir = (p, raiz) =>
             if (c.right > ancho + 1 || c.left < -1) malos.push('se sale: ' + nombre);
             if (/^(BUTTON|A|SELECT|INPUT)$/.test(e.tagName) && e.tagName !== 'SELECT' && e.tagName !== 'INPUT' && e.scrollWidth > e.clientWidth + 1 && s.display !== 'inline') malos.push('cortado: ' + nombre);
             if ([...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && parseFloat(s.fontSize) < 15.99) malos.push('letra de ' + s.fontSize + ': ' + nombre);
+            for (const n of e.childNodes)
+                if (n.nodeType === 3)
+                    for (const x of n.textContent.matchAll(/[\p{L}\p{N}.$]{2,16}/gu)) {
+                        const g = document.createRange();
+                        g.setStart(n, x.index);
+                        g.setEnd(n, x.index + x[0].length);
+                        const altos = [...g.getClientRects()].filter((q) => q.width > 0).map((q) => Math.round(q.top));
+                        if (new Set(altos).size > 1) malos.push('partido: ' + x[0]);
+                    }
         });
         return [...new Set(malos)].slice(0, 6);
     }, raiz);
 
 (async () => {
-    const { b, c, p, err, B } = await L.abrir({ ancho: 1366, alto: 768 });
+    const { b, c, p, err, B } = await L.abrir({ ancho: 1366, alto: 768, nueva: !process.env.ACTUAL });
     const sede = uno("SELECT fk_negocio_id FROM dipei.usuario WHERE usuario_usuario = 'prueba.admin'");
     await p.goto(B + 'centro_remates');
     if (await p.isVisible('#rmPreparar')) {
@@ -162,7 +171,7 @@ const medir = (p, raiz) =>
 
     // ---- [18] [19] doble clic y dos personas a la vez
     const elegidos = JSON.parse(await p.getAttribute('#rmVResumen', 'data-elegidos'));
-    const otra = await L.abrir({ usuario: 'prueba.jefe' });
+    const otra = await L.abrir({ usuario: 'prueba.jefe', nueva: !process.env.ACTUAL });
     await otra.p.goto(B + 'centro_remates');
     const cuentas = () => L.sql(`SELECT (SELECT count(*) FROM dipei.retiro WHERE fk_negocio = ${sede}), (SELECT count(*) FROM dipei.caja WHERE fk_negocio = ${sede}), (SELECT count(*) FROM dipei.remate_acta)`).split('|').map(Number);
     const antes = cuentas();
