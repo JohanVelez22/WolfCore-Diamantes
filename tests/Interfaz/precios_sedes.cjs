@@ -27,7 +27,7 @@ const compra = (sede, venta, articulos) => {
         compra_feculpago,compra_valorico,compra_valactual,compra_valpro,compra_valabon,compra_valsal,compra_fechaorig,compra_tipo,fk_tipo_compra,fk_estado_compra)
         select ${sede}, u.usuario_id, a.avaluador_id, p.persona_id, 1 + (select coalesce(max(compra_compra), 70000) from dipei.compra where fk_tipo_compra=2), 0, '2001-05-05', 0,
         '2001-05-05', '2001-05-05', 100000, 100000, 0, 0, ${venta}, '2001-05-05', 'C', 2, 3
-        from (select usuario_id from dipei.usuario where usuario_usuario='prueba.admin') u, (select min(avaluador_id) avaluador_id from dipei.avaluador) a, (select min(persona_id) persona_id from dipei.persona where persona_id >= 900000) p
+        from (select usuario_id from dipei.usuario where usuario_usuario='prueba.admin') u, (select min(avaluador_id) avaluador_id from dipei.avaluador) a, (select min(persona_id) persona_id from dipei.persona where persona_id >= 900000 or persona_cedula::text = '99000001') p
         returning compra_id`).split('\n')[0];
     creadas.push(id);
     articulos.forEach(([d, sub, peso], i) => sql(`insert into dipei.deco (deco_conse,fk_compra,deco_descrip,deco_valor,deco_peso,deco_peso_oro,fk_subgrupo) values (${i + 1},${id},'${d}',100000,${peso},0,${sub})`));
@@ -37,9 +37,17 @@ const venta = (id) => +sql(`select compra_valsal from dipei.compra where compra_
 const borrar = () => {
     if (!creadas.length) return;
     const ids = creadas.join(',');
-    sql(`begin; create temp table aj as select distinct fk_ajuste id from dipei.ajuste_precio_detalle where fk_compra in (${ids});
+    // El historial de estados no se puede borrar con el usuario del programa (a propósito): entonces los artículos de prueba quedan inactivos en la copia
+    const limpiar = `begin; create temp table aj as select distinct fk_ajuste id from dipei.ajuste_precio_detalle where fk_compra in (${ids});
         delete from dipei.ajuste_precio_detalle where fk_ajuste in (select id from aj); delete from dipei.ajuste_precio where ajuste_id in (select id from aj);
-        delete from dipei.historial_estado_compra where compra_id in (${ids}); delete from dipei.deco where fk_compra in (${ids}); delete from dipei.compra where compra_id in (${ids}); commit`);
+        delete from dipei.historial_estado_compra where compra_id in (${ids}); delete from dipei.deco where fk_compra in (${ids}); delete from dipei.compra where compra_id in (${ids}); commit`;
+    try {
+        sql(limpiar);
+    } catch (e) {
+        if (!/permission denied for table historial_estado_compra/.test(e.message)) throw e;
+        sql(`update dipei.compra set compra_estado=false where compra_id in (${ids})`);
+        console.log('NOTA  los artículos de prueba se quedan inactivos en la copia: ' + ids);
+    }
 };
 
 (async () => {

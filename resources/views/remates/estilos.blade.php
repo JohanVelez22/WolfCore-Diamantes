@@ -27,10 +27,11 @@
 	.rm-cuenta { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin-bottom: 8px; } .rm-cuenta p { margin: 0; }
 	#rmFechaCaja label { margin: 0; font-weight: 400; } .rm-fija { white-space: nowrap; } #rmFecha { width: 170px; }
 	/* Búsqueda y filtros */
-	.rm-filtros { display: grid; grid-template-columns: minmax(240px, 2fr) repeat(3, minmax(150px, 1fr)) auto; gap: 10px; align-items: end; margin-bottom: 12px; }
+	.rm-filtros { display: grid; grid-template-columns: minmax(180px, 1fr) repeat(3, minmax(150px, max-content)) auto; gap: 10px; align-items: end; margin-bottom: 12px; }
 	.rm label, .rm legend { font-weight: 600; margin-bottom: 2px; font-size: 1.0625rem !important; } .rm .h4 { font-size: 1.25rem !important; } .rm .h5 { font-size: 1.125rem !important; font-weight: 700; }
 	.rm .form-control { min-height: 48px; font-size: 1.0625rem; }
 	.rm-mas { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
+	.rm-mas.rm-ancho { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr)); }
 	.rm .rm-boton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 18px; border-radius: 10px; font-size: 1.0625rem; font-weight: 700; white-space: normal; }
 	.rm .rm-suave { border: 2px solid var(--rm-linea); background: var(--rm-fondo); color: var(--dl-texto, #172b3a); } .rm .rm-suave:hover { border-color: #175cd3; }
 	/* Tabla */

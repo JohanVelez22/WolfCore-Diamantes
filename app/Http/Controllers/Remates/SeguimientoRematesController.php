@@ -15,6 +15,7 @@ use App\Support\Respuestas;
 use Closure;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -123,7 +124,7 @@ class SeguimientoRematesController extends Controller
     public function motivo(Request $request): Response
     {
         return $this->operar('remates_configuracion', function () use ($request): string {
-            $this->actas->guardarMotivo($this->texto($request, 'codigo', 8), $this->usuario(), $this->texto($request, 'nombre'), $this->texto($request, 'texto', 400), $this->texto($request, 'activo') === '1', $this->texto($request, 'bloquea') === '1', $this->texto($request, 'pide_fecha') === '1');
+            $this->actas->guardarMotivo($this->texto($request, 'codigo', 8), $this->usuario(), Str::squish($this->texto($request, 'nombre')), $this->texto($request, 'texto', 400), $this->texto($request, 'activo') === '1', $this->texto($request, 'bloquea') === '1', $this->texto($request, 'pide_fecha') === '1');
 
             return 'Motivo guardado.';
         });

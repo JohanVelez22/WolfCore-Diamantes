@@ -51,7 +51,7 @@
 /* La tarjeta fijaba su alto al cargar y cortaba los campos con letra grande o con el aviso del historial del cliente */
 .wc-contrato .card-wrapper:not([style*="max-height: 0"]) { max-height: none !important; }
 /* El texto de las listas queda centrado como en los demás campos */
-.wc-contrato .input-group .select2-container .selection, .wc-contrato .input-group .select2-container .select2-selection { height: 100% !important; }
+.wc-contrato .input-group .select2-container .selection, .wc-contrato .input-group .select2-container .select2-selection { height: auto !important; min-height: 100% !important; }
 .wc-contrato .input-group .select2-container .selection { display: block; }
 /* En el celular con letra grande el botón de borrar precontrato quedaba cortado */
 .wc-contrato #listaPreContratos + .select2-container { flex: 1 1 0; min-width: 0; width: auto !important; }

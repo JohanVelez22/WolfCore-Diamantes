@@ -15,6 +15,8 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ### Reglas del dueño
 
+* WCD-FIX-044 · El programa actual toma las fotos de los vencidos de su propio contrato, igual que WCD-FIX-042 (publicar con Proyectodiamantes).
+* WCD-UX-033 · Revisión visual final: las listas desplegables muestran completo el texto elegido, en dos renglones si hace falta («Primero Seleccione el Grupo», el nombre de la sucursal); «Buscar en el menú» se lee entero y el porcentaje no se separa de su número. La prueba visual revisa ahora también las listas y las seis pantallas de Remates (publicar con Proyectodiamantes).
 * WCD-SEC-018 · Para renovar o retirar un contrato de mayores o de vehículos hace falta el permiso de ese tipo, en la pantalla, en los botones y al guardar. El permiso de contratos normales ya no alcanza. Un abono a capital lo registra quien puede retirar o renovar ese tipo. Publicar con Proyectodiamantes; no cambia la base.
 * WCD-REQ-014 · Queda firme cómo vuelve un contrato a remate después de pagar: los meses hábiles bajan uno por mes. Quien debía cinco y paga uno el 10 de junio puede volver el 10 de octubre.
 * WCD-REQ-015 · El administrador puede comprar los artículos rematados desde el Centro de Remates. Es un permiso propio (170): no abre «Compras Vencidas Almacén», y quien ya compraba sigue igual. La cajera solo consulta (repetir `2026-12_centro_remates.sql`).

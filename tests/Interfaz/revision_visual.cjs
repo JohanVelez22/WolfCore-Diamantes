@@ -158,6 +158,16 @@ const medir = ({ alto }) => {
             getComputedStyle(e).display !== 'inline'
         )
             f.push(`texto cortado ${e.scrollWidth - e.clientWidth}px`);
+        // Lista desplegable: la opción elegida se lee completa en pantallas de escritorio
+        if ((e.tagName === 'SELECT' || e.matches('.select2-selection')) && innerWidth >= 1280) {
+            const c = getComputedStyle(e.tagName === 'SELECT' ? e : e.querySelector('.select2-selection__rendered') || e),
+                x = document.createElement('canvas').getContext('2d'),
+                elegida = e.tagName === 'SELECT' ? (e.selectedOptions[0] || {}).text || '' : e.innerText.trim(),
+                caja = e.tagName === 'SELECT' ? e : e.querySelector('.select2-selection__rendered') || e;
+            x.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`;
+            const falta = x.measureText(elegida).width - (caja.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight));
+            if (c.whiteSpace === 'normal' ? caja.scrollHeight > caja.clientHeight + 2 : falta > 1) f.push(`opción cortada ${Math.round(falta)}px (${elegida})`);
+        }
         if (campo && !/checkbox|radio|file/.test(e.type)) {
             const marco = e.closest('.input-group'),
                 grande = Math.max(q.height, marco ? marco.getBoundingClientRect().height : 0);
