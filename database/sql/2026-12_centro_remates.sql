@@ -285,6 +285,15 @@ CREATE OR REPLACE FUNCTION dipei.fn_remate_cumplidos(desde date, hasta date) RET
 	  FROM (SELECT ((date_part('year', hasta) - date_part('year', desde)) * 12 + date_part('month', hasta) - date_part('month', desde))::integer AS m) q;
 $f$;
 
+-- WCD-REQ-016 (pregunta 075): el plazo termina en el día de referencia del contrato. Cumplidos los meses desde el pago, espera al siguiente
+-- corte: contrato del 28 que paga el 10 de junio y queda con cuatro, 28 de octubre. Da días de más, nunca de menos.
+CREATE OR REPLACE FUNCTION dipei.fn_remate_plazo(contrato date, pago date, meses integer) RETURNS date LANGUAGE sql IMMUTABLE SET search_path = dipei, pg_temp AS $f$
+	SELECT CASE WHEN x.corte >= x.minimo THEN x.corte ELSE (contrato + make_interval(months => x.n + 1))::date END
+	  FROM (SELECT q.minimo, q.n, (contrato + make_interval(months => q.n))::date AS corte
+	          FROM (SELECT m.minimo, ((date_part('year', m.minimo) - date_part('year', contrato)) * 12 + date_part('month', m.minimo) - date_part('month', contrato))::integer AS n
+	                  FROM (SELECT (pago + make_interval(months => meses))::date AS minimo) m) q) x;
+$f$;
+
 -- Hasta cuándo tiene meses hábiles un contrato, o NULL. Manda la última renovación sin anular.
 CREATE OR REPLACE FUNCTION dipei.fn_remate_habiles_hasta(comprax integer, dia date) RETURNS date LANGUAGE sql STABLE SET search_path = dipei, pg_temp AS $f$
 	SELECT u.habiles_hasta FROM (SELECT r.habiles, r.habiles_hasta FROM dipei.remate_renovacion r WHERE r.fk_compra = comprax AND r.anulada IS NULL ORDER BY r.fk_prorroga DESC LIMIT 1) u
@@ -340,10 +349,12 @@ BEGIN
 		estado_despues = CASE WHEN pendientes = 0 THEN 'AL_DIA' WHEN sale_remate OR con_habiles THEN 'DESBLOQUEADO' ELSE 'VIGENTE' END;
 		IF sale_remate OR con_habiles THEN
 			habiles = pendientes;
-			habiles_hasta = (hoy + make_interval(months => habiles))::date;
+			habiles_hasta = dipei.fn_remate_plazo(c.compra_fechaco, hoy, habiles);
 		END IF;
 	ELSIF con_habiles THEN
-		habiles = GREATEST(0, u.habiles - dipei.fn_remate_cumplidos(u.fecha, hoy));
+		-- Los que faltan hasta el corte en que se acaban, contando el empezado
+		habiles = dipei.fn_remate_cumplidos(hoy, u.habiles_hasta);
+		habiles = LEAST(u.habiles, habiles + (hoy + make_interval(months => habiles) < u.habiles_hasta)::integer);
 		habiles_hasta = u.habiles_hasta;
 	ELSIF u.habiles > 0 AND estado_antes IN ('REMATE', 'CANDIDATO', 'APLAZADO') THEN
 		habiles = 0; -- los tuvo, se acabaron y volvió a consideración
@@ -1139,8 +1150,8 @@ $$;
 
 -- Los que ya habían renovado debiendo cuatro meses o más, antes de esta regla: se calcula su última renovación, sin tocar el contrato
 INSERT INTO dipei.remate_renovacion (fk_prorroga, fk_compra, fecha, estado_antes, estado_despues, sale, debidos, pagados, pendientes, habiles, habiles_hasta, reconstruida, creado)
-SELECT q.prorroga_id, q.compra_id, q.prorroga_fecha, 'CANDIDATO', CASE WHEN q.queda = 0 THEN 'AL_DIA' ELSE 'DESBLOQUEADO' END, true, q.queda + q.prorroga_meses, q.prorroga_meses, q.queda, q.queda, (q.prorroga_fecha + make_interval(months => q.queda))::date, true, q.prorroga_fecha_creacion
-  FROM (SELECT c.compra_id, p.*, GREATEST(0, ceil(l.meses - l.pagado / l.valor_mes - 0.0001))::integer AS queda
+SELECT q.prorroga_id, q.compra_id, q.prorroga_fecha, 'CANDIDATO', CASE WHEN q.queda = 0 THEN 'AL_DIA' ELSE 'DESBLOQUEADO' END, true, q.queda + q.prorroga_meses, q.prorroga_meses, q.queda, q.queda, dipei.fn_remate_plazo(q.compra_fechaco, q.prorroga_fecha, q.queda), true, q.prorroga_fecha_creacion
+  FROM (SELECT c.compra_id, c.compra_fechaco, p.*, GREATEST(0, ceil(l.meses - l.pagado / l.valor_mes - 0.0001))::integer AS queda
 	  FROM dipei.compra c
 	  JOIN LATERAL (SELECT x.prorroga_id, x.prorroga_fecha, x.prorroga_meses, x.prorroga_fecha_creacion FROM dipei.prorroga x WHERE x.fk_compra = c.compra_id AND x.prorroga_activa ORDER BY x.prorroga_id DESC LIMIT 1) p ON true
 	  CROSS JOIN LATERAL dipei.fn_compra_liquidacion(c.compra_id, p.prorroga_fecha) l

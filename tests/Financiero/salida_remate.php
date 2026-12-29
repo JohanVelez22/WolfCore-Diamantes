@@ -168,7 +168,9 @@ try {
     verificar('quien quedó debiendo uno no vuelve al mes siguiente: aún no debe cuatro', $evaluar($matriz[9][5], '2027-01-28')['grupo'] !== 'CANDIDATO');
     // [contrato, día en que paga un mes, último día por fuera, día en que vuelve a ser candidato]. Todos deben cinco meses y quedan con cuatro
     $fechas = ['el ejemplo de dirección: paga el 10 de junio y vuelve el 10 de octubre' => ['2026-01-10', '2026-06-10', '2026-10-09', '2026-10-10'],
-        'el contrato es del 25 y paga el 10: cuenta desde el pago' => ['2026-01-25', '2026-06-10', '2026-10-09', '2026-10-10'],
+        'el contrato es del 25 y paga el 10: el plazo termina el 25 (WCD-REQ-016)' => ['2026-01-25', '2026-06-10', '2026-10-24', '2026-10-25'],
+        'el contrato es del 10 y paga el 25: no pierde días, termina el 10 siguiente' => ['2026-01-10', '2026-05-25', '2026-10-09', '2026-10-10'],
+        'el contrato es del 31 y paga el 30 de junio: termina el 31 de octubre' => ['2026-01-31', '2026-06-30', '2026-10-30', '2026-10-31'],
         'paga un 31 y octubre no manda: vuelve el 30 de septiembre' => ['2025-12-31', '2026-05-31', '2026-09-29', '2026-09-30'],
         'paga el 29 de octubre: vuelve el 28 de febrero' => ['2026-05-29', '2026-10-29', '2027-02-27', '2027-02-28'],
         'paga el 30 de octubre: vuelve el 28 de febrero' => ['2026-05-30', '2026-10-30', '2027-02-27', '2027-02-28'],
@@ -252,7 +254,7 @@ try {
 
     // ---------------------------------------------------------------- 8. fechas difíciles y otros
     $fin = $contrato('2026-08-31');
-    verificar('día 31: el 28 de febrero debe seis; paga dos y queda con cuatro hasta el 28 de junio', [$meses($fin, '2027-02-28')['debidos'], $meses($fin, '2027-02-28', 2)['habiles'], $meses($fin, '2027-02-28', 2)['habiles_hasta']], [6, 4, '2027-06-28']);
+    verificar('día 31: el 28 de febrero debe seis; paga dos y queda con cuatro hasta el 30 de junio, su corte de ese mes', [$meses($fin, '2027-02-28')['debidos'], $meses($fin, '2027-02-28', 2)['habiles'], $meses($fin, '2027-02-28', 2)['habiles_hasta']], [6, 4, '2027-06-30']);
     $bisiesto = $contrato('2027-10-31');
     verificar('bisiesto: del 31 de octubre, el 29 de febrero debe cuatro', [$meses($bisiesto, '2028-02-28')['estado_antes'], $meses($bisiesto, '2028-02-29')['debidos'], $meses($bisiesto, '2028-02-29', 1)['sale_remate']], ['VIGENTE', 4, true]);
     $corriente = $contrato('2026-10-28');

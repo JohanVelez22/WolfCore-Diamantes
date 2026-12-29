@@ -56,7 +56,7 @@ El porcentaje es la cantidad de requisitos verificados con una prueba dividida e
 | Ninguna lista, nueva o de siempre, lo vuelve a incluir mientras tenga meses hábiles | 🟢 Verificado | `tests/Financiero/salida_remate.php` |
 | Anular la renovación devuelve los meses y, si el remate sigue abierto, el contrato vuelve a él | 🟢 Verificado | `tests/Financiero/salida_remate.php` |
 | Un pago rechazado, incompleto o interrumpido no saca el contrato de remate | 🟢 Verificado | `tests/Financiero/salida_remate.php` |
-| Cómo bajan los meses hábiles con el tiempo | 🟠 Depende de otra persona | Pregunta 073. Mientras tanto bajan uno por mes |
+| Los meses hábiles bajan uno por mes y terminan en el día del contrato (073 y 075) | 🟢 Verificado | `tests/Financiero/salida_remate.php`: nueve fechas, con días 29 a 31, bisiesto y fin de año |
 
 ### Diseño visual
 
@@ -210,7 +210,6 @@ Comprar cada contrato rematado: en «Compras Vencidas Almacén» hay seis datos 
 
 ## Pendiente
 
-* Pregunta 073: cómo bajan los meses hábiles después de pagar. Mientras tanto bajan uno por mes. Decide dirección.
-* Quién compra los artículos rematados: el perfil ADMINISTRADOR no tiene hoy el permiso de compra (35). No se cambió.
+* Por confirmar por dirección: 073, 074 y 075, ya programadas (WCD-REQ-014 a 016).
 * Mayores y vehículos: el Centro los lista y abre su retiro con el contrato escrito, uno por uno. La base no admite su retiro automático.
 * Pantallas en el laboratorio de Windows (falta copiar allí Proyectodiamantes), impresión en papel y prueba con usuarios de una sucursal.

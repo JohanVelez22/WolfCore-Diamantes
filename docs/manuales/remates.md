@@ -45,7 +45,7 @@ Si el programa dice que algo cambió, revisa el resumen nuevo y confirma otra ve
 
 ## 4. Comprar los artículos
 
-Es aparte y puede ser otro día. Necesita el permiso «Compras Vencidas Almacén».
+Es aparte y puede ser otro día. La hace el administrador o quien tenga el permiso «Compras Vencidas Almacén»; la cajera solo consulta. Queda guardado quién compró, cuándo y a qué precio.
 
 1. Entra a **Artículos Rematados**.
 2. Marca uno o varios y escribe el precio de venta de cada uno. El costo ya está.
