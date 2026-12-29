@@ -39,11 +39,12 @@ function conectar(string $dsn, array $env): PDO
     return $pdo;
 }
 
-// Proceso hijo: espera la hora de salida, abre su transacción, llama la función, retiene un momento y confirma.
+// Proceso hijo: avisa que está listo, espera la salida, abre su transacción, llama la función, retiene un momento y confirma.
 if (($argv[1] ?? '') === '--hijo') {
-    [, , $salida, $sql] = $argv;
+    [, , $sql] = $argv;
     $pdo = conectar($dsn, $env);
-    time_sleep_until((float) $salida);
+    echo "listo\n";
+    fgets(STDIN);
     try {
         $pdo->beginTransaction();
         $r = $pdo->query($sql)->fetchColumn();
@@ -62,11 +63,20 @@ if (($argv[1] ?? '') === '--hijo') {
 /** @return list<array{ok: bool, r?: mixed, estado?: string, error?: string}> */
 function enParalelo(string $sql, int $n): array
 {
-    $salida = microtime(true) + 1.5;
     $procesos = [];
     for ($i = 0; $i < $n; $i++) {
-        $p = proc_open([PHP_BINARY, __FILE__, '--hijo', (string) $salida, $sql], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $tubos);
+        $p = proc_open([PHP_BINARY, __FILE__, '--hijo', $sql], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $tubos);
         $procesos[] = [$p, $tubos];
+    }
+    // Se espera a que todos estén conectados, tarden lo que tarden, y se les da la salida juntos.
+    foreach ($procesos as [, $tubos]) {
+        if (fgets($tubos[1]) !== "listo\n") {
+            fwrite(STDERR, "Un proceso no alcanzó a conectarse; sin todos no hay simultaneidad que probar.\n");
+            exit(2);
+        }
+    }
+    foreach ($procesos as [, $tubos]) {
+        fwrite($tubos[0], "ya\n");
     }
     $resultados = [];
     foreach ($procesos as [$p, $tubos]) {
