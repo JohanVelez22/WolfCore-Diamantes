@@ -1,5 +1,5 @@
 /**
- * WCD-UX-016: revisión de todos los componentes de Contratos y Renovaciones (también Retroventa, consulta y modificación).
+ * WCD-UX-016: revisión de todos los componentes de Contratos, Renovaciones y Remates (también Retroventa, consulta y modificación).
  * En cada tamaño, zoom, tamaño de letra y estado del menú comprueba, componente por componente, que esté dentro de la
  * pantalla, sin recortes, con su texto completo, sin nada encima y con un alto cómodo para pulsar. No guarda nada.
  *
@@ -42,6 +42,12 @@ const PANTALLAS = [
     'cuentas_sedes?ver=historial',
     'cuentas_sedes?ver=reporte',
     'abonos_capital',
+    'centro_remates',
+    'remates_aplazamientos',
+    'remates_promesas',
+    'remates_articulos',
+    'remates_informes',
+    'remates_configuracion',
 ].filter((p) => !process.env.PANTALLA || process.env.PANTALLA.split(',').includes(p));
 const CONTRATO = ['modificar_compras', 'consulta_compras', 'renovacion_compras', 'retroventa_compras']; // También con un contrato a la vista
 // [ancho, alto, zoom, letra, menú cerrado]

@@ -7,12 +7,12 @@ El porcentaje es la cantidad de requisitos verificados con una prueba dividida e
 | Componente | Remates |
 |---|---|
 | Funcionalidades | 🟢 100 % (17 de 17) |
-| Reglas comerciales | 🟠 83 % (5 de 6) |
+| Reglas comerciales | 🟢 100 % (6 de 6) |
 | Diseño visual | 🟠 83 % (5 de 6) |
 | Matemáticas financieras | 🟢 100 % (4 de 4) |
 | Inventario | 🟢 100 % (5 de 5) |
 | Caja | 🟢 100 % (3 de 3) |
-| Permisos | 🟠 75 % (3 de 4) |
+| Permisos | 🟢 100 % (4 de 4) |
 | Historial | 🟢 100 % (4 de 4) |
 | Impresión | 🟠 67 % (2 de 3) |
 | Integraciones | 🟢 100 % (5 de 5) |
@@ -21,7 +21,7 @@ El porcentaje es la cantidad de requisitos verificados con una prueba dividida e
 | Rendimiento | 🟢 100 % (2 de 2) |
 | Laboratorio Windows | 🟡 0 % (0 de 1) |
 | Documentación | 🟢 100 % (5 de 5) |
-| **AVANCE TOTAL** | **🟡 93 % (64 de 69)** |
+| **AVANCE TOTAL** | **🟡 96 % (66 de 69)** |
 
 ## Requisitos y evidencia
 
@@ -103,7 +103,7 @@ El porcentaje es la cantidad de requisitos verificados con una prueba dividida e
 | La cajera consulta, prepara, marca y propone | 🟢 Verificado | `tests/Interfaz/recorrido_remate.cjs` |
 | Solo la gerencia autoriza y confirma | 🟢 Verificado | `tests/Feature/Remates/CentroRematesTest.php` |
 | Sin permiso no entra ni por la dirección | 🟢 Verificado | `tests/Feature/Remates/CentroRematesTest.php` |
-| Quién compra los artículos: el perfil ADMINISTRADOR no tiene hoy ese permiso | 🟠 Depende de otra persona | Decide dirección; no se cambió |
+| El administrador compra los artículos con su permiso propio (074); la cajera solo consulta | 🟢 Verificado | `tests/Interfaz/recorrido_remate.cjs` |
 
 ### Historial
 
@@ -137,7 +137,7 @@ El porcentaje es la cantidad de requisitos verificados con una prueba dividida e
 | Requisito | Estado | Evidencia |
 |---|---|---|
 | Los 65 casos de la orden | 🟢 Verificado | tests/Financiero/remates.php y tests/Interfaz/centro_remates.cjs |
-| Pruebas completas del programa | 🟢 Verificado | 584 de 584 |
+| Pruebas completas del programa | 🟢 Verificado | 601 de 601 |
 
 ### Pruebas en navegador
 
