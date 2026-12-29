@@ -1,7 +1,7 @@
 {{-- WCD-UX-026 · Antes de cobrar: qué debía cada contrato de la lista, qué paga, qué queda debiendo y si sale de remate. Sirve en los
      dos diseños; la cuenta la hace la base (renovacion_resultado). --}}
 <style nonce="{!! csp_nonce() !!}">
-	.rr { margin: 0 1rem 1rem; padding: 16px 18px; border: 2px solid #44546a; border-radius: 12px; font-size: 1.125rem; line-height: 1.5; }
+	.rr { margin: 0 1rem 1rem; padding: 16px 18px; overflow-wrap: anywhere; border: 2px solid #44546a; border-radius: 12px; font-size: 1.125rem; line-height: 1.5; }
 	.rr[data-sale] { border-color: #157347; }
 	.rr h3 { margin: 0 0 10px; font-size: 1.25rem; font-weight: 700; }
 	.rr-contrato + .rr-contrato { margin-top: 16px; padding-top: 16px; border-top: 1px solid #c5d0dc; }
@@ -18,7 +18,7 @@
 <script nonce="{!! csp_nonce() !!}">
 	(function () {
 		var caja = document.getElementById('resultadoRenovacion'), lista = document.getElementById('datosRenovacion'), dia = document.getElementById('fechaProrroga'), sede = document.getElementById('negocio_id');
-		var vuelta = 0, reloj, pintado = '';
+		var vuelta = 0, reloj;
 		var pesos = function (v) { return '$' + Math.round(v).toLocaleString('es-CO'); };
 		var fecha = function (f) { return f.split('-').reverse().join('/'); };
 		//Los textos entran siempre como texto, nunca como HTML
@@ -35,32 +35,46 @@
 			var hijos = [crear('h4', '', ['Contrato ' + c.numero, estado(c.estado_antes, c.estado_antes_nombre), crear('span', '', 'pasa a'), estado(c.estado_despues, c.estado_despues_nombre)]),
 				crear('dl', '', pares.map(function (p) { return crear('div', '', [crear('dt', '', p[0]), crear('dd', '', String(p[1]))]); }))];
 			if (c.sale_remate) { hijos.push(crear('p', 'rr-sale', 'Este contrato saldrá automáticamente de remate al confirmar la renovación.')); }
-			if (c.remate_desde) { hijos.push(crear('p', '', 'Si no vuelve a pagar, puede volver a consideración de remate desde el ' + fecha(c.remate_desde) + '.')); }
+			if (c.remate_desde) { hijos.push(crear('p', '', 'Fecha estimada de revisión para remate si no vuelve a pagar: ' + fecha(c.remate_desde) + '.')); }
 			return crear('div', 'rr-contrato', hijos);
 		}
-		function revisar() {
+		function seleccion() {
 			var pagos = Array.prototype.map.call(lista.querySelectorAll('input[name^="numContrato_"]'), function (c) {
 				var meses = lista.querySelector('input[name="numMeses_' + c.name.replace('numContrato_', '') + '"]');
 				return c.value + ':' + (meses ? meses.value : 0);
-			}).join(',');
-			var mia = ++vuelta;
-			if (!pagos) { caja.hidden = true; pintado = ''; return; }
-			fetch(base_url('renovacion_resultado') + '?' + new URLSearchParams({ contratos: pagos, tipo: @json((int) $tipo_compra), negocio_id: sede ? sede.value : '', fecha: dia.value }),
+			});
+			return { contratos: pagos.join(','), tipo: @json((int) $tipo_compra), negocio_id: sede ? sede.value : '', fecha: dia.value };
+		}
+		function revisar() {
+			var datos = seleccion(), mia = ++vuelta;
+			if (!datos.contratos) { caja.hidden = true; return; }
+			fetch(base_url('renovacion_resultado') + '?' + new URLSearchParams(datos),
 				{ headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' }, credentials: 'same-origin' })
 				.then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }).then(function (r) {
 					if (mia !== vuelta) { return; }
-					var filas = r.contratos || [], nuevo = JSON.stringify(filas);
-					if (nuevo === pintado && !caja.hidden) { return; }
-					pintado = nuevo;
+					if (JSON.stringify(datos) !== JSON.stringify(seleccion())) { pronto(); return; }
+					var filas = r && Array.isArray(r.contratos) ? r.contratos : [];
+					//La respuesta debe traer toda la lista, en el orden pedido y con los mismos meses
+					if (filas.map(function (c) { return c.id + ':' + c.pagados; }).join(',') !== datos.contratos) { filas = []; }
 					caja.toggleAttribute('data-sale', filas.some(function (c) { return c.sale_remate; }));
 					caja.replaceChildren.apply(caja, filas.length ? [crear('h3', '', 'Resultado de la renovación')].concat(filas.map(contrato))
-						: [crear('p', '', 'No se pudo mostrar cómo quedan los meses. Puede seguir: al guardar, el programa revisa otra vez los valores.')]);
+						: [crear('p', '', 'No se pudo verificar la lista completa. Revise la sucursal, la fecha y los meses antes de cobrar.')]);
 					caja.hidden = false;
 				});
 		}
-		function pronto() { clearTimeout(reloj); reloj = setTimeout(revisar, 120); }
+		//Al cambiar algo, lo que estaba escrito deja de verse hasta tener la cuenta nueva (WCD-FIX-041)
+		function pronto() {
+			++vuelta;
+			clearTimeout(reloj);
+			caja.hidden = true;
+			caja.removeAttribute('data-sale');
+			caja.replaceChildren();
+			reloj = setTimeout(revisar, 120);
+		}
 		new MutationObserver(pronto).observe(lista, { childList: true, subtree: true });
-		$(dia).on('change', pronto);
+		$(dia).on('change input', pronto);
+		$(sede).on('change', pronto);
+		$(lista).on('change input', 'input[name^="numMeses_"], input[name^="numContrato_"]', pronto);
 		pronto();
 	})();
 </script>

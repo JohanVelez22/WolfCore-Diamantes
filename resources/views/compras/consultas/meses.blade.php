@@ -18,9 +18,9 @@
 			if (hoy) {
 				var pagados = r.historial.reduce(function (n, h) { return n + (h.clase === 'RENOVACION' && h.activo ? h.meses : 0); }, 0);
 				var pares = [['Estado actual', hoy.estado_antes_nombre], ['Meses transcurridos', r.contrato.meses], ['Meses pagados', pagados], ['Meses pendientes', hoy.debidos]];
-				if (hoy.habiles !== null) { pares.push(['Meses hábiles', hoy.habiles + (hoy.habiles_hasta ? ' (hasta el ' + fecha(hoy.habiles_hasta) + ')' : '')]); }
+				if (hoy.habiles !== null) { pares.push(['Meses hábiles', hoy.habiles + (hoy.habiles_hasta ? ' (estimado hasta el ' + fecha(hoy.habiles_hasta) + ')' : '')]); }
 				pares.push(['Última renovación', fecha(hoy.ultima_renovacion) || 'Ninguna']);
-				if (hoy.remate_desde) { pares.push(['Puede ir a remate desde', fecha(hoy.remate_desde)]); }
+				if (hoy.remate_desde) { pares.push(['Fecha estimada para remate', fecha(hoy.remate_desde)]); }
 				cuerpo.append(crear('dl', 'row mb-0', pares.map(function (p) { return crear('div', 'col-sm-6 col-lg-3 mb-2', [crear('dt', '', p[0]), crear('dd', 'mb-0', String(p[1]))]); })));
 			}
 			if (remates.length) {

@@ -13,7 +13,7 @@
 			al día<br>
 @endif
 @if ($salida->remate_desde)
-			Si no vuelve a pagar, puede volver a remate desde el {{ $salida->remate_desde }}<br>
+			Si no vuelve a pagar, fecha estimada para remate: {{ $salida->remate_desde }}<br>
 @endif
 @endforeach
 			<span class="raya"></span>

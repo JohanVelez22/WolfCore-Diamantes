@@ -79,6 +79,9 @@ const compra = (descripcion, sede = 13, numero = null) => {
 };
 
 (async () => {
+    // Cliente ficticio propio: en una copia limpia no hay ninguno de prueba
+    sql(`insert into dipei.persona (persona_id, persona_cedula, persona_nombre, persona_apellido, fk_ciudad, persona_direccion, persona_telefono, persona_email)
+        values (900000, '99019900000', 'CLIENTE', 'TRASLADOS', 66001, 'CALLE 1', '3001234567', 'cliente@prueba.local') on conflict (persona_id) do nothing`);
     const jefe = await entrar('prueba.jefe'),
         admin = await entrar('prueba.admin'),
         otra = await entrar('prueba.oficina');

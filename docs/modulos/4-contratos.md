@@ -162,3 +162,5 @@ Vale en los dos diseños y en las dos aplicaciones. Ninguna fórmula ni regla ca
 * Las fotos se guardan después de confirmar el contrato. Si la carpeta no se puede crear o escribir, el contrato se imprime y el aviso dice que solo faltan las fotos, para que nadie lo repita.
 * Si la cámara no abre, la pantalla dice el motivo y se puede adjuntar o guardar sin foto. El navegador solo ofrece la cámara con https o en el mismo equipo.
 * Pruebas: `ComprasTest` y `tests/Interfaz/camara_no_disponible.cjs`.
+* La cámara se abre una sola vez aunque se pulse dos. Si se cancela mientras el navegador pide permiso, la respuesta que llega tarde se apaga sola; también se apaga al salir de la página (WCD-FIX-039, `tests/Interfaz/camara_solicitudes.cjs`, sin cámara real).
+* Cinco artículos con foto, quitar el del medio, agregar otro y emitir: `tests/Interfaz/cinco_articulos_y_dia31.cjs`, en los dos diseños.

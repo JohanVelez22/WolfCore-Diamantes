@@ -164,9 +164,9 @@
 			if (hoy) {
 				hijos.push(crear('h3', {}, 'Meses y remate'), datos('', [['Estado actual', crear('span', { class: 'cf-remate', 'data-e': hoy.estado_antes }, hoy.estado_antes_nombre)], ['Meses transcurridos', String(c.meses)],
 					['Meses pagados', String(r.historial.reduce(function (n, h) { return n + (h.clase === 'RENOVACION' && h.activo ? h.meses : 0); }, 0))], ['Meses pendientes', String(hoy.debidos)]]
-					.concat(hoy.habiles === null ? [] : [['Meses hábiles', hoy.habiles + (hoy.habiles_hasta ? ' (hasta el ' + fecha(hoy.habiles_hasta) + ')' : '')]])
+					.concat(hoy.habiles === null ? [] : [['Meses hábiles', hoy.habiles + (hoy.habiles_hasta ? ' (estimado hasta el ' + fecha(hoy.habiles_hasta) + ')' : '')]])
 					.concat([['Última renovación', hoy.ultima_renovacion ? fecha(hoy.ultima_renovacion) : 'Ninguna']])
-					.concat(hoy.remate_desde ? [['Puede ir a remate desde', fecha(hoy.remate_desde)]] : [])));
+					.concat(hoy.remate_desde ? [['Fecha estimada para remate', fecha(hoy.remate_desde)]] : [])));
 			}
 			if (r.remates && r.remates.length) {
 				hijos.push(crear('h3', {}, 'Entradas y salidas de remate'), tabla('Entradas y salidas de remate', ['Qué pasó', 'Fecha', 'Motivo', 'Meses pendientes', 'Sucursal', 'Usuario'], r.remates.map(function (m) {

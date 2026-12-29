@@ -100,7 +100,7 @@ class TiquetesTest extends TestCase
         });
         $ruta = '/comprobantePOS?idTipo=5&tipo=PRORROGA&tico=3';
         $this->conSesion([3])->get($ruta)->assertOk()->assertDontSee('Efectivo:')
-            ->assertSeeInOrder(['SALIÓ DE REMATE', 'debe 3 meses', 'Meses hábiles: 3', 'puede volver a remate desde el 23/04/2027'])
+            ->assertSeeInOrder(['SALIÓ DE REMATE', 'debe 3 meses', 'Meses hábiles: 3', 'fecha estimada para remate: 23/04/2027'])
             ->assertSee('Contrato 1: 2 meses ($200.000)', false)->assertSee('Los meses adelantados no se devuelven.');
         $this->conSesion([3])->withUnencryptedCookie('wc_interfaz', 'nueva')->get($ruta)->assertOk()
             ->assertSee('Efectivo: $300.000')->assertSee('Banco: $200.000');

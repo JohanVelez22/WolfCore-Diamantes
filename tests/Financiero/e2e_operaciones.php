@@ -80,6 +80,11 @@ $pdo->beginTransaction();
 try {
     $hoy = (string) $uno('SELECT current_date');
     $pdo->exec('SELECT dipei.fn_consecutivo_esperar('.NEGOCIO.')');
+    // Cliente y avaluador ficticios: la prueba no depende de que otra los haya creado (se deshacen al final)
+    $pdo->exec('INSERT INTO dipei.persona (persona_id, fk_ciudad, persona_cedula, persona_nombre, persona_apellido, persona_direccion, persona_telefono, persona_email, persona_fecha)
+        VALUES ('.PERSONA.", 66001, 'PARIDAD301', 'CLIENTE', 'DE PARIDAD', 'CALLE 301', '3010000000', 'cliente@prueba.local', '2026-01-01') ON CONFLICT (persona_id) DO NOTHING");
+    $pdo->exec('INSERT INTO dipei.avaluador (avaluador_id, avaluador_fecha_creacion, fk_negocio, avaluador_nombre, avaluador_direccion, avaluador_telefono, avaluador_estado)
+        VALUES ('.AVALUADOR.", '2026-01-01', ".NEGOCIO.", 'AVALUADOR PARIDAD', 'CALLE 1 # 2-3', '3000000000', true) ON CONFLICT (avaluador_id) DO NOTHING");
 
     // 1. Contrato nuevo: el préstamo sale de caja, queda el artículo vigente y el evento de auditoría
     $a = $foto();
@@ -212,6 +217,8 @@ try {
 
     // 7b. Retroventa de un vehículo (sin retiro_detalle) y su anulación: la caja también se reversa (corrección del hilo
     // de conciliación, sql/2026-12_anular_retiro_vehiculo.sql de Proyectodiamantes; sin ella esta comprobación falla)
+    $conVehiculo = (bool) $uno("SELECT pg_get_functiondef('dipei.fn_retiro_inactivar(integer, integer, integer, varchar)'::regprocedure) LIKE '%fk_numero = retiroid%'");
+    verificar('la base tiene la corrección para anular retiros de vehículo', $conVehiculo, $conVehiculo ? '' : 'falta aplicar sql/2026-12_anular_retiro_vehiculo.sql de Proyectodiamantes en esta base');
     $vehiculo = (int) $uno("SELECT dipei.fn_compra_nueva(?, ?, ?, ?, 9907803, 4, '2026-09-01', 4, 5000000, 5, 'E2E VEHICULO', 'MOTO', 1, NULL, false, 0)",
         [PERSONA, NEGOCIO, USUARIO, AVALUADOR]);
     $pdo->exec("INSERT INTO dipei.vehiculo (fk_compra, fk_negocio, vehiculo_placa, vehiculo_clase, vehiculo_estado) VALUES ($vehiculo, ".NEGOCIO.", 'E2E001', 'MOTOCICLETA', true)");
