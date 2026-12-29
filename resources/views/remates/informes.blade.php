@@ -15,8 +15,8 @@
 				@if ($b['filas'] === [])<p>No hay registros en estas fechas.</p>@else
 				<table><caption class="sr-only">{{ $b['titulo'] }}</caption>
 					<thead><tr><th scope="col">{{ $b['columnas'][0] }}</th><td></td><th scope="col" class="rm-num">{{ $b['columnas'][1] }}</th><th scope="col" class="rm-num">{{ $b['columnas'][2] }}</th></tr></thead>
-					<tbody>@foreach ($b['filas'] as [$nombre, $cantidad, $capital])<tr><th scope="row">{{ $nombre }}</th><td><svg aria-hidden="true"><rect height="18" rx="4" width="{{ round($cantidad * 100 / $mayor, 1) }}%"><title>{{ $nombre }}: {{ $cantidad }}</title></rect></svg></td><td class="rm-num">{{ number_format($cantidad, 0, ',', '.') }}</td><td class="rm-num">{{ $capital === null ? '' : '$'.number_format($capital, 0, ',', '.') }}</td></tr>@endforeach</tbody>
-					<tfoot><tr><th scope="row">Total</th><td></td><td class="rm-num">{{ number_format(array_sum(array_column($b['filas'], 1)), 0, ',', '.') }}</td><td class="rm-num">${{ number_format(array_sum(array_column($b['filas'], 2)), 0, ',', '.') }}</td></tr></tfoot>
+					<tbody>@foreach ($b['filas'] as [$nombre, $cantidad, $capital])<tr><th scope="row">{{ $nombre }}</th><td><svg aria-hidden="true"><rect height="18" rx="4" width="{{ round($cantidad * 100 / $mayor, 1) }}%"><title>{{ $nombre }}: {{ $cantidad }}</title></rect></svg></td><td class="rm-num" data-t="{{ $b['columnas'][1] }}">{{ number_format($cantidad, 0, ',', '.') }}</td><td class="rm-num">{{ $capital === null ? '' : '$'.number_format($capital, 0, ',', '.') }}</td></tr>@endforeach</tbody>
+					<tfoot><tr><th scope="row">Total</th><td></td><td class="rm-num" data-t="{{ $b['columnas'][1] }}">{{ number_format(array_sum(array_column($b['filas'], 1)), 0, ',', '.') }}</td><td class="rm-num">${{ number_format(array_sum(array_column($b['filas'], 2)), 0, ',', '.') }}</td></tr></tfoot>
 				</table>
 				@endif
 			</section>

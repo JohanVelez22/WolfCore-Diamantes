@@ -259,8 +259,28 @@ try {
     $lote3 = (int) $uno('SELECT dipei.fn_remate_preparar(?, ?, ?, ?)', [SEDE, CAJERA, HOY, HOY]);
     $acta3 = (int) $uno($confirmar, [$lote3, SEDE, $gerente, HOY, $lista([$gemelos[1]]), $huella(), 'Autorizado por dirección']);
     verificar('el contrato se puede rematar otra vez y su artículo queda en el acta nueva', [$articulo()['estado'], (int) $articulo()['acta']], ['EN_REMATE', $acta3]);
-    $comprados([(int) $articulo()['deco']], false);
+    [$ingreso] = $comprados([(int) $articulo()['deco']], false);
+    $antes = $foto();
+    $motivo = $rechazo("SELECT dipei.fn_retiro_inactivar(retiro_id, ?, ?, 'PRUEBA') FROM dipei.retiro WHERE fk_compra = ? AND retiro_estado", [DIRECCION, SEDE, $gemelos[1]]);
+    verificar('con el artículo ya comprado, el remate no se anula: el contrato no puede volver a estar vigente sin su prenda', [str_contains($motivo, 'ya se compró'), $foto(), $articulo()['estado']], [true, $antes, 'COMPRADO']);
+    // La misma compra hecha por «Compras Vencidas Almacén»: solo queda el número del contrato, sin decir qué artículo entró
+    $pdo->exec('SAVEPOINT otra_pantalla');
+    $pdo->exec("SELECT setval('dipei.compra_compra_id_seq', (SELECT max(compra_id) FROM dipei.compra))");
+    // El origen guarda el número del contrato y la base exige que exista como id: aquí se usa el mismo valor para los dos
+    $uno('UPDATE dipei.compra SET compra_compra = compra_id WHERE compra_id = ? RETURNING compra_id', [$gemelos[1]]);
+    $columnas = 'fk_negocio, fk_usuario, fk_avaluador, fk_persona, compra_sobre, compra_fechaco, compra_plazo, compra_valorico, compra_valactual, compra_valpro, compra_valabon, compra_valsal, compra_fechaorig, compra_tipo, fk_tipo_compra, fk_estado_compra';
+    $uno("SELECT dipei.fn_compra_inactivar(?, ?, ?, 'PRUEBA')", [$ingreso, DIRECCION, SEDE]);
+    $uno("INSERT INTO dipei.compra ($columnas, compra_fecvenci, compra_feculpago, compra_compra) SELECT $columnas, compra_fechaco, compra_fechaco, (SELECT max(x.compra_compra) + 1 FROM dipei.compra x WHERE x.fk_negocio = c.fk_negocio AND x.fk_tipo_compra = 2) FROM dipei.compra c WHERE compra_id = ? RETURNING compra_id", [$ingreso]);
+    $uno("UPDATE dipei.compra SET compra_tipo = 'R', fk_estado_compra = 3, fk_compra_origen = (SELECT compra_compra FROM dipei.compra WHERE compra_id = ?) WHERE compra_id = currval('dipei.compra_compra_id_seq') RETURNING compra_id", [$gemelos[1]]);
+    $motivo = $rechazo("SELECT dipei.fn_retiro_inactivar(retiro_id, ?, ?, 'PRUEBA') FROM dipei.retiro WHERE fk_compra = ? AND retiro_estado", [DIRECCION, SEDE, $gemelos[1]]);
+    verificar('igual si se compró por la pantalla de siempre', str_contains($motivo, 'ya se compró para el almacén: el contrato'), true);
+    $pdo->exec('ROLLBACK TO SAVEPOINT otra_pantalla');
+    $uno("SELECT dipei.fn_compra_inactivar(?, ?, ?, 'PRUEBA')", [$ingreso, DIRECCION, SEDE]);
+    verificar('se anula la compra: el artículo vuelve a estar por comprar', $articulo()['estado'], 'EN_REMATE');
     $anular();
+    verificar('y ahora sí se anula el remate', $articulo()['estado'], 'ANULADO');
+    // Copias donde se anuló en el otro orden, antes de WCD-FIX-040: la compra sigue viva
+    $uno('UPDATE dipei.compra SET compra_estado = true, fk_estado_compra = 3 WHERE compra_id = ? RETURNING 1', [$ingreso]);
     $lote4 = (int) $uno('SELECT dipei.fn_remate_preparar(?, ?, ?, ?)', [SEDE, CAJERA, HOY, HOY]);
     $antes = $foto();
     verificar('[24] falla el inventario a mitad del remate, porque el artículo ya se compró: no queda nada a medias [57]', [str_contains($rechazo($confirmar, [$lote4, SEDE, $gerente, HOY, $lista([$gemelos[1], $olvidado]), $huella(), 'Autorizado por dirección']), 'ya se compraron en un remate anterior'), $foto()], [true, $antes]);

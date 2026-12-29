@@ -1,6 +1,6 @@
 # Seguimiento del rediseño de Remates
 
-Corte: 28 de diciembre de 2026. Solo laboratorio, con una copia de prueba. Producción sin autorizar y sin tocar.
+Corte: 29 de diciembre de 2026. Solo laboratorio, con una copia de prueba. Producción sin autorizar y sin tocar.
 
 El porcentaje es la cantidad de requisitos verificados con una prueba dividida entre el total. Lo hecho sin comprobar y lo que depende de otra persona no suma.
 
@@ -10,7 +10,7 @@ El porcentaje es la cantidad de requisitos verificados con una prueba dividida e
 | Reglas comerciales | 🟠 83 % (5 de 6) |
 | Diseño visual | 🟠 83 % (5 de 6) |
 | Matemáticas financieras | 🟢 100 % (4 de 4) |
-| Inventario | 🟢 100 % (4 de 4) |
+| Inventario | 🟢 100 % (5 de 5) |
 | Caja | 🟢 100 % (3 de 3) |
 | Permisos | 🟠 75 % (3 de 4) |
 | Historial | 🟢 100 % (4 de 4) |
@@ -21,7 +21,7 @@ El porcentaje es la cantidad de requisitos verificados con una prueba dividida e
 | Rendimiento | 🟢 100 % (2 de 2) |
 | Laboratorio Windows | 🟡 0 % (0 de 1) |
 | Documentación | 🟢 100 % (5 de 5) |
-| **AVANCE TOTAL** | **🟡 91 % (61 de 67)** |
+| **AVANCE TOTAL** | **🟡 91 % (62 de 68)** |
 
 ## Requisitos y evidencia
 
@@ -61,7 +61,7 @@ El porcentaje es la cantidad de requisitos verificados con una prueba dividida e
 
 | Requisito | Estado | Evidencia |
 |---|---|---|
-| Ocho tamaños de pantalla, de 360 × 800 a 1920 × 1080, sin nada cortado | 🟢 Verificado | `tests/Interfaz/centro_remates.cjs` |
+| Ocho tamaños de pantalla, de 360 × 800 a 1920 × 1080, sin nada cortado ni palabras partidas, en los dos diseños | 🟢 Verificado | `tests/Interfaz/centro_remates.cjs` |
 | Aumento de 125, 150, 175 y 200 % | 🟢 Verificado | `tests/Interfaz/centro_remates.cjs` |
 | Letra desde 16 px | 🟢 Verificado | `tests/Interfaz/centro_remates.cjs` |
 | Confirmar siempre a la vista | 🟢 Verificado | `tests/Interfaz/centro_remates.cjs` |
@@ -85,6 +85,7 @@ El porcentaje es la cantidad de requisitos verificados con una prueba dividida e
 | Compras de dos, uno y dos juntos: quedan 5, 3, 2 y 0, con descripción, peso y categoría iguales | 🟢 Verificado | `tests/Interfaz/recorrido_remate.cjs` |
 | Comprar dos veces el mismo artículo se rechaza | 🟢 Verificado | `tests/Interfaz/recorrido_remate.cjs` |
 | Si falla un artículo no queda nada a medias | 🟢 Verificado | `tests/Financiero/remates.php` |
+| Un remate con artículos ya comprados no se anula: primero la compra y después el remate | 🟢 Verificado | `tests/Interfaz/cierre_remates.cjs` |
 
 ### Caja
 
@@ -135,7 +136,7 @@ El porcentaje es la cantidad de requisitos verificados con una prueba dividida e
 | Requisito | Estado | Evidencia |
 |---|---|---|
 | Los 65 casos de la orden | 🟢 Verificado | tests/Financiero/remates.php y tests/Interfaz/centro_remates.cjs |
-| Pruebas completas del programa | 🟢 Verificado | 574 de 574 |
+| Pruebas completas del programa | 🟢 Verificado | 584 de 584 |
 
 ### Pruebas en navegador
 

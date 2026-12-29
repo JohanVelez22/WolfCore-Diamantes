@@ -472,7 +472,7 @@ SELECT k.compra_id, k.compra_compra, k.fk_persona,
 		WHEN 'INCONSISTENTE' THEN 'Hay información que no cuadra: ' || k.problema || '. No se remata hasta corregirla.'
 		WHEN 'PAGO_OTRA_SEDE' THEN 'Pagó en ' || k.otra_sede || ' el ' || to_char(k.ultima, 'DD/MM/YYYY') || '. El pago ya cuenta, aunque el dinero no haya llegado. No se remata.' || CASE WHEN k.protegido IS NULL THEN '' ELSE ' Queda debiendo ' || k.queda || CASE WHEN k.queda = 1 THEN ' mes' ELSE ' meses' END || ', con plazo hasta el ' || to_char(k.protegido, 'DD/MM/YYYY') || '.' END
 		WHEN 'RENOVADO' THEN 'Renovó el ' || to_char(k.ultima, 'DD/MM/YYYY') || ' y ahora vence el ' || to_char(k.compra_fecvenci, 'DD/MM/YYYY') || '. No se remata.' || CASE WHEN k.protegido IS NULL THEN '' ELSE ' Queda debiendo ' || k.queda || CASE WHEN k.queda = 1 THEN ' mes' ELSE ' meses' END || ', con plazo hasta el ' || to_char(k.protegido, 'DD/MM/YYYY') || '.' END
-		WHEN 'VIGENTE' THEN 'Está al día: vence el ' || to_char(k.compra_fecvenci, 'DD/MM/YYYY') || '.'
+		WHEN 'VIGENTE' THEN 'Todavía no es candidato: vence el ' || to_char(k.compra_fecvenci, 'DD/MM/YYYY') || '.'
 		WHEN 'EN_ESPERA' THEN 'Venció el ' || to_char(k.compra_fecvenci, 'DD/MM/YYYY') || '. Lleva ' || GREATEST(k.sin_pagar, 0) || ' de los ' || k.pide || ' meses sin pagar que se piden para el remate.'
 		WHEN 'PROMESA_VENCIDA' THEN 'Prometió para el ' || to_char(k.ap_fecha, 'DD/MM/YYYY') || ' (' || lower(k.ap_motivo) || ') y no ha pagado. Decida si se aplaza otra vez o se incluye.'
 		WHEN 'PLAZO_VENCIDO' THEN 'El plazo del ' || to_char(COALESCE(k.ap_fecha, k.decision_fecha_aplazamiento), 'DD/MM/YYYY') || ' ya pasó (' || lower(COALESCE(k.ap_motivo, k.decision_motivo)) || '). Decida si se aplaza otra vez o se incluye.'
@@ -1067,6 +1067,30 @@ END;
 $f$;
 DROP TRIGGER IF EXISTS tr_remate_renovacion_proteger ON dipei.prorroga;
 CREATE TRIGGER tr_remate_renovacion_proteger BEFORE UPDATE OF prorroga_activa ON dipei.prorroga FOR EACH ROW WHEN (OLD.prorroga_activa AND NOT NEW.prorroga_activa) EXECUTE FUNCTION dipei.fn_remate_renovacion_proteger();
+
+-- WCD-FIX-040 · Con un artículo ya comprado para el almacén, anular el remate dejaría el contrato vigente sin su prenda (o con ella vendida):
+-- primero se anula esa compra. Vale para Anular en los dos programas.
+CREATE OR REPLACE FUNCTION dipei.fn_remate_retiro_proteger() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = dipei, pg_temp AS $f$
+DECLARE
+	comprados text;
+BEGIN
+	SELECT string_agg('«' || btrim(d.deco_descrip) || '» (código ' || n.compra_compra || ')', ', ' ORDER BY d.deco_id) INTO comprados
+	  FROM dipei.remate_articulo q JOIN dipei.compra n ON n.compra_id = q.fk_compra_nueva AND n.compra_estado JOIN dipei.deco d ON d.deco_id = q.fk_deco
+	 WHERE q.fk_compra = NEW.fk_compra AND EXISTS (SELECT 1 FROM dipei.remate_acta_detalle x WHERE x.fk_acta = q.fk_acta AND x.fk_retiro = NEW.retiro_id);
+	IF comprados IS NULL THEN -- o el contrato completo, por la pantalla Compras Vencidas Almacén
+		SELECT 'el contrato (código ' || n.compra_compra || ')' INTO comprados
+		  FROM dipei.remate_acta_detalle x JOIN dipei.remate_acta a ON a.acta_id = x.fk_acta JOIN dipei.compra c ON c.compra_id = x.fk_compra
+		  JOIN dipei.compra n ON n.compra_id = dipei.fn_remate_ingresado(a.fk_negocio, c.compra_compra, a.fecha)
+		 WHERE x.fk_retiro = NEW.retiro_id LIMIT 1;
+	END IF;
+	IF comprados IS NOT NULL THEN
+		RAISE EXCEPTION 'DL: De este remate ya se compró para el almacén: %. Anule primero esa compra. No se anuló nada.', comprados USING ERRCODE = 'P0001';
+	END IF;
+	RETURN NEW;
+END;
+$f$;
+DROP TRIGGER IF EXISTS tr_remate_retiro_proteger ON dipei.retiro;
+CREATE TRIGGER tr_remate_retiro_proteger BEFORE UPDATE OF retiro_estado ON dipei.retiro FOR EACH ROW WHEN (OLD.retiro_estado AND NOT NEW.retiro_estado) EXECUTE FUNCTION dipei.fn_remate_retiro_proteger();
 
 -- Ninguna pantalla, vieja o nueva, vuelve a poner en remate un contrato con meses hábiles
 CREATE OR REPLACE FUNCTION dipei.fn_remate_proteger_habiles() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = dipei, pg_temp AS $f$

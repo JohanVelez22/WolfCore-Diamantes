@@ -35,8 +35,9 @@
 	.rm .rm-suave { border: 2px solid var(--rm-linea); background: var(--rm-fondo); color: var(--dl-texto, #172b3a); } .rm .rm-suave:hover { border-color: #175cd3; }
 	/* Tabla */
 	.rm-tabla { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid var(--rm-linea); border-radius: 12px; background: var(--rm-fondo); }
-	.rm-tabla th { position: sticky; top: var(--rm-tope, 0); z-index: 5; padding: 12px 10px; background: var(--dl-superficie-2, #e9eef4); border-bottom: 2px solid var(--rm-linea); font-weight: 700; white-space: nowrap; }
-	.rm-tabla td { padding: 8px; border-bottom: 1px solid var(--rm-linea); vertical-align: middle; overflow-wrap: anywhere; }
+	.rm-tabla th { position: sticky; top: var(--rm-tope, 0); z-index: 5; padding: 12px 6px; background: var(--dl-superficie-2, #e9eef4); border-bottom: 2px solid var(--rm-linea); font-weight: 700; white-space: nowrap; }
+	.rm-tabla td { padding: 8px 6px; border-bottom: 1px solid var(--rm-linea); vertical-align: middle; overflow-wrap: break-word; } /* ni un número ni una palabra se parten por la mitad */
+	.rm-tabla td[data-t=Contrato], .rm-tabla td[data-t=Acta] { white-space: nowrap; }
 	.rm-tabla tr.rm-marcada > td { background: rgba(23, 92, 211, .1); }
 	.rm-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 	.rm-tabla input[type=checkbox], .rm-caja { width: 24px; height: 24px; }
@@ -84,6 +85,9 @@
 	@media (min-width: 1100px) { #rmFechaCaja { display: flex; align-items: center; gap: 10px; } .rm-cabeza { padding: 4px 16px; } .rm-cabeza .form-control { min-height: 44px; } .rm-cabeza { flex-wrap: nowrap; } .rm-cabeza dl { flex: 1 1 0; } .rm-cuenta { flex-wrap: nowrap; } .rm-cuenta .rm-acciones { flex: none; } .rm-titulo { margin-bottom: 6px; } .rm-titulo > div { line-height: 1.25; } .rm-filtros { margin-bottom: 8px; } }
 	@media (max-width: 1099.98px) {
 		.rm-tarjetas { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); } .rm-filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rm-filtros > :first-child { grid-column: 1 / -1; }
+	}
+	/* Por debajo de 1280 px (o con la pantalla ampliada) las tablas pasan a fichas: así nada queda por fuera */
+	@media (max-width: 1279.98px) {
 		.rm-tabla, .rm-tabla tbody, .rm-tabla tr, .rm-tabla td { display: block; width: 100%; } .rm-tabla { border: 0; background: none; } .rm-tabla thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 		.rm-tabla tr { margin-bottom: 10px; padding: 8px 14px; border: 1px solid var(--rm-linea); border-radius: 12px; background: var(--rm-fondo); } .rm-tabla td { padding: 4px 0; border: 0; text-align: left; white-space: normal; }
 		.rm-tabla td[data-t] { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; align-items: center; } .rm-tabla td[data-t]::before { content: attr(data-t); }
@@ -95,7 +99,7 @@
 		.rm .rm-barra > .rm-boton { flex: 1 1 0; padding: 6px 8px !important; } .rm-tarjeta { padding: 4px 8px; } .rm-tarjeta span { font-size: 1rem; }
 	}
 	/* En celulares angostos queda el número; la barra no cabe */
-	@media (max-width: 420px) { .rm-grafica { padding: 12px; } .rm-grafica th { white-space: normal; overflow-wrap: anywhere; } .rm-grafica svg { display: none; } }
+	@media (max-width: 480px) { .rm-grafica { padding: 10px; } .rm-grafica table { font-size: 1rem; } .rm-grafica th, .rm-grafica td { padding: 6px 4px 6px 0; letter-spacing: normal; } .rm-grafica thead { display: none; } .rm-grafica tr { display: flex; flex-wrap: wrap; justify-content: space-between; border-bottom: 1px solid var(--rm-linea); } .rm-grafica :is(td, th):first-child { flex: 1 0 100%; padding-bottom: 0; } .rm-grafica :is(td, th):has(svg), .rm-grafica :is(td, th):not(:first-child):empty { display: none; } .rm-grafica td[data-t]::before { content: attr(data-t) ": "; } }
 	/* Pantalla baja o muy aumentada: la barra no tapa la lista */
 	@media (max-height: 520px) { .rm-barra { position: static; } }
 	@media print { .rm-barra, .rm-filtros, .rm-acciones { display: none !important; } }

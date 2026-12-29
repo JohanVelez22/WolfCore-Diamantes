@@ -103,6 +103,13 @@ Contrato de una sucursal que debe cinco meses y paga uno en otra:
 | Hay otra renovación más nueva | Se rechaza. Se anula primero la más nueva |
 | El contrato ya se retiró o se remató | Se rechaza. Se anula primero el retiro |
 
+Para anular un remate:
+
+| Situación | Qué pasa |
+|---|---|
+| Ningún artículo se ha comprado | Se anula. Sale de la caja el ingreso y el contrato recupera su capital y sus artículos |
+| Ya se compró alguno para el almacén | Se rechaza. Se anula primero esa compra y después el remate |
+
 El historial conserva la entrada, la salida, la renovación y su anulación.
 
 ## 9. Otras reglas vigentes
@@ -136,7 +143,7 @@ El historial conserva la entrada, la salida, la renovación y su anulación.
 | Prueba | Qué comprueba | Resultado |
 |---|---|---|
 | `php tests/Financiero/salida_remate.php` | Los once casos, renovaciones seguidas, otra sucursal, remate en preparación, anulación, pago incompleto e interrumpido, día 31, bisiesto, varios artículos y ningún número negativo | 42 de 42 |
-| `php tests/Financiero/remates.php` | Reglas del Centro de Remates | 64 de 64 |
+| `php tests/Financiero/remates.php` | Reglas del Centro de Remates | 68 de 68 |
 | `node tests/Interfaz/pago_durante_remate.cjs` | Alguien paga mientras la gerencia prepara el remate | 9 de 9 |
 | `node tests/Interfaz/recorrido_remate.cjs` | Entra, paga un mes, sale, vuelve a los cuatro meses, se aplaza, se remata y se compra | 31 de 31 |
 | Pantallas de Contratos y Renovaciones | Simulación, avisos, comprobante, banco, mixto y doble clic | Ver `docs/modulos/4-renovaciones.md` |

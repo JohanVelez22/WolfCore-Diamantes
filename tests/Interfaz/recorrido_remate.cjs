@@ -1,11 +1,13 @@
 // WCD-QA-012 · Segunda parte del recorrido completo: el contrato que renovó, abonó y pagó en otra sucursal (tests/Interfaz/recorrido_cliente.cjs)
 // deja de pagar, se aplaza, se remata y se compra por artículos. Hechas en el navegador por la cajera y la gerencia.
 //
-//   CONTRATO_ID=<id que imprime recorrido_cliente.cjs> node tests/Interfaz/recorrido_remate.cjs
+//   CONTRATO_ID=<id que imprime recorrido_cliente.cjs> node tests/Interfaz/recorrido_remate.cjs            diseño nuevo
+//   ACTUAL=1 node tests/Interfaz/recorrido_remate.cjs                                                      diseño de siempre
 //
 // Sin CONTRATO_ID usa un contrato propio de cinco artículos, con una renovación y un abono. Solo contra una copia _prueba: para que «pasen» los
 // meses, corre hacia atrás las fechas de ese contrato. Necesita prueba.admin, prueba.jefe (ADMINISTRADOR) y prueba.cajero (CAJERO).
 const L = require('./laboratorio.cjs');
+const nueva = !process.env.ACTUAL;
 let fallas = 0,
     hechas = 0;
 const ver = (nombre, obtenido, esperado = true) => {
@@ -20,7 +22,7 @@ const propio = () => {
     const sede = uno("SELECT fk_negocio_id FROM dipei.usuario WHERE usuario_usuario = 'prueba.admin'");
     const id = uno(`INSERT INTO dipei.compra (fk_negocio, fk_usuario, fk_avaluador, fk_persona, compra_compra, compra_sobre, compra_fechaco, compra_plazo, compra_fecvenci, compra_feculpago, compra_valorico, compra_valactual,
             compra_valpro, compra_valabon, compra_valsal, compra_obser, compra_fechaorig, compra_tipo, fk_tipo_compra, fk_estado_compra)
-        SELECT ${sede}, 101, max(fk_avaluador), (SELECT max(persona_id) FROM dipei.persona), max(compra_compra) FILTER (WHERE fk_negocio = ${sede} AND fk_tipo_compra = 1) + 1, 0.05, current_date - 70, 4, dipei.fn_vencimiento(current_date - 70, 4),
+        SELECT ${sede}, 101, max(fk_avaluador), (SELECT max(persona_id) FROM dipei.persona), COALESCE(max(compra_compra) FILTER (WHERE fk_negocio = ${sede} AND fk_tipo_compra = 1), 10005000) + 1, 0.05, current_date - 70, 4, dipei.fn_vencimiento(current_date - 70, 4),
             current_date - 70, 1000000, 1000000, 0, 0, 0, 'RECORRIDO REMATE', current_date - 70, 'C', 1, 1 FROM dipei.compra RETURNING compra_id`);
     L.sql(`INSERT INTO dipei.deco (deco_conse, fk_compra, fk_subgrupo, deco_descrip, deco_peso, deco_valor, deco_valminven, deco_valsal, deco_valor_min_admin)
         SELECT n, ${id}, (SELECT min(subgrupo_id) FROM dipei.subgrupo WHERE fk_grupo IS NOT NULL), (ARRAY['ANILLO','CADENA','TELEVISOR','CELULAR','RELOJ'])[n], 2, 200000, 200000, 200000, 200000 FROM generate_series(1, 5) n`);
@@ -39,7 +41,7 @@ const propio = () => {
     const estados = () => L.sql(`SELECT estado, count(*) FROM dipei.fn_remate_articulos(${sede}) WHERE compra = ${id} GROUP BY 1 ORDER BY 1`).replace(/\n/g, ' ');
     const abiertos = [];
     const entrar = async (usuario) => {
-        const s = await L.abrir({ usuario, alto: 768 });
+        const s = await L.abrir({ usuario, alto: 768, nueva });
         abiertos.push(s);
         s.p.setDefaultTimeout(15000);
         return s.p;
@@ -85,13 +87,25 @@ const propio = () => {
         const capitalAntes = capital();
         const renovaciones = L.sql(`SELECT prorroga_id FROM dipei.prorroga WHERE fk_compra = ${id} AND prorroga_activa`).split('\n');
         await p.goto(L.B + 'renovacion_compras');
-        await p.fill('#rnTexto', numero);
-        await p.press('#rnTexto', 'Enter');
-        await p.waitForSelector(`#rnContrato h2:has-text("${numero}")`);
-        await p.locator('.rn-mes:has-text("Pagar 1 mes")').first().click();
-        await p.waitForTimeout(400);
+        if (nueva) {
+            await p.fill('#rnTexto', numero);
+            await p.press('#rnTexto', 'Enter');
+            await p.waitForSelector(`#rnContrato h2:has-text("${numero}")`);
+            await p.locator('.rn-mes:has-text("Pagar 1 mes")').first().click();
+        } else {
+            await p.waitForLoadState('networkidle');
+            await p.fill('#compra_compra', numero);
+            await p.press('#compra_compra', 'Tab');
+            await p.waitForTimeout(500);
+            await p.waitForFunction(() => !window.jQuery.active);
+            await p.fill('#mesesRenovar', '1');
+            await p.click('#btnAgregar');
+        }
+        await p.waitForSelector(`#resultadoRenovacion .rr-contrato:has-text("${numero}")`);
+        const pagado = p.waitForNavigation({ waitUntil: 'load' }).catch(() => {});
         await p.locator('.card-footer button[type=submit]:visible').last().click();
-        await Promise.all([p.waitForNavigation({ waitUntil: 'load' }).catch(() => {}), p.locator('dialog[open] [data-wc-confirmar]').click()]);
+        if (nueva) await p.locator('dialog[open] [data-wc-confirmar]').click();
+        await pagado;
         ver('paga un mes: sale de remate en esa misma operación, debe cuatro y tiene cuatro hábiles', estado(), '1|4/4/DESBLOQUEADO');
         ver('el capital, la tasa y los cinco artículos no cambian', capital(), capitalAntes);
         await p.goto(L.B + 'centro_remates');

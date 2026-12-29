@@ -25,7 +25,7 @@ class CentroRematesService
 
     public const CASOS = ['DISPONIBLE' => 'Disponible', 'EN_CONSIDERACION' => 'En consideración', 'PRIORITARIO' => 'Atención prioritaria', 'ESPECIAL' => 'Caso especial', 'APLAZADO' => 'Aplazado', 'NO_REMATAR' => 'No rematar',
         'PROMESA_VENCIDA' => 'Promesa vencida', 'PLAZO_VENCIDO' => 'Reevaluar', 'POR_AUTORIZAR' => 'Falta autorizar', 'POR_VERIFICAR' => 'Por verificar', 'INCONSISTENTE' => 'Datos por corregir', 'FUERA_DEL_LOTE' => 'Falta incluirlo',
-        'RENOVADO' => 'Renovado', 'PAGO_OTRA_SEDE' => 'Pagó en otra sucursal', 'VIGENTE' => 'Al día', 'EN_ESPERA' => 'En espera', 'PROCESADO' => 'Ya procesado'];
+        'RENOVADO' => 'Renovado', 'PAGO_OTRA_SEDE' => 'Pagó en otra sucursal', 'VIGENTE' => 'Vigente', 'EN_ESPERA' => 'En espera', 'PROCESADO' => 'Ya procesado'];
 
     public function __construct(private Configuracion $configuracion, private ImagenesService $imagenes) {}
 

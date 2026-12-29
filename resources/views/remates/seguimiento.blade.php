@@ -21,7 +21,7 @@
 	<p id="rmCuenta" role="status" aria-live="polite" class="mb-2"></p>
 	<table class="rm-tabla">
 		<caption class="sr-only">{{ $tittle }}</caption>
-		<thead><tr><th scope="col">Contrato</th><th scope="col">Cliente</th><th scope="col" class="rm-num">Capital</th><th scope="col">Motivo</th><th scope="col">Hasta</th><th scope="col">Registró y autorizó</th><th scope="col">Estado</th><th scope="col">Acción</th></tr></thead>
+		<thead><tr><th scope="col">Contrato</th><th scope="col">Cliente</th><th scope="col" class="rm-num">Capital</th><th scope="col">Motivo</th><th scope="col">Registro</th><th scope="col">Estado y fecha</th><th scope="col">Acción</th></tr></thead>
 		<tbody>
 			@foreach ($filas as $f)
 				@php $g = isset($grupos[$f->cuando]) ? $f->cuando : 'luego'; @endphp
@@ -30,9 +30,8 @@
 					<td data-t="Cliente"><span>{{ $f->cliente }}<small class="d-block">{{ $f->telefono }}</small></span></td>
 					<td data-t="Capital" class="rm-num">${{ number_format((float) $f->capital, 0, ',', '.') }}</td>
 					<td data-t="Motivo"><span><strong>{{ $f->motivo }}</strong><small class="d-block">{{ $f->texto }} {{ $f->observacion }}</small><small class="d-block">{{ $f->veces > 1 ? 'Aplazado '.$f->veces.' veces' : '' }}</small></span></td>
-					<td data-t="Hasta" class="rm-fija">{{ $f->fecha_compromiso ? date('d/m/Y', strtotime($f->fecha_compromiso)) : 'Sin fecha' }}</td>
-					<td data-t="Registró y autorizó"><span>Registró: <strong>{{ $f->usuario }}</strong><small class="d-block">{{ $f->creado }}</small>@if ($f->autoriza)Autorizó: <strong>{{ $f->autoriza }}</strong><small class="d-block">{{ $f->autorizado }}</small>@else Sin autorizar @endif</span></td>
-					<td data-t="Estado"><span><span class="rm-estado rm-c-{{ in_array($f->estado, ['INCUMPLIDO', 'RECHAZADO'], true) ? 'REVISAR' : $grupos[$g][1] }}">{{ $g === 'cerrado' ? ($estados[$f->estado] ?? $f->estado) : rtrim(['vencida' => 'Venció', 'autorizar' => 'Falta autorizar', 'verificar' => 'Por verificar', 'hoy' => 'Es hoy', 'manana' => 'Es mañana', 'luego' => 'Vigente'][$g]) }}</span>@if ($f->resultado)<small class="d-block">{{ $f->resultado }}</small>@endif</span></td>
+					<td data-t="Registro"><span>Registró: <strong>{{ $f->usuario }}</strong><small class="d-block">{{ $f->creado }}</small>@if ($f->autoriza)Autorizó: <strong>{{ $f->autoriza }}</strong><small class="d-block">{{ $f->autorizado }}</small>@else Sin autorizar @endif</span></td>
+					<td data-t="Estado y fecha"><span><span class="rm-estado rm-c-{{ in_array($f->estado, ['INCUMPLIDO', 'RECHAZADO'], true) ? 'REVISAR' : $grupos[$g][1] }}">{{ $g === 'cerrado' ? ($estados[$f->estado] ?? $f->estado) : rtrim(['vencida' => 'Venció', 'autorizar' => 'Falta autorizar', 'verificar' => 'Por verificar', 'hoy' => 'Es hoy', 'manana' => 'Es mañana', 'luego' => 'Vigente'][$g]) }}</span><small class="d-block">{{ $f->fecha_compromiso ? 'Hasta el '.date('d/m/Y', strtotime($f->fecha_compromiso)) : 'Sin fecha' }}</small>@if ($f->resultado)<small class="d-block">{{ $f->resultado }}</small>@endif</span></td>
 					<td>@if ($g === 'autorizar' && $gerencia)<div class="rm-acciones"><button type="button" class="btn btn-primary rm-boton" data-autorizar="{{ $f->id }}" data-aprueba="1" aria-label="Autorizar el contrato {{ $f->numero }}">Autorizar</button><button type="button" class="btn rm-boton rm-suave" data-autorizar="{{ $f->id }}" data-aprueba="0" data-numero="{{ $f->numero }}" aria-label="No autorizar el contrato {{ $f->numero }}">No autorizar</button></div>@elseif ($g !== 'cerrado')<a class="btn rm-boton rm-suave" href="{{ base_url('centro_remates?buscar='.$f->numero) }}" aria-label="Resolver el contrato {{ $f->numero }}">Resolver</a>@endif</td>
 				</tr>
 			@endforeach

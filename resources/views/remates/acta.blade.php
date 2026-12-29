@@ -25,7 +25,7 @@
 		<thead><tr><th scope="col">Contrato</th><th scope="col">Cliente</th><th scope="col">Artículos</th><th scope="col" class="rm-num">Meses</th><th scope="col" class="rm-num">Capital</th><th scope="col" class="rm-num">Retiro</th><th scope="col">Compra</th></tr></thead>
 		<tbody>
 			@foreach ($rematados as $d)
-				<tr><td data-t="Contrato"><strong>{{ $d->numero }}</strong></td><td data-t="Cliente">{{ $d->cliente }}</td><td data-t="Artículos">{{ $d->articulos }}</td><td data-t="Meses" class="rm-num">{{ $d->meses_vencidos }}</td><td data-t="Capital" class="rm-num">{{ $pesos($d->capital) }}</td><td data-t="Retiro" class="rm-num">{{ $d->retiro }}</td>
+				<tr><td data-t="Contrato"><strong>{{ $d->numero }}</strong></td><td data-t="Cliente">{{ $d->cliente }}</td><td data-t="Artículos">{!! str_replace('/', '/<wbr>', e($d->articulos)) !!}</td><td data-t="Meses" class="rm-num">{{ $d->meses_vencidos }}</td><td data-t="Capital" class="rm-num">{{ $pesos($d->capital) }}</td><td data-t="Retiro" class="rm-num">{{ $d->retiro }}</td>
 					<td data-t="Compra">@if ($d->retiro_estado !== 't')Retiro anulado @elseif ((int) $d->por_comprar > 0)<span class="rm-estado rm-c-ATENCION">Falta comprar {{ $d->por_comprar }}</span>@else<span class="rm-estado rm-c-LISTO">Comprado</span>@endif</td></tr>
 			@endforeach
 		</tbody>

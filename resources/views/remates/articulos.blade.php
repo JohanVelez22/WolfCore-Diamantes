@@ -27,18 +27,17 @@
 		<input type="hidden" name="{!! csrf_nombre() !!}" value="{!! csrf_hash() !!}"><input type="hidden" name="acta" value="{{ $acta }}">
 		<table class="rm-tabla">
 			<caption class="sr-only">Artículos rematados</caption>
-			<thead><tr>@if ($puedeComprar)<th scope="col">Comprar</th>@endif<th scope="col">Rematado</th><th scope="col">Contrato</th><th scope="col">Artículo</th><th scope="col">Categoría</th><th scope="col" class="rm-num">Costo</th><th scope="col">Precio de venta</th><th scope="col">Estado</th><th scope="col">Acta</th></tr></thead>
+			<thead><tr>@if ($puedeComprar)<th scope="col">Comprar</th>@endif<th scope="col">Rematado</th><th scope="col">Contrato</th><th scope="col">Artículo</th><th scope="col" class="rm-num">Costo</th><th scope="col">Precio de venta</th><th scope="col">Estado</th></tr></thead>
 			<tbody>
 				@foreach ($articulos as $a)
 					@php $compra = $puedeComprar && $a->estado === 'EN_REMATE' && $a->acta !== null; @endphp
 					<tr data-grupo="{{ $a->estado }}">
 						@if ($puedeComprar)<td data-t="Comprar"><input type="checkbox" name="articulo[]" value="{{ $a->deco_id }}" data-costo="{{ (float) $a->costo }}" data-contrato="{{ $a->numero }}" aria-label="Comprar {{ $a->articulo }} del contrato {{ $a->numero }}" @disabled(! $compra)></td>@endif
-						<td data-t="Rematado" class="rm-fija">{{ date('d/m/Y', strtotime($a->fecha)) }}</td><td data-t="Contrato"><strong>{{ $a->numero }}</strong></td><td data-t="Artículo">{{ $a->articulo }}</td><td data-t="Categoría">{{ $a->categoria }}</td>
+						<td data-t="Rematado" class="rm-fija"><span>{{ date('d/m/Y', strtotime($a->fecha)) }}<small class="d-block">@if ($a->acta)<a href="{{ base_url('remates_acta?id='.$a->acta) }}">Acta N.º {{ $a->acta_numero }}</a>@else Sin acta @endif</small></span></td><td data-t="Contrato"><strong>{{ $a->numero }}</strong></td><td data-t="Artículo"><span>{!! str_replace('/', '/<wbr>', e($a->articulo)) !!}<small class="d-block">{{ $a->categoria }}</small></span></td>
 						<td data-t="Costo" class="rm-num">{{ $pesos($a->costo) }}</td>
 						<td data-t="Precio de venta">@if ($compra)<input type="text" inputmode="numeric" class="form-control rm-precio" name="precio[{{ $a->deco_id }}]" aria-label="Precio de venta de {{ $a->articulo }}, contrato {{ $a->numero }}" autocomplete="off" maxlength="15" disabled>@elseif ($a->precio !== null){{ $pesos($a->precio) }}@endif</td>
 						<td data-t="Estado"><span><span class="rm-estado rm-c-{{ $grupos[$a->estado][1] }}">{{ ['EN_REMATE' => 'Por comprar', 'COMPRADO' => 'Comprado', 'REVISAR' => 'Por revisar', 'ANULADO' => 'Retiro anulado'][$a->estado] }}</span>
 							@if ($a->estado === 'COMPRADO')<small class="d-block">Código {{ $a->ingreso }}</small>@elseif ($a->estado === 'REVISAR')<small class="d-block">El contrato se compró por la pantalla de siempre: verifique qué artículos entraron.</small>@elseif ($a->estado === 'EN_REMATE' && $a->acta === null)<small class="d-block">Se remató sin acta: cómprelo en Compras Vencidas Almacén.</small>@endif</span></td>
-						<td data-t="Acta">@if ($a->acta)<a href="{{ base_url('remates_acta?id='.$a->acta) }}">N.º {{ $a->acta_numero }}</a>@else Sin acta @endif</td>
 					</tr>
 				@endforeach
 			</tbody>
