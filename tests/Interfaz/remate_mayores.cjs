@@ -46,7 +46,12 @@ const cifra = (t) => +String(t).replace(/\D/g, '');
     const foto = async (n) => {
         if (!dir) return;
         await p.waitForTimeout(500);
+        // En la captura solo salen los clientes ficticios de esta prueba
+        const filas = (oculta) =>
+            p.$$eval('#rmFilas tr, #rmOtrosF tr', (t, o) => t.forEach((f) => (f.style.display = o && !f.innerText.includes('FICTICIO') ? 'none' : '')), oculta);
+        await filas(true);
         await p.screenshot({ path: `${dir}/${nueva ? 'nuevo' : 'siempre'}-${n}.png` });
+        await filas(false);
     };
     const cerrar = async () => {
         for (const b of await p.$$('.swal-overlay--show-modal .swal-button')) await b.click().catch(() => {});
