@@ -15,6 +15,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 ### Reglas del dueño
 
 * WCD-UX-032 · Los avisos de error se quedan en pantalla hasta que la persona los cierra y los demás duran lo que tarda en leerse el texto. La letra y el botón de cerrar son más grandes, en los dos diseños (publicar con Proyectodiamantes).
+* WCD-FIX-043 · Al abrir la compra de vencidos o de almacén, la acción que ajusta el peso según el grupo a veces se perdía si la página no había terminado de cargar. Ahora espera (cambio en Proyectodiamantes, en los dos diseños).
 * WCD-SEC-017 · `egulias/email-validator` actualizado por dos avisos de seguridad publicados el 28 de diciembre. Una prueba recorre todas las direcciones del programa: ninguna abre sin sesión ni sin su permiso, y falla si alguien agrega una sin protegerla.
 * WCD-QA-020 · Operaciones al azar sobre doce contratos (renovar, abonar, anular) comparadas con un cálculo hecho aparte: `tests/Financiero/secuencias_renovacion.php`.
 * WCD-QA-021 · Pagos, entregas y recepciones simultáneas entre sucursales: `tests/Financiero/sedes_concurrencia.php`.
