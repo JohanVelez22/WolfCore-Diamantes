@@ -29,11 +29,12 @@ $pdo = new PDO($dsn, $env['PARIDAD_PG_USUARIO'] ?? '', $env['PARIDAD_PG_CLAVE'] 
 $pdo->exec("SET TIME ZONE 'America/Bogota'");
 
 if (($argv[1] ?? '') === '--hijo') {
-    time_sleep_until((float) $argv[2]);
+    echo "listo\n";
+    fgets(STDIN); // la salida la da el proceso principal cuando todos están listos
     try {
         $pdo->beginTransaction();
         $r = null;
-        foreach (json_decode($argv[3], true) as $sql) {
+        foreach (json_decode($argv[2], true) as $sql) {
             $r = $pdo->query($sql)->fetchColumn();
         }
         $pdo->query('SELECT pg_sleep(0.2)');
@@ -51,12 +52,20 @@ if (($argv[1] ?? '') === '--hijo') {
  */
 function aLaVez(array $tareas): array
 {
-    $salida = microtime(true) + 1.5;
-    $procesos = array_map(function (array $t) use ($salida): array {
-        $p = proc_open([PHP_BINARY, __FILE__, '--hijo', (string) $salida, json_encode($t)], [1 => ['pipe', 'w']], $tubos);
+    $procesos = array_map(function (array $t): array {
+        $p = proc_open([PHP_BINARY, __FILE__, '--hijo', json_encode($t)], [0 => ['pipe', 'r'], 1 => ['pipe', 'w']], $tubos);
 
-        return [$p, $tubos[1]];
+        return [$p, $tubos[1], $tubos[0]];
     }, $tareas);
+    // Se espera a que todos estén conectados, tarden lo que tarden, y se les da la salida juntos.
+    $listos = array_map(fn (array $x): bool => fgets($x[1]) === "listo\n", $procesos);
+    if (in_array(false, $listos, true)) {
+        fwrite(STDERR, "Un proceso no alcanzó a conectarse; sin todos no hay simultaneidad que probar.\n");
+        exit(2);
+    }
+    foreach ($procesos as $x) {
+        fwrite($x[2], "ya\n");
+    }
 
     return array_map(function (array $x): array {
         $dice = (string) stream_get_contents($x[1]);
