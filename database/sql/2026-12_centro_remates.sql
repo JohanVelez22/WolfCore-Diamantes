@@ -16,10 +16,12 @@
 -- «5 meses completos» y el corte del día 17 de las pantallas de siempre, que siguen igual.
 -- Renovación (dirección, 28-dic-2026, responde la 072; WCD-REQ-012): pagar al menos un mes saca el contrato de remate en la misma
 -- operación. Queda debiendo lo que falta y con ese mismo número de meses hábiles: no vuelve a entrar hasta que se acaben.
--- Supuesto sin confirmar (pregunta 073): los hábiles bajan uno por cada mes cumplido desde el pago, y para volver a entrar deben
--- cumplirse las dos cosas: hábiles en cero y cuatro meses debidos.
+-- WCD-REQ-014 (pregunta 073, opción B): los hábiles bajan uno por cada mes cumplido desde el pago, y para volver a entrar deben
+-- cumplirse las dos cosas: hábiles en cero y cuatro meses debidos. Debía cinco y paga uno el 10 de junio: candidato el 10 de octubre.
+-- WCD-REQ-015 (pregunta 074, opción A): el perfil ADMINISTRADOR compra los artículos rematados con un permiso propio (170), que no abre
+-- «Compras Vencidas Almacén». Quien ya tiene ese permiso (35) sigue comprando igual.
 --
--- Agrega tablas, funciones, disparadores, ajustes y menús 159 a 169. De lo existente solo cambia dipei.fn_compras_vencidas: deja de
+-- Agrega tablas, funciones, disparadores, ajustes y menús 159 a 170. De lo existente solo cambia dipei.fn_compras_vencidas: deja de
 -- listar los contratos con meses hábiles.
 -- Requiere (Proyectodiamantes) 2026-11_remates, _diamante_remate_conceptos y _diamante_remate_auto; y (WolfCore)
 -- 2026-12_prorrogas_entre_sedes, 2026-12_abono_capital_mismo_contrato y 2026-12_reglas_caja_bajas_permisos.
@@ -1162,7 +1164,8 @@ INSERT INTO dipei.menu (menu_id, menu_id_padre, menu_orden, menu_nombre, menu_re
 	(166, 159, 7, 'Informes y Actas', 'remates_informes', 'fa fa-chart-column', true, 2, 'Informes, gráficas y actas del remate', true),
 	(167, 159, 8, 'Configuración', 'remates_configuracion', 'fa fa-gear', true, 2, 'Motivos, fechas y reglas del remate', true),
 	(168, 159, 9, 'Confirmar Remate', 'centro_remates_confirmar', 'fa fa-check', false, 2, 'Gerencia: autorizar aplazamientos y confirmar remate', false),
-	(169, 159, 10, 'Aplazar Varios', 'centro_remates_varios', 'fa fa-list', false, 2, 'Permiso para aplazar varios contratos a la vez', false)
+	(169, 159, 10, 'Aplazar Varios', 'centro_remates_varios', 'fa fa-list', false, 2, 'Permiso para aplazar varios contratos a la vez', false),
+	(170, 159, 11, 'Comprar Rematados', 'remates_comprar', 'fa fa-cart-arrow-down', false, 2, 'Permiso para comprar los artículos rematados', false)
 ON CONFLICT (menu_id) DO UPDATE SET menu_nombre = EXCLUDED.menu_nombre, menu_referencia = EXCLUDED.menu_referencia, menu_icono = EXCLUDED.menu_icono, menu_nombre_largo = EXCLUDED.menu_nombre_largo,
 	menu_estado = EXCLUDED.menu_estado, menu_id_padre = EXCLUDED.menu_id_padre, menu_orden = EXCLUDED.menu_orden;
 SELECT setval('dipei.menu_id_seq', GREATEST((SELECT max(menu_id) FROM dipei.menu), (SELECT last_value FROM dipei.menu_id_seq)));
@@ -1176,6 +1179,7 @@ $f$;
 SELECT pg_temp.dar_permiso(ARRAY(SELECT perfil_id FROM dipei.perfil WHERE '1' IN (substr(perfil_control, 38, 1), substr(perfil_control, 66, 1))), p) FROM unnest(ARRAY[159, 164, 165, 166]) p;
 SELECT pg_temp.dar_permiso(ARRAY(SELECT perfil_id FROM dipei.perfil WHERE substr(perfil_control, 38, 1) = '1' OR perfil_nombre IN ('ADMINISTRADOR', 'CAJERO')), p) FROM unnest(ARRAY[159, 160, 161, 162, 163, 164, 165, 169]) p;
 SELECT pg_temp.dar_permiso(ARRAY(SELECT perfil_id FROM dipei.perfil WHERE (substr(perfil_control, 38, 1) = '1' OR perfil_nombre = 'ADMINISTRADOR') AND perfil_nombre NOT LIKE 'CAJERO%'), 168);
+SELECT pg_temp.dar_permiso(ARRAY(SELECT perfil_id FROM dipei.perfil WHERE perfil_nombre = 'ADMINISTRADOR'), 170);
 SELECT pg_temp.dar_permiso(ARRAY(SELECT perfil_id FROM dipei.perfil WHERE substr(perfil_control, 129, 1) = '1'), p) FROM unnest(ARRAY[159, 167]) p;
 
 DO $$

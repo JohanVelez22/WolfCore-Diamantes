@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Remates;
 
+use App\Services\Remates\ActasRemateService;
 use App\Services\Remates\CentroRematesService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
@@ -11,6 +12,7 @@ use Illuminate\Testing\TestResponse;
 use Mockery;
 use PDOException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 /**
@@ -58,6 +60,24 @@ class CentroRematesTest extends TestCase
     public static function soloGerencia(): array
     {
         return ['confirmar' => ['centro_remates_confirmar'], 'autorizar' => ['centro_remates_autorizar'], 'cancelar' => ['centro_remates_cancelar'], 'comprar' => ['remates_comprar']];
+    }
+
+    /** WCD-REQ-015 · 35: Compras Vencidas Almacén. 170: permiso propio del perfil ADMINISTRADOR, que no abre esa otra pantalla. */
+    #[TestWith([35])]
+    #[TestWith([170])]
+    public function test_compra_los_articulos_rematados_quien_tiene_cualquiera_de_los_dos_permisos(int $permiso): void
+    {
+        $this->remates();
+        $this->mock(ActasRemateService::class)->shouldReceive('comprar')->once()->with(13, 25, '2026-12-28', [40 => 350000], false)->andReturn([]);
+
+        $this->enviar('remates_comprar', ['articulo' => ['40'], 'precio' => ['40' => '350.000']], [164, $permiso])->assertRedirect();
+    }
+
+    public function test_el_permiso_de_comprar_rematados_no_abre_compras_vencidas_almacen(): void
+    {
+        $this->remates();
+
+        $this->enviar('vencidas_compras_almacen', [], [...self::GERENCIA, 170])->assertForbidden();
     }
 
     public function test_confirmar_envia_solo_contratos_validos_y_sin_repetir(): void

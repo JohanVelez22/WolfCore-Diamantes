@@ -26,7 +26,7 @@ foreach (['remates_aplazamientos' => ['aplazamientos', 161], 'remates_promesas' 
     Route::get($ruta, [SeguimientoRematesController::class, $metodo])->middleware(['ci.sesion', 'ci.permiso:'.$permiso]);
 }
 Route::get('remates_pendientes', [CentroRematesController::class, 'pendientes'])->middleware(['ci.sesion', 'ci.permiso:163']);
-Route::post('remates_comprar', [SeguimientoRematesController::class, 'comprar'])->middleware(['ci.sesion', 'ci.permiso:35']);
+Route::post('remates_comprar', [SeguimientoRematesController::class, 'comprar'])->middleware(['ci.sesion', 'ci.permiso:35,170']); // 170: solo esta compra (WCD-REQ-015)
 Route::middleware(['ci.sesion', 'ci.permiso:167'])->group(function () {
     Route::post('remates_motivo', [SeguimientoRematesController::class, 'motivo']);
     Route::post('remates_calendario', [SeguimientoRematesController::class, 'calendario']);

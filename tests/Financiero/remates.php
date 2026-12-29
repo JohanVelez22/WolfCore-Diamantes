@@ -284,6 +284,8 @@ try {
     $pdo->exec('ROLLBACK TO SAVEPOINT otra_pantalla');
     $uno("SELECT dipei.fn_compra_inactivar(?, ?, ?, 'PRUEBA')", [$ingreso, DIRECCION, SEDE]);
     verificar('se anula la compra: el artículo vuelve a estar por comprar', $articulo()['estado'], 'EN_REMATE');
+    verificar('su salida de caja y su artículo de almacén quedan inactivos, y queda quién la anuló', $fila("SELECT x.caja_activa AS caja, c.compra_estado AS compra, (SELECT count(*) FROM dipei.evento e WHERE e.evento_tabla = 'compra' AND e.evento_key = c.compra_id AND e.fk_usuario = ?) > 0 AS rastro
+        FROM dipei.compra c JOIN dipei.caja x ON x.caja_id = c.fk_caja WHERE c.compra_id = ?", [DIRECCION, $ingreso]), ['caja' => false, 'compra' => false, 'rastro' => true]);
     $anular();
     verificar('y ahora sí se anula el remate', $articulo()['estado'], 'ANULADO');
     // Copias donde se anuló en el otro orden, antes de WCD-FIX-040: la compra sigue viva
