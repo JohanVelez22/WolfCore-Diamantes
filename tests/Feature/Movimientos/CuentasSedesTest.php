@@ -4,6 +4,7 @@ namespace Tests\Feature\Movimientos;
 
 use App\Http\Middleware\EnvioUnico;
 use App\Services\Compras\RenovacionesService;
+use App\Services\Compras\RetroventasService;
 use App\Services\Movimientos\CuentasSedesService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
@@ -189,6 +190,7 @@ class CuentasSedesTest extends TestCase
         $this->mock(RenovacionesService::class, fn (MockInterface $m) => $m->shouldReceive('puedeFacturar')->andReturn(true)->shouldReceive('contratoCambiado')->andReturn('')->shouldReceive('nueva')->andReturn('[0:1]={20,0}'));
         $this->mock(MedioPago::class, fn (MockInterface $m) => $m->shouldReceive('preparar', 'cerrar')->andReturn(''));
         $this->mock(EnvioMekano::class);
+        $this->partialMock(RetroventasService::class, fn (MockInterface $m) => $m->shouldReceive('tipoContrato')->andReturn(1));
     }
 
     private function renovar(string $negocio): void

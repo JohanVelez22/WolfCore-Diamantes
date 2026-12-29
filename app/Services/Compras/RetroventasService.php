@@ -3,6 +3,7 @@
 namespace App\Services\Compras;
 
 use App\Support\CodeIgniter\ConsultaCi;
+use App\Support\Permisos;
 use Illuminate\Support\Facades\DB;
 use stdClass;
 
@@ -39,6 +40,28 @@ class RetroventasService
         $tipo = ConsultaCi::fila('SELECT fk_tipo_compra FROM dipei.compra WHERE compra_id = ?', [ComprasService::numero($compra)])?->fk_tipo_compra;
 
         return $tipo === null ? null : (int) $tipo;
+    }
+
+    /**
+     * WCD-SEC-018 (decisión 066): ¿el usuario tiene, para el tipo guardado de cada contrato, alguno de estos permisos? Un número mal
+     * escrito se rechaza; el que no existe o es de otro tipo lo rechaza la base con su motivo.
+     *
+     * @param  array<int, mixed>  $contratos
+     * @param  array<int, list<int>>  $porTipo  permisos que sirven, por tipo de contrato
+     */
+    public function permitidos(array $contratos, array $porTipo, Permisos $permisos): bool
+    {
+        foreach ($contratos as $contrato) {
+            if ((string) $contrato !== '' && ! ctype_digit((string) $contrato)) {
+                return false;
+            }
+            $sirven = $porTipo[$this->tipoContrato($contrato)] ?? [];
+            if ($sirven !== [] && array_filter($sirven, $permisos->tiene(...)) === []) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /** dipei.fn_compra_vencida_retiro_manual: retiro manual de un contrato vencido; devuelve el id del retiro (<= 0 si no). */

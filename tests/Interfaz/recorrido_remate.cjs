@@ -22,7 +22,7 @@ const propio = () => {
     const sede = uno("SELECT fk_negocio_id FROM dipei.usuario WHERE usuario_usuario = 'prueba.admin'");
     const id = uno(`INSERT INTO dipei.compra (fk_negocio, fk_usuario, fk_avaluador, fk_persona, compra_compra, compra_sobre, compra_fechaco, compra_plazo, compra_fecvenci, compra_feculpago, compra_valorico, compra_valactual,
             compra_valpro, compra_valabon, compra_valsal, compra_obser, compra_fechaorig, compra_tipo, fk_tipo_compra, fk_estado_compra)
-        SELECT ${sede}, 101, max(fk_avaluador), (SELECT max(persona_id) FROM dipei.persona), COALESCE(max(compra_compra) FILTER (WHERE fk_negocio = ${sede} AND fk_tipo_compra = 1), 10005000) + 1, 0.05, current_date - 70, 4, dipei.fn_vencimiento(current_date - 70, 4),
+        SELECT ${sede}, 101, max(fk_avaluador), (SELECT max(persona_id) FROM dipei.persona), COALESCE(max(compra_compra) FILTER (WHERE fk_negocio = ${sede} AND fk_tipo_compra IN (1, 3)), 10005000) + 1, 0.05, current_date - 70, 4, dipei.fn_vencimiento(current_date - 70, 4),
             current_date - 70, 1000000, 1000000, 0, 0, 0, 'RECORRIDO REMATE', current_date - 70, 'C', 1, 1 FROM dipei.compra RETURNING compra_id`);
     L.sql(`INSERT INTO dipei.deco (deco_conse, fk_compra, fk_subgrupo, deco_descrip, deco_peso, deco_valor, deco_valminven, deco_valsal, deco_valor_min_admin)
         SELECT n, ${id}, (SELECT min(subgrupo_id) FROM dipei.subgrupo WHERE fk_grupo IS NOT NULL), (ARRAY['ANILLO','CADENA','TELEVISOR','CELULAR','RELOJ'])[n], 2, 200000, 200000, 200000, 200000 FROM generate_series(1, 5) n`);
@@ -179,7 +179,22 @@ const propio = () => {
         ver('el contrato queda retirado', uno(`SELECT fk_estado_compra FROM dipei.compra WHERE compra_id = ${id}`), '2');
 
         // ---- Compras posteriores: uno, uno y tres juntos
-        p = await entrar('prueba.admin');
+        // WCD-REQ-015: la cajera solo consulta; compra el perfil ADMINISTRADOR, que no entra a «Compras Vencidas Almacén»
+        p = await entrar('prueba.cajero');
+        await p.goto(L.B + 'remates_articulos');
+        ver('la cajera ve los artículos pero no los puede comprar', [await p.locator('#rmComprar').count(), /hace falta el permiso «Comprar Rematados»/.test(await p.innerText('.rm'))], [0, true]);
+        const enviarCompra = (deco) => p.evaluate(async (deco) => {
+            const d = new URLSearchParams({ 'articulo[]': deco, ['precio[' + deco + ']']: '350000' });
+            d.append(document.querySelector('meta[name=csrf-name]').content, document.querySelector('meta[name=csrf-token]').content);
+            return (await fetch(base_url('remates_comprar'), { method: 'POST', body: d })).status;
+        }, deco);
+        const unDeco = uno(`SELECT min(deco) FROM dipei.fn_remate_articulos(${sede}) WHERE compra = ${id}`);
+        await enviarCompra(unDeco);
+        ver('ni enviando la compra por fuera de la pantalla', [caja(), estados()], [cajaRemate, 'EN_REMATE|5']);
+        p = await entrar('prueba.jefe');
+        await p.goto(L.B + 'vencidas_compras_almacen');
+        await p.waitForURL(/dashboard/);
+        ver('el administrador no entra a Compras Vencidas Almacén: lo devuelve al inicio', /dashboard/.test(p.url()));
         const comprar = async (cuantos, juntos) => {
             await p.goto(L.B + 'remates_articulos');
             const filas = p.locator('tr[data-grupo=EN_REMATE]').filter({ has: p.locator(`input[data-contrato="${numero}"]`) });
@@ -204,12 +219,10 @@ const propio = () => {
         ver('tres artículos sueltos y uno conjunto: cuatro salidas de caja por el costo de los cinco', [cajaFinal[0] - cajaRemate[0], cajaFinal[2] - cajaRemate[2]], [4, costo]);
         ver('el inventario tiene los mismos cinco artículos, con su descripción, peso y categoría', uno(`SELECT count(*) FROM dipei.remate_articulo q JOIN dipei.deco v ON v.deco_id = q.fk_deco JOIN dipei.deco n ON n.fk_compra = q.fk_compra_nueva
             AND n.deco_descrip = v.deco_descrip AND n.deco_peso IS NOT DISTINCT FROM v.deco_peso AND n.fk_subgrupo = v.fk_subgrupo AND n.deco_valor = v.deco_valor AND n.deco_estado WHERE q.fk_compra = ${id}`), '5');
-        const repetida = await p.evaluate(async (deco) => {
-            const d = new URLSearchParams({ 'articulo[]': deco, ['precio[' + deco + ']']: '350000' });
-            d.append(document.querySelector('meta[name=csrf-name]').content, document.querySelector('meta[name=csrf-token]').content);
-            return (await fetch(base_url('remates_comprar'), { method: 'POST', body: d })).status;
-        }, primero);
+        const repetida = await enviarCompra(primero);
         ver('comprar otra vez el mismo artículo no hace nada', [caja(), estados()], [cajaFinal, 'COMPRADO|5'], repetida);
+        ver('queda quién compró, cuándo y a qué precio, en el remate, en la compra y en la caja', uno(`SELECT count(DISTINCT q.fk_deco) FILTER (WHERE q.comprado::date = now()::date AND q.precio = 350000 AND q.fk_usuario = u.usuario_id AND n.fk_usuario = u.usuario_id AND k.fk_usuario = u.usuario_id)
+            FROM dipei.remate_articulo q JOIN dipei.compra n ON n.compra_id = q.fk_compra_nueva JOIN dipei.caja k ON k.caja_id = n.fk_caja JOIN dipei.usuario u ON u.usuario_usuario = 'prueba.jefe' WHERE q.fk_compra = ${id}`), '5');
         await p.goto(L.B + 'remates_historial');
         ver('el remate queda en el historial de la sucursal', (await p.innerText('.rm')).length > 100);
         const errores = abiertos.flatMap((s) => s.err);

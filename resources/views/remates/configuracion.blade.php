@@ -42,8 +42,8 @@
 	</div>
 	<div class="rm-bloque"><h2>Motivos para aplazar</h2><p>En el texto, {fecha} se cambia por la fecha elegida. Un motivo inactivo no se ofrece, pero lo ya aplazado con él se conserva.</p>
 		@foreach ($plantillas as $m)
-			<form method="post" action="{{ base_url('remates_motivo') }}" class="rm-mas align-items-end">{!! $oculto !!}<input type="hidden" name="codigo" value="{{ $m->codigo }}">
-				<div><label>{{ $m->codigo }} <input type="text" maxlength="60" required class="form-control" name="nombre" value="{{ $m->nombre }}"></label></div>
+			<form method="post" action="{{ base_url('remates_motivo') }}" class="rm-mas rm-ancho align-items-end">{!! $oculto !!}<input type="hidden" name="codigo" value="{{ $m->codigo }}">
+				<div><label>{{ $m->codigo }} <textarea maxlength="60" rows="2" required class="form-control" name="nombre">{{ $m->nombre }}</textarea></label></div>
 				<div><label>Texto automático <textarea maxlength="300" rows="2" class="form-control" name="texto">{{ $m->texto }}</textarea></label></div>
 				<div><label class="d-block"><input type="checkbox" class="rm-caja" name="activo" value="1" @checked($m->activo === 't')> Activo</label><label class="d-block"><input type="checkbox" class="rm-caja" name="pide_fecha" value="1" @checked($m->pide_fecha === 't')> Pide fecha</label><label class="d-block"><input type="checkbox" class="rm-caja" name="bloquea" value="1" @checked($m->bloquea === 't')> Bloquea hasta verificar</label></div>
 				<div><button class="btn rm-boton rm-suave" aria-label="Guardar el motivo {{ $m->codigo }}">Guardar</button></div>

@@ -1,6 +1,6 @@
 @extends('layouts.ci')
 
-{{-- WCD-REQ-011 · Artículos rematados (164) y su compra posterior ($puedeComprar: permiso 35). $articulos de ActasRemateService::articulos. --}}
+{{-- WCD-REQ-011 · Artículos rematados (164) y su compra posterior ($puedeComprar: permiso 35 o 170). $articulos de ActasRemateService::articulos. --}}
 @section('contenido')
 @include('remates.estilos')
 @php
@@ -22,7 +22,7 @@
 	<div class="rm-filtros"><div><label for="rmBuscar">Buscar</label><input type="search" class="form-control" id="rmBuscar" autocomplete="off" placeholder="Contrato, artículo o categoría"></div></div>
 	<p id="rmCuenta" role="status" aria-live="polite" class="mb-2"></p>
 	@if (count($articulos) === 2000)<p class="rm-observa">Se muestran los 2.000 más recientes. Acorte las fechas para ver el resto.</p>@endif
-	@if (! $puedeComprar && ($cuenta['EN_REMATE'] ?? 0) > 0)<p class="rm-observa">Su usuario puede consultar. Para comprar los artículos hace falta el permiso «Compras Vencidas Almacén».</p>@endif
+	@if (! $puedeComprar && ($cuenta['EN_REMATE'] ?? 0) > 0)<p class="rm-observa">Su usuario puede consultar. Para comprar los artículos hace falta el permiso «Comprar Rematados».</p>@endif
 	<form method="post" action="{{ base_url('remates_comprar') }}" id="rmCompra">
 		<input type="hidden" name="{!! csrf_nombre() !!}" value="{!! csrf_hash() !!}"><input type="hidden" name="acta" value="{{ $acta }}">
 		<table class="rm-tabla">

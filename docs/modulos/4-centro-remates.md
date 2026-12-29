@@ -13,7 +13,7 @@ Confirmadas por dirección (Alejandra) el 28 de diciembre de 2026:
 * El contrato se remata completo. Los artículos se compran después, de a uno o juntos.
 * **Pagar al menos un mes saca el contrato de remate** en la misma operación (WCD-REQ-012, respuesta 072). Queda debiendo lo que falta y tiene ese mismo número de meses hábiles. No vuelve a entrar mientras los tenga.
 
-Pendiente, pregunta 073: cómo bajan los meses hábiles. Mientras tanto baja uno por mes. Fórmulas, casos y ejemplos: `docs/enterprise/REGLAS_COMERCIALES_CONTRATOS_RENOVACIONES_REMATES.md`.
+Los meses hábiles bajan uno por mes y el plazo termina en el día de referencia del contrato (preguntas 073 y 075). Fórmulas, casos y ejemplos: `docs/enterprise/REGLAS_COMERCIALES_CONTRATOS_RENOVACIONES_REMATES.md`.
 
 | Estado | Cuándo | Qué se puede hacer |
 |---|---|---|
@@ -44,7 +44,7 @@ El sobrecosto son los meses, contando el mes empezado, por el capital y por la t
 
 ## 3. Implementación
 
-* Base: `database/sql/2026-12_centro_remates.sql`. Tablas `remate_*`, funciones `fn_remate_*`, menús 159 a 169.
+* Base: `database/sql/2026-12_centro_remates.sql`. Tablas `remate_*`, funciones `fn_remate_*`, menús 159 a 170.
 * Rutas: `routes/ci/4-centro-remates.php`. Servicios: `app/Services/Remates`. Vistas: `resources/views/remates`.
 * Confirmar es una sola transacción. Lleva una huella de la lista: si alguien pagó, renovó o aplazó después del resumen, no se remata nada y se pide revisar otra vez. Repetir la confirmación devuelve la misma acta.
 * Al renovar, `tr_remate_a_renovacion` guarda en `remate_renovacion` la foto de los meses dentro del mismo pago. `fn_contrato_meses(compra, fecha, meses)` da los meses y simula un pago sin guardar; `fn_contrato_remates(compra)` da las entradas y salidas. Las usan los tres módulos.
@@ -62,7 +62,8 @@ El sobrecosto son los meses, contando el mes empezado, por el capital y por la t
 | 168 | Autorizar y confirmar | Administrador y quien ya retiraba vencidos, menos los perfiles de cajero |
 | 166 | Informes y actas | Quien ya retiraba o consultaba vencidos |
 | 167 | Motivos, fechas y reglas | Quien ya entra al Centro de Configuración |
-| 35 (existente) | Comprar los artículos rematados | No cambió. El perfil ADMINISTRADOR no lo tiene |
+| 170 | Comprar los artículos rematados, solo desde el Centro | Administrador (pregunta 074, WCD-REQ-015) |
+| 35 (existente) | Lo mismo, y además «Compras Vencidas Almacén» | No cambió |
 
 ## 4. Pruebas
 

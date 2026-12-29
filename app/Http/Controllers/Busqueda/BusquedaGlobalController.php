@@ -212,7 +212,8 @@ class BusquedaGlobalController extends Controller
             return true;
         }
 
-        return isset(self::CONSULTA[$tipo]) && $this->permisos->tiene(9) && $this->permisos->tiene(self::CONSULTA[$tipo]);
+        // Renovar y retirar exigen el permiso del tipo (WCD-SEC-018)
+        return in_array($tipo, [2, 5], true) && $this->permisos->tiene(9) && $this->permisos->tiene(self::CONSULTA[$tipo]);
     }
 
     /**

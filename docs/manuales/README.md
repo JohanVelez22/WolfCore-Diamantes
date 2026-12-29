@@ -8,7 +8,7 @@
 | [Consulta](consulta.md) | CONSULTA (8) | 10 |
 | [Avaluador](avaluador.md) | no inicia sesión | — |
 
-Por módulo, para todos los perfiles: [Contratos](contratos.md) y [Renovaciones](renovaciones.md).
+Por módulo, para todos los perfiles: [Contratos](contratos.md), [Renovaciones](renovaciones.md) y [Remates](remates.md).
 
 Las listas de opciones salen de `dipei.perfil` y `dipei.menu` de la copia de producción del 2026-12-19 (misma regla que la pantalla Usuarios: posición del menú en la cadena del perfil). Si el dueño cambia un perfil, hay que regenerarlas.
 

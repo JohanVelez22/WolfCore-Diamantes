@@ -16,10 +16,12 @@
 -- «5 meses completos» y el corte del día 17 de las pantallas de siempre, que siguen igual.
 -- Renovación (dirección, 28-dic-2026, responde la 072; WCD-REQ-012): pagar al menos un mes saca el contrato de remate en la misma
 -- operación. Queda debiendo lo que falta y con ese mismo número de meses hábiles: no vuelve a entrar hasta que se acaben.
--- Supuesto sin confirmar (pregunta 073): los hábiles bajan uno por cada mes cumplido desde el pago, y para volver a entrar deben
--- cumplirse las dos cosas: hábiles en cero y cuatro meses debidos.
+-- WCD-REQ-014 (pregunta 073, opción B): los hábiles bajan uno por cada mes cumplido desde el pago, y para volver a entrar deben
+-- cumplirse las dos cosas: hábiles en cero y cuatro meses debidos. Debía cinco y paga uno el 10 de junio: candidato el 10 de octubre.
+-- WCD-REQ-015 (pregunta 074, opción A): el perfil ADMINISTRADOR compra los artículos rematados con un permiso propio (170), que no abre
+-- «Compras Vencidas Almacén». Quien ya tiene ese permiso (35) sigue comprando igual.
 --
--- Agrega tablas, funciones, disparadores, ajustes y menús 159 a 169. De lo existente solo cambia dipei.fn_compras_vencidas: deja de
+-- Agrega tablas, funciones, disparadores, ajustes y menús 159 a 170. De lo existente solo cambia dipei.fn_compras_vencidas: deja de
 -- listar los contratos con meses hábiles.
 -- Requiere (Proyectodiamantes) 2026-11_remates, _diamante_remate_conceptos y _diamante_remate_auto; y (WolfCore)
 -- 2026-12_prorrogas_entre_sedes, 2026-12_abono_capital_mismo_contrato y 2026-12_reglas_caja_bajas_permisos.
@@ -283,6 +285,15 @@ CREATE OR REPLACE FUNCTION dipei.fn_remate_cumplidos(desde date, hasta date) RET
 	  FROM (SELECT ((date_part('year', hasta) - date_part('year', desde)) * 12 + date_part('month', hasta) - date_part('month', desde))::integer AS m) q;
 $f$;
 
+-- WCD-REQ-016 (pregunta 075): el plazo termina en el día de referencia del contrato. Cumplidos los meses desde el pago, espera al siguiente
+-- corte: contrato del 28 que paga el 10 de junio y queda con cuatro, 28 de octubre. Da días de más, nunca de menos.
+CREATE OR REPLACE FUNCTION dipei.fn_remate_plazo(contrato date, pago date, meses integer) RETURNS date LANGUAGE sql IMMUTABLE SET search_path = dipei, pg_temp AS $f$
+	SELECT CASE WHEN x.corte >= x.minimo THEN x.corte ELSE (contrato + make_interval(months => x.n + 1))::date END
+	  FROM (SELECT q.minimo, q.n, (contrato + make_interval(months => q.n))::date AS corte
+	          FROM (SELECT m.minimo, ((date_part('year', m.minimo) - date_part('year', contrato)) * 12 + date_part('month', m.minimo) - date_part('month', contrato))::integer AS n
+	                  FROM (SELECT (pago + make_interval(months => meses))::date AS minimo) m) q) x;
+$f$;
+
 -- Hasta cuándo tiene meses hábiles un contrato, o NULL. Manda la última renovación sin anular.
 CREATE OR REPLACE FUNCTION dipei.fn_remate_habiles_hasta(comprax integer, dia date) RETURNS date LANGUAGE sql STABLE SET search_path = dipei, pg_temp AS $f$
 	SELECT u.habiles_hasta FROM (SELECT r.habiles, r.habiles_hasta FROM dipei.remate_renovacion r WHERE r.fk_compra = comprax AND r.anulada IS NULL ORDER BY r.fk_prorroga DESC LIMIT 1) u
@@ -338,10 +349,12 @@ BEGIN
 		estado_despues = CASE WHEN pendientes = 0 THEN 'AL_DIA' WHEN sale_remate OR con_habiles THEN 'DESBLOQUEADO' ELSE 'VIGENTE' END;
 		IF sale_remate OR con_habiles THEN
 			habiles = pendientes;
-			habiles_hasta = (hoy + make_interval(months => habiles))::date;
+			habiles_hasta = dipei.fn_remate_plazo(c.compra_fechaco, hoy, habiles);
 		END IF;
 	ELSIF con_habiles THEN
-		habiles = GREATEST(0, u.habiles - dipei.fn_remate_cumplidos(u.fecha, hoy));
+		-- Los que faltan hasta el corte en que se acaban, contando el empezado
+		habiles = dipei.fn_remate_cumplidos(hoy, u.habiles_hasta);
+		habiles = LEAST(u.habiles, habiles + (hoy + make_interval(months => habiles) < u.habiles_hasta)::integer);
 		habiles_hasta = u.habiles_hasta;
 	ELSIF u.habiles > 0 AND estado_antes IN ('REMATE', 'CANDIDATO', 'APLAZADO') THEN
 		habiles = 0; -- los tuvo, se acabaron y volvió a consideración
@@ -1137,8 +1150,8 @@ $$;
 
 -- Los que ya habían renovado debiendo cuatro meses o más, antes de esta regla: se calcula su última renovación, sin tocar el contrato
 INSERT INTO dipei.remate_renovacion (fk_prorroga, fk_compra, fecha, estado_antes, estado_despues, sale, debidos, pagados, pendientes, habiles, habiles_hasta, reconstruida, creado)
-SELECT q.prorroga_id, q.compra_id, q.prorroga_fecha, 'CANDIDATO', CASE WHEN q.queda = 0 THEN 'AL_DIA' ELSE 'DESBLOQUEADO' END, true, q.queda + q.prorroga_meses, q.prorroga_meses, q.queda, q.queda, (q.prorroga_fecha + make_interval(months => q.queda))::date, true, q.prorroga_fecha_creacion
-  FROM (SELECT c.compra_id, p.*, GREATEST(0, ceil(l.meses - l.pagado / l.valor_mes - 0.0001))::integer AS queda
+SELECT q.prorroga_id, q.compra_id, q.prorroga_fecha, 'CANDIDATO', CASE WHEN q.queda = 0 THEN 'AL_DIA' ELSE 'DESBLOQUEADO' END, true, q.queda + q.prorroga_meses, q.prorroga_meses, q.queda, q.queda, dipei.fn_remate_plazo(q.compra_fechaco, q.prorroga_fecha, q.queda), true, q.prorroga_fecha_creacion
+  FROM (SELECT c.compra_id, c.compra_fechaco, p.*, GREATEST(0, ceil(l.meses - l.pagado / l.valor_mes - 0.0001))::integer AS queda
 	  FROM dipei.compra c
 	  JOIN LATERAL (SELECT x.prorroga_id, x.prorroga_fecha, x.prorroga_meses, x.prorroga_fecha_creacion FROM dipei.prorroga x WHERE x.fk_compra = c.compra_id AND x.prorroga_activa ORDER BY x.prorroga_id DESC LIMIT 1) p ON true
 	  CROSS JOIN LATERAL dipei.fn_compra_liquidacion(c.compra_id, p.prorroga_fecha) l
@@ -1162,7 +1175,8 @@ INSERT INTO dipei.menu (menu_id, menu_id_padre, menu_orden, menu_nombre, menu_re
 	(166, 159, 7, 'Informes y Actas', 'remates_informes', 'fa fa-chart-column', true, 2, 'Informes, gráficas y actas del remate', true),
 	(167, 159, 8, 'Configuración', 'remates_configuracion', 'fa fa-gear', true, 2, 'Motivos, fechas y reglas del remate', true),
 	(168, 159, 9, 'Confirmar Remate', 'centro_remates_confirmar', 'fa fa-check', false, 2, 'Gerencia: autorizar aplazamientos y confirmar remate', false),
-	(169, 159, 10, 'Aplazar Varios', 'centro_remates_varios', 'fa fa-list', false, 2, 'Permiso para aplazar varios contratos a la vez', false)
+	(169, 159, 10, 'Aplazar Varios', 'centro_remates_varios', 'fa fa-list', false, 2, 'Permiso para aplazar varios contratos a la vez', false),
+	(170, 159, 11, 'Comprar Rematados', 'remates_comprar', 'fa fa-cart-arrow-down', false, 2, 'Permiso para comprar los artículos rematados', false)
 ON CONFLICT (menu_id) DO UPDATE SET menu_nombre = EXCLUDED.menu_nombre, menu_referencia = EXCLUDED.menu_referencia, menu_icono = EXCLUDED.menu_icono, menu_nombre_largo = EXCLUDED.menu_nombre_largo,
 	menu_estado = EXCLUDED.menu_estado, menu_id_padre = EXCLUDED.menu_id_padre, menu_orden = EXCLUDED.menu_orden;
 SELECT setval('dipei.menu_id_seq', GREATEST((SELECT max(menu_id) FROM dipei.menu), (SELECT last_value FROM dipei.menu_id_seq)));
@@ -1176,6 +1190,7 @@ $f$;
 SELECT pg_temp.dar_permiso(ARRAY(SELECT perfil_id FROM dipei.perfil WHERE '1' IN (substr(perfil_control, 38, 1), substr(perfil_control, 66, 1))), p) FROM unnest(ARRAY[159, 164, 165, 166]) p;
 SELECT pg_temp.dar_permiso(ARRAY(SELECT perfil_id FROM dipei.perfil WHERE substr(perfil_control, 38, 1) = '1' OR perfil_nombre IN ('ADMINISTRADOR', 'CAJERO')), p) FROM unnest(ARRAY[159, 160, 161, 162, 163, 164, 165, 169]) p;
 SELECT pg_temp.dar_permiso(ARRAY(SELECT perfil_id FROM dipei.perfil WHERE (substr(perfil_control, 38, 1) = '1' OR perfil_nombre = 'ADMINISTRADOR') AND perfil_nombre NOT LIKE 'CAJERO%'), 168);
+SELECT pg_temp.dar_permiso(ARRAY(SELECT perfil_id FROM dipei.perfil WHERE perfil_nombre = 'ADMINISTRADOR'), 170);
 SELECT pg_temp.dar_permiso(ARRAY(SELECT perfil_id FROM dipei.perfil WHERE substr(perfil_control, 129, 1) = '1'), p) FROM unnest(ARRAY[159, 167]) p;
 
 DO $$

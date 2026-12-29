@@ -58,12 +58,12 @@ Con más de cinco meses debidos se usa la misma fórmula: quien debe siete y pag
 
 ## 5. Cuándo puede volver a remate
 
-Falta la respuesta de dirección (pregunta 073). Mientras tanto, el programa exige **las dos cosas**:
+Decisión 073, opción B (WCD-REQ-014). El programa exige **las dos cosas**:
 
-1. Se acabaron los meses hábiles. Baja uno por cada mes cumplido desde el día del pago.
+1. Se acabaron los meses hábiles. Baja uno por mes y el último termina en el **día de referencia del contrato** (decisión 075, WCD-REQ-016): cumplidos los meses desde el pago, se espera al siguiente corte. Contrato del 28 que paga el 10 de junio y queda con cuatro: 28 de octubre. Contrato del 31 que paga el 30 de junio: 31 de octubre. Son días de más, nunca de menos.
 2. Debe otra vez cuatro meses cumplidos.
 
-Así queda alguien que paga el 10 de junio de 2026 y no vuelve a pagar:
+Así queda un contrato del día 10 que paga el 10 de junio de 2026 y no vuelve a pagar:
 
 | Debía | Pagó | Hábiles | Se acaban los hábiles | Vuelve a consideración |
 |---|---|---|---|---|
@@ -136,7 +136,9 @@ El historial conserva la entrada, la salida, la renovación y su anulación.
 |---|---|---|
 | Candidato a remate | 28-dic-2026 | A los cuatro meses de calendario. Cinco es referencia, no límite |
 | 072 | 28-dic-2026 | Renovar no reinicia los meses. Un mes pagado saca de remate |
-| 073 | Pendiente | Cómo bajan los meses hábiles |
+| 073 | 29-dic-2026 | Opción B: los hábiles bajan uno por mes. Debía cinco, paga uno el 10 de junio: candidato otra vez el 10 de octubre |
+| 074 | 29-dic-2026 | Opción A: el administrador compra los artículos rematados, con su permiso y su registro |
+| 075 | 29-dic-2026 | El plazo termina en el día de referencia del contrato |
 
 ## 12. Pruebas
 

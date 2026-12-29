@@ -12,6 +12,8 @@ Para la cajera y la gerente. Describe el diseño nuevo. Todo se practica primero
 6. Elige **efectivo**, **banco** o **mixto**. En mixto, las dos partes deben sumar el total.
 7. Pulsa **Revisar y renovar**, lee el resumen y confirma. Se abre el comprobante.
 
+**Mayores y vehículos:** entra al programa con tu usuario escrito en MAYÚSCULAS. Si sale «Su usuario no puede renovar ese tipo de contrato», no se cobró ni se guardó nada: entra así o pide ayuda al administrador.
+
 ## Revisar antes de cobrar
 
 * Debajo de la lista sale cómo queda cada contrato: meses que debía, que paga y que quedan. Comprueba que estén todos.
@@ -72,6 +74,16 @@ Un contrato que está en remate sale solo cuando paga al menos un mes. No hay qu
 3. Cobra. El aviso y el comprobante lo confirman.
 
 Los meses que no pagó se siguen debiendo. Si debía 5 y paga 1, quedan 4. El capital es el mismo.
+
+**Hasta cuándo tiene plazo:** tantos meses como quedó debiendo, y termina en el día del contrato. Si debía 5 y paga 1 el 10 de junio:
+
+| El contrato es del día | Puede volver a remate el |
+|---|---|
+| 10 | 10 de octubre |
+| 28 | 28 de octubre |
+| 31 | 31 de octubre |
+
+En un mes corto termina el último día, por ejemplo el 28 de febrero, y en el siguiente vuelve al día del contrato.
 
 Si el pago no se guarda o se anula, el contrato no sale de remate. Ningún contrato se remata solo.
 

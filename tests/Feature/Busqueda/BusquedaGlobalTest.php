@@ -90,7 +90,7 @@ class BusquedaGlobalTest extends TestCase
         $this->assertSame(['compras', [13, '1003', [1]]], $this->llamadas[0]);
         $this->assertCount(1, $this->llamadas, 'Sin 51/86/107 no se buscan clientes');
         $acciones = array_column($respuesta->json('grupos.0.items.0.acciones'), 'texto');
-        $this->assertSame(['Consultar', 'Renovar', 'Retirar'], $acciones);
+        $this->assertSame(['Consultar', 'Renovar'], $acciones, 'Retirar exige el permiso 13');
     }
 
     public function test_sin_permisos_de_compra_no_muestra_contratos(): void

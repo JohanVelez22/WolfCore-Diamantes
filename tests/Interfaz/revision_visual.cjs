@@ -1,5 +1,5 @@
 /**
- * WCD-UX-016: revisión de todos los componentes de Contratos y Renovaciones (también Retroventa, consulta y modificación).
+ * WCD-UX-016: revisión de todos los componentes de Contratos, Renovaciones y Remates (también Retroventa, consulta y modificación).
  * En cada tamaño, zoom, tamaño de letra y estado del menú comprueba, componente por componente, que esté dentro de la
  * pantalla, sin recortes, con su texto completo, sin nada encima y con un alto cómodo para pulsar. No guarda nada.
  *
@@ -42,6 +42,12 @@ const PANTALLAS = [
     'cuentas_sedes?ver=historial',
     'cuentas_sedes?ver=reporte',
     'abonos_capital',
+    'centro_remates',
+    'remates_aplazamientos',
+    'remates_promesas',
+    'remates_articulos',
+    'remates_informes',
+    'remates_configuracion',
 ].filter((p) => !process.env.PANTALLA || process.env.PANTALLA.split(',').includes(p));
 const CONTRATO = ['modificar_compras', 'consulta_compras', 'renovacion_compras', 'retroventa_compras']; // También con un contrato a la vista
 // [ancho, alto, zoom, letra, menú cerrado]
@@ -152,6 +158,16 @@ const medir = ({ alto }) => {
             getComputedStyle(e).display !== 'inline'
         )
             f.push(`texto cortado ${e.scrollWidth - e.clientWidth}px`);
+        // Lista desplegable: la opción elegida se lee completa en pantallas de escritorio
+        if ((e.tagName === 'SELECT' || e.matches('.select2-selection')) && innerWidth >= 1280) {
+            const c = getComputedStyle(e.tagName === 'SELECT' ? e : e.querySelector('.select2-selection__rendered') || e),
+                x = document.createElement('canvas').getContext('2d'),
+                elegida = e.tagName === 'SELECT' ? (e.selectedOptions[0] || {}).text || '' : e.innerText.trim(),
+                caja = e.tagName === 'SELECT' ? e : e.querySelector('.select2-selection__rendered') || e;
+            x.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`;
+            const falta = x.measureText(elegida).width - (caja.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight));
+            if (c.whiteSpace === 'normal' ? caja.scrollHeight > caja.clientHeight + 2 : falta > 1) f.push(`opción cortada ${Math.round(falta)}px (${elegida})`);
+        }
         if (campo && !/checkbox|radio|file/.test(e.type)) {
             const marco = e.closest('.input-group'),
                 grande = Math.max(q.height, marco ? marco.getBoundingClientRect().height : 0);
@@ -282,6 +298,8 @@ const articulos = () => {
                     if (estado === 'contrato') await mostrar(url);
                     anterior = letra;
                 }
+                // Con el menú cerrado, el cursor encima de un ícono abre su submenú con un fondo: se deja en el borde derecho
+                await p.mouse.move(Math.round(w / z) - 3, 3);
                 await p.evaluate((c) => document.body.classList.toggle('aside-collapsed', c), cerrado);
                 await p.waitForTimeout(220);
                 const r = await p.evaluate(medir, { alto: nueva ? 44 : 0 });

@@ -163,9 +163,31 @@ try {
     verificar('ni se puede retirar como vencido', str_contains($rechazo('SELECT dipei.fn_compra_vencida_retiro_manual(?, ?, ?, ?::date, 100000, 4, 20000)', [$real, SEDE, DIRECCION, $hoyReal]), 'renovó y salió de remate'));
     verificar('la lista vieja de vencidos dejó de mostrarlo', [$antes, $enVencidos($real)], [1, 0]);
 
-    // ---------------------------------------------------------------- 3. cómo bajan los meses hábiles (supuesto, pregunta 073)
+    // ---------------------------------------------------------------- 3. cómo bajan los meses hábiles (WCD-REQ-014, pregunta 073 opción B)
     verificar('los hábiles bajan uno por mes: 4, 3, 2, 1 y 0', array_map(fn (string $f): int => (int) $meses($id51, $f)['habiles'], ['2026-12-28', '2027-01-28', '2027-02-28', '2027-03-28', '2027-04-28']), [4, 3, 2, 1, 0]);
     verificar('quien quedó debiendo uno no vuelve al mes siguiente: aún no debe cuatro', $evaluar($matriz[9][5], '2027-01-28')['grupo'] !== 'CANDIDATO');
+    // [contrato, día en que paga un mes, último día por fuera, día en que vuelve a ser candidato]. Todos deben cinco meses y quedan con cuatro
+    $fechas = ['el ejemplo de dirección: paga el 10 de junio y vuelve el 10 de octubre' => ['2026-01-10', '2026-06-10', '2026-10-09', '2026-10-10'],
+        'el contrato es del 25 y paga el 10: el plazo termina el 25 (WCD-REQ-016)' => ['2026-01-25', '2026-06-10', '2026-10-24', '2026-10-25'],
+        'el contrato es del 10 y paga el 25: no pierde días, termina el 10 siguiente' => ['2026-01-10', '2026-05-25', '2026-10-09', '2026-10-10'],
+        'el contrato es del 31 y paga el 30 de junio: termina el 31 de octubre' => ['2026-01-31', '2026-06-30', '2026-10-30', '2026-10-31'],
+        'paga un 31 y octubre no manda: vuelve el 30 de septiembre' => ['2025-12-31', '2026-05-31', '2026-09-29', '2026-09-30'],
+        'paga el 29 de octubre: vuelve el 28 de febrero' => ['2026-05-29', '2026-10-29', '2027-02-27', '2027-02-28'],
+        'paga el 30 de octubre: vuelve el 28 de febrero' => ['2026-05-30', '2026-10-30', '2027-02-27', '2027-02-28'],
+        'paga el 31 de octubre en año bisiesto: vuelve el 29 de febrero' => ['2023-05-31', '2023-10-31', '2024-02-28', '2024-02-29'],
+        'cruza el fin de año' => ['2026-06-10', '2026-11-10', '2027-03-09', '2027-03-10']];
+    foreach ($fechas as $nombre => [$original, $dia, $vispera, $vuelve]) {
+        $id = $contrato($original);
+        $antes = $capital($id);
+        $debia = $meses($id, $dia)['debidos'];
+        $pago = $pagar($id, 1, $dia);
+        $queda = $meses($id, $dia);
+        verificar($nombre, [$debia, $queda['pendientes'], $queda['habiles'], $queda['habiles_hasta'], $meses($id, $vispera)['estado_antes'], $meses($id, $vispera)['habiles'], $meses($id, $vuelve)['estado_antes'], $meses($id, $vuelve)['habiles']],
+            [5, 4, 4, $vuelve, 'DESBLOQUEADO', 1, 'CANDIDATO', 0]);
+        $conserva = [$capital($id) === $antes, $uno('SELECT compra_fechaorig FROM dipei.compra WHERE compra_id = ?', [$id])];
+        $uno($anular, [$pago, DIRECCION, SEDE, 'PRUEBA']);
+        verificar('   conserva capital, tasa, artículos y día de referencia; si el pago se anula, vuelve a deber cinco', [...$conserva, $meses($id, $dia)['debidos'], $meses($id, $dia)['habiles'], $meses($id, $dia)['estado_antes']], [true, $original, 5, null, 'CANDIDATO']);
+    }
 
     // ---------------------------------------------------------------- 4. varias renovaciones y otra sucursal
     $pagar($id51, 1);
@@ -232,7 +254,7 @@ try {
 
     // ---------------------------------------------------------------- 8. fechas difíciles y otros
     $fin = $contrato('2026-08-31');
-    verificar('día 31: el 28 de febrero debe seis; paga dos y queda con cuatro hasta el 28 de junio', [$meses($fin, '2027-02-28')['debidos'], $meses($fin, '2027-02-28', 2)['habiles'], $meses($fin, '2027-02-28', 2)['habiles_hasta']], [6, 4, '2027-06-28']);
+    verificar('día 31: el 28 de febrero debe seis; paga dos y queda con cuatro hasta el 30 de junio, su corte de ese mes', [$meses($fin, '2027-02-28')['debidos'], $meses($fin, '2027-02-28', 2)['habiles'], $meses($fin, '2027-02-28', 2)['habiles_hasta']], [6, 4, '2027-06-30']);
     $bisiesto = $contrato('2027-10-31');
     verificar('bisiesto: del 31 de octubre, el 29 de febrero debe cuatro', [$meses($bisiesto, '2028-02-28')['estado_antes'], $meses($bisiesto, '2028-02-29')['debidos'], $meses($bisiesto, '2028-02-29', 1)['sale_remate']], ['VIGENTE', 4, true]);
     $corriente = $contrato('2026-10-28');

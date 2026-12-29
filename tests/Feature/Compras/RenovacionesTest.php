@@ -7,6 +7,7 @@ use App\Services\Compras\DescuentoGraciaService;
 use App\Services\Compras\LiquidacionRenovacionService;
 use App\Services\Compras\MesesContratoService;
 use App\Services\Compras\RenovacionesService;
+use App\Services\Compras\RetroventasService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
 use App\Support\Facturacion\EnvioMekano;
@@ -18,6 +19,7 @@ use Illuminate\Testing\TestResponse;
 use Mockery\MockInterface;
 use PDOException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 /**
@@ -83,6 +85,26 @@ class RenovacionesTest extends TestCase
         $this->guardar(['vencia_1' => '2026-12-01'])->assertStatus(303)->assertHeader('Location', 'http://wolfcore.test/renovacion_compras');
         $this->assertSame(0, $renovaciones->llamadas);
         $this->assertStringContainsString('cambió después de que lo buscó', (string) $this->aviso());
+    }
+
+    /** El permiso se mira con el tipo guardado del contrato (WCD-SEC-018): el 9 no sirve para mayores ni vehículos. */
+    #[TestWith([1, 1])]
+    #[TestWith([3, 0])]
+    #[TestWith([4, 0])]
+    public function test_renovar_exige_el_permiso_del_tipo(int $tipo, int $renovadas): void
+    {
+        [$renovaciones] = $this->falsos(tipo: $tipo);
+        $this->guardar()->assertStatus(303);
+        $this->assertSame($renovadas, $renovaciones->llamadas);
+        if ($renovadas === 0) {
+            $this->assertSame('Su usuario no puede renovar ese tipo de contrato. No se registró ningún cambio.', $this->aviso());
+        }
+    }
+
+    public function test_el_boton_renovar_de_consultas_exige_el_permiso_del_tipo(): void
+    {
+        $this->conSesion([9, 53])->post('/renovar_compras', ['csrf_diamond' => 'ficha', 'tipoCompra' => '3'])
+            ->assertOk()->assertHeader('Refresh', '0;url=http://wolfcore.test/dashboard');
     }
 
     /** @return array<string, array{array<string, string>, string}> */
@@ -199,8 +221,17 @@ class RenovacionesTest extends TestCase
     }
 
     /** @return array{0: RenovacionesService, 1: EnvioMekano} */
-    private function falsos(?string $error = null, string $errorPago = ''): array
+    private function falsos(?string $error = null, string $errorPago = '', int $tipo = 1): array
     {
+        $this->app->instance(RetroventasService::class, new class($tipo) extends RetroventasService
+        {
+            public function __construct(private int $tipo) {}
+
+            public function tipoContrato(mixed $compra): ?int
+            {
+                return $this->tipo;
+            }
+        });
         $renovaciones = new class($error) extends RenovacionesService
         {
             public int $llamadas = 0;
@@ -273,10 +304,13 @@ class RenovacionesTest extends TestCase
         return $datos[$clave] ?? null;
     }
 
-    private function conSesion(): static
+    /** @param list<int> $permisos */
+    private function conSesion(array $permisos = [9]): static
     {
         $control = str_repeat('0', 140);
-        $control[8] = '1';
+        foreach ($permisos as $permiso) {
+            $control[$permiso - 1] = '1';
+        }
         file_put_contents($this->carpeta.DIRECTORY_SEPARATOR.'ci_session_diamond'.str_repeat('7', 32), SesionCi::codificar([
             '__ci_last_regenerate' => time(), 'usuarioId' => '25', 'usuario' => 'prueba', 'negocioId' => '13', 'negocio' => 'NEGOCIO PRUEBA',
             'negocioCodigo' => '01', 'admin' => 'f', 'mayor' => 0, 'control' => $control, 'fechaUsuario' => '2026-12-21',

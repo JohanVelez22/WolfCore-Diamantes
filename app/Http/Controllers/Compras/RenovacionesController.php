@@ -9,6 +9,7 @@ use App\Services\Compras\DescuentoGraciaService;
 use App\Services\Compras\LiquidacionRenovacionService;
 use App\Services\Compras\MesesContratoService;
 use App\Services\Compras\RenovacionesService;
+use App\Services\Compras\RetroventasService;
 use App\Services\Movimientos\CuentasSedesService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\ErrorOperacion;
@@ -60,15 +61,13 @@ class RenovacionesController extends Controller
     }
 
     /**
-     * POST renovar_compras: botón Renovar de Consultas. Permiso de renovación del tipo, o 9 más la consulta del tipo.
+     * POST renovar_compras: botón Renovar de Consultas. Exige el permiso de renovación del tipo (WCD-SEC-018).
      */
     public function renovar(Request $request, Permisos $permisos): Response
     {
         $tipo = (int) $request->post('tipoCompra');
         $operacion = [1 => 9, 3 => 10, 4 => 11];
-        $consulta = [1 => 52, 3 => 53, 4 => 54];
-        if (! (isset($operacion[$tipo]) && $permisos->tiene($operacion[$tipo]))
-            && ! (isset($consulta[$tipo]) && $permisos->tiene(9) && $permisos->tiene($consulta[$tipo]))) {
+        if (! isset($operacion[$tipo]) || ! $permisos->tiene($operacion[$tipo])) {
             return Respuestas::denegar($request, 'dashboard');
         }
         $negocio = $this->negocio($request);
@@ -159,7 +158,7 @@ class RenovacionesController extends Controller
      * POST guardar_renovacion: una renovación por contrato (numContrato_i, valor_i, numMeses_i) en una transacción; la
      * primera crea la factura y las demás se suman a ella. Vuelve a la pantalla con la factura o el comprobante.
      */
-    public function guardar(Request $request, MedioPago $medioPago, EnvioMekano $mekano): Response
+    public function guardar(Request $request, MedioPago $medioPago, EnvioMekano $mekano, RetroventasService $retroventas, Permisos $permisos): Response
     {
         $post = $request->request;
         if ($post->count() === 0) {
@@ -198,6 +197,12 @@ class RenovacionesController extends Controller
                 $this->sesion->flash('error', $fecha === null
                     ? FechaOperacion::aviso($this->sesion)
                     : 'No hay contratos para renovar.');
+
+                return Respuestas::redirigir($ruta);
+            }
+            if (! $retroventas->permitidos(array_map(fn (int $i): mixed => $post->get('numContrato_'.$i), range(1, $tope)), [1 => [9], 3 => [10], 4 => [11]], $permisos)) {
+                DB::commit();
+                $this->sesion->flash('error', 'Su usuario no puede renovar ese tipo de contrato. No se registró ningún cambio.');
 
                 return Respuestas::redirigir($ruta);
             }

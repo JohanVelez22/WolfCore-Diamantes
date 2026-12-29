@@ -67,7 +67,7 @@ const compra = () => {
         compra_feculpago,compra_valorico,compra_valactual,compra_valpro,compra_valabon,compra_valsal,compra_fechaorig,compra_tipo,fk_tipo_compra,fk_estado_compra)
         select 13, u.usuario_id, a.avaluador_id, p.persona_id, 1 + (select coalesce(max(compra_compra), 70000) from dipei.compra where fk_tipo_compra=2 and fk_negocio=13), 0, current_date - 30, 0,
         current_date - 30, current_date - 30, 350000, 350000, 0, 0, 520000, current_date - 30, 'C', 2, 3
-        from (select usuario_id from dipei.usuario where usuario_usuario='prueba.jefe') u, (select min(avaluador_id) avaluador_id from dipei.avaluador) a, (select min(persona_id) persona_id from dipei.persona where persona_id >= 900000) p
+        from (select usuario_id from dipei.usuario where usuario_usuario='prueba.jefe') u, (select min(avaluador_id) avaluador_id from dipei.avaluador) a, (select min(persona_id) persona_id from dipei.persona where persona_id >= 900000 or persona_cedula::text = '99000001') p
         returning compra_id||'|'||compra_compra`)
         .split('\n')[0]
         .split('|');
@@ -150,7 +150,7 @@ const compra = () => {
             return /error_fecha/.test(t) ? 'no' : /cambiar_fecha/.test(t) ? 'si' : x.status + t.slice(0, 200);
         }, [dias(n), ficha]);
     };
-    const sinAmpliaciones = () => sql("update dipei.dias_atras_ampliacion set retira_fecha=now(), fk_usuario_retira=fk_usuario_otorga where retira_fecha is null");
+    const sinAmpliaciones = () => sql("select dipei.fn_dias_atras_quitar((select usuario_id from dipei.usuario where usuario_usuario='prueba.admin'), ampliacion_id) from dipei.dias_atras_ampliacion where retira_fecha is null");
     sinAmpliaciones();
     if (CI) {
         // La misma sesión sirve en CodeIgniter: mismas reglas, sin pantallas nuevas

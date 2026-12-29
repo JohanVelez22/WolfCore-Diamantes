@@ -15,6 +15,7 @@ use App\Support\Respuestas;
 use Closure;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -28,7 +29,10 @@ class SeguimientoRematesController extends Controller
     /** Permiso para ver los informes de todas las sedes juntas: el de Gerencia. */
     private const PERMISO_SEDES = 110;
 
+    /** Compran los artículos rematados: quien usa Compras Vencidas Almacén (35) y quien tiene el permiso propio (170, WCD-REQ-015). */
     private const PERMISO_ALMACEN = 35;
+
+    private const PERMISO_COMPRAR = 170;
 
     public function __construct(private ActasRemateService $actas, private SesionCi $sesion, private Permisos $permisos, private CentroRematesService $remates) {}
 
@@ -47,7 +51,7 @@ class SeguimientoRematesController extends Controller
         [$desde, $hasta] = $this->rango($request, '-6 months');
         $acta = $this->entero($request->query('acta')) ?: null;
 
-        return $this->vista('articulos', 'Artículos Rematados', 164, fn (): array => ['articulos' => $this->actas->articulos($this->negocio(), $desde, $hasta, $acta), 'desde' => $desde, 'hasta' => $hasta, 'acta' => $acta, 'puedeComprar' => $this->permisos->tiene(self::PERMISO_ALMACEN)]);
+        return $this->vista('articulos', 'Artículos Rematados', 164, fn (): array => ['articulos' => $this->actas->articulos($this->negocio(), $desde, $hasta, $acta), 'desde' => $desde, 'hasta' => $hasta, 'acta' => $acta, 'puedeComprar' => $this->permisos->tiene(self::PERMISO_ALMACEN) || $this->permisos->tiene(self::PERMISO_COMPRAR)]);
     }
 
     public function historial(): Response
@@ -75,7 +79,7 @@ class SeguimientoRematesController extends Controller
         };
     }
 
-    /** POST: articulo[] marcados, precio[<articulo>], juntos=1|0 y acta (para volver). Compra aparte del remate; exige el permiso 35. */
+    /** POST: articulo[] marcados, precio[<articulo>], juntos=1|0 y acta (para volver). Compra aparte del remate; exige el permiso 35 o el 170. */
     public function comprar(Request $request, ImagenesService $imagenes): Response
     {
         $acta = $this->entero($request->post('acta'));
@@ -120,7 +124,7 @@ class SeguimientoRematesController extends Controller
     public function motivo(Request $request): Response
     {
         return $this->operar('remates_configuracion', function () use ($request): string {
-            $this->actas->guardarMotivo($this->texto($request, 'codigo', 8), $this->usuario(), $this->texto($request, 'nombre'), $this->texto($request, 'texto', 400), $this->texto($request, 'activo') === '1', $this->texto($request, 'bloquea') === '1', $this->texto($request, 'pide_fecha') === '1');
+            $this->actas->guardarMotivo($this->texto($request, 'codigo', 8), $this->usuario(), Str::squish($this->texto($request, 'nombre')), $this->texto($request, 'texto', 400), $this->texto($request, 'activo') === '1', $this->texto($request, 'bloquea') === '1', $this->texto($request, 'pide_fecha') === '1');
 
             return 'Motivo guardado.';
         });

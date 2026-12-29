@@ -5,8 +5,8 @@
 	$permisos = app(\App\Support\Permisos::class);
 	$negocioActual = (string) $sesion->get('negocioId');
 	$sedes = (array) $sesion->get('negocios', []);
-	$puedeRenovar = $permisos->tiene([1 => 9, 3 => 10, 4 => 11][$tipo_compra]) || $permisos->tiene(9);
-	$puedeRetirar = $permisos->tiene([1 => 13, 3 => 14, 4 => 15][$tipo_compra]) || $permisos->tiene(9);
+	$puedeRenovar = $permisos->tiene([1 => 9, 3 => 10, 4 => 11][$tipo_compra]);
+	$puedeRetirar = $permisos->tiene([1 => 13, 3 => 14, 4 => 15][$tipo_compra]);
 @endphp
 <style nonce="{!! csp_nonce() !!}">
 	.cf { font-size: 1.125rem; line-height: 1.5; margin-bottom: 20px; }
@@ -17,7 +17,7 @@
 	#cfContrato { scroll-margin-top: 150px; }
 	.cf-buscar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 	.cf-buscar input[type="search"] { flex: 2 1 340px; min-height: 56px; font-size: 1.25rem; }
-	.cf-buscar select.form-control { flex: 1 1 260px; min-width: 0; max-width: 100%; min-height: 56px; font-size: 1.125rem; text-overflow: ellipsis; }
+	.cf-buscar select.form-control { flex: 0 1 auto; width: auto; min-width: 0; max-width: 100%; min-height: 56px; font-size: 1.125rem; text-overflow: ellipsis; }
 	.cf-abiertos { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin: 8px 0 0; cursor: pointer; }
 	.cf-abiertos input { width: 24px; height: 24px; }
 	.cf .cf-boton { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 10px 20px; font-size: 1.125rem; font-weight: 700; white-space: normal; }
@@ -150,7 +150,7 @@
 			var c = r.contrato, propio = sedeElegida() === propia;
 			var hijos = [crear('div', { class: 'cf-cabeza' }, [crear('h2', {}, 'Contrato ' + c.numero + ' · ' + c.cliente), crear('span', { class: 'cf-estado', 'data-estado': c.estado_id }, c.estado)]),
 				datos('', [['Cédula', c.cedula], ['Teléfono', c.telefono], ['Dirección', c.direccion], ['Avaluador', c.avaluador]]),
-				datos('cf-cifras', [['Capital', pesos(c.capital)], ['Interés de un mes', pesos(c.valor_mes) + ' (' + c.porcentaje.toLocaleString('es-CO') + ' %)'], ['Fecha del contrato', fecha(c.fecha)], ['Vence', fecha(c.vence)]]
+				datos('cf-cifras', [['Capital', pesos(c.capital)], ['Interés de un mes', pesos(c.valor_mes) + ' (' + c.porcentaje.toLocaleString('es-CO') + '\u00a0%)'], ['Fecha del contrato', fecha(c.fecha)], ['Vence', fecha(c.vence)]]
 					.concat(c.original !== c.capital || r.situacion ? [['Capital original', pesos(r.historial[r.historial.length - 1].valor)]] : []))];
 			if (!c.abierto) {
 				hijos.push(crear('p', { class: 'cf-debe cf-bien' }, 'Este contrato está ' + c.estado.toLowerCase().replace(/ada$/, 'ado') + '. No tiene meses por pagar.'));

@@ -44,7 +44,7 @@ ALTER TABLE dipei.compra ADD CONSTRAINT fk_compra_origen FOREIGN KEY (fk_compra_
 
 UPDATE dipei.menu SET menu_estado = false WHERE menu_id BETWEEN 159 AND 167;
 -- Los permisos también se retiran: sin esto, quien sepa la dirección de la pantalla seguiría entrando
-UPDATE dipei.perfil SET perfil_control = overlay(perfil_control PLACING repeat('0', LEAST(length(perfil_control), 169) - 158) FROM 159 FOR LEAST(length(perfil_control), 169) - 158)
+UPDATE dipei.perfil SET perfil_control = overlay(perfil_control PLACING repeat('0', LEAST(length(perfil_control), 170) - 158) FROM 159 FOR LEAST(length(perfil_control), 170) - 158)
  WHERE length(perfil_control) >= 159;
 
 COMMIT;

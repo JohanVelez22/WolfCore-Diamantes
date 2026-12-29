@@ -4,7 +4,7 @@
 |---|---|
 | Estado | Verificado en Diamantes (laboratorio, copia anonimizada `diamond_app_prueba`) · sin activar en Nginx |
 | Riesgo | Crítico (cobra intereses, factura el sobrecosto y mueve el vencimiento) |
-| Permisos | 9 contratos, 10 mayores, 11 vehículos; botón Renovar de Consultas: el del tipo o 9 + consulta del tipo (52, 53, 54) |
+| Permisos | 9 contratos, 10 mayores, 11 vehículos; botón Renovar de Consultas y guardar: el del tipo guardado del contrato (WCD-SEC-018) |
 
 ## 1. Origen (CodeIgniter, solo referencia: Proyectodiamantes 3.9.0)
 
@@ -193,7 +193,7 @@ Pruebas: `tests/Interfaz/renovar_en_remate.cjs` (los dos diseños) y `tests/Feat
 
 * El resultado que sale antes de cobrar se quita al cambiar sucursal, fecha, meses o contratos. Vuelve cuando la base responde por toda la lista, en el mismo orden y con los mismos meses; si no, dice que no se pudo verificar.
 * En el asistente, al cambiar la fecha de pago se quitan los botones de meses hasta tener la cuenta nueva. Si la consulta falla, no queda nada para pulsar.
-* Las fechas en que un contrato puede volver a remate se presentan como estimadas: la decisión es de la gerencia y la pregunta 073 sigue abierta.
+* Las fechas en que un contrato puede volver a remate se presentan como estimadas: cambian si el cliente vuelve a pagar, y la decisión es de la gerencia.
 * Pruebas: `tests/Interfaz/resumen_renovacion.cjs`, `renovacion_fecha.cjs` y, para el contrato del día 31 con abono, `cinco_articulos_y_dia31.cjs`.
 
 ## Pruebas de secuencias y de simultaneidad (2026-12-29)

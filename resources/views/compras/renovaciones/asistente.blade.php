@@ -7,7 +7,7 @@
 	.rn h3 { font-size: 1.1875rem; font-weight: 700; margin: 20px 0 10px; }
 	.rn-caja { padding: 18px 20px; margin-bottom: 16px; border: 1px solid var(--dl-borde, #c5d0dc); border-radius: 14px; background: var(--dl-superficie-solida, #fff); color: var(--dl-texto, #172b3a); }
 	.rn-buscar { display: flex; flex-wrap: wrap; gap: 12px; }
-	.rn-buscar select.form-control { flex: 1 1 260px; min-width: 0; max-width: 100%; min-height: 56px; text-overflow: ellipsis; }
+	.rn-buscar select.form-control { flex: 0 1 auto; width: auto; min-width: 0; max-width: 100%; min-height: 56px; text-overflow: ellipsis; }
 	#rnContrato, #rnAviso { scroll-margin-top: 150px; }
 	.rn-buscar input { flex: 2 1 340px; min-width: 0; min-height: 56px; font-size: 1.25rem; }
 	.rn .rn-boton { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 10px 20px; font-size: 1.125rem; font-weight: 700; white-space: normal; }
@@ -180,7 +180,7 @@
 			var hoy = c.situacion;
 			var hijos = [crear('h2', {}, ['Contrato ' + c.numero + ' · ' + c.cliente, hoy ? crear('span', { class: 'rn-estado', 'data-e': hoy.estado_antes }, hoy.estado_antes_nombre) : '']),
 				datos('rn-cliente', [['Cédula', c.cedula], ['Teléfono', c.telefono], ['Artículos', c.articulos], ['Estado', c.estado]]),
-				datos('', [['Capital', pesos(c.capital)], ['Interés de un mes', pesos(c.valor_mes) + ' (' + c.porcentaje.toLocaleString('es-CO') + ' %)'], ['Fecha del contrato', fecha(c.fecha)], ['Vence', fecha(c.vence)]]),
+				datos('', [['Capital', pesos(c.capital)], ['Interés de un mes', pesos(c.valor_mes) + ' (' + c.porcentaje.toLocaleString('es-CO') + '\u00a0%)'], ['Fecha del contrato', fecha(c.fecha)], ['Vence', fecha(c.vence)]]),
 				//Los mismos nombres de la pantalla de siempre (WCD-UX-022)
 				datos('rn-cuenta', [['Meses transcurridos', String(c.meses)], ['Renovaciones pagadas', pesos(c.pagado)], ['Renovaciones por pagar', pesos(Math.max(0, c.debe))], ['Total si retira hoy', pesos(c.capital + Math.max(0, c.debe))]])];
 			if (!actual.renovable) {
