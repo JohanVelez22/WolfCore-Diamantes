@@ -69,7 +69,7 @@ const uno = (q) => L.sql(q).split('\n')[0];
         ver('y la historia, en orden: entró y con el pago salió', [ficha.linea.slice(-2)[0].que, ficha.linea.slice(-1).some((l) => /Debía 5 y quedó debiendo 4, con plazo hasta el .* salió de remate/.test(l.detalle))], ['Entró a remate', true]);
         await fila().getByRole('button', { name: 'Comparar' }).click();
         await p.waitForSelector('#rmVComparar .rm-linea');
-        ver('en pantalla se lee igual', /Meses hábiles\s*4, hasta el/.test(await p.locator('#rmVComparar').innerText()));
+        ver('en pantalla se lee igual', /Meses hábiles\s*4, estimado hasta el/.test(await p.locator('#rmVComparar').innerText()));
         await foto('3-ficha-despues-de-pagar');
         await p.locator('#rmVComparar .rm-linea').scrollIntoViewIfNeeded();
         await p.locator('#rmVComparar .rm-linea li').last().scrollIntoViewIfNeeded();

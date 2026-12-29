@@ -41,27 +41,35 @@
 	let btnAbrirCamara = document.getElementById("btnAbrirCamara");
 	let contenedorFotos = document.getElementById("contenedorFotos");
 	let stream = null;
+	let solicitudCamara = 0; // la que vale: una respuesta anterior o ya cancelada se apaga (WCD-FIX-039)
 	let fotos = [];
 
-	function abrirCamara() {
+	async function abrirCamara() {
+		if (btnAbrirCamara.disabled || stream) { return; }
 		// Sin conexión segura (https o el propio equipo) el navegador no ofrece la cámara (WCD-UX-028)
 		if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
 			camaraNoDisponible({ name: 'NotSupportedError' });
 			return;
 		}
-		navigator.mediaDevices.getUserMedia({ video: true })
-			.then(mediaStream => {
-				stream = mediaStream;
-				video.srcObject = stream;
-				video.style.display = "block";
-				btnCapturar.style.display = "block";
-				btnCerrarCamara.style.display = "block";
-				btnAbrirCamara.style.display = "none";
-			})
-			.catch(error => {
-				console.error("Error al acceder a la cámara:", error);
-				camaraNoDisponible(error);
-			});
+		const solicitud = ++solicitudCamara;
+		btnAbrirCamara.disabled = true;
+		btnCerrarCamara.style.display = "block";
+		try {
+			const captura = await navigator.mediaDevices.getUserMedia({ video: true });
+			if (solicitud !== solicitudCamara) {
+				captura.getTracks().forEach(track => track.stop());
+				return;
+			}
+			stream = captura;
+			video.srcObject = stream;
+			video.style.display = "block";
+			btnCapturar.style.display = "block";
+			btnAbrirCamara.style.display = "none";
+		} catch (error) {
+			if (solicitud !== solicitudCamara) { return; }
+			cerrarCamara();
+			camaraNoDisponible(error);
+		}
 	}
 
 	function motivoCamara(error) {
@@ -79,16 +87,20 @@
 	}
 
 	function cerrarCamara() {
+		++solicitudCamara;
+		btnAbrirCamara.disabled = false;
 		if (stream) {
 			let tracks = stream.getTracks();
 			tracks.forEach(track => track.stop());
 			video.srcObject = null;
+			stream = null;
 		}
 		video.style.display = "none";
 		btnCapturar.style.display = "none";
 		btnCerrarCamara.style.display = "none";
 		btnAbrirCamara.style.display = "block";
 	}
+	window.addEventListener('pagehide', () => cerrarCamara());
 
 	function tomarFoto() {
 		if (fotos.length >= 3) {

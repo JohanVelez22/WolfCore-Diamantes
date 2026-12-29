@@ -19,6 +19,9 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 * WCD-QA-018 · Prueba de navegador de la orden del 28 de diciembre para Remates, en los dos diseños: `tests/Interfaz/cierre_remates.cjs`.
 * WCD-FIX-037 · Si falla el disco o el permiso de la carpeta de fotos, el contrato que ya se guardó se imprime igual y la pantalla avisa que solo faltan las fotos. Antes salía una página de error y parecía que no se había guardado.
 * WCD-FIX-038 · Modificar compras y Corregir datos son todo o nada: si se rechazan, tampoco cambian el cliente, el avaluador ni la observación. Antes esos datos quedaban cambiados, sin registro en el segundo caso (publicar con Proyectodiamantes).
+* WCD-FIX-039 · La cámara no se abre dos veces, se apaga si el permiso llega después de cancelar y al salir de la página. En los dos diseños y en las dos aplicaciones (caso de Codex; publicar con Proyectodiamantes).
+* WCD-FIX-041 · Renovaciones quita la cuenta anterior al cambiar sucursal, fecha, meses o contratos, y solo la vuelve a mostrar con la lista completa. El asistente tampoco deja pulsar los meses de otra fecha. Las fechas de remate se presentan como estimadas (en parte de Codex).
+* WCD-QA-017 · Pruebas de la orden del 29 de diciembre: cinco artículos con foto, contrato del día 31 con abono y cambio de fecha. `e2e_operaciones.php` crea sus propios datos y dice qué archivo SQL le falta a la base.
 * WCD-UX-029 · El nombre largo de un cliente que no cabe en su campo, en celular con letra grande, se lee completo debajo (cambio en Proyectodiamantes).
 * WCD-QA-016 · Una prueba de seguridad fallaba sin motivo si la instancia estaba configurada con la depuración encendida. El programa no cambia.
 * WCD-UX-028 · Si la cámara no abre, la pantalla dice por qué (sin permiso, no hay, ocupada o el navegador no la ofrece) y deja seguir. En los dos diseños.

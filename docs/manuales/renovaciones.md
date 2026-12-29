@@ -12,6 +12,13 @@ Para la cajera y la gerente. Describe el diseño nuevo. Todo se practica primero
 6. Elige **efectivo**, **banco** o **mixto**. En mixto, las dos partes deben sumar el total.
 7. Pulsa **Revisar y renovar**, lee el resumen y confirma. Se abre el comprobante.
 
+## Revisar antes de cobrar
+
+* Debajo de la lista sale cómo queda cada contrato: meses que debía, que paga y que quedan. Comprueba que estén todos.
+* Si cambias la sucursal, la fecha, los meses o los contratos, esa cuenta desaparece un momento y vuelve con los datos nuevos. No cobres mientras no la veas.
+* Si dice «No se pudo verificar la lista completa», revisa la sucursal, la fecha y los meses.
+* La fecha de remate que aparece es una estimación, no una orden: la decisión es de la gerencia.
+
 ## Cuánto paga
 
 El interés de un mes es el capital por el porcentaje del contrato.

@@ -335,7 +335,7 @@
 			aviso.textContent = 'Buscando…';
 			//Al buscar otro contrato, el anterior deja de verse: así no se renueva el que no es
 			var mia = ++vuelta;
-			actual = null;
+			actual = null; porFecha = '';
 			resultados.hidden = true;
 			pintar();
 			pedir('renovacion_buscar', { q: texto }).then(function (r) {
@@ -356,7 +356,16 @@
 		});
 		var pedido = '';
 		$('#compra_compra').on('change', function () { pedido = this.value; if (pedido) { liquidar(pedido, true); } });
-		$('#fechaProrroga').on('change', function () { if (actual) { liquidar(actual.contrato.numero, false); } });
+		//Con otra fecha cambian los meses que debe: lo anterior se quita y vuelve con la cuenta nueva (WCD-FIX-041)
+		var porFecha = '';
+		$('#fechaProrroga').on('change', function () {
+			if (actual) { porFecha = actual.contrato.numero; }
+			if (!porFecha || (porId('compra_compra').value && String(porId('compra_compra').value) !== String(porFecha))) { return; }
+			actual = null;
+			pintar();
+			aviso.textContent = 'Calculando con la fecha nueva…';
+			liquidar(porFecha, false);
+		});
 		//Una operación es de una sola sucursal: con contratos en la lista no se cambia
 		if (sede) {
 			var elegida = sede.value, copia = porId('rnSede');
@@ -373,7 +382,7 @@
 				}
 				elegida = copia.value = sede.value;
 				vuelta++; //Lo que venga en camino es de la otra sucursal
-				actual = null; resultados.hidden = true; aviso.textContent = '';
+				actual = null; porFecha = ''; resultados.hidden = true; aviso.textContent = '';
 				pintar();
 			}, true);
 		}

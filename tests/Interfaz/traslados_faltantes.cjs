@@ -79,6 +79,11 @@ const compra = (descripcion, sede = 13, numero = null) => {
 };
 
 (async () => {
+    // Clientes ficticios propios: en una copia limpia no hay ninguno de prueba. El segundo es el que compra y separa
+    sql(`insert into dipei.persona (persona_id, persona_cedula, persona_nombre, persona_apellido, fk_ciudad, persona_direccion, persona_telefono, persona_email)
+        select 900000, '99019900000', 'CLIENTE', 'TRASLADOS', 66001, 'CALLE 1', '3001234567', 'cliente@prueba.local' where not exists (select 1 from dipei.persona where persona_id >= 900000)`);
+    sql(`insert into dipei.persona (persona_cedula, persona_nombre, persona_apellido, fk_ciudad, persona_direccion, persona_telefono, persona_email)
+        select '990000123', 'CLIENTE', 'COMPRADOR', 66001, 'CALLE 1', '3000000000', 'cliente@ejemplo.test' where not exists (select 1 from dipei.persona where persona_cedula = '990000123')`);
     const jefe = await entrar('prueba.jefe'),
         admin = await entrar('prueba.admin'),
         otra = await entrar('prueba.oficina');
