@@ -267,6 +267,9 @@ html.wc-ui #rnContrato:focus-visible, html.wc-ui #cfContrato:focus-visible { out
 body.wc-nueva:has(#cfContrato) .content-wrapper { padding-bottom: 3.5rem; }
 /* «Buscar en el menú» se cortaba detrás de la tecla «/» */
 .wc-nueva .dl-menu-buscar > .dl-kbd { display: none; }
+/* Letra extragrande: las palabras largas del menú caben enteras y la tecla no tapa el buscador (WCD-UX-033) */
+html[data-wc-letra="extragrande"] body.wc-nueva .aside-container li > a > span { font-size: 16.5px !important; letter-spacing: 0 !important; }
+@media (max-width: 1599.98px) { html[data-wc-letra="extragrande"] .wc-nueva .dl-barra .dl-buscar .dl-kbd { display: none !important; } }
 .wc-nueva .dl-menu-buscar .dl-menu-buscar-campo { padding-right: .35rem; font-size: .8125rem; }
 </style>
 <script nonce="{{ csp_nonce() }}">

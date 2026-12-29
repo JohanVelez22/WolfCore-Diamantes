@@ -298,6 +298,8 @@ const articulos = () => {
                     if (estado === 'contrato') await mostrar(url);
                     anterior = letra;
                 }
+                // Con el menú cerrado, el cursor encima de un ícono abre su submenú con un fondo: se deja en el borde derecho
+                await p.mouse.move(Math.round(w / z) - 3, 3);
                 await p.evaluate((c) => document.body.classList.toggle('aside-collapsed', c), cerrado);
                 await p.waitForTimeout(220);
                 const r = await p.evaluate(medir, { alto: nueva ? 44 : 0 });
