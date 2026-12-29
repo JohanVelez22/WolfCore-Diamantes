@@ -85,7 +85,7 @@
 								<input type="number" class="form-control" id="etSaltar" name="saltar" min="0" max="51" value="0" title="Etiquetas ya usadas al inicio de la hoja"></div>
 							<div class="col-md-3 mb-2"><button type="submit" class="btn btn-primary w-100" id="btnEtiquetas" disabled><i class="fa fa-print" aria-hidden="true"></i> Imprimir etiquetas</button></div>
 						</div>
-						<small class="text-muted">El código es el número de la compra (el mismo que se busca en Venta). Máximo 300 etiquetas por impresión.</small>
+						<small class="text-muted">El código QR identifica el artículo exacto: sirve en Contar con QR, en Venta, en Separar y con la cámara del celular. El código de barras lleva solo el número de la compra. Máximo 300 etiquetas por impresión.</small>
 						<div id="etIds"></div>
 					</div>
 				</form>

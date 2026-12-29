@@ -41,7 +41,7 @@
 			@endif
 
 			@if ($s->conteo === null)
-			<p class="ds-vacio"><i class="fa fa-clipboard-list" aria-hidden="true"></i> {{ $s->sede }} todavía no tiene un conteo cerrado. Los conteos se hacen desde la aplicación del celular.</p>
+			<p class="ds-vacio"><i class="fa fa-clipboard-list" aria-hidden="true"></i> {{ $s->sede }} todavía no tiene un conteo cerrado. Los conteos se hacen en @if (tiene_permiso(171))<a href="{{ base_url('conteo_qr') }}">Contar con QR</a>@else Contar con QR @endif, leyendo las etiquetas.</p>
 			@else
 			<p>Último conteo de <strong>{{ $s->sede }}</strong>: N.º {{ $s->conteo }}@if ($s->fecha), cerrado el <strong>{{ $s->fecha }}</strong>@endif, con {{ number_format((float) $s->articulos, 0, ',', '.') }} artículos y contratos.</p>
 			@if ($s->toca)

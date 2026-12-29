@@ -29,7 +29,7 @@ Decisiones:
 
 Pantalla: Informes › Inventario › Artículos que Faltan (`faltantes_inventario`, permiso 158; lo recibe quien ya ve los conteos).
 
-* Lo que no apareció en el **último conteo cerrado** de cada sede queda «Por explicar». Los conteos se siguen haciendo igual, desde la aplicación del celular.
+* Lo que no apareció en el **último conteo cerrado** de cada sede queda «Por explicar». Los conteos se hacen en Contar con QR (ficha [9](9-conteo-qr.md)).
 * La oficina o la sede anotan lo que van averiguando. **Solo un administrador** escribe la explicación final: qué pasó, quién lo explicó y el detalle. También puede volver a abrirlo.
 * No bloquea, no saca el artículo del inventario y no le cobra a nadie. Si hay que darlo de baja, se pide en Dar de Baja con su aprobación.
 * Si el conteo siguiente lo encuentra, deja de estar pendiente. La historia no se borra.

@@ -7,6 +7,7 @@ use App\Services\ConsultaQr\VistaClienteService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Qr\Metodos;
 use App\Support\Respuestas;
+use App\Support\UbicacionArticulo;
 use DateTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -27,7 +28,10 @@ class InfoContratoController extends Controller
         '4' => 'consulta_compras_vehiculos', '5' => 'consulta_compras_almacen_mayores',
     ];
 
-    public function __construct(private SesionCi $sesion, private VistaClienteService $vistaCliente) {}
+    /** Sesión: compra de la etiqueta leída sin haber entrado. La abre IngresoController al entrar. */
+    public const PENDIENTE = 'qr_pendiente';
+
+    public function __construct(private SesionCi $sesion, private VistaClienteService $vistaCliente, private UbicacionArticulo $ubicacion) {}
 
     /**
      * GET consulta_vista_cliente: un usuario con sesión del mismo negocio va directo a la Consulta del contrato
@@ -48,23 +52,31 @@ class InfoContratoController extends Controller
     }
 
     /**
-     * GET i?c=compra_id (QR de la etiqueta): con sesión del mismo negocio abre la Consulta del tipo de compra; si
-     * no, vuelve al inicio. Un tipo sin pantalla deja solo el encabezado, como el original.
+     * GET i?c=compra_id (QR de la etiqueta): con sesión de la sede donde está el artículo abre la Consulta del tipo de
+     * compra. Sin sesión (WCD-REQ-017) guarda la compra para abrirla al entrar; de otra sede lo avisa. En los dos casos
+     * vuelve al inicio, como el original. Un tipo sin pantalla deja solo el encabezado.
      */
     public function etiqueta(Request $request): Response
     {
         $get = $this->recibirQr($request);
         $c = (string) ($get['c'] ?? '');
         $compraId = ctype_digit($c) ? (int) $c : null;
-        if (! empty($compraId) && $this->sesion->get('key')) {
+        if (! empty($compraId) && strlen($c) <= 9) {
+            if (! $this->sesion->get('key')) {
+                $this->sesion->put(self::PENDIENTE, $compraId);
+
+                return Respuestas::redirigir('');
+            }
+            $negocio = (int) $this->sesion->get('negocioId');
             $compra = $this->vistaCliente->tipoCompra($compraId);
-            if ($this->sesion->get('negocioId') == $compra?->id_negocio) {
-                $tipo = (string) $compra?->tipo_compra;
+            if ($compra !== null && $this->ubicacion->dueno($compraId, $negocio) === (int) $compra->id_negocio) {
+                $tipo = (string) $compra->tipo_compra;
 
                 return isset(self::CONSULTA_POR_TIPO[$tipo])
                     ? Respuestas::redirigir(self::CONSULTA_POR_TIPO[$tipo].'?numero='.$compra->id_contrato)
                     : $this->pagina(['soloCabecera' => true]);
             }
+            $this->sesion->flash('error', $compra === null ? 'Esa etiqueta no corresponde a ningún artículo del programa.' : 'Ese artículo no está en la sede con la que entró. Cambie de sede para consultarlo.');
         }
 
         return Respuestas::redirigir('');

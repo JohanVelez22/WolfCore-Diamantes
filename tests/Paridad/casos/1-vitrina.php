@@ -7,7 +7,8 @@ $sinTiempo = ['normalizar' => ['#"ms":[0-9.eE+-]+#' => '"ms":0']];
 $datos = fn (array $q): array => ['ruta' => 'vitrina_datos', 'ajax' => true, 'datos' => $q] + $sinTiempo;
 
 return [
-    'pantalla' => ['ruta' => 'vitrina'],
+    // D-24: el QR de la etiqueta lleva la dirección del artículo y el texto de ayuda lo explica (WCD-REQ-017)
+    'pantalla' => ['ruta' => 'vitrina', 'normalizar' => ['#<small class="text-muted">El código .*? Máximo 300 etiquetas por impresión\.</small>#' => '']],
     'pantalla_cajero_negado' => ['ruta' => 'vitrina', 'usuario' => 'cajero_vitrina'],
     'pantalla_sin_sesion' => ['ruta' => 'vitrina', 'usuario' => 'ninguno'],
     'disponible' => $datos([]),

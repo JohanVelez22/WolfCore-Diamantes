@@ -15,6 +15,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ### Reglas del dueño
 
+* WCD-REQ-017 · Vuelve el QR del almacén. En Contar con QR se lee la etiqueta de cada artículo con el celular o con un lector y al cerrar queda lo que falta; reemplaza la aplicación del celular, que dejó de usarse en 2022. La etiqueta también llena Venta y Separar, y el QR de Vitrina identifica el artículo exacto (aplicar `2026-12_conteo_qr.sql` y publicar con Proyectodiamantes).
 * WCD-QA-023 · Las pruebas de operaciones simultáneas esperan a que todos los procesos estén listos, así no fallan en un equipo lento (`sedes_concurrencia.php` e `integridad_concurrencia.php`). El programa no cambia.
 * WCD-FIX-044 · El programa actual toma las fotos de los vencidos de su propio contrato, igual que WCD-FIX-042 (publicar con Proyectodiamantes).
 * WCD-UX-033 · Revisión visual final: con letra extragrande, las tablas de Remates pasan a fichas, las palabras del menú caben enteras y la barra de confirmar no tapa el celular; las listas desplegables muestran completo el texto elegido, en varios renglones si hace falta («Primero Seleccione el Grupo», el nombre de la sucursal); «Buscar en el menú» se lee entero y el porcentaje no se separa de su número. La prueba visual revisa ahora también las listas y las seis pantallas de Remates (publicar con Proyectodiamantes).

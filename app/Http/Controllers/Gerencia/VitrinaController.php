@@ -75,7 +75,8 @@ class VitrinaController extends Controller
         $articulos = [];
         foreach ($this->vitrina->paraEtiquetas((int) $this->sesion->get('negocioId'), $ids) as $a) {
             $articulos[] = ['codigo' => (string) $a->codigo, 'descripcion' => (string) $a->descripcion, 'peso' => (float) $a->peso,
-                'kilataje' => (string) $a->kilataje, 'precio' => (float) $a->precio];
+                'kilataje' => (string) $a->kilataje, 'precio' => (float) $a->precio,
+                'qr' => base_url('i?c=').$a->compra_id]; // WCD-REQ-017: la misma dirección de la etiqueta individual; el número se repite entre sedes
         }
         if (! $articulos) {
             $this->sesion->flash('error', 'Elija al menos un artículo para imprimir etiquetas.');

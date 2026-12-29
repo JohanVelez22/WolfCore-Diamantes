@@ -84,7 +84,7 @@ class GerenciaEscriturasTest extends TestCase
         {
             public function paraEtiquetas(int $negocio, array $ids): array
             {
-                return in_array('7', $ids, true) ? [(object) ['codigo' => '7203', 'descripcion' => 'ANILLO D\'ORO', 'peso' => '3.5', 'kilataje' => '18K', 'precio' => '450000']] : [];
+                return in_array('7', $ids, true) ? [(object) ['compra_id' => '7', 'codigo' => '7203', 'descripcion' => 'ANILLO D\'ORO', 'peso' => '3.5', 'kilataje' => '18K', 'precio' => '450000']] : [];
             }
         });
         $r = $this->conSesion([117])->post('/vitrina_etiquetas', ['csrf_diamond' => 'ficha', 'ids' => ['7'], 'formato' => 'qr', 'plantilla' => 'carta_4x13']);
