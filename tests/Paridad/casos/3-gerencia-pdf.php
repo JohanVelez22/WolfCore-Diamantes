@@ -17,7 +17,8 @@ return [
     'resumen_cajero_negado' => ['ruta' => 'gerencia_pdf', 'usuario' => 'cajero_pdf_gerencia'],
     'resumen_por_post' => ['metodo' => 'POST', 'ruta' => 'gerencia_pdf'],
     'etiquetas_code128' => $etiquetas(['ids' => $ids], 'etq_code128'),
-    'etiquetas_qr_chica' => $etiquetas(['ids' => $ids, 'formato' => 'qr', 'plantilla' => 'carta_4x13', 'saltar' => '5'], 'etq_qr'),
+    // D-24: el QR de Laravel lleva la dirección del artículo y el PDF no puede ser igual. Se lee en tests/Interfaz/conteo_qr.cjs
+    // 'etiquetas_qr_chica' => $etiquetas(['ids' => $ids, 'formato' => 'qr', 'plantilla' => 'carta_4x13', 'saltar' => '5'], 'etq_qr'),
     'etiquetas_chica_barras' => $etiquetas(['ids' => $ids, 'plantilla' => 'carta_4x13', 'saltar' => '999'], 'etq_chica'),
     'etiquetas_plantilla_rara' => $etiquetas(['ids' => $ids, 'plantilla' => 'otra', 'saltar' => '-3', 'formato' => 'QR'], 'etq_rara'),
     'etiquetas_saltar_arreglo' => $etiquetas(['ids' => $ids, 'saltar' => ['2']], 'etq_saltar'),

@@ -2,10 +2,12 @@
 
 namespace Tests\Feature\ConsultaQr;
 
+use App\Services\Acceso\IngresoService;
 use App\Services\ConsultaQr\VistaClienteService;
 use App\Support\CodeIgniter\SesionCi;
 use App\Support\Configuracion;
 use App\Support\Qr\Metodos;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -89,6 +91,62 @@ class InfoContratoTest extends TestCase
             ->assertSee('wa.me/3103702153', false);
     }
 
+    public function test_la_etiqueta_leida_sin_entrar_se_abre_despues_de_entrar(): void
+    {
+        $this->falso();
+        $this->app->instance(IngresoService::class, new class extends IngresoService
+        {
+            public function verificarUsuario(string $usuario, string $password, string $ip): ?string
+            {
+                return '25';
+            }
+
+            public function fallosRecientesIp(string $ip, int $minutos): int
+            {
+                return 0;
+            }
+
+            public function getUsuario(string $id): array
+            {
+                return [(object) (array_fill_keys(['usuario_admin', 'negocio_nombre', 'negocio_propietario', 'negocio_nit', 'negocio_direccion', 'negocio_telefono', 'usuario_control',
+                    'usuario_control_mayor', 'negocio_plazo', 'negocio_sobre', 'negocio_manual', 'negocio_factura', 'negocio_globus', 'fk_persona', 'cajero_invitado'], '')
+                    + ['usuario_id' => '25', 'usuario_usuario' => 'prueba', 'negocio_id' => '13', 'rango_fechas' => '0'])];
+            }
+
+            public function adquirirMenu(string $control): array
+            {
+                return [];
+            }
+        });
+
+        $this->get('/i?c=77&x=http://otro.com')->assertRedirect('http://wolfcore.test/');
+        $archivo = (string) (glob($this->carpeta.DIRECTORY_SEPARATOR.'ci_session_diamond*') ?: [''])[0];
+        $galletas = ['ci_session_diamond' => substr(basename($archivo), strlen('ci_session_diamond')), 'csrf_diamond' => 'ficha'];
+        $this->withUnencryptedCookies($galletas)->post('/iniciar_sesion', ['csrf_diamond' => 'ficha', 'usuario' => 'prueba', 'password' => 'x'])
+            ->assertRedirect('http://wolfcore.test/i?c=77');
+    }
+
+    public function test_la_etiqueta_abre_la_consulta_solo_en_la_sede_del_articulo(): void
+    {
+        $this->falso();
+
+        $this->conSesion('13')->get('/i?c=5')->assertRedirect('http://wolfcore.test/consulta_compras_almacen?numero=345');
+        $this->conSesion('14')->get('/i?c=5')->assertRedirect('http://wolfcore.test/');
+        $this->assertStringContainsString('Ese artículo no está en la sede', (string) file_get_contents($this->carpeta.DIRECTORY_SEPARATOR.'ci_session_diamond'.str_repeat('7', 32)));
+    }
+
+    private function conSesion(string $negocio): static
+    {
+        $this->app->forgetScopedInstances();
+        foreach (Route::getRoutes() as $ruta) {
+            $ruta->flushController();
+        }
+        file_put_contents($this->carpeta.DIRECTORY_SEPARATOR.'ci_session_diamond'.str_repeat('7', 32), SesionCi::codificar(
+            ['__ci_last_regenerate' => time(), 'usuarioId' => '25', 'negocioId' => $negocio, 'key' => md5('25'.'230916'.$negocio)]));
+
+        return $this->withUnencryptedCookies(['ci_session_diamond' => str_repeat('7', 32)]);
+    }
+
     private function enviarCedula(string $cedula): TestResponse
     {
         $datos = ['__ci_last_regenerate' => time(), 'compra_id' => 5, 'fechaUsuario' => '2026-12-21'];
@@ -121,6 +179,11 @@ class InfoContratoTest extends TestCase
             public function prorrogasFacturadas(int $compraId): array
             {
                 return [(object) ['factura_factura' => '77', 'prorroga_fecha' => '2026-11-15', 'prorroga_valor' => '5000.00', 'prorroga_meses' => '1']];
+            }
+
+            public function tipoCompra(int $compraId): ?\stdClass
+            {
+                return (object) ['tipo_compra' => '2', 'id_negocio' => '13', 'id_contrato' => '345', 'negocio_globus' => 'D13'];
             }
 
             public function negocioGlobus(?int $compraId): ?string

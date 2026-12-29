@@ -41,6 +41,7 @@
 											'required' => 'ok'
 										)) !!}
 @includeWhen(! empty($recibido), 'compras.recibido')
+@include('compras.leer_qr')
 									{!! form_input($Tipo_Compra = array(
 											'type'     => 'hidden',
 											'id'       => 'tipo_compra',

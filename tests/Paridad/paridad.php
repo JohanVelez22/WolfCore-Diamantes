@@ -129,6 +129,8 @@ function normalizar(string $html, array $bases): string
     foreach ($bases as $b) {
         $html = str_replace([$b, str_replace('/', '\/', $b)], ['BASE/', 'BASE\/'], $html);
     }
+    // D-24: «Leer QR» en Venta y Separar solo existe en Laravel
+    $html = preg_replace('#<!-- WCD-REQ-017 -->.*?<!-- /WCD-REQ-017 -->#s', '', $html);
     $html = preg_replace('/<!--.*?-->/s', '', $html);
     $html = preg_replace('/\{\{--.*?--\}\}/s', '', $html);
     $html = preg_replace('/nonce="[0-9a-f]{32}"/', 'nonce="N"', $html);

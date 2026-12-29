@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Acceso;
 
+use App\Http\Controllers\ConsultaQr\InfoContratoController;
 use App\Http\Controllers\Controller;
 use App\Services\Acceso\IngresoService;
 use App\Support\CodeIgniter\SesionCi;
@@ -60,13 +61,15 @@ class IngresoController extends Controller
             return Respuestas::redirigir('');
         }
 
+        $etiqueta = (int) $this->sesion->get(InfoContratoController::PENDIENTE);
         // Nuevo id al autenticarse (fijación de sesión) y sin datos de una sesión anterior
         $this->sesion->regenerar();
         $this->sesion->vaciar();
         $this->cargarSesion($filas[0], $mayor);
         $this->adquirirMenu();
 
-        return Respuestas::redirigir('dashboard');
+        // WCD-REQ-017: leyó una etiqueta con el celular antes de entrar
+        return Respuestas::redirigir($etiqueta > 0 ? 'i?c='.$etiqueta : 'dashboard');
     }
 
     public function salir(Request $request): Response

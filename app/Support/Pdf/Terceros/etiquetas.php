@@ -1,5 +1,5 @@
 <?php
-// Copia de application/helpers/etiquetas_helper.php (Proyectodiamantes 3.9.0). Único cambio: sin la guarda BASEPATH.
+// Copia de application/helpers/etiquetas_helper.php (Proyectodiamantes 3.9.0). Cambios: sin la guarda BASEPATH y el QR lleva $a['qr'] si llega (WCD-REQ-017).
 
 /*
  * Etiquetas de joyería en PDF (Gerencia > Vitrina, permiso 117): código de barras Code128 (B) o QR
@@ -149,7 +149,7 @@ if ( ! function_exists('etiquetas_pdf'))
 			//Código: QR a la izquierda o barras abajo
 			if ($formato === 'qr') {
 				$lado = $p['h'] - 2 * $pad;
-				etiqueta_qr($pdf, $a['codigo'], $x + $pad, $y + $pad, $lado);
+				etiqueta_qr($pdf, $a['qr'] ?? $a['codigo'], $x + $pad, $y + $pad, $lado);
 				$tx = $x + $pad + $lado + 1.5;
 				$tw = $p['w'] - ($tx - $x) - $pad;
 			} else {

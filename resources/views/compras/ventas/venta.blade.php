@@ -51,6 +51,7 @@
 											'required' => 'ok'
 										)) !!}
 @includeWhen(! empty($recibido), 'compras.recibido')
+@include('compras.leer_qr')
 									{!! form_input($IVA_Compra = array(
 											'type' => 'hidden',
 											'id'   => 'iva_compra',
