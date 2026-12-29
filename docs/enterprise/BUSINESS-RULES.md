@@ -112,6 +112,6 @@ Dadas por Alejandra. Aplican solo en el Centro de Remates (WCD-REQ-011); las pan
 | REM-04 | El contrato se remata completo. Los artículos se compran después, de a uno o juntos. |
 | REM-05 | Aplazar no cambia capital, intereses, vencimiento, caja ni inventario. |
 | 072 | **Respondida (28-dic-2026, dirección)**: renovar no reinicia los meses. Pagar al menos un mes saca el contrato de remate en la misma operación. Meses pendientes = debidos menos pagados; meses hábiles = pendientes. El capital no cambia. Hecho en WCD-REQ-012; detalle en `REGLAS_COMERCIALES_CONTRATOS_RENOVACIONES_REMATES.md`. |
-| 073 | **Por confirmar (propuesta del 29-dic-2026), opción B**: los meses hábiles bajan uno por mes y el contrato vuelve a consideración cuando se acaban y además debe cuatro meses. Debía cinco y paga uno el 10 de junio: 10 de octubre (WCD-REQ-014). |
-| 074 | **Por confirmar (propuesta del 29-dic-2026), opción A**: el administrador compra los artículos rematados. Tiene un permiso propio (170) que no abre «Compras Vencidas Almacén»; quien tiene el 35 sigue igual (WCD-REQ-015). |
-| 075 | **Por confirmar (propuesta del 29-dic-2026)**: el plazo termina en el día de referencia del contrato, no en el del pago (WCD-REQ-016). |
+| 073 | **Respondida (29-dic-2026, dirección), opción B**: los meses hábiles bajan uno por mes y el contrato vuelve a consideración cuando se acaban y además debe cuatro meses. Debía cinco y paga uno el 10 de junio: 10 de octubre (WCD-REQ-014). |
+| 074 | **Respondida (29-dic-2026, dirección), opción A**: el administrador compra los artículos rematados. Tiene un permiso propio (170) que no abre «Compras Vencidas Almacén»; quien tiene el 35 sigue igual (WCD-REQ-015). |
+| 075 | **Respondida (29-dic-2026, dirección)**: el plazo termina en el día de referencia del contrato, no en el del pago (WCD-REQ-016). |

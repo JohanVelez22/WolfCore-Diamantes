@@ -210,6 +210,6 @@ Comprar cada contrato rematado: en «Compras Vencidas Almacén» hay seis datos 
 
 ## Pendiente
 
-* Por confirmar por dirección: 073, 074 y 075, ya programadas (WCD-REQ-014 a 016).
+* Respondidas el 29 de diciembre: 073, 074 y 075 (WCD-REQ-014 a 016).
 * Mayores y vehículos: el Centro los lista y abre su retiro con el contrato escrito, uno por uno. La base no admite su retiro automático.
 * Pantallas en el laboratorio de Windows (falta copiar allí Proyectodiamantes), impresión en papel y prueba con usuarios de una sucursal.
