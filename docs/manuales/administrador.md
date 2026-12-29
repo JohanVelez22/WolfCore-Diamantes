@@ -42,6 +42,10 @@ Lectura propia: el perfil ADMINISTRADOR cubre administración y gerencia (Gerenc
 * Usuarios
 * Vencidos › Retroventas › Con Restricción V
 
+## Remates
+
+En **Operaciones › Remates** autorizas los aplazamientos, confirmas el remate y compras los artículos rematados, uno por uno o varios juntos. La compra queda con tu nombre, la fecha y el precio. Pasos: [Manual de Remates](remates.md).
+
 ## Gerencia (guía §02 a §06)
 
 * **Avalúo de Joyas:** precios del oro por pureza; la cinta de precios de la barra superior se actualiza con ellos.
@@ -52,7 +56,7 @@ Lectura propia: el perfil ADMINISTRADOR cubre administración y gerencia (Gerenc
 
 ## Administración (guía §11 y §12)
 
-* **Usuarios:** crear, editar, bloquear y desbloquear. Cada usuario hereda los permisos de su perfil.
+* **Usuarios:** crear, editar, bloquear y desbloquear. Cada usuario hereda los permisos de su perfil. Para renovar o retirar contratos de mayores o vehículos hace falta el permiso de ese tipo. Los perfiles Administrador, Estándar y Cajero no lo tienen: se entra con el usuario escrito en MAYÚSCULAS, que usa el perfil de mayores.
 * **Centro de Configuración:** ajustes del sistema (vencimientos, conceptos, remate semanal, etc.). Cada cambio queda en el historial.
 * **Plan de Cuentas y Parámetros Planos:** contabilidad y archivos planos.
 * **Eventos:** auditoría de quién hizo qué y cuándo.

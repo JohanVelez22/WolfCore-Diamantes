@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Testing\TestResponse;
 use Mockery\MockInterface;
 use PDOException;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 /**
@@ -23,6 +24,8 @@ use Tests\TestCase;
 class AbonoCapitalTest extends TestCase
 {
     private string $carpeta;
+
+    private int $tipo = 1;
 
     protected function setUp(): void
     {
@@ -34,7 +37,7 @@ class AbonoCapitalTest extends TestCase
         $this->mock(Configuracion::class, fn (MockInterface $m) => $m->shouldReceive('booleano')->with('abono_capital_mismo_contrato', false)->andReturn(true)
             ->shouldReceive('todos')->andReturn([])->shouldReceive('fila')->andReturn(null)->shouldReceive('valor')->andReturnUsing(fn ($clave, $defecto = null) => $defecto)
             ->shouldReceive('entero')->andReturnUsing(fn ($clave, $defecto) => $defecto)->shouldReceive('booleano')->andReturnUsing(fn ($clave, $defecto) => $defecto));
-        $this->mock(RetroventasService::class, fn (MockInterface $m) => $m->shouldNotReceive('nueva'));
+        $this->partialMock(RetroventasService::class, fn (MockInterface $m) => $m->shouldNotReceive('nueva')->shouldReceive('tipoContrato')->andReturnUsing(fn () => $this->tipo));
         $this->mock(MedioPago::class, fn (MockInterface $m) => $m->shouldReceive('preparar')->andReturn('')->shouldReceive('cerrar')->andReturn(''));
     }
 
@@ -51,6 +54,23 @@ class AbonoCapitalTest extends TestCase
             ->shouldReceive('nuevo')->once()->with(7, 13, 25, '2026-12-21', 400000)->andReturn((object) ['id' => 9, 'factura' => 55]));
         $this->guardar()->assertStatus(303)
             ->assertHeader('Location', 'http://wolfcore.test/retroventa_compras?limpiarSessionStorage=ok&abonoCapital=9&clase=factura&idFactura=55&tipo=SOBRECOSTO');
+    }
+
+    /** El abono no entrega la prenda: lo registra quien puede retirar o renovar ese tipo de contrato, y nadie más (WCD-SEC-018). */
+    #[TestWith([1, 9, true])]
+    #[TestWith([3, 14, true])]
+    #[TestWith([3, 13, false])]
+    #[TestWith([4, 9, false])]
+    public function test_exige_retirar_o_renovar_del_tipo(int $tipo, int $permiso, bool $pasa): void
+    {
+        $this->tipo = $tipo;
+        $this->mock(EnvioMekano::class, fn (MockInterface $m) => $m->shouldReceive('enviar')->andReturn('OK'));
+        $this->partialMock(AbonoCapitalService::class, fn (MockInterface $m) => $m->shouldReceive('mismoContrato')->andReturn(true)
+            ->shouldReceive('nuevo')->times($pasa ? 1 : 0)->andReturn((object) ['id' => 9, 'factura' => 55]));
+        $this->guardar(permisos: [$permiso])->assertStatus(303);
+        if (! $pasa) {
+            $this->assertSame('Su usuario no puede retirar ese tipo de contrato. No se registró ningún cambio.', $this->aviso());
+        }
     }
 
     public function test_con_descuento_no_se_registra(): void
@@ -88,10 +108,13 @@ class AbonoCapitalTest extends TestCase
             ->assertHeader('Refresh');
     }
 
-    /** @param array<string, string> $cambios */
-    private function guardar(array $cambios = []): TestResponse
+    /**
+     * @param  array<string, string>  $cambios
+     * @param  list<int>  $permisos
+     */
+    private function guardar(array $cambios = [], array $permisos = [13]): TestResponse
     {
-        return $this->conSesion([13])->post('/guardar_retroventa', $cambios + [
+        return $this->conSesion($permisos)->post('/guardar_retroventa', $cambios + [
             'csrf_diamond' => 'ficha', 'ruta' => 'retroventa_compras', 'numeroContratos' => '1', 'fechaRetiro' => '2026-12-21', 'medio_pago' => 'EFECTIVO',
             'numContrato_1' => '7', 'valorContrato_1' => '1000000', 'sobreContrato_1' => '0', 'numMeses_1' => '0', 'descuentoContrato_1' => '0', 'abonoCapital_1' => '400.000',
         ]);

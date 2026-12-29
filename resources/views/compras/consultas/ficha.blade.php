@@ -5,8 +5,8 @@
 	$permisos = app(\App\Support\Permisos::class);
 	$negocioActual = (string) $sesion->get('negocioId');
 	$sedes = (array) $sesion->get('negocios', []);
-	$puedeRenovar = $permisos->tiene([1 => 9, 3 => 10, 4 => 11][$tipo_compra]) || $permisos->tiene(9);
-	$puedeRetirar = $permisos->tiene([1 => 13, 3 => 14, 4 => 15][$tipo_compra]) || $permisos->tiene(9);
+	$puedeRenovar = $permisos->tiene([1 => 9, 3 => 10, 4 => 11][$tipo_compra]);
+	$puedeRetirar = $permisos->tiene([1 => 13, 3 => 14, 4 => 15][$tipo_compra]);
 @endphp
 <style nonce="{!! csp_nonce() !!}">
 	.cf { font-size: 1.125rem; line-height: 1.5; margin-bottom: 20px; }

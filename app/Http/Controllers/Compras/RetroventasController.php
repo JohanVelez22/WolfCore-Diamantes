@@ -80,16 +80,14 @@ class RetroventasController extends Controller
     }
 
     /**
-     * POST retirar_compras: botón Retirar de Consultas. Permiso de retroventa del tipo, o 9 más la consulta del tipo.
+     * POST retirar_compras: botón Retirar de Consultas. Exige el permiso de retroventa del tipo (WCD-SEC-018).
      * Con un tipo que no es 1, 3 ni 4 CodeIgniter falla (variables sin definir): aquí se vuelve al tablero.
      */
     public function retirar(Request $request, Permisos $permisos): Response
     {
         $tipo = (int) $request->post('tipoCompra');
         $operacion = [1 => 13, 3 => 14, 4 => 15];
-        $consulta = [1 => 52, 3 => 53, 4 => 54];
-        if (! (isset($operacion[$tipo]) && $permisos->tiene($operacion[$tipo]))
-            && ! (isset($consulta[$tipo]) && $permisos->tiene(9) && $permisos->tiene($consulta[$tipo]))) {
+        if (! isset($operacion[$tipo]) || ! $permisos->tiene($operacion[$tipo])) {
             return Respuestas::denegar($request, 'dashboard');
         }
         $negocio = $this->sesion->get('negocioId');
@@ -122,7 +120,7 @@ class RetroventasController extends Controller
      * (abonoCapital_i, de a un contrato por operación) no lo retira: baja el capital del mismo contrato (WCD-FIN-007). Con
      * el ajuste abono_capital_mismo_contrato apagado se retira y se crea el contrato nuevo por el saldo, como CodeIgniter.
      */
-    public function guardar(Request $request, MedioPago $medioPago, EnvioMekano $mekano, ComprasService $compras, ImagenesService $imagenes, Configuracion $configuracion): Response
+    public function guardar(Request $request, MedioPago $medioPago, EnvioMekano $mekano, ComprasService $compras, ImagenesService $imagenes, Configuracion $configuracion, Permisos $permisos): Response
     {
         $post = $request->request;
         if ($post->count() === 0) {
@@ -161,6 +159,13 @@ class RetroventasController extends Controller
                 DB::commit();
 
                 return $this->volver($ruta, 'El abono a capital se registra de a un contrato por operación. Retire los demás contratos en otra operación.');
+            }
+            $contratos = array_map(fn (int $i): mixed => $post->get('numContrato_'.$i), range(1, $tope));
+            // El abono baja el capital sin entregar la prenda: también lo hace quien renueva ese tipo
+            if (! $this->retroventas->permitidos($contratos, $conAbono ? [1 => [13, 9], 3 => [14, 10], 4 => [15, 11]] : [1 => [13], 3 => [14], 4 => [15]], $permisos)) {
+                DB::commit();
+
+                return $this->volver($ruta, 'Su usuario no puede retirar ese tipo de contrato. No se registró ningún cambio.');
             }
             if ($conAbono && $this->abonos->mismoContrato()) {
                 return $this->abonoMismoContrato($request, $conAbono[0], (int) $negocio, (int) $usuario, $fecha, $ruta, $medioPago, $mekano);

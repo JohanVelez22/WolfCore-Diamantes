@@ -111,6 +111,7 @@ Dadas por Alejandra. Aplican solo en el Centro de Remates (WCD-REQ-011); las pan
 | REM-03 | Los aplazamientos los decide la gerencia. La cajera los registra. |
 | REM-04 | El contrato se remata completo. Los artículos se compran después, de a uno o juntos. |
 | REM-05 | Aplazar no cambia capital, intereses, vencimiento, caja ni inventario. |
+| 066 | **Respondida (29-dic-2026, dirección), opción A**: renovar y retirar contratos de mayores (3) y vehículos (4) exige el permiso de ese tipo: 10 y 11 para renovar, 14 y 15 para retirar. El 9 y el 13 solo sirven para contratos normales (WCD-SEC-018). |
 | 072 | **Respondida (28-dic-2026, dirección)**: renovar no reinicia los meses. Pagar al menos un mes saca el contrato de remate en la misma operación. Meses pendientes = debidos menos pagados; meses hábiles = pendientes. El capital no cambia. Hecho en WCD-REQ-012; detalle en `REGLAS_COMERCIALES_CONTRATOS_RENOVACIONES_REMATES.md`. |
 | 073 | **Respondida (29-dic-2026, dirección), opción B**: los meses hábiles bajan uno por mes y el contrato vuelve a consideración cuando se acaban y además debe cuatro meses. Debía cinco y paga uno el 10 de junio: 10 de octubre (WCD-REQ-014). |
 | 074 | **Respondida (29-dic-2026, dirección), opción A**: el administrador compra los artículos rematados. Tiene un permiso propio (170) que no abre «Compras Vencidas Almacén»; quien tiene el 35 sigue igual (WCD-REQ-015). |

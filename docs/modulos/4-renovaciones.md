@@ -4,7 +4,7 @@
 |---|---|
 | Estado | Verificado en Diamantes (laboratorio, copia anonimizada `diamond_app_prueba`) · sin activar en Nginx |
 | Riesgo | Crítico (cobra intereses, factura el sobrecosto y mueve el vencimiento) |
-| Permisos | 9 contratos, 10 mayores, 11 vehículos; botón Renovar de Consultas: el del tipo o 9 + consulta del tipo (52, 53, 54) |
+| Permisos | 9 contratos, 10 mayores, 11 vehículos; botón Renovar de Consultas y guardar: el del tipo guardado del contrato (WCD-SEC-018) |
 
 ## 1. Origen (CodeIgniter, solo referencia: Proyectodiamantes 3.9.0)
 

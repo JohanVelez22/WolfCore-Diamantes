@@ -6,6 +6,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ### Documentación
 
+* WCD-DOC-018 · Instalación en sucursales, lista para las pruebas físicas (cámara, impresora, Windows y personas) y manuales al día con los plazos de remate y los permisos por tipo de contrato: `docs/enterprise/INSTALACION-SUCURSALES.md` y `LISTA-PRUEBAS-FISICAS.md`.
 * WCD-QA-007 · Procedimiento para probar el programa original y el nuevo lado a lado, con operaciones reales en copias de prueba: `docs/enterprise/LADO-A-LADO.md` y `tests/Comparacion`.
 * WCD-DOC-017 · Respuestas del dueño: la sede que vende un artículo trasladado no le debe nada a la de origen, y solo hay una cuenta administradora. Contabilidad y consulta siguen viendo todas las sedes.
 * WCD-DOC-016 · Tercera tanda de respuestas del dueño en las reglas de negocio: valor sugerido, fotos, faltantes, traslado de artículos, intereses y abonos.
@@ -14,6 +15,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ### Reglas del dueño
 
+* WCD-SEC-018 · Para renovar o retirar un contrato de mayores o de vehículos hace falta el permiso de ese tipo, en la pantalla, en los botones y al guardar. El permiso de contratos normales ya no alcanza. Un abono a capital lo registra quien puede retirar o renovar ese tipo. Publicar con Proyectodiamantes; no cambia la base.
 * WCD-REQ-014 · Queda firme cómo vuelve un contrato a remate después de pagar: los meses hábiles bajan uno por mes. Quien debía cinco y paga uno el 10 de junio puede volver el 10 de octubre.
 * WCD-REQ-015 · El administrador puede comprar los artículos rematados desde el Centro de Remates. Es un permiso propio (170): no abre «Compras Vencidas Almacén», y quien ya compraba sigue igual. La cajera solo consulta (repetir `2026-12_centro_remates.sql`).
 * WCD-REQ-016 · El plazo termina en el día de referencia del contrato, aunque se pague otro día: contrato del 28 que paga el 10 de junio, 28 de octubre (mismo archivo SQL).

@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Testing\TestResponse;
 use PDOException;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 /**
@@ -89,7 +90,20 @@ class RetroventasTest extends TestCase
             ->assertOk()->assertHeader('Refresh', '0;url=http://wolfcore.test/dashboard');
     }
 
-    /** @param array<string, string> $cambios */
+    /** El permiso se mira con el tipo guardado del contrato (WCD-SEC-018): el 13 no sirve para mayores ni vehículos. */
+    #[TestWith([1, 1])]
+    #[TestWith([3, 0])]
+    #[TestWith([4, 0])]
+    public function test_retirar_exige_el_permiso_del_tipo(int $tipo, int $retirados): void
+    {
+        [$retroventas] = $this->falsos(tipo: $tipo);
+        $this->guardar()->assertStatus(303);
+        $this->assertSame($retirados, $retroventas->llamadas);
+        if ($retirados === 0) {
+            $this->assertSame('Su usuario no puede retirar ese tipo de contrato. No se registró ningún cambio.', $this->aviso());
+        }
+    }
+
     /** Antes solo se miraba el último retiro: si fallaba el primero, los demás se guardaban sin decirlo (WCD-FIX-033). */
     public function test_vencidos_se_retiran_todos_o_ninguno(): void
     {
@@ -116,9 +130,9 @@ class RetroventasTest extends TestCase
     }
 
     /** @return array{0: RetroventasService, 1: EnvioMekano} */
-    private function falsos(?string $error = null, string $errorPago = ''): array
+    private function falsos(?string $error = null, string $errorPago = '', int $tipo = 1): array
     {
-        $retroventas = new class($error) extends RetroventasService
+        $retroventas = new class($error, $tipo) extends RetroventasService
         {
             public int $llamadas = 0;
 
@@ -127,7 +141,7 @@ class RetroventasTest extends TestCase
             /** @var list<?string> */
             public array $facturas = [];
 
-            public function __construct(private ?string $error) {}
+            public function __construct(private ?string $error, private int $tipo) {}
 
             public function nueva(mixed $negocio, mixed $usuario, mixed $compra, string $fecha, mixed $valor, mixed $sobrecosto, mixed $meses, ?string $factura, mixed $descuento): ?string
             {
@@ -142,7 +156,7 @@ class RetroventasTest extends TestCase
 
             public function tipoContrato(mixed $compra): ?int
             {
-                return 1;
+                return $this->tipo;
             }
 
             /** El contrato 7 no se puede retirar; los demás sí. */

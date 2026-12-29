@@ -5,6 +5,7 @@ Plan para el día en que el dueño autorice llevar Laravel a producción. **Nada
 * `CONVIVENCIA-DESPLIEGUE.md`: Nginx, configuración de Laravel en el servidor y tareas programadas.
 * `DEPLOY_CHECKLIST.md` de Proyectodiamantes: publicación de CodeIgniter y sus migraciones SQL.
 * `GUIA-PRUEBA-LOCAL.md`: instalación y prueba en el equipo del dueño.
+* `INSTALACION-SUCURSALES.md`: piloto en una sucursal y paso a las demás. `LISTA-PRUEBAS-FISICAS.md`: cámara, impresora, Windows y personas.
 
 ## 1. Quién decide y cuándo
 
@@ -73,6 +74,7 @@ Niveles de menor a mayor. Se usa el menor que resuelva el problema.
 | 3. Código de CodeIgniter | un cambio de Proyectodiamantes causa el problema | restaurar la carpeta del sitio del §2 (o `git checkout` de la etiqueta anterior) | minutos | no se tocan. Excepción conocida: los usuarios que ya ingresaron con la versión nueva tienen la contraseña en bcrypt (`DEPLOY_CHECKLIST.md` §7) |
 | 4. Función SQL | `2026-12_anular_retiro_vehiculo.sql` da problemas | volver a correr la definición anterior de `dipei.fn_retiro_inactivar`, que está en `sql/2026-11_integridad_dinero.sql` (solo ese bloque de la función) | minutos | no se tocan; vuelve el defecto original (anular un retiro de vehículo deja la caja activa) |
 | 5. Índice | `2026-12_indice_retiro_movimiento.sql` da problemas | `DROP INDEX CONCURRENTLY dipei.ix_retiro_movimiento;` | segundos | no se tocan; Modificar movimientos vuelve a ser lento |
+| 5b. Centro de Remates | el remate nuevo da problemas | correr `database/sql/reversion/2026-12_centro_remates_revertir.sql`: apaga sus menús, permisos (159 a 170) y disparadores. Probado en una copia el 2026-12-29 y vuelto a encender con `2026-12_centro_remates.sql` | menos de un minuto | no se tocan. Las pantallas de siempre dejan de respetar los aplazamientos y el plazo de quien pagó: hay que apartarlos a mano |
 | 6. Base completa | datos dañados | restaurar el respaldo del §3 con las aplicaciones detenidas | ≈1 minuto por cada 3,5 GB en el laboratorio, más la copia del archivo | **se pierde lo hecho después del respaldo**: requiere autorización del dueño y registrar a mano las operaciones de ese lapso |
 
 Las migraciones SQL de WolfCore solo agregan (columnas, índices, funciones, disparadores) y nunca borran datos: por eso los niveles 1 a 5 no necesitan restaurar la base.

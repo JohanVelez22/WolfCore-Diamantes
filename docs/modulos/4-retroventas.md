@@ -4,7 +4,7 @@
 |---|---|
 | Estado | Verificado en Diamantes (laboratorio, copia anonimizada `diamond_app_prueba`) · sin activar en Nginx |
 | Riesgo | Crítico (cobra capital e intereses, factura el sobrecosto, egreso por descuento, abono a capital crea un contrato nuevo) |
-| Permisos | 13 contratos, 14 mayores, 15 vehículos; vencidos 31, 32, 33; botón Retirar de Consultas: el del tipo o 9 + consulta del tipo (52, 53, 54); guardar 9, 13, 14 o 15; guardar vencida 31, 32 o 33 |
+| Permisos | 13 contratos, 14 mayores, 15 vehículos; vencidos 31, 32, 33; botón Retirar de Consultas y guardar: el del tipo guardado del contrato; con abono a capital sirve también el de renovar ese tipo (WCD-SEC-018); guardar vencida 31, 32 o 33 |
 
 ## 1. Origen (CodeIgniter, solo referencia: Proyectodiamantes 3.9.0)
 

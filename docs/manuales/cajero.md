@@ -34,6 +34,7 @@ El menú muestra solo lo que su perfil permite (copia de producción del 2026-12
 ## Lo que no puede hacer (y quién sí)
 
 * Anular, modificar movimientos, dar de baja o reabrir un cierre: jefe de sucursal o administrador.
+* Autorizar aplazamientos, confirmar un remate o comprar los artículos rematados: gerencia o administrador.
 * Copias de seguridad, usuarios y configuración: administrador.
 
 ## Atajos que sirven en todas las pantallas

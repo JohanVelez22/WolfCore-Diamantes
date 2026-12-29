@@ -685,12 +685,16 @@
 					<!-- START card-footer-->
 					<div class="card-footer bg-{!! html_escape($cardColor) !!} text-white">
 						<div class="dl-acciones">
+							@if (app(\App\Support\Permisos::class)->tiene([1 => 9, 3 => 10, 4 => 11][$tipo_compra] ?? 0))
 							<button type="button" class="btn btn-info btn-lg" id="btnRenovar" disabled>
 								<em class="fa fa-sync-alt" aria-hidden="true"></em> Renovar
 							</button>
+							@endif
+							@if (app(\App\Support\Permisos::class)->tiene([1 => 13, 3 => 14, 4 => 15][$tipo_compra] ?? 0))
 							<button type="button" class="btn btn-success btn-lg" id="btnRetirar" disabled>
 								<em class="fa fa-upload"></em> Retirar
 							</button>
+							@endif
 						</div>
 					</div>
 					{!! form_open('renovar_compras', 'id="renovarCompra"') !!}
