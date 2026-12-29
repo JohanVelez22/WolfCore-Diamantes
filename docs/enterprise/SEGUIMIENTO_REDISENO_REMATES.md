@@ -6,7 +6,7 @@ El porcentaje es la cantidad de requisitos verificados con una prueba dividida e
 
 | Componente | Remates |
 |---|---|
-| Funcionalidades | ⚪ 94 % (15 de 16) |
+| Funcionalidades | 🟢 100 % (17 de 17) |
 | Reglas comerciales | 🟠 83 % (5 de 6) |
 | Diseño visual | 🟠 83 % (5 de 6) |
 | Matemáticas financieras | 🟢 100 % (4 de 4) |
@@ -21,7 +21,7 @@ El porcentaje es la cantidad de requisitos verificados con una prueba dividida e
 | Rendimiento | 🟢 100 % (2 de 2) |
 | Laboratorio Windows | 🟡 0 % (0 de 1) |
 | Documentación | 🟢 100 % (5 de 5) |
-| **AVANCE TOTAL** | **🟡 91 % (62 de 68)** |
+| **AVANCE TOTAL** | **🟡 93 % (64 de 69)** |
 
 ## Requisitos y evidencia
 
@@ -34,7 +34,7 @@ El porcentaje es la cantidad de requisitos verificados con una prueba dividida e
 | Cuatro meses de calendario, cinco de referencia y más de cinco como caso especial | 🟢 Verificado | `tests/Financiero/remates.php` |
 | Aviso en la pantalla abierta cuando alguien paga mientras se prepara el remate | 🟢 Verificado | `tests/Interfaz/pago_durante_remate.cjs` |
 | Elegir uno, varios o todos los elegibles, con totales al instante | 🟢 Verificado | `tests/Interfaz/centro_remates.cjs` |
-| Dieciséis motivos de aplazamiento con observación y fechas rápidas | 🟢 Verificado | `tests/Financiero/remates.php` |
+| Diecinueve motivos de aplazamiento con observación, fecha de revisión y fechas rápidas | 🟢 Verificado | `tests/Financiero/remates.php` |
 | Aplazar uno o varios a la vez | 🟢 Verificado | `tests/Financiero/remates.php` |
 | Promesas de pago: vigente, cumplida y vencida | 🟢 Verificado | `tests/Financiero/remates.php` |
 | Borrador que se recupera al volver | 🟢 Verificado | `tests/Interfaz/centro_remates.cjs` |
@@ -44,7 +44,8 @@ El porcentaje es la cantidad de requisitos verificados con una prueba dividida e
 | Compras posteriores de a uno o juntas, sin repetir artículos | 🟢 Verificado | `tests/Interfaz/recorrido_remate.cjs` |
 | Configurar motivos, fechas y reglas, con historial | 🟢 Verificado | `tests/Financiero/remates.php` |
 | Informes, gráficas, actas e historial | 🟢 Verificado | `tests/Interfaz/centro_remates.cjs` |
-| Mayores y vehículos dentro del Centro | ⚪ Sin iniciar | Hoy se avisan y se abren en sus pantallas; el retiro automático de la base no los admite |
+| Mayores y vehículos vencidos en el Centro, con su retiro ya escrito | 🟢 Verificado | `tests/Interfaz/remate_mayores.cjs` |
+| Cambiar de sucursal desde el Centro | 🟢 Verificado | `tests/Interfaz/remate_mayores.cjs` |
 
 ### Reglas comerciales
 
@@ -211,5 +212,5 @@ Comprar cada contrato rematado: en «Compras Vencidas Almacén» hay seis datos 
 
 * Pregunta 073: cómo bajan los meses hábiles después de pagar. Mientras tanto bajan uno por mes. Decide dirección.
 * Quién compra los artículos rematados: el perfil ADMINISTRADOR no tiene hoy el permiso de compra (35). No se cambió.
-* Mayores y vehículos: el Centro avisa cuántos hay y abre sus pantallas. La base no admite su retiro automático.
+* Mayores y vehículos: el Centro los lista y abre su retiro con el contrato escrito, uno por uno. La base no admite su retiro automático.
 * Pantallas en el laboratorio de Windows (falta copiar allí Proyectodiamantes), impresión en papel y prueba con usuarios de una sucursal.

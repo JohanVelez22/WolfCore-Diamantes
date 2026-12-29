@@ -684,4 +684,10 @@
 
 @section('scripts')
 @include('compras.script')
+@if (ctype_digit((string) request()->query('numero')))
+{{-- WCD-REQ-013: el Centro de Remates abre esta pantalla con el contrato ya escrito --}}
+<script nonce="{!! csp_nonce() !!}">
+window.addEventListener('load', function () { var c = $('#compra_compra'); c.trigger('focus').val('{{ request()->query('numero') }}').trigger('input').trigger('change').trigger('blur'); });
+</script>
+@endif
 @endsection

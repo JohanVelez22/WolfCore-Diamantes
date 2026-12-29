@@ -49,8 +49,9 @@ class CentroRematesController extends Controller
             'datos' => $this->remates->datos($negocio, $this->usuario(), $this->hoy()),
             'plantillas' => $this->remates->plantillas(),
             'sede' => (string) ConsultaCi::fila('SELECT dipei.fn_sede_nombre(?) AS sede', [$negocio])?->sede,
+            'cambiaSede' => $this->sesion->get('admin') === 't' || (bool) $this->sesion->get('cajeroInvitado'),
             'sedes' => $this->remates->sedes($negocio),
-            'enlaces' => ['mayores' => 'vencidos_compras_mayores', 'vehiculos' => 'vencidos_compras_vehiculos'],
+            'enlaces' => ['mayores' => $this->permisos->tiene(32) ? 'vencidos_compras_mayores' : null, 'vehiculos' => $this->permisos->tiene(33) ? 'vencidos_compras_vehiculos' : null],
             'puedeConfirmar' => $this->permisos->tiene(CentroRematesService::PERMISO_CONFIRMAR),
             'puedeVarios' => $this->permisos->tiene(CentroRematesService::PERMISO_VARIOS),
         ]);

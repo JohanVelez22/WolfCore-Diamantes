@@ -6,7 +6,7 @@
 	.rm { --rm-listo: #157347; --rm-aplazado: #b54708; --rm-revisar: #b42318; --rm-atencion: #8a6100; --rm-renovado: #175cd3; --rm-gris: #55636f; --rm-especial: #6b3fa0; --rm-linea: var(--dl-borde, #c5d0dc); --rm-fondo: var(--dl-superficie-solida, #fff); }
 	[data-tema="oscuro"] .rm { --rm-listo: #1d8a55; --rm-aplazado: #c05a14; --rm-revisar: #cf3a2d; --rm-atencion: #946b0a; --rm-renovado: #3b78e0; --rm-gris: #687784; --rm-especial: #8a5cc7; }
 	/* Encabezado */
-	.rm-titulo { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; justify-content: space-between; margin: 0 0 10px; } .rm-titulo h1 { margin: 0; font-size: 1.75rem; font-weight: 800; letter-spacing: -.01em; }
+	.rm-titulo { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; justify-content: space-between; margin: 0 0 10px; } .rm-sede { min-height: 44px; padding: 4px 8px; font-size: 1rem; font-weight: 600; text-decoration: underline; } .rm-titulo h1 { margin: 0; font-size: 1.75rem; font-weight: 800; letter-spacing: -.01em; }
 	.rm-cabeza { display: flex; flex-wrap: wrap; gap: 8px 32px; align-items: center; margin-bottom: 10px; padding: 8px 16px; border: 1px solid var(--rm-linea); border-radius: 14px; background: var(--rm-fondo); }
 	.rm-cabeza dl { flex: 1 1 420px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 20px; margin: 0; }
 	.rm-cabeza dt { font-size: 1rem; font-weight: 400; } .rm-cabeza dd { margin: 0; font-weight: 700; }
@@ -38,6 +38,7 @@
 	.rm-tabla th { position: sticky; top: var(--rm-tope, 0); z-index: 5; padding: 12px 6px; background: var(--dl-superficie-2, #e9eef4); border-bottom: 2px solid var(--rm-linea); font-weight: 700; white-space: nowrap; }
 	.rm-tabla td { padding: 8px 6px; border-bottom: 1px solid var(--rm-linea); vertical-align: middle; overflow-wrap: break-word; } /* ni un número ni una palabra se parten por la mitad */
 	.rm-tabla td[data-t=Contrato], .rm-tabla td[data-t=Acta] { white-space: nowrap; }
+	.rm-otros { margin-top: 16px; } .rm-otros summary { min-height: 44px; padding: 10px 0; font-weight: 700; cursor: pointer; }
 	.rm-tabla tr.rm-marcada > td { background: rgba(23, 92, 211, .1); }
 	.rm-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 	.rm-tabla input[type=checkbox], .rm-caja { width: 24px; height: 24px; }

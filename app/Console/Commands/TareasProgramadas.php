@@ -138,15 +138,16 @@ class TareasProgramadas extends Command
     private function fotosHeredadas(string $negocio, bool $ejecutar = false): int
     {
         $filtro = ctype_digit($negocio) ? (int) $negocio : 0;
-        $filas = ConsultaCi::filas('SELECT compra_id, fk_compra_origen, fk_negocio FROM dipei.compra
+        $filas = ConsultaCi::filas('SELECT compra_id, fk_compra_origen, fk_negocio, fk_tipo_compra FROM dipei.compra
 			WHERE fk_compra_origen IS NOT NULL AND compra_estado AND (? = 0 OR fk_negocio = ?) ORDER BY compra_id', [$filtro, $filtro]);
         $sitio = rtrim((string) config('wolfcore.ruta_publica_ci'), '/\\');
-        $imagenes = $ejecutar ? app(ImagenesService::class) : null;
+        $imagenes = app(ImagenesService::class);
         $compras = $fotos = 0;
         foreach ($filas as $f) {
-            $n = $imagenes !== null
-                ? $imagenes->heredarFotos((int) $f->fk_negocio, (int) $f->fk_compra_origen, (int) $f->compra_id)
-                : $this->fotosPorHeredar($sitio, (int) $f->fk_negocio, (int) $f->fk_compra_origen, (int) $f->compra_id);
+            $origen = $imagenes->contratoDeOrigen((int) $f->fk_negocio, (int) $f->fk_compra_origen, (int) $f->fk_tipo_compra);
+            $n = $ejecutar
+                ? $imagenes->heredarFotos((int) $f->fk_negocio, $origen, (int) $f->compra_id)
+                : $this->fotosPorHeredar($sitio, (int) $f->fk_negocio, $origen, (int) $f->compra_id);
             if ($n > 0) {
                 $compras++;
                 $fotos += $n;

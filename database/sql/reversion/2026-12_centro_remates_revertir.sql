@@ -38,6 +38,10 @@ BEGIN
 END
 $$;
 
+-- La llave de 2026-11 vuelve como estaba (sin validar lo anterior). Ojo: con ella no se pueden comprar los contratos cuyo número no existe como id
+ALTER TABLE dipei.compra DROP CONSTRAINT IF EXISTS fk_compra_origen;
+ALTER TABLE dipei.compra ADD CONSTRAINT fk_compra_origen FOREIGN KEY (fk_compra_origen) REFERENCES dipei.compra (compra_id) NOT VALID;
+
 UPDATE dipei.menu SET menu_estado = false WHERE menu_id BETWEEN 159 AND 167;
 -- Los permisos también se retiran: sin esto, quien sepa la dirección de la pantalla seguiría entrando
 UPDATE dipei.perfil SET perfil_control = overlay(perfil_control PLACING repeat('0', LEAST(length(perfil_control), 169) - 158) FROM 159 FOR LEAST(length(perfil_control), 169) - 158)
