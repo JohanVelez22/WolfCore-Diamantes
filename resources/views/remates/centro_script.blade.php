@@ -408,7 +408,8 @@
 	$('rmBuscar').addEventListener('keydown', function (e) {
 		if (e.key !== 'Enter') { return; }
 		e.preventDefault(); clearTimeout(espera); filtro.texto = this.value; visibles = PAGINA; pintar();
-		var f = lista.length === 1 && this.value.trim() !== '' ? lista[0] : null;
+		var escrito = this.value.trim(), exactos = lista.filter(function (x) { return String(x.numero) === escrito; }); // el número exacto manda aunque otros lo contengan
+		var f = exactos.length === 1 ? exactos[0] : lista.length === 1 && escrito !== '' ? lista[0] : null;
 		if (!f || !puedeAplazar(f)) { $('rmBuscarNota').textContent = f ? 'El contrato ' + f.numero + ' no se puede marcar.' : lista.length ? 'Hay ' + lista.length + ' contratos. Escriba el número completo para marcar uno.' : 'No se encontró.'; return; }
 		var si = !marcados.has(f.id); marcados[si ? 'add' : 'delete'](f.id); pintar(); guardarSolo(); this.select();
 		$('rmBuscarNota').textContent = 'Contrato ' + f.numero + (si ? ' marcado.' : ' sin marcar.');

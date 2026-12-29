@@ -48,6 +48,17 @@ Es aparte y puede ser otro día. Necesita el permiso «Compras Vencidas Almacén
 3. Si son del mismo contrato puedes marcar **Una sola compra por contrato**.
 4. Pulsa **Comprar**. La caja baja por el costo y el artículo queda para vender.
 
+## 5. Si hay que anular
+
+Se anula al revés de como se hizo, en **Anular**:
+
+1. Primero la compra del artículo (operación Compra, con el código que muestra **Artículos Rematados**).
+2. Después el remate (operación Retroventa, con el número de retiro que muestra el acta).
+
+Si intentas anular el remate con un artículo ya comprado, el programa no lo permite y dice cuál compra falta anular.
+
+Mientras haya un remate preparado aquí, no uses **Proceso de Remate** de la pantalla anterior en la misma sucursal: cierra esta preparación y hace la suya.
+
 ## Si algo no sale
 
 | Mensaje | Qué hacer |
@@ -56,4 +67,5 @@ Es aparte y puede ser otro día. Necesita el permiso «Compras Vencidas Almacén
 | Falta autorizar | Pídele a la gerente que lo apruebe con su usuario |
 | Por verificar | El cliente dice que pagó en otra sucursal. Llama, compruébalo y pulsa **Ya se verificó** |
 | Datos por corregir | El capital no coincide con los abonos, o no tiene artículos. No se puede rematar hasta corregirlo |
+| Anule primero esa compra | El remate ya tiene artículos comprados. Mira la sección 5 |
 | Este artículo ya se compró | No se hizo nada. Míralo en Artículos Rematados |

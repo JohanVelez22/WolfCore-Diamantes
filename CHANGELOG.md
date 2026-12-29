@@ -14,6 +14,9 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ### Reglas del dueño
 
+* WCD-FIX-040 · Ya no se puede anular un remate si alguno de sus artículos ya se compró para el almacén. Antes el contrato volvía a estar vigente sin su prenda. El aviso dice qué compra hay que anular primero (repetir `2026-12_centro_remates.sql`).
+* WCD-UX-031 · En Remates las tablas caben desde 1280 de ancho y por debajo pasan a fichas; ningún número ni palabra se parte en dos renglones. Al buscar un número y pulsar Enter manda el número exacto. Un contrato sin vencer dice «Vigente» y no «Al día». En los dos diseños.
+* WCD-QA-018 · Prueba de navegador de la orden del 28 de diciembre para Remates, en los dos diseños: `tests/Interfaz/cierre_remates.cjs`.
 * WCD-FIX-037 · Si falla el disco o el permiso de la carpeta de fotos, el contrato que ya se guardó se imprime igual y la pantalla avisa que solo faltan las fotos. Antes salía una página de error y parecía que no se había guardado.
 * WCD-FIX-038 · Modificar compras y Corregir datos son todo o nada: si se rechazan, tampoco cambian el cliente, el avaluador ni la observación. Antes esos datos quedaban cambiados, sin registro en el segundo caso (publicar con Proyectodiamantes).
 * WCD-FIX-039 · La cámara no se abre dos veces, se apaga si el permiso llega después de cancelar y al salir de la página. En los dos diseños y en las dos aplicaciones (caso de Codex; publicar con Proyectodiamantes).

@@ -50,6 +50,8 @@ El sobrecosto son los meses, contando el mes empezado, por el capital y por la t
 * Al renovar, `tr_remate_a_renovacion` guarda en `remate_renovacion` la foto de los meses dentro del mismo pago. `fn_contrato_meses(compra, fecha, meses)` da los meses y simula un pago sin guardar; `fn_contrato_remates(compra)` da las entradas y salidas. Las usan los tres módulos.
 * Con meses hábiles, ninguna pantalla lo vuelve a poner en remate ni lo retira por vencido. `fn_compras_vencidas`, que usan los dos programas, deja de listarlo: es la única función existente que cambia.
 * Con un remate abierto, la pantalla pregunta cada 30 segundos si alguien pagó, avisa y quita el contrato de la selección.
+* Un remate con artículos ya comprados no se anula: `tr_remate_retiro_proteger` lo rechaza y dice qué compra anular primero, también si se compró en «Compras Vencidas Almacén» (WCD-FIX-040).
+* «Proceso de Remate», en la pantalla anterior, cierra la preparación que haya abierta y hace la suya, como siempre. No conviene usar las dos pantallas a la vez en una sucursal.
 * Un disparador cumple la promesa cuando el cliente paga y la reabre si se anula el pago. Otro impide que las pantallas de siempre retiren un contrato aplazado.
 
 | Permiso | Para qué | Quién lo recibe |
@@ -64,11 +66,12 @@ El sobrecosto son los meses, contando el mes empezado, por el capital y por la t
 
 | Prueba | Resultado (28 de diciembre de 2026, copia de laboratorio) |
 |---|---|
-| `php tests/Financiero/remates.php` | 64 de 64, con el usuario del programa y no con el administrador. Todo en una transacción que se deshace. Las sedes 13 y 16 no pueden tener un remate abierto |
+| `php tests/Financiero/remates.php` | 68 de 68, con el usuario del programa y no con el administrador. Todo en una transacción que se deshace. Las sedes 13 y 16 no pueden tener un remate abierto |
 | `php tests/Financiero/salida_remate.php` | 42 de 42. Los once casos de la respuesta 072, renovaciones seguidas, otra sucursal, anulación, pagos que fallan, día 31 y bisiesto |
-| `node tests/Interfaz/pago_durante_remate.cjs` | 9 de 9. Alguien paga mientras la gerencia prepara el remate |
-| `node tests/Interfaz/centro_remates.cjs` | 51 de 51. Once combinaciones de tamaño y aumento, sin conexión, doble clic, dos personas |
-| `node tests/Interfaz/recorrido_remate.cjs` | 31 de 31. Un contrato de cinco artículos entra a remate, paga un mes, sale, vuelve a los cuatro meses, se aplaza, se remata y se compra. Con `CONTRATO_ID=<id>` sigue el que deja `recorrido_cliente.cjs` |
+| `node tests/Interfaz/pago_durante_remate.cjs` | 9 de 9 en cada diseño (`ACTUAL=1` para el de siempre). Alguien paga mientras la gerencia prepara el remate |
+| `node tests/Interfaz/centro_remates.cjs` | 51 de 51 en cada diseño. Once combinaciones de tamaño y aumento, sin recortes ni palabras partidas, sin conexión, doble clic, dos personas |
+| `node tests/Interfaz/recorrido_remate.cjs` | 31 de 31 en cada diseño. Un contrato de cinco artículos entra a remate, paga un mes, sale, vuelve a los cuatro meses, se aplaza, se remata y se compra. Con `CONTRATO_ID=<id>` sigue el que deja `recorrido_cliente.cjs` |
+| `node tests/Interfaz/cierre_remates.cjs` | 30 de 30 en cada diseño. Candidatos por fecha, plantilla y autorización, pagos de 1, 2 y 5 meses con el remate abierto, cinco artículos en una compra, anulaciones en orden, permisos, acta y Excel |
 | `node tests/Rendimiento/remates_antes_despues.cjs` | Compara clics, datos y espera con 100 y 500 contratos |
 | Paridad `4-remates`, `4-compras-vencidas`, `1-compras-vencidas`, `4-renovaciones` y `4-anular` | Sin diferencias |
 

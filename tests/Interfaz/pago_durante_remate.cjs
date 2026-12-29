@@ -30,7 +30,7 @@ const uno = (q) => L.sql(q).split('\n')[0];
     const estado = () => uno(`SELECT fk_estado_compra FROM dipei.compra WHERE compra_id = ${id}`);
     const cancelar = () => L.sql(`SELECT dipei.fn_remate_cancelar(lote_id, fk_negocio, fk_usuario) FROM dipei.remate_lote WHERE lote_estado = 'A' AND fk_negocio = ${sede}`);
     cancelar();
-    const s = await L.abrir({ usuario: 'prueba.admin', alto: 900 });
+    const s = await L.abrir({ usuario: 'prueba.admin', alto: 900, nueva: !process.env.ACTUAL });
     const p = s.p;
     const foto = (n) => (process.env.CAPTURAS ? p.screenshot({ path: `${process.env.CAPTURAS}/${n}.png` }) : null);
     const aviso = async () => {
