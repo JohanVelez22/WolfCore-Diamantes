@@ -85,3 +85,11 @@ En **Operaciones › Remates** autorizas los aplazamientos, confirmas el remate 
 * **Doble clic o se fue la conexión:** el sistema descarta el segundo envío del mismo formulario. Revise en Consultas antes de repetir.
 * **El día ya está cerrado:** no se pueden registrar ni corregir movimientos de esa fecha. Un administrador puede reabrir el cierre con un motivo.
 * **Un mensaje que no entiende:** tome una captura de la pantalla completa (con la hora) y envíela al administrador.
+
+## Contar el inventario con QR
+
+1. Imprima las etiquetas en Gerencia › Vitrina y Etiquetas, con la opción **Código QR**, y péguelas.
+2. En Informes › Inventario › **Contar con QR** pulse **Empezar el conteo**. «Solo el almacén» es lo normal.
+3. Pulse **Leer con la cámara** y pase cada etiqueta. También sirve un lector de mano o digitar el número. Varias personas pueden contar a la vez.
+4. Si dice **No se contó**, aparte el artículo y revise lo que indica.
+5. Al final, **Cerrar el conteo**. Lo que no se leyó queda en **Artículos que Faltan**. Nada sale del inventario por eso.

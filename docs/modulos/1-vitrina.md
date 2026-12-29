@@ -29,7 +29,7 @@
 
 ## 4. Diferencias con el original
 
-* Ninguna. **H-08:** buscar con comilla simple no encuentra nada (se conserva por paridad). `ms` se normaliza en la paridad.
+* D-24: el QR de la etiqueta lleva la dirección del artículo (WCD-REQ-017). **H-08:** buscar con comilla simple no encuentra nada (se conserva por paridad). `ms` se normaliza en la paridad.
 
 ## 5. Pruebas
 

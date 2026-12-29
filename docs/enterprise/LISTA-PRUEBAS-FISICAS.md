@@ -17,6 +17,8 @@ Requiere autorización expresa de dirección. Antes, la cámara se queda apagada
 | A5 | Cancelar o salir de la pantalla con la cámara abierta | La luz se apaga | |
 | A6 | Desconectar la cámara y volver a pulsar | Un aviso claro; el contrato se puede guardar sin foto | |
 | A7 | Negar el permiso | Dice cómo volver a darlo | |
+| A8 | En Contar con QR, leer 20 etiquetas con el celular | Dice «Contado» en cada una, sin repetir; en Android y en iPhone | |
+| A9 | Lo mismo con un lector de mano, y en Venta sobre el campo Compra N.º | Entra el artículo correcto | |
 
 ## B. Impresora de 80 mm (40 minutos)
 
@@ -34,6 +36,7 @@ Papel de 80 mm, escala 100 %, márgenes «Ninguno».
 | B8 | Retroventa y anulación | Valor total y motivo | |
 | B9 | Acta de remate en PDF | Contratos, artículos y firmas | |
 | B10 | Leer con el celular el código QR de un contrato | Abre ese contrato | |
+| B11 | Etiquetas de Vitrina con Código QR, en los dos tamaños | El celular las lee a 15 cm | |
 
 ## C. Windows con los dos programas (30 minutos)
 
