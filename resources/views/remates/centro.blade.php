@@ -7,7 +7,7 @@
 	<div class="content-wrapper dl-tablero">
 		<div class="container-fluid rm" id="rm">
 			<div class="rm-titulo">
-				<div><h1>Centro de Remates</h1><strong>{{ $sede }}</strong></div>
+				<div><h1>Centro de Remates</h1><strong>{{ $sede }}</strong>@if ($cambiaSede) <button type="button" class="btn btn-link rm-sede" data-toggle="modal" data-target="#Modal_Nego">Cambiar sucursal</button>@endif</div>
 				<ol class="rm-pasos" id="rmPasos"><li><strong>Preparar y revisar</strong></li><li><strong>Aplazar excepciones</strong></li><li><strong>Confirmar remate</strong></li></ol>
 			</div>
 			<div class="rm-cabeza"><div id="rmFechaCaja"><label for="rmFecha">Evaluar al</label><input type="date" class="form-control" id="rmFecha"></div><dl id="rmCabeza"></dl><button type="button" class="btn rm-boton rm-suave" id="rmActualizar"><i class="fa fa-rotate" aria-hidden="true"></i> <span></span></button></div>
@@ -45,7 +45,10 @@
 				<tbody id="rmFilas"></tbody>
 			</table>
 			<div class="text-center mt-3"><button type="button" class="btn rm-boton rm-suave" id="rmVerMas" hidden></button></div>
-			<p class="mt-3" id="rmOtros" hidden></p>
+			<details class="rm-otros" id="rmOtros" hidden><summary id="rmOtrosT"></summary>
+				<p>No entran en este remate. Se retiran uno por uno en su propia pantalla y después se compran en Compras Vencidas.</p>
+				<table class="rm-tabla"><caption class="sr-only">Contratos mayores y de vehículos vencidos</caption><thead><tr><th scope="col">Contrato</th><th scope="col">Tipo</th><th scope="col">Cliente</th><th scope="col">Venció</th><th scope="col" class="rm-num">Capital</th><th scope="col">Acción</th></tr></thead><tbody id="rmOtrosF"></tbody></table>
+			</details>
 			<div class="rm-barra">
 				<p><strong id="rmMarcados"></strong></p>
 				<button type="button" class="btn btn-warning rm-boton" id="rmAplazarVarios" hidden>Aplazar seleccionados</button>
@@ -62,7 +65,7 @@
 							@foreach ($plantillas as $p)<label><input type="radio" name="plantilla" value="{{ $p->codigo }}" required> {{ $p->nombre }}</label>@endforeach
 						</fieldset>
 						<div id="rmAFecha" class="mt-3" hidden>
-							<label for="rmAFechaI">¿Hasta qué fecha?</label>
+							<label for="rmAFechaI" id="rmAFechaT">¿Hasta qué fecha?</label>
 							<div class="rm-acciones"><button type="button" class="btn rm-boton rm-suave" data-plazo="HOY">Hoy</button><button type="button" class="btn rm-boton rm-suave" data-plazo="MANANA">Mañana</button><button type="button" class="btn rm-boton rm-suave" data-plazo="QUINCENA">Próxima quincena</button><button type="button" class="btn rm-boton rm-suave" data-plazo="FINMES">Fin de mes</button><button type="button" class="btn rm-boton rm-suave" data-plazo="UNMES">Un mes adicional</button><button type="button" class="btn rm-boton rm-suave" data-plazo="QUINTO" id="rmAQuinto" hidden></button>
 								<input type="date" class="form-control w-auto" id="rmAFechaI" aria-describedby="rmAFechaN"></div><p class="mt-2 mb-0" id="rmAFechaN"></p>
 						</div>
@@ -100,6 +103,6 @@
 
 @section('scripts')
 <script type="application/json" id="rmDatos" nonce="{!! csp_nonce() !!}">{!! json_encode($datos, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) !!}</script>
-<script type="application/json" id="rmFijos" nonce="{!! csp_nonce() !!}">{!! json_encode(['plantillas' => array_column($plantillas, null, 'codigo'), 'casos' => App\Services\Remates\CentroRematesService::CASOS, 'varios' => $puedeVarios, 'filtro' => $filtro, 'enlaces' => ['mayores' => base_url($enlaces['mayores']), 'vehiculos' => base_url($enlaces['vehiculos'])]], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) !!}</script>
+<script type="application/json" id="rmFijos" nonce="{!! csp_nonce() !!}">{!! json_encode(['plantillas' => array_column($plantillas, null, 'codigo'), 'casos' => App\Services\Remates\CentroRematesService::CASOS, 'varios' => $puedeVarios, 'filtro' => $filtro, 'enlaces' => array_map(fn ($ruta) => $ruta === null ? null : base_url($ruta), $enlaces)], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) !!}</script>
 @include('remates.centro_script')
 @endsection

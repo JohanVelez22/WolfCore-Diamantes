@@ -67,6 +67,12 @@ if (! $existe || (int) $uno("SELECT count(*) FROM dipei.remate_lote WHERE fk_neg
     exit(2);
 }
 
+if ((int) $uno('SELECT count(*) FROM dipei.remate_acta WHERE fk_negocio IN (?, ?) AND fecha > ?', [SEDE, OTRA, HOY]) > 0) {
+    // Un acta posterior cambia qué pagos son «de este periodo» y daría fallas falsas; el usuario del programa no puede tocar las actas
+    fwrite(STDERR, 'Hay actas posteriores a '.HOY.", dejadas por las pruebas de navegador. En la copia, como administrador de la base: UPDATE dipei.remate_acta SET fecha = '".HOY."' WHERE fecha > '".HOY."'\n");
+    exit(2);
+}
+
 $secuencias = $pdo->query("SELECT format('%I.%I', schemaname, sequencename) AS s, COALESCE(last_value, start_value) AS valor, (last_value IS NOT NULL)::integer AS usada FROM pg_sequences WHERE schemaname = 'dipei'")->fetchAll(PDO::FETCH_ASSOC);
 $pdo->beginTransaction();
 $pdo->exec("SET LOCAL diamond.usuario_id = '".DIRECCION."'"); // el programa lo pone en cada petición

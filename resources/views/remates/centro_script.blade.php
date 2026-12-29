@@ -115,9 +115,16 @@
 		var compra = el('a', 'rm-tarjeta rm-c-RENOVADO', el('span', '', 'Artículos por comprar'), el('b', '', datos.por_comprar.toLocaleString('es-CO')), el('small', '', 'Ver artículos'));
 		compra.href = base_url('remates_articulos');
 		$('rmTarjetas').append(compra);
-		var o = datos.otros, otros = $('rmOtros'), enlace = function (n, uno, varios, url) { var a = el('a', '', plural(n, uno, varios)); a.href = url; return a; };
-		otros.hidden = !(o.mayores || o.vehiculos);
-		otros.replaceChildren('Aparte de este remate hay vencidos: ', o.mayores ? enlace(o.mayores, 'contrato mayor', 'contratos mayores', fijos.enlaces.mayores) : '', o.mayores && o.vehiculos ? ' y ' : '', o.vehiculos ? enlace(o.vehiculos, 'contrato de vehículo', 'contratos de vehículos', fijos.enlaces.vehiculos) : '', '. Se retiran uno por uno en su propia pantalla.');
+		var o = datos.otros;
+		$('rmOtros').hidden = !o.filas.length;
+		$('rmOtrosT').textContent = 'Aparte de este remate hay vencidos: ' + [o.mayores && plural(o.mayores, 'contrato mayor', 'contratos mayores'), o.vehiculos && plural(o.vehiculos, 'contrato de vehículo', 'contratos de vehículos')].filter(Boolean).join(' y ');
+		$('rmOtrosF').replaceChildren.apply($('rmOtrosF'), o.filas.map(function (f) {
+			var mayor = Number(f.tipo) === 3, url = fijos.enlaces[mayor ? 'mayores' : 'vehiculos'], accion = url ? el('a', 'btn rm-boton rm-suave', 'Retirar') : 'Sin permiso para retirarlo';
+			if (url) { accion.href = url + '?numero=' + f.numero; accion.setAttribute('aria-label', 'Retirar el contrato ' + f.numero); }
+			var tr = el('tr');
+			[['Contrato', el('strong', '', f.numero)], ['Tipo', mayor ? 'Mayores' : 'Vehículo'], ['Cliente', f.cliente], ['Venció', f.vence], ['Capital', pesos(Number(f.capital)), 'rm-num'], ['Acción', accion]].forEach(function (c) { var td = el('td', c[2] || '', c[1]); td.dataset.t = c[0]; tr.append(td); });
+			return tr;
+		}));
 		$('rmBorrador').disabled = !l;
 	}
 	function botones() {
@@ -244,6 +251,7 @@
 		var p = motivo(), si = function (k) { return !!p && p[k] === 't'; };
 		$('rmAFecha').hidden = !si('pide_fecha');
 		$('rmASede').hidden = !si('pide_sucursal');
+		$('rmAFechaT').textContent = p && p.clase === 'VERIFICACION' ? '¿Qué día se revisa?' : '¿Hasta qué fecha?';
 		$('rmAFechaI').min = datos.hoy;
 		var cadaUno = !!p && p.plazo === 'MES' && pendiente.length > 1;
 		$('rmAFechaI').required = si('pide_fecha') && !cadaUno;

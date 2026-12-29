@@ -3,6 +3,7 @@
 namespace App\Services\Imagenes;
 
 use App\Support\CodeIgniter\ConsultaCi;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -116,6 +117,25 @@ class ImagenesService
         }
 
         return true;
+    }
+
+    /**
+     * Id del contrato del que viene una compra vencida, o 0. fk_compra_origen y el formulario traen el NÚMERO del contrato, y las fotos se guardan
+     * por id (WCD-FIX-042). Un número se puede repetir entre tipos: almacén (2) viene de normales; mayores (5), de mayores o vehículos y, si no hay,
+     * de normales. Si aun así quedan varios, no se elige ninguno: es mejor quedar sin foto que con la de otro cliente.
+     */
+    public function contratoDeOrigen(int $negocio, int $numero, int $tipoNueva): int
+    {
+        $grupos = $tipoNueva === 5 ? [[3, 4], [1]] : [[1]];
+        foreach ($grupos as $tipos) {
+            $ids = DB::table('dipei.compra')->where('fk_negocio', $negocio)->where('compra_compra', $numero)
+                ->whereIn('fk_tipo_compra', $tipos)->where('compra_estado', true)->limit(2)->pluck('compra_id');
+            if ($ids->isNotEmpty()) {
+                return $ids->count() === 1 ? (int) $ids[0] : 0;
+            }
+        }
+
+        return 0;
     }
 
     /** fotos_heredar() de subida_helper: copia las fotos del contrato de origen si la compra nueva no tiene. */

@@ -442,7 +442,8 @@ class ComprasController extends Controller
         }
         $origen = $request->request->get('compraVencida') != '' ? $request->request->get('Compra_Origen') : null;
         if (is_scalar($origen) && ctype_digit((string) $origen)) {
-            $imagenes->heredarFotos((int) $idNegocio, (int) $origen, (int) $idCompra);
+            $contrato = $imagenes->contratoDeOrigen((int) $idNegocio, (int) $origen, (int) $request->request->get('tipo_compra'));
+            $imagenes->heredarFotos((int) $idNegocio, $contrato, (int) $idCompra);
         }
     }
 

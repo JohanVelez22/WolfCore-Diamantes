@@ -52,10 +52,11 @@ class TareasEjecutarTest extends TestCase
             ]),
         ]);
         DB::purge('pgsql');
-        // 501 viene del contrato 500 sin fotos (hereda 2); 502 ya tiene las suyas; 503 está anulada
+        // 501 viene del contrato número 7000, que es el id 500 (hereda 2 fotos); 502 ya tiene las suyas; 503 está anulada; 504 trae un número que
+        // coincide con el id 500, que es de otro contrato: no hereda nada (WCD-FIX-042)
         DB::unprepared('CREATE SCHEMA dipei;
-            CREATE TABLE dipei.compra (compra_id int, fk_compra_origen int, fk_negocio int, compra_estado boolean);
-            INSERT INTO dipei.compra VALUES (500, NULL, 19, true), (501, 500, 19, true), (502, 500, 19, true), (503, 500, 19, false);');
+            CREATE TABLE dipei.compra (compra_id int, fk_compra_origen int, fk_negocio int, compra_estado boolean, compra_compra int, fk_tipo_compra int);
+            INSERT INTO dipei.compra VALUES (500, NULL, 19, true, 7000, 1), (501, 7000, 19, true, 1, 2), (502, 7000, 19, true, 2, 2), (503, 7000, 19, false, 3, 2), (504, 500, 19, true, 4, 2);');
     }
 
     protected function tearDown(): void
@@ -69,12 +70,12 @@ class TareasEjecutarTest extends TestCase
     public function test_en_seco_no_copia_y_con_ejecutar_copia_las_fotos_del_contrato(): void
     {
         $this->artisan('wolfcore:tareas', ['tarea' => 'fotos_heredadas'])
-            ->expectsOutput('Compras revisadas: 2; con fotos que se copiarían del contrato: 1 (2 fotos). OK (en seco)')
+            ->expectsOutput('Compras revisadas: 3; con fotos que se copiarían del contrato: 1 (2 fotos). OK (en seco)')
             ->assertExitCode(0);
         $this->assertDirectoryDoesNotExist($this->sitio.'/public/imagen/19/compras/501');
 
         $this->artisan('wolfcore:tareas', ['tarea' => 'fotos_heredadas', '--ejecutar' => true])
-            ->expectsOutput('Compras revisadas: 2; con fotos copiadas del contrato: 1 (2 fotos). OK')
+            ->expectsOutput('Compras revisadas: 3; con fotos copiadas del contrato: 1 (2 fotos). OK')
             ->assertExitCode(0);
         $this->assertSame('uno', file_get_contents($this->sitio.'/public/imagen/19/compras/501/501_1.jpg'));
         $this->assertSame('dos', file_get_contents($this->sitio.'/public/imagen/19/compras/501/501_2.jpg'));
@@ -82,7 +83,7 @@ class TareasEjecutarTest extends TestCase
 
         // Segunda corrida: ya no hay nada que copiar
         $this->artisan('wolfcore:tareas', ['tarea' => 'fotos_heredadas', '--ejecutar' => true])
-            ->expectsOutput('Compras revisadas: 2; con fotos copiadas del contrato: 0 (0 fotos). OK')
+            ->expectsOutput('Compras revisadas: 3; con fotos copiadas del contrato: 0 (0 fotos). OK')
             ->assertExitCode(0);
     }
 }
