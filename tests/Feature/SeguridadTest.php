@@ -134,6 +134,7 @@ class SeguridadTest extends TestCase
 
     public function test_cambiar_el_metodo_con_method_no_evita_el_csrf(): void
     {
+        config(['app.debug' => false]); // La página de error de depuración muestra este archivo y su texto se confundía con el informe (WCD-QA-016)
         $id = $this->sesionComo(str_repeat('1', 130));
         foreach (['PUT', 'PATCH', 'DELETE', 'GET'] as $metodo) {
             $r = $this->withUnencryptedCookie('ci_session_diamond', $id)

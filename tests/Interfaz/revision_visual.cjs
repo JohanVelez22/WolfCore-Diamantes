@@ -147,6 +147,8 @@ const medir = ({ alto }) => {
             texto &&
             (escrito || /^(BUTTON|LABEL|TH|TD|A|STRONG|LEGEND|H1|H2|H3|H4)$/.test(e.tagName)) &&
             e.scrollWidth > e.clientWidth + 1 &&
+            // Un nombre que se escribe y no cabe se lee completo debajo (WCD-UX-029)
+            e.closest('.input-group')?.nextElementSibling?.matches('.dl-nombre-completo') !== true &&
             getComputedStyle(e).display !== 'inline'
         )
             f.push(`texto cortado ${e.scrollWidth - e.clientWidth}px`);
