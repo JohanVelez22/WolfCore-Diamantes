@@ -195,3 +195,8 @@ Pruebas: `tests/Interfaz/renovar_en_remate.cjs` (los dos diseños) y `tests/Feat
 * En el asistente, al cambiar la fecha de pago se quitan los botones de meses hasta tener la cuenta nueva. Si la consulta falla, no queda nada para pulsar.
 * Las fechas en que un contrato puede volver a remate se presentan como estimadas: la decisión es de la gerencia y la pregunta 073 sigue abierta.
 * Pruebas: `tests/Interfaz/resumen_renovacion.cjs`, `renovacion_fecha.cjs` y, para el contrato del día 31 con abono, `cinco_articulos_y_dia31.cjs`.
+
+## Pruebas de secuencias y de simultaneidad (2026-12-29)
+
+* `tests/Financiero/secuencias_renovacion.php [semilla] [pasos]`: renovaciones, abonos y anulaciones al azar sobre doce contratos, incluidos los de los días 28 a 31. Cada paso se compara con un cálculo aparte. Todo se deshace al terminar (WCD-QA-020).
+* `tests/Financiero/sedes_concurrencia.php`: pagos en otra sucursal, entregas, recepciones y conciliaciones al mismo tiempo (WCD-QA-021). Solo en una copia desechable: no borra lo que crea.

@@ -70,6 +70,8 @@ const cifra = (t) => +String(t).replace(/\D/g, '');
     await p.goto(L.B + 'centro_remates', { waitUntil: 'networkidle' });
     await p.selectOption('#rmVer', 'TODOS');
     await p.fill('#rmBuscar', normal.numero);
+    // La lista se filtra un momento después de escribir: sin esperarla se aplaza el primero de la lista anterior
+    await p.waitForFunction((n) => { const f = [...document.querySelectorAll('#rmFilas tr')]; return f.length === 1 && f[0].innerText.includes(n); }, normal.numero);
     await p.locator('#rmFilas button', { hasText: 'Aplazar' }).first().click();
     const motivos = (await p.locator('.rm-motivos label').allInnerTexts()).map((t) => t.trim());
     const pedidos = ['Compromiso de pago', 'Visita programada', 'Renovación reciente', 'Pago en otra sucursal', 'Autorización de gerencia', 'Caso especial', 'Verificación pendiente', 'Acuerdo con el cliente', 'Otro motivo'];

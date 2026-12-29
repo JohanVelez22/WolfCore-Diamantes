@@ -164,3 +164,10 @@ Vale en los dos diseños y en las dos aplicaciones. Ninguna fórmula ni regla ca
 * Pruebas: `ComprasTest` y `tests/Interfaz/camara_no_disponible.cjs`.
 * La cámara se abre una sola vez aunque se pulse dos. Si se cancela mientras el navegador pide permiso, la respuesta que llega tarde se apaga sola; también se apaga al salir de la página (WCD-FIX-039, `tests/Interfaz/camara_solicitudes.cjs`, sin cámara real).
 * Cinco artículos con foto, quitar el del medio, agregar otro y emitir: `tests/Interfaz/cinco_articulos_y_dia31.cjs`, en los dos diseños.
+* Hasta 45 artículos en un contrato, con total, impresión y guardado comprobados: `tests/Interfaz/secuencias_articulos.cjs`.
+
+## 18. Avisos que se alcanzan a leer (WCD-UX-032, 2026-12-29)
+
+* Un error se queda hasta que se cierra. Los demás avisos duran al menos 8 segundos, más si el texto es largo, y esperan mientras el mouse o el teclado estén encima.
+* «Sin conexión» sale una sola vez y se quita solo cuando vuelve la red.
+* Vale para todos los módulos, en los dos diseños. Prueba: `tests/Interfaz/avisos_duran.cjs`.

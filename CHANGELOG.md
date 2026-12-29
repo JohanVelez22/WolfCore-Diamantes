@@ -14,6 +14,12 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ### Reglas del dueño
 
+* WCD-UX-032 · Los avisos de error se quedan en pantalla hasta que la persona los cierra y los demás duran lo que tarda en leerse el texto. La letra y el botón de cerrar son más grandes, en los dos diseños (publicar con Proyectodiamantes).
+* WCD-FIX-043 · Al abrir la compra de vencidos o de almacén, la acción que ajusta el peso según el grupo a veces se perdía si la página no había terminado de cargar. Ahora espera (cambio en Proyectodiamantes, en los dos diseños).
+* WCD-SEC-017 · `egulias/email-validator` actualizado por dos avisos de seguridad publicados el 28 de diciembre. Una prueba recorre todas las direcciones del programa: ninguna abre sin sesión ni sin su permiso, y falla si alguien agrega una sin protegerla.
+* WCD-QA-020 · Operaciones al azar sobre doce contratos (renovar, abonar, anular) comparadas con un cálculo hecho aparte: `tests/Financiero/secuencias_renovacion.php`.
+* WCD-QA-021 · Pagos, entregas y recepciones simultáneas entre sucursales: `tests/Financiero/sedes_concurrencia.php`.
+* WCD-QA-022 · Ventanas con importes de varios millones y nombres largos en doce tamaños y zoom, contratos de 45 artículos y fotos que no se cruzan. `integridad_concurrencia.php` crea su propio cliente y avaluador.
 * WCD-FIX-042 · La compra para el almacén de algunos contratos vencidos se rechazaba con «No se pudo guardar la compra»: pasaba cuando el número del contrato no existía como identificador interno (en la copia, 43 contratos de mayores vigentes). Además, las fotos que hereda la compra ya no pueden ser las de otro contrato (repetir `2026-12_centro_remates.sql`).
 * WCD-REQ-013 · Remates, orden del 29 de diciembre: motivos «Visita programada», «Renovación reciente» y «Acuerdo con el cliente», y fecha de revisión en todos. El Centro permite cambiar de sucursal y muestra los contratos de mayores y vehículos vencidos; **Retirar** abre su pantalla con el contrato ya escrito. En los dos diseños.
 * WCD-QA-019 · Prueba de navegador de esa orden, `tests/Interfaz/remate_mayores.cjs`, y cinco tamaños de pantalla más en `centro_remates.cjs`.
