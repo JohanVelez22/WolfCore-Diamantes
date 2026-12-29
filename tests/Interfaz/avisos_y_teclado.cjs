@@ -48,9 +48,11 @@ const medir = () => {
         for (const b of await p.$$('.swal-overlay--show-modal .swal-button')) await b.click().catch(() => {});
         await p.waitForTimeout(350);
     };
+    // Uno que deba meses: si está al día, la pantalla pregunta por el pago adelantado y no es lo que se mide aquí
     const contrato = sql(
-        `select compra_compra from dipei.compra join dipei.usuario on usuario_usuario='prueba.admin' and usuario.fk_negocio_id=compra.fk_negocio where fk_estado_compra=1 and fk_tipo_compra=1 and compra_compra between 10000001 and 10099999 and compra_fechaco < current_date - 60 order by 1 desc limit 1`,
+        `select compra_compra from dipei.compra join dipei.usuario on usuario_usuario='prueba.admin' and usuario.fk_negocio_id=compra.fk_negocio where fk_estado_compra=1 and fk_tipo_compra=1 and compra_fechaco between current_date - 400 and current_date - 60 and (select pendientes from dipei.fn_contrato_meses(compra_id, current_date)) between 2 and 6 order by (compra_compra between 10000001 and 10099999) desc, compra_id desc limit 1`,
     );
+    if (!contrato) throw new Error('la copia no tiene un contrato con dos a seis meses pendientes en la sede de prueba.admin');
     for (const [w, h, letra] of [
         [320, 568, 'normal'],
         [320, 568, 'extragrande'],

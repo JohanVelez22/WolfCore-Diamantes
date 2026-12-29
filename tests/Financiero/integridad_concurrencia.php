@@ -116,6 +116,11 @@ $contrato = fn (int $numero, string $valor = '1000000') => 'SELECT dipei.fn_comp
 $uno = fn (string $sql) => $pdo->query($sql)->fetchColumn();
 
 $limpiar();
+// El cliente y el avaluador ficticios quedan en la copia: antes solo existían si otra prueba los había creado
+$pdo->exec('INSERT INTO dipei.persona (persona_id, fk_ciudad, persona_cedula, persona_nombre, persona_apellido, persona_direccion, persona_telefono, persona_email, persona_fecha)
+    VALUES ('.PERSONA.", 66001, 'PARIDAD301', 'CLIENTE', 'DE PARIDAD', 'CALLE 301', '3010000000', 'cliente@prueba.local', '2026-01-01') ON CONFLICT (persona_id) DO NOTHING");
+$pdo->exec('INSERT INTO dipei.avaluador (avaluador_id, avaluador_fecha_creacion, fk_negocio, avaluador_nombre, avaluador_direccion, avaluador_telefono, avaluador_estado)
+    VALUES ('.AVALUADOR.", '2026-01-01', ".NEGOCIO.", 'AVALUADOR PARIDAD', 'CALLE 1 # 2-3', '3000000000', true) ON CONFLICT (avaluador_id) DO NOTHING");
 $pdo->exec("SELECT setval('dipei.compra_compra_id_seq', 990500, false)");
 try {
     // 1. Mismo número de contrato desde 4 cajas a la vez. La base da turno (fn_consecutivo_esperar) y, si el número

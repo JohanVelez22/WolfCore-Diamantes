@@ -208,7 +208,7 @@ const miles = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
             ({ u, d }) => new Promise((r) => $.ajax({ url: u, type: 'post', data: d, dataType: 'text' }).always((a) => r(typeof a === 'string' ? a : a.responseText || ''))),
             { u: B + ruta, d: datos },
         );
-    for (const n of [1, 2, 3, 5, 10, 20, 25]) {
+    for (const n of (process.env.CANTIDADES || '1,2,3,5,10,20,25,45').split(',').map(Number)) {
         const ced = '9902' + n + String(Date.now()).slice(-6);
         await p.goto(B + 'compras', { waitUntil: 'networkidle' });
         await p.fill('#cedula', ced);

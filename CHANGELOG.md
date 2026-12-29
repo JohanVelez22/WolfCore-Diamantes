@@ -14,6 +14,11 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ### Reglas del dueño
 
+* WCD-UX-032 · Los avisos de error se quedan en pantalla hasta que la persona los cierra y los demás duran lo que tarda en leerse el texto. La letra y el botón de cerrar son más grandes, en los dos diseños (publicar con Proyectodiamantes).
+* WCD-SEC-017 · `egulias/email-validator` actualizado por dos avisos de seguridad publicados el 28 de diciembre. Una prueba recorre todas las direcciones del programa: ninguna abre sin sesión ni sin su permiso, y falla si alguien agrega una sin protegerla.
+* WCD-QA-020 · Operaciones al azar sobre doce contratos (renovar, abonar, anular) comparadas con un cálculo hecho aparte: `tests/Financiero/secuencias_renovacion.php`.
+* WCD-QA-021 · Pagos, entregas y recepciones simultáneas entre sucursales: `tests/Financiero/sedes_concurrencia.php`.
+* WCD-QA-022 · Ventanas con importes de varios millones y nombres largos en doce tamaños y zoom, contratos de 45 artículos y fotos que no se cruzan. `integridad_concurrencia.php` crea su propio cliente y avaluador.
 * WCD-FIX-040 · Ya no se puede anular un remate si alguno de sus artículos ya se compró para el almacén. Antes el contrato volvía a estar vigente sin su prenda. El aviso dice qué compra hay que anular primero (repetir `2026-12_centro_remates.sql`).
 * WCD-UX-031 · En Remates las tablas caben desde 1280 de ancho y por debajo pasan a fichas; ningún número ni palabra se parte en dos renglones. Al buscar un número y pulsar Enter manda el número exacto. Un contrato sin vencer dice «Vigente» y no «Al día». En los dos diseños.
 * WCD-QA-018 · Prueba de navegador de la orden del 28 de diciembre para Remates, en los dos diseños: `tests/Interfaz/cierre_remates.cjs`.

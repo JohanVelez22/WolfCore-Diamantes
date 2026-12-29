@@ -1,8 +1,8 @@
 /**
  * WCD-QA-017: casos de la orden del 2026-12-29 para Contratos y Renovaciones, en el navegador y contra la base.
  *
- *  Contratos: cinco artículos con una foto (cámara simulada), quitar el del medio, agregar otro y emitir con cinco: pantalla,
- *  inventario, caja, foto guardada y comprobante.
+ *  Contratos: cinco artículos por $3.000.000 con tres fotos (la primera, con cámara simulada), quitar el celular del medio, agregar
+ *  otro y emitir con cinco: pantalla, inventario, caja, fotos guardadas y comprobante.
  *  Renovaciones: contrato del día 31 que paga lo que debe y abona a capital; después se renueva mes a mes y conserva el día 31 al
  *  pasar por febrero y marzo, con el interés del capital nuevo.
  *
@@ -14,7 +14,8 @@
  */
 const { abrir, B, sql } = require('./laboratorio.cjs');
 const { execFileSync } = require('child_process');
-const fs = require('fs'),
+const crypto = require('crypto'),
+    fs = require('fs'),
     os = require('os'),
     path = require('path');
 const nueva = !process.env.ACTUAL,
@@ -96,10 +97,11 @@ if (dir) fs.mkdirSync(dir, { recursive: true });
         await p.waitForTimeout(200);
         return limpio(await p.innerText('#conteoArticulos'));
     };
-    const valores = { 'ARTICULO UNO': 100000, 'ARTICULO DOS': 200000, 'ARTICULO TRES': 300000, 'ARTICULO CUATRO': 400000, 'ARTICULO CINCO': 500000 };
+    const valores = { ANILLO: 500000, TELEVISOR: 800000, CELULAR: 400000, CADENA: 600000, LAVADORA: 700000 };
+    const grupos = { ANILLO: '3', TELEVISOR: '1', CELULAR: '6', CADENA: '3', LAVADORA: '1' };
     const nombres = Object.keys(valores);
-    for (const [i, n] of nombres.entries()) await poner(i, n, valores[n], i % 2 ? '1' : '3');
-    ver('contrato: cinco artículos por $1.500.000', /registrados 5 Valor total \$ 1\.500\.000/.test(await pie()), await pie());
+    for (const [i, n] of nombres.entries()) await poner(i, n, valores[n], grupos[n]);
+    ver('contrato: cinco artículos por $3.000.000', /registrados 5 Valor total \$ 3\.000\.000/.test(await pie()), await pie());
     // Una foto con la cámara simulada, antes de quitar el artículo
     if (nueva) await p.locator('.wc-cupo').first().locator('button:has-text("Tomar foto")').click();
     else await p.click('#btnAbrirCamara');
@@ -111,13 +113,30 @@ if (dir) fs.mkdirSync(dir, { recursive: true });
     ver('  la foto queda lista y la cámara se cierra', (await fotosListas()) === '1' && (await p.isHidden('#video')) && (await p.evaluate(() => !document.getElementById('video').srcObject)), await fotosListas());
     await foto('c1-cinco-articulos', '#conteoArticulos');
     await filas.nth(2).locator('[id=EliminarFila]').click();
-    ver('  quitar el tercero: cuatro por $1.200.000 y la foto sigue', /registrados 4 Valor total \$ 1\.200\.000/.test(await pie()) && (await fotosListas()) === '1', await pie());
+    ver('  quitar el tercero: cuatro por $2.600.000 y la foto sigue', /registrados 4 Valor total \$ 2\.600\.000/.test(await pie()) && (await fotosListas()) === '1', await pie());
     const quedan = () => filas.evaluateAll((f) => f.map((t) => t.querySelector('[name^="Detalle_Articulo"]').value + '=' + t.querySelector('[name^="Valor_Articulo"]').value.replace(/\D/g, '')).join());
-    ver('  los otros cuatro conservan nombre y valor', (await quedan()) === 'ARTICULO UNO=100000,ARTICULO DOS=200000,ARTICULO CUATRO=400000,ARTICULO CINCO=500000', await quedan());
+    ver('  los otros cuatro conservan nombre y valor', (await quedan()) === 'ANILLO=500000,TELEVISOR=800000,CADENA=600000,LAVADORA=700000', await quedan());
     await foto('c2-sin-el-tercero', '#conteoArticulos');
-    await poner(4, 'ARTICULO SEIS', 350000, '3');
-    ver('  agregar otro: cinco por $1.550.000', /registrados 5 Valor total \$ 1\.550\.000/.test(await pie()), await pie());
+    await poner(4, 'PULSERA', 350000, '3');
+    ver('  agregar otro: cinco por $2.950.000', /registrados 5 Valor total \$ 2\.950\.000/.test(await pie()), await pie());
     await foto('c3-cinco-otra-vez', '#conteoArticulos');
+    // Otras dos fotos, distintas entre sí: cada una debe guardarse en su lugar y sin cambiar
+    for (const [n, color] of [[2, 'red'], [3, 'blue']]) {
+        const datos = await p.evaluate((c) => {
+            const l = Object.assign(document.createElement('canvas'), { width: 800, height: 600 }), t = l.getContext('2d');
+            t.fillStyle = c;
+            t.fillRect(0, 0, 800, 600);
+            return l.toDataURL('image/jpeg').split(',')[1];
+        }, color);
+        await p.setInputFiles('#foto_' + n, { name: color + '.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(datos, 'base64') });
+        await p.waitForTimeout(500);
+    }
+    const huella = (b) => crypto.createHash('sha256').update(b).digest('hex');
+    const elegidas = await p.evaluate(async () => {
+        const r = [];
+        for (const n of [1, 2, 3]) r.push(btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', await document.getElementById('foto_' + n).files[0].arrayBuffer())))));
+        return r.map((x) => [...atob(x)].map((c) => c.charCodeAt(0).toString(16).padStart(2, '0')).join(''));
+    });
     await envia(async () => {
         await p.click('#guardarContrato');
         await p.waitForTimeout(700);
@@ -130,15 +149,17 @@ if (dir) fs.mkdirSync(dir, { recursive: true });
     await cerrar();
     const compras = sql(`select compra_id||'|'||compra_compra||'|'||compra_valorico::int||'|'||compra_valactual::int from dipei.compra join dipei.persona on persona_id=fk_persona where persona_cedula='${ced}'`).split('\n');
     const [id] = compras[0].split('|');
-    ver('  emitido una sola vez por $1.550.000', compras.length === 1 && compras[0].endsWith('|1550000|1550000'), compras.join());
+    ver('  emitido una sola vez por $2.950.000', compras.length === 1 && compras[0].endsWith('|2950000|2950000'), compras.join());
     const inventario = sql(`select string_agg(trim(deco_descrip)||'='||deco_valor::int||'/'||deco_estado, ',' order by deco_conse) from dipei.deco where fk_compra=${id}`);
-    ver('  inventario: los cinco, sin el que se quitó', inventario === 'ARTICULO UNO=100000/true,ARTICULO DOS=200000/true,ARTICULO CUATRO=400000/true,ARTICULO CINCO=500000/true,ARTICULO SEIS=350000/true', inventario);
+    ver('  inventario: los cinco, sin el que se quitó', inventario === 'ANILLO=500000/true,TELEVISOR=800000/true,CADENA=600000/true,LAVADORA=700000/true,PULSERA=350000/true', inventario);
     const caja = sql(`select count(*)||'|'||coalesce(sum(caja_egreso),0)::int from dipei.caja where fk_compra=${id} and caja_activa`);
-    ver('  una sola salida de caja por $1.550.000', caja === '1|1550000', caja);
+    ver('  una sola salida de caja por $2.950.000', caja === '1|2950000', caja);
     const guardadas = limpio(await (await s.c.request.get(B + 'imagenes/C_Imagenes/contar?idCompra=' + id)).text());
-    ver('  el servidor guardó la foto', guardadas === '1', guardadas);
+    const enServidor = [];
+    for (const n of ['', 1, 2]) enServidor.push(huella(await (await s.c.request.get(`${B}foto_compra?idCompra=${id}&n=${n}`)).body()));
+    ver('  el servidor guardó las tres fotos, cada una en su lugar y sin cambios', guardadas === '3' && new Set(elegidas).size === 3 && enServidor.join() === elegidas.join(), guardadas + ' ' + enServidor.join() + ' / ' + elegidas.join());
     const impreso = await papel('contrato?idCompra=' + id);
-    ver('  comprobante: los cinco artículos y el total', ['UNO', 'DOS', 'CUATRO', 'CINCO', 'SEIS'].every((x) => impreso.includes('ARTICULO ' + x)) && !impreso.includes('ARTICULO TRES') && /1[.,]550[.,]000/.test(impreso), impreso);
+    ver('  comprobante: los cinco artículos y el total', ['ANILLO', 'TELEVISOR', 'CADENA', 'LAVADORA', 'PULSERA'].every((x) => impreso.includes(x)) && !impreso.includes('CELULAR') && /2[.,]950[.,]000/.test(impreso), impreso);
 
     // ---------- Día 31 con abono ----------
     const persona = sql(`select persona_id from dipei.persona where persona_cedula='${ced}'`);

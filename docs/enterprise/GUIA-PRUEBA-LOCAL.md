@@ -101,6 +101,8 @@ Desde `C:\Proyectos\WolfCore-Diamantes`:
 | Renovaciones | `php tests/Financiero/renovaciones.php` | `TODO CUADRA: 33 comprobaciones` |
 | Dinero de principio a fin | `php tests/Financiero/e2e_operaciones.php` | `TODO CUADRA` (no correrla a la vez que la comparación) |
 
+> Cierre el programa de prueba antes de correr `tests/Financiero/*.php` sobre la misma base. Esas pruebas devuelven los consecutivos a donde estaban y, si alguien está usando el programa, pueden chocar.
+
 ## 6. Qué revisar a mano (lo nuevo de hoy primero)
 
 | # | Dónde | Qué hacer | Qué debe pasar |
