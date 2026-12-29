@@ -55,15 +55,28 @@ class CentroRematesService
             'gerencia' => (bool) DB::scalar('SELECT dipei.fn_remate_gerencia(?)', [$usuario]),
             'referencia' => (int) $this->configuracion->valor('remate_meses_referencia', 5),
             'por_comprar' => (int) DB::scalar("SELECT count(*) FROM dipei.fn_remate_articulos(?) WHERE estado = 'EN_REMATE'", [$negocio]),
-            // Mayores y vehículos son otra operación: se retiran uno por uno en sus pantallas
-            'otros' => array_map(intval(...), (array) DB::selectOne('SELECT count(*) FILTER (WHERE fk_tipo_compra = 3) AS mayores, count(*) FILTER (WHERE fk_tipo_compra = 4) AS vehiculos FROM dipei.compra
-                WHERE fk_negocio = ? AND fk_tipo_compra IN (3, 4) AND compra_estado AND fk_estado_compra IN (1, 8) AND compra_fecvenci < ?::date', [$negocio, $hoy])),
+            'otros' => $this->otrosVencidos($negocio, $hoy),
             'filas' => $filas,
             'resumen' => self::resumen($filas),
             'borrador' => $borrador === null ? null : ['datos' => json_decode((string) $borrador->datos, true), 'guardado' => $borrador->guardado],
             'actualizado' => now('America/Bogota')->format('d/m/Y h:i a'),
             'alerta' => (int) $this->configuracion->valor('remate_aplazamientos_alerta', 0),
         ];
+    }
+
+    /**
+     * Mayores y vehículos vencidos: son otra operación y se retiran uno por uno en su pantalla. Del más viejo al más nuevo.
+     *
+     * @return array{mayores: int, vehiculos: int, filas: list<stdClass>}
+     */
+    private function otrosVencidos(int $negocio, string $hoy): array
+    {
+        $filas = ConsultaCi::filas("SELECT c.compra_compra AS numero, c.fk_tipo_compra AS tipo, btrim(concat_ws(' ', p.persona_nombre, p.persona_apellido)) AS cliente, to_char(c.compra_fecvenci, 'DD/MM/YYYY') AS vence, c.compra_valactual AS capital
+            FROM dipei.compra c LEFT JOIN dipei.persona p ON p.persona_id = c.fk_persona
+            WHERE c.fk_negocio = ? AND c.fk_tipo_compra IN (3, 4) AND c.compra_estado AND c.fk_estado_compra IN (1, 8) AND c.compra_fecvenci < ?::date ORDER BY c.compra_fecvenci, c.compra_id", [$negocio, $hoy]);
+        $mayores = count(array_filter($filas, fn (stdClass $f): bool => (int) $f->tipo === 3));
+
+        return ['mayores' => $mayores, 'vehiculos' => count($filas) - $mayores, 'filas' => $filas];
     }
 
     /** Marca que cambia cuando alguien renueva o anula una renovación de esta sede, desde cualquier sucursal (WCD-REQ-012). */

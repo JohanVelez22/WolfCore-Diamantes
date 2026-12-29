@@ -69,6 +69,12 @@ if (! $existe || (int) $uno("SELECT count(*) FROM dipei.remate_lote WHERE fk_neg
     exit(2);
 }
 
+if ((int) $uno('SELECT count(*) FROM dipei.remate_acta WHERE fk_negocio IN (?, ?) AND fecha > ?', [SEDE, OTRA, HOY]) > 0) {
+    // Un acta posterior cambia qué pagos son «de este periodo» y daría fallas falsas; el usuario del programa no puede tocar las actas
+    fwrite(STDERR, 'Hay actas posteriores a '.HOY.", dejadas por las pruebas de navegador. En la copia, como administrador de la base: UPDATE dipei.remate_acta SET fecha = '".HOY."' WHERE fecha > '".HOY."'\n");
+    exit(2);
+}
+
 $secuencias = $pdo->query("SELECT format('%I.%I', schemaname, sequencename) AS s, COALESCE(last_value, start_value) AS valor, (last_value IS NOT NULL)::integer AS usada FROM pg_sequences WHERE schemaname = 'dipei'")->fetchAll(PDO::FETCH_ASSOC);
 $pdo->beginTransaction();
 try {
@@ -175,7 +181,8 @@ try {
     verificar('[35] un motivo desactivado no se puede usar', str_contains($rechazo('SELECT * FROM dipei.fn_remate_aplazar(?::integer[], ?, ?, ?, ?, ?, ?, ?)', [$lista([$varios[0]]), SEDE, $gerente, HOY, 'AP11', '2027-01-10', '', null]), 'ya no está disponible'));
     verificar('«Otro motivo» exige la explicación', str_contains($rechazo('SELECT * FROM dipei.fn_remate_aplazar(?::integer[], ?, ?, ?, ?, ?, ?, ?)', [$lista([$varios[0]]), SEDE, $gerente, HOY, 'AP16', '2027-01-10', '', null]), 'debe escribir la observación'));
     $verificando = $contrato('2026-08-15');
-    $aplazar([$verificando], 'AP14', null, $gerente, '', OTRA);
+    $aplazar([$verificando], 'AP14', '2026-12-29', $gerente, '', OTRA);
+    verificar('queda escrito con la sucursal y la fecha en que se revisa', (bool) preg_match('/^Existe un pago pendiente de conciliación en .+\. Se revisa el 29\/12\/2026\.$/', (string) $uno("SELECT texto FROM dipei.remate_aplazamiento WHERE fk_compra = ? AND estado = 'VIGENTE'", [$verificando])), true);
     verificar('el pago por verificar en otra sucursal bloquea el remate', $caso($verificando), 'POR_VERIFICAR');
     $prometio = $contrato('2026-08-05');
     $aplazar([$prometio], 'AP06', '2026-12-30', $gerente);

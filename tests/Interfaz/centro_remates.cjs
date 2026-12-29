@@ -29,6 +29,11 @@ const PANTALLAS = [
     ['1366 × 768 al 150 %', 911, 512],
     ['1366 × 768 al 175 %', 781, 439],
     ['1366 × 768 al 200 %', 683, 384],
+    ['1440 × 900', 1440, 900],
+    ['1024 × 768', 1024, 768],
+    ['1440 × 900 al 125 %', 1152, 720],
+    ['1536 × 864 al 125 %', 1229, 691],
+    ['1920 × 1080 al 200 %', 960, 540],
 ];
 /** Lo que se sale de la pantalla, botones cortados, números o palabras partidos en dos renglones y letra menor de 16 px. */
 const medir = (p, raiz) =>
@@ -77,6 +82,7 @@ const medir = (p, raiz) =>
         await p.setViewportSize({ width, height });
         await p.evaluate(() => scrollTo(0, 0));
         await p.waitForTimeout(150);
+        await p.evaluate(() => document.getElementById('rmOtros')?.setAttribute('open', ''));
         const malos = await medir(p, '#rm');
         const barra = await p.evaluate(() => {
             const r = document.getElementById('rmConfirmar').getBoundingClientRect();
@@ -206,7 +212,7 @@ const medir = (p, raiz) =>
     for (const ruta of ['remates_acta?id=' + actas[0], 'remates_articulos?acta=' + actas[0], 'remates_aplazamientos', 'remates_promesas', 'remates_historial', 'remates_informes', 'remates_configuracion', 'remates_pendientes']) {
         await p.goto(B + ruta);
         const malos = [];
-        for (const [nombre, width, height] of [PANTALLAS[1], PANTALLAS[4], PANTALLAS[6], PANTALLAS[9]]) {
+        for (const [nombre, width, height] of [1, 4, 6, 9, 11, 12].map((n) => PANTALLAS[n])) {
             await p.setViewportSize({ width, height });
             await p.waitForTimeout(100);
             for (const m of await medir(p, '.rm')) malos.push(nombre + ' ' + m);

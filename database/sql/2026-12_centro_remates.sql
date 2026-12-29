@@ -66,18 +66,31 @@ INSERT INTO dipei.remate_plantilla (codigo, nombre, texto, clase, plazo, pide_fe
 	('AP03', 'Cliente viene hoy', 'Cliente informa que se presentará durante el día de hoy.', 'PROMESA', 'HOY', true, false, false, false, 3),
 	('AP04', 'Cliente viene mañana', 'Cliente se compromete a presentarse el {fecha}.', 'PROMESA', 'MANANA', true, false, false, false, 4),
 	('AP05', 'Cliente viene esta semana', 'Cliente se compromete a presentarse antes del {fecha}.', 'PROMESA', 'SEMANA', true, false, false, false, 5),
-	('AP06', 'Compromiso de pago', 'Cliente se compromete a realizar el pago el {fecha}.', 'PROMESA', 'FECHA', true, false, false, false, 6),
+	('AP06', 'Compromiso de pago', 'El cliente manifestó que realizará el pago el {fecha}.', 'PROMESA', 'FECHA', true, false, false, false, 6),
 	('AP07', 'Renovación pendiente', 'Cliente manifiesta intención de renovar el contrato el {fecha}.', 'PROMESA', 'FECHA', true, false, false, false, 7),
 	('AP08', 'Abono a capital pendiente', 'Cliente realizará un abono a capital el {fecha}.', 'PROMESA', 'FECHA', true, false, false, false, 8),
 	('AP09', 'Esperar quincena', 'Se autoriza esperar hasta la quincena del {fecha}.', 'AUTORIZACION', 'QUINCENA', true, false, false, false, 9),
 	('AP10', 'Esperar fin de mes', 'Se autoriza esperar hasta el fin de mes, {fecha}.', 'AUTORIZACION', 'FINMES', true, false, false, false, 10),
 	('AP11', 'Pendiente de contactar al cliente', 'Pendiente de establecer comunicación con el cliente. Se revisa el {fecha}.', 'GESTION', 'FECHA', true, false, false, false, 11),
-	('AP12', 'Autorización de gerencia', 'Aplazamiento autorizado por {responsable} hasta el {fecha}.', 'AUTORIZACION', 'FECHA', true, false, false, false, 12),
-	('AP13', 'Caso especial', 'Se concede un plazo adicional, hasta el {fecha}, por situación especial autorizada.', 'AUTORIZACION', 'FECHA', true, false, false, false, 13),
-	('AP14', 'Pago por verificar en otra sucursal', 'Pendiente de confirmar el pago informado en {sucursal}.', 'VERIFICACION', 'HOY', false, false, true, true, 14),
-	('AP15', 'Verificación de información', 'Contrato pendiente de revisión administrativa.', 'VERIFICACION', 'HOY', false, false, false, true, 15),
-	('AP16', 'Otro motivo', '', 'OTRO', 'FECHA', true, true, false, false, 16)
+	('AP12', 'Autorización de gerencia', 'Gerencia autoriza aplazar el remate hasta el {fecha}. Autorizó {responsable}.', 'AUTORIZACION', 'FECHA', true, false, false, false, 12),
+	('AP13', 'Caso especial', 'El contrato requiere tratamiento excepcional. Plazo hasta el {fecha}.', 'AUTORIZACION', 'FECHA', true, false, false, false, 13),
+	('AP14', 'Pago en otra sucursal', 'Existe un pago pendiente de conciliación en {sucursal}. Se revisa el {fecha}.', 'VERIFICACION', 'MANANA', true, false, true, true, 14),
+	('AP15', 'Verificación pendiente', 'Se requiere revisar información del contrato. Se revisa el {fecha}.', 'VERIFICACION', 'MANANA', true, false, false, true, 15),
+	('AP16', 'Otro motivo', '', 'OTRO', 'FECHA', true, true, false, false, 99),
+	('AP17', 'Visita programada', 'El cliente tiene prevista una visita a la sucursal el {fecha}.', 'PROMESA', 'FECHA', true, false, false, false, 5),
+	('AP18', 'Renovación reciente', 'Se debe verificar una renovación reciente. Se revisa el {fecha}.', 'VERIFICACION', 'MANANA', true, false, false, true, 15),
+	('AP19', 'Acuerdo con el cliente', 'Existe un acuerdo comercial pendiente de cumplimiento. Se revisa el {fecha}.', 'PROMESA', 'FECHA', true, false, false, false, 8)
 ON CONFLICT (codigo) DO NOTHING;
+-- WCD-REQ-013 (orden del 29-dic-2026): los textos de dirección, y fecha de revisión en todos los motivos. Lo que un administrador haya cambiado se respeta
+UPDATE dipei.remate_plantilla t SET nombre = v.nombre, texto = v.texto, plazo = v.plazo, pide_fecha = true, actualizado = now()
+  FROM (VALUES
+	('AP06', 'Cliente se compromete a realizar el pago el {fecha}.', 'Compromiso de pago', 'El cliente manifestó que realizará el pago el {fecha}.', 'FECHA'),
+	('AP12', 'Aplazamiento autorizado por {responsable} hasta el {fecha}.', 'Autorización de gerencia', 'Gerencia autoriza aplazar el remate hasta el {fecha}. Autorizó {responsable}.', 'FECHA'),
+	('AP13', 'Se concede un plazo adicional, hasta el {fecha}, por situación especial autorizada.', 'Caso especial', 'El contrato requiere tratamiento excepcional. Plazo hasta el {fecha}.', 'FECHA'),
+	('AP14', 'Pendiente de confirmar el pago informado en {sucursal}.', 'Pago en otra sucursal', 'Existe un pago pendiente de conciliación en {sucursal}. Se revisa el {fecha}.', 'MANANA'),
+	('AP15', 'Contrato pendiente de revisión administrativa.', 'Verificación pendiente', 'Se requiere revisar información del contrato. Se revisa el {fecha}.', 'MANANA')
+  ) AS v (codigo, antes, nombre, texto, plazo) WHERE t.codigo = v.codigo AND t.texto = v.antes;
+UPDATE dipei.remate_plantilla SET orden = 99 WHERE codigo = 'AP16' AND orden = 16; -- «Otro motivo» va de último
 
 CREATE TABLE IF NOT EXISTS dipei.remate_aplazamiento (
 	aplazamiento_id     serial PRIMARY KEY,
@@ -110,6 +123,9 @@ CREATE INDEX IF NOT EXISTS ix_remate_aplazamiento_sede ON dipei.remate_aplazamie
 CREATE INDEX IF NOT EXISTS ix_remate_aplazamiento_lote ON dipei.remate_aplazamiento (fk_lote);
 COMMENT ON TABLE dipei.remate_aplazamiento IS 'Aplazamientos y promesas del remate, uno por contrato (WCD-REQ-011). Solo los escriben fn_remate_*. No cambian el contrato.';
 
+-- WCD-FIX-042: fk_compra_origen guarda el NÚMERO del contrato (así lo escriben las pantallas de siempre), pero la llave de 2026-11 lo buscaba entre
+-- los id internos. Donde ese id no existe, la compra de un contrato vencido se rechazaba; donde existe, es el de otro contrato y no comprobaba nada.
+ALTER TABLE dipei.compra DROP CONSTRAINT IF EXISTS fk_compra_origen;
 CREATE INDEX IF NOT EXISTS ix_compra_origen ON dipei.compra (fk_negocio, fk_compra_origen) WHERE fk_compra_origen IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS dipei.remate_borrador (
@@ -472,8 +488,8 @@ SELECT k.compra_id, k.compra_compra, k.fk_persona,
 		WHEN 'INCONSISTENTE' THEN 'Hay información que no cuadra: ' || k.problema || '. No se remata hasta corregirla.'
 		WHEN 'PAGO_OTRA_SEDE' THEN 'Pagó en ' || k.otra_sede || ' el ' || to_char(k.ultima, 'DD/MM/YYYY') || '. El pago ya cuenta, aunque el dinero no haya llegado. No se remata.' || CASE WHEN k.protegido IS NULL THEN '' ELSE ' Queda debiendo ' || k.queda || CASE WHEN k.queda = 1 THEN ' mes' ELSE ' meses' END || ', con plazo hasta el ' || to_char(k.protegido, 'DD/MM/YYYY') || '.' END
 		WHEN 'RENOVADO' THEN 'Renovó el ' || to_char(k.ultima, 'DD/MM/YYYY') || ' y ahora vence el ' || to_char(k.compra_fecvenci, 'DD/MM/YYYY') || '. No se remata.' || CASE WHEN k.protegido IS NULL THEN '' ELSE ' Queda debiendo ' || k.queda || CASE WHEN k.queda = 1 THEN ' mes' ELSE ' meses' END || ', con plazo hasta el ' || to_char(k.protegido, 'DD/MM/YYYY') || '.' END
-		WHEN 'VIGENTE' THEN 'Todavía no es candidato: vence el ' || to_char(k.compra_fecvenci, 'DD/MM/YYYY') || '.'
-		WHEN 'EN_ESPERA' THEN 'Venció el ' || to_char(k.compra_fecvenci, 'DD/MM/YYYY') || '. Lleva ' || GREATEST(k.sin_pagar, 0) || ' de los ' || k.pide || ' meses sin pagar que se piden para el remate.'
+		WHEN 'VIGENTE' THEN 'El contrato todavía no cumple el plazo establecido: vence el ' || to_char(k.compra_fecvenci, 'DD/MM/YYYY') || '.'
+		WHEN 'EN_ESPERA' THEN 'El contrato todavía no cumple el plazo establecido. Venció el ' || to_char(k.compra_fecvenci, 'DD/MM/YYYY') || '. Lleva ' || GREATEST(k.sin_pagar, 0) || ' de los ' || k.pide || ' meses sin pagar que se piden para el remate.'
 		WHEN 'PROMESA_VENCIDA' THEN 'Prometió para el ' || to_char(k.ap_fecha, 'DD/MM/YYYY') || ' (' || lower(k.ap_motivo) || ') y no ha pagado. Decida si se aplaza otra vez o se incluye.'
 		WHEN 'PLAZO_VENCIDO' THEN 'El plazo del ' || to_char(COALESCE(k.ap_fecha, k.decision_fecha_aplazamiento), 'DD/MM/YYYY') || ' ya pasó (' || lower(COALESCE(k.ap_motivo, k.decision_motivo)) || '). Decida si se aplaza otra vez o se incluye.'
 		WHEN 'APLAZADO' THEN COALESCE(k.ap_motivo || CASE WHEN k.ap_fecha IS NOT NULL THEN ' hasta el ' || to_char(k.ap_fecha, 'DD/MM/YYYY') ELSE '' END || '. ' || k.ap_texto,
