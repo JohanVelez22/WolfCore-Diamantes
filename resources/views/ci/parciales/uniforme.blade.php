@@ -45,10 +45,11 @@ body.wc-nueva .rm-boton > i { font-size: .95em; line-height: 1; }
 @media (min-width: 1360px) {
 	html:not([data-wc-letra="extragrande"]) body.wc-nueva #rmFilas td[data-t="Sin pagar"] { min-width: 10.4rem; }
 	html:not([data-wc-letra="extragrande"]) body.wc-nueva #rmFilas td[data-t="Sin pagar"] small { font-size: .94rem; }
-	html:not([data-wc-letra="extragrande"]) body.wc-nueva #rmFilas .rm-boton { padding: 6px 8px; }
 }
 @media (min-width: 1280px) {
 	html:not([data-wc-letra="extragrande"]) body.wc-nueva #rmFilas .rm-acciones { flex-direction: column; align-items: stretch; }
+	html:not([data-wc-letra="extragrande"]) body.wc-nueva #rmFilas .rm-boton { padding: 6px 8px; }
+	html:not([data-wc-letra="extragrande"]) body.wc-nueva #rmFilas .rm-estado { white-space: normal; border-radius: 16px; line-height: 1.25; }
 }
 body.wc-nueva #rmFiltrosMas { align-items: end; }
 /* Configuración de remates: las mismas columnas en todas las filas y la etiqueta siempre en un renglón encima de su campo */
@@ -81,6 +82,9 @@ body.wc-nueva .dl-cinta .btn-xs { display: inline-grid; place-items: center; fle
 body.wc-nueva .dl-barra .dl-buscar .dl-kbd { display: inline-flex !important; align-items: center; line-height: 1; }
 @media (max-width: 1279.98px) { body.wc-nueva .dl-barra .dl-buscar .dl-kbd { display: none !important; } }
 @media (max-width: 1599.98px) { html[data-wc-letra="extragrande"] body.wc-nueva .dl-barra .dl-buscar .dl-kbd { display: none !important; } }
+
+/* Tercer nivel del menú: las palabras largas (Aplazamientos, Configuración) caben enteras aunque la barra de desplazamiento ocupe ancho, como en Windows */
+body.wc-nueva .sidebar-subnav .sidebar-subnav { margin-left: 0; } body.wc-nueva .sidebar-subnav .sidebar-subnav > li > a { padding-right: 4px; letter-spacing: 0; }
 
 /* El foco del teclado, igual en todas partes: azul en claro y amarillo en oscuro */
 html.wc-ui:not([data-tema="oscuro"]) body.wc-nueva :focus-visible { outline-color: #175cd3 !important; }
