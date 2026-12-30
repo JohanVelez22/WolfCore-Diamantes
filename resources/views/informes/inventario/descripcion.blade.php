@@ -111,6 +111,9 @@
 				</tr>
 				@if ($tipoCompras==1 || $tipoCompras==3 || $tipoCompras==4)
 					<tr>
+						@if (isset($global) && $global == true)
+							<td></td>
+						@endif
 						<td class="font-weight-bold"> Total:</td>
 						<td></td>
 						<td></td>

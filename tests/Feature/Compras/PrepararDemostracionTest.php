@@ -22,5 +22,8 @@ class PrepararDemostracionTest extends TestCase
         $this->artisan('wolfcore:demostracion')
             ->expectsOutputToContain('no termina en _prueba')
             ->assertFailed();
+        $this->artisan('wolfcore:demostracion', ['--desde-cero' => true])
+            ->expectsOutputToContain('no termina en _prueba')
+            ->assertFailed();
     }
 }
