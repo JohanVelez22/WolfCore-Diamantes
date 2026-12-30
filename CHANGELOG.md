@@ -15,6 +15,9 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ### Reglas del dueño
 
+* WCD-FIX-045 · Exportar otra vez el plano NIIF de un mes ya enviado, después de un abono a capital, da las mismas causaciones que la primera vez. Antes las calculaba con el capital ya rebajado y el archivo no coincidía con el entregado al contador (publicar con Proyectodiamantes; no cambia la base).
+* WCD-UX-034 · En tableta y en ventanas angostas, las opciones, fechas y botones de los informes, Gerencia e Información del Punto ya no se cortan ni se enciman: bajan a otra fila. El buscador de las tablas cabe en el celular con la letra más grande. Solo diseño nuevo.
+* WCD-QA-024 · Prueba del archivo plano con abonos y prórrogas entre sedes, `tests/Financiero/planos_abono_y_sedes.php`. Los recorridos visuales ya no se salen del diseño nuevo ni toman por ilegible un color mezclado.
 * WCD-QA-023 · Las pruebas de operaciones simultáneas esperan a que todos los procesos estén listos, así no fallan en un equipo lento (`sedes_concurrencia.php` e `integridad_concurrencia.php`). El programa no cambia.
 * WCD-FIX-044 · El programa actual toma las fotos de los vencidos de su propio contrato, igual que WCD-FIX-042 (publicar con Proyectodiamantes).
 * WCD-UX-033 · Revisión visual final: con letra extragrande, las tablas de Remates pasan a fichas, las palabras del menú caben enteras y la barra de confirmar no tapa el celular; las listas desplegables muestran completo el texto elegido, en varios renglones si hace falta («Primero Seleccione el Grupo», el nombre de la sucursal); «Buscar en el menú» se lee entero y el porcentaje no se separa de su número. La prueba visual revisa ahora también las listas y las seis pantallas de Remates (publicar con Proyectodiamantes).

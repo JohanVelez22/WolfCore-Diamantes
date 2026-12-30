@@ -184,4 +184,30 @@
 @media (min-width: 1280px) {
 	.wc-nueva .dl-barra .dl-buscar .dl-kbd { display: inline-block !important; }
 }
+/* WCD-UX-034: en tableta el menú lateral deja unos 440 px y las columnas de escritorio apretaban opciones, fechas y botones
+   hasta cortarlos. Cada columna conserva un ancho mínimo que se lee y baja a otra fila si no cabe. */
+@media (min-width: 576px) and (max-width: 1199.98px) {
+	body.wc-nueva :is(fieldset .row, fieldset .form-row, fieldset.dl-grupo-radio) > legend, body.wc-nueva :is(fieldset .row, fieldset .form-row, fieldset.dl-grupo-radio) > .col-form-label { flex: 0 0 100%; max-width: 100%; }
+	body.wc-nueva :is(fieldset .row, fieldset .form-row, fieldset.dl-grupo-radio) > [class*="col-"]:has(> .c-radio) { flex: 1 1 150px; max-width: 100%; margin-bottom: 8px; }
+}
+@media (min-width: 768px) and (max-width: 1199.98px) {
+	.wc-nueva .dl-tablero form .form-row > [class*="col-md-"], .wc-nueva .dl-tablero form.form-row > [class*="col-md-"] { flex: 1 1 170px; max-width: 100%; text-align: left !important; }
+	.wc-nueva #actualizarResoluciones .card-wrapper > [class*="col-"], .wc-nueva #actualizarResolucionesFe .card-wrapper > [class*="col-"] { flex: 0 0 100%; max-width: 100%; }
+}
+.wc-nueva #actualizarResoluciones .form-row > .form-group, .wc-nueva #actualizarResolucionesFe .form-row > .form-group { flex: 1 1 260px; max-width: 100%; }
+.wc-nueva #actualizarResoluciones .form-inline > *, .wc-nueva #actualizarResolucionesFe .form-inline > * { flex: 0 0 100%; max-width: 100%; justify-content: flex-start; }
+/* Tarjetas de cifras: de dos en dos mientras el título no quepa en cuatro columnas */
+@media (min-width: 992px) and (max-width: 1199.98px) { .wc-nueva .dl-tablero .row > [class*="col-"]:has(> .dl-kpi) { flex: 0 0 50%; max-width: 50%; } }
+/* Períodos rápidos: botones sueltos y parejos, no una tira partida */
+.wc-nueva #formPeriodo .btn-group { gap: 8px; }
+.wc-nueva #formPeriodo .btn-group > .btn { flex: 0 0 auto; margin: 0; border-radius: var(--dl-r-pill, 999px) !important; }
+.wc-nueva #formPeriodo .text-md-right { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.wc-nueva button.dl-chip.cfg-variable, .wc-nueva button.dl-filtro-chip { min-height: 44px; }
+.wc-nueva #dsObs { min-height: 48px; }
+/* Buscador de las tablas: en el celular, también con la letra más grande, ocupa el ancho disponible sin salirse */
+@media (max-width: 575.98px) {
+	.wc-nueva .dataTables_wrapper .dataTables_filter, .wc-nueva .dataTables_wrapper .dataTables_filter label { width: 100%; margin-left: 0; margin-right: 0; }
+	.wc-nueva #frmFiltrosEventos .d-flex { flex-wrap: wrap; gap: 8px; }
+	.wc-nueva .dataTables_wrapper .dataTables_filter input { flex: 1 1 0; width: 100%; min-width: 0; max-width: none; }
+}
 </style>
