@@ -160,6 +160,9 @@ body.wc-nueva .card.bg-gray-light { background-color: var(--dl-superficie-solida
 body.wc-nueva #formPeriodo .btn-group { display: flex; gap: 8px; } body.wc-nueva #formPeriodo .btn-group > .btn { flex: 0 0 auto; margin: 0 !important; border-radius: 12px !important; min-height: 44px; }
 /* Fichas de cifras: llenan el ancho aunque sean dos o tres */
 @media (min-width: 992px) { body.wc-nueva .row.dl-kpis:not(:has(> :nth-child(4))) > [class*="col"] { flex: 1 1 0; max-width: none; } }
+/* El título de un grupo va dentro del recuadro, no montado sobre el borde. Las cifras del abono no se parten en dos renglones */
+body.wc-nueva .content-wrapper fieldset.dl-medio-pago > legend { float: left; width: 100%; margin: 0 0 10px; padding: 0; } body.wc-nueva .content-wrapper fieldset.dl-medio-pago > legend + * { clear: both; }
+body.wc-nueva #abonoDetalle > .row { gap: 4px 28px; margin: 0; } body.wc-nueva #abonoDetalle > .row > div { flex: 0 1 auto; width: auto; max-width: 100%; padding: 0; }
 </style>
 <script nonce="{{ csp_nonce() }}">
 (function () {
