@@ -32,6 +32,10 @@
 * PHPUnit `tests/Feature/Misc/GlobalMiscTest.php` (3): usuario sin permiso de cambiar de punto, cajero invitado (perfil, menú y regreso) y rango de la fecha de trabajo.
 * Paridad `tests/Paridad/casos/4-global-misc.php` (38): catálogos con y sin AJAX, cliente, contratos de los tipos 1 a 4 y almacén, retiros, número de compra, cambiar de negocio (permitido, no permitido, cajero, sin AJAX y una consulta posterior en el negocio nuevo), cambiar fecha (hoy, fuera de rango, mal escrita, sin AJAX), sin sesión; y comparación de la sesión que deja `cambiar_negocio` en cada aplicación (mismas claves y valores).
 
+### Interruptor «M» (WCD-UX-040)
+
+`POST ver_mayores` (`encender`, `pantalla`) cambia los permisos de la sesión y vuelve a la misma pantalla si sigue permitida; si no, al panel. `App\Support\Mayores` calcula los dos juegos al ingresar: encendido es el perfil propio más su perfil de mayores (el anterior en la lista, solo si se llama igual con «MAYORES»); apagado quita los permisos de mayores y vehículos. No guarda nada en la base. Pruebas: `InterruptorMayoresTest` y `tests/Interfaz/interruptor_mayores.cjs`.
+
 ## 6. Verificación y activación
 
 * **2026-12-22, Diamantes, laboratorio:** 38/38 iguales; PHPUnit 3/3 del módulo.

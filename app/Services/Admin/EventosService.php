@@ -2,6 +2,7 @@
 
 namespace App\Services\Admin;
 
+use App\Support\CapitalContrato;
 use App\Support\CodeIgniter\ConsultaCi;
 use stdClass;
 
@@ -179,8 +180,8 @@ class EventosService
      */
     public function contratosPorNumero(int $idNegocio, int $numero): array
     {
-        return ConsultaCi::filas("SELECT c.compra_id, c.compra_compra, c.compra_fechaco, c.compra_plazo, c.compra_fecvenci, c.compra_feculpago,
-					c.compra_valorico, c.compra_valactual, c.compra_valpro, c.compra_valabon, c.compra_valsal, c.compra_sobre,
+        return ConsultaCi::filas('SELECT c.compra_id, c.compra_compra, c.compra_fechaco, c.compra_plazo, c.compra_fecvenci, c.compra_feculpago,
+					'.CapitalContrato::original('c')." AS compra_valorico, c.compra_valactual, c.compra_valpro, c.compra_valabon, c.compra_valsal, c.compra_sobre,
 					c.compra_estado, c.fecha_creacion_compra, c.fk_usuario, t.descripcion_compra, ec.estado_compra, c.fk_tipo_compra,
 					c.fk_estado_compra, TRIM(COALESCE(p.persona_nombre, '') || ' ' || COALESCE(p.persona_apellido, '')) AS cliente,
 					p.persona_cedula, COALESCE(u.usuario_usuario, '') AS usuario_usuario

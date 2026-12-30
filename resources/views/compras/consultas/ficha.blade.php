@@ -27,6 +27,8 @@
 	.cf-fila:hover, .cf-fila:focus-visible { border-color: #175cd3; }
 	.cf-num { font-variant-numeric: tabular-nums; }
 	.cf-derecha { text-align: right; }
+	.cf-articulo { margin: 10px 0 12px; font-weight: 700; }
+	.cf-articulo:empty { display: none; }
 	.cf-cabeza { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }
 	.cf-estado { display: inline-block; padding: 6px 16px; border-radius: 999px; font-weight: 700; color: #fff; background: #44546a; }
 	.cf-estado[data-estado="1"] { background: #175cd3; } .cf-estado[data-estado="2"] { background: #157347; }
@@ -150,6 +152,7 @@
 			var c = r.contrato, propio = sedeElegida() === propia;
 			var hijos = [crear('div', { class: 'cf-cabeza' }, [crear('h2', {}, 'Contrato ' + c.numero + ' · ' + c.cliente), crear('span', { class: 'cf-estado', 'data-estado': c.estado_id }, c.estado)]),
 				datos('', [['Cédula', c.cedula], ['Teléfono', c.telefono], ['Dirección', c.direccion], ['Avaluador', c.avaluador]]),
+				crear('p', { class: 'cf-articulo' }, r.articulos.map(function (a) { return a.detalle; }).join(', ') || (r.vehiculo ? [r.vehiculo.Clase, r.vehiculo.Placa].filter(Boolean).join(' ') : '')),
 				datos('cf-cifras', [['Capital', pesos(c.capital)], ['Interés de un mes', pesos(c.valor_mes) + ' (' + c.porcentaje.toLocaleString('es-CO') + '\u00a0%)'], ['Fecha del contrato', fecha(c.fecha)], ['Vence', fecha(c.vence)]]
 					.concat(c.original !== c.capital || r.situacion ? [['Capital original', pesos(r.historial[r.historial.length - 1].valor)]] : []))];
 			if (!c.abierto) {

@@ -72,7 +72,7 @@ class TiquetesService
     public function pagoRenovacion(mixed $idFactura, mixed $llave = null, mixed $tipoCompra = null, ?int $negocio = null): ?array
     {
         $porFactura = ctype_digit((string) $idFactura);
-        $filas = ConsultaCi::filas("SELECT p.prorroga_id AS id, c.compra_compra AS numero, to_char(p.prorroga_fecha_vence, 'DD/MM/YYYY') AS vence, k.caja_ingreso AS valor, k.caja_valor_banco AS banco
+        $filas = ConsultaCi::filas("SELECT p.prorroga_id AS id, c.compra_compra AS numero, to_char(c.compra_fechaco, 'FMDD') AS corte, to_char(p.prorroga_fecha_vence, 'DD/MM/YYYY') AS vence, k.caja_ingreso AS valor, k.caja_valor_banco AS banco
             FROM dipei.prorroga p JOIN dipei.compra c ON c.compra_id = p.fk_compra JOIN dipei.caja k ON k.caja_id = p.fk_caja
             WHERE p.prorroga_activa AND ".($porFactura ? 'p.fk_factura = ?' : 'p.prorroga_key = ? AND p.fk_tipo_compra = ? AND p.fk_nego = ?').' ORDER BY p.prorroga_id',
             $porFactura ? [$idFactura] : [$llave, $tipoCompra, $negocio]);

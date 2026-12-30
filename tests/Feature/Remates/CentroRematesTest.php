@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Remates;
 
+use App\Services\Imprimibles\TiquetesService;
 use App\Services\Remates\ActasRemateService;
 use App\Services\Remates\CentroRematesService;
 use App\Support\CodeIgniter\SesionCi;
@@ -32,7 +33,7 @@ class CentroRematesTest extends TestCase
         parent::setUp();
         $this->carpeta = sys_get_temp_dir().DIRECTORY_SEPARATOR.'wolfcore_centro_'.bin2hex(random_bytes(4));
         mkdir($this->carpeta);
-        config(['wolfcore.sesion.ruta' => $this->carpeta, 'wolfcore.url_base' => 'http://wolfcore.test/']);
+        config(['wolfcore.sesion.ruta' => $this->carpeta, 'wolfcore.url_base' => 'http://wolfcore.test/', 'funciones.funciones.negocio_solo_consulta' => false]);
         $this->app->instance(Configuracion::class, new class extends Configuracion
         {
             public function todos(): array
@@ -129,6 +130,27 @@ class CentroRematesTest extends TestCase
             CentroRematesService::porCategoria(array_slice($filas, 0, 2)));
     }
 
+    /** WCD-REQ-019 · 36: Compras Vencidas Almacén Mayores. 56: su consulta. */
+    #[TestWith([36])]
+    #[TestWith([56])]
+    public function test_el_libro_de_remate_mayores_no_suma_lo_anulado_y_se_imprime(int $permiso): void
+    {
+        $this->mock(TiquetesService::class)->shouldReceive('negocio')->andReturn((object) ['negocio' => 'NEGOCIO PRUEBA', 'nit' => '1', 'direccion' => 'Calle 1']);
+        $compra = ['fecha' => '2026-12-18', 'numero' => 624567, 'contrato' => 236774, 'existe' => 't', 'articulos' => 'CADENA TORNEADA (6,1 g)', 'compra' => '2745000.00', 'venta' => '2928000.00', 'anulada' => 'f'];
+        $this->mock(ActasRemateService::class)->shouldReceive('libroMayores')->twice()->with(13, '2026-12-01', '2026-12-28', null)
+            ->andReturn([(object) $compra, (object) (['numero' => 624568, 'existe' => 'f', 'anulada' => 't'] + $compra)]);
+
+        $this->leer('libro_remate_mayores?desde=2026-12-01&hasta=2026-12-28', [$permiso])->assertOk()->assertSeeInOrder(['624567', '236774', 'CADENA TORNEADA (6,1 g)', '624568', 'No existe en esta sucursal', 'Anulada, no suma', '1 compra', '$2.745.000', '$2.928.000']);
+        $this->leer('libro_remate_mayores?formato=pdf&desde=2026-12-01&hasta=2026-12-28', [$permiso])->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    }
+
+    public function test_el_libro_de_remate_mayores_exige_un_permiso_de_mayores(): void
+    {
+        $this->mock(ActasRemateService::class)->shouldNotReceive('libroMayores');
+
+        $this->leer('libro_remate_mayores', [35, 55, 166])->assertForbidden();
+    }
+
     private function remates(): Mockery\MockInterface
     {
         return $this->mock(CentroRematesService::class, function (Mockery\MockInterface $m): void {
@@ -148,6 +170,18 @@ class CentroRematesTest extends TestCase
      */
     private function enviar(string $ruta, array $datos, array $permisos): TestResponse
     {
+        return $this->conPermisos($permisos)->post('/'.$ruta, ['csrf_diamond' => 'ficha'] + $datos);
+    }
+
+    /** @param  list<int>  $permisos */
+    private function leer(string $ruta, array $permisos): TestResponse
+    {
+        return $this->conPermisos($permisos)->get('/'.$ruta);
+    }
+
+    /** @param  list<int>  $permisos */
+    private function conPermisos(array $permisos): static
+    {
         $control = str_repeat('0', 180);
         foreach ($permisos as $p) {
             $control[$p - 1] = '1';
@@ -160,6 +194,6 @@ class CentroRematesTest extends TestCase
         ]));
 
         return $this->withUnencryptedCookies(['ci_session_diamond' => str_repeat('7', 32), 'csrf_diamond' => 'ficha'])
-            ->withHeader('X-Requested-With', 'XMLHttpRequest')->post('/'.$ruta, ['csrf_diamond' => 'ficha'] + $datos);
+            ->withHeader('X-Requested-With', 'XMLHttpRequest');
     }
 }

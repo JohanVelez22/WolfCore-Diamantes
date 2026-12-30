@@ -2,6 +2,7 @@
 
 namespace App\Services\Gerencia;
 
+use App\Support\CapitalContrato;
 use App\Support\CodeIgniter\ConsultaCi;
 use Illuminate\Support\Facades\DB;
 use stdClass;
@@ -13,7 +14,7 @@ use stdClass;
  *   contratos       contratos nuevos del mes (tipos 1, 3, 4 activos, por compra_fechaco).
  *   capitalizacion  capital prestado en esos contratos (suma de compra_valorico).
  *   cartera_vencida % del capital vigente vencido a la fecha de corte (solo se mide hoy: no hay foto histórica).
- *   rotacion        (capital recuperado por retiros + valor de ventas) / capital prestado del mes x 100.
+ *   rotacion        (capital recuperado por retiros y abonos a capital + valor de ventas) / capital prestado del mes x 100.
  * Cumplimiento = valor / meta x 100; en cartera vencida (menos es mejor) = meta / valor x 100.
  * Un mes sin meta propia usa la última meta anterior de esa clave.
  */
@@ -41,7 +42,7 @@ class IndicadoresService
     {
         $fin = min(date('Y-m-t', (int) strtotime($mes)), $corte);
         $p = [$negocio, $mes, $fin];
-        $c = ConsultaCi::fila('SELECT count(*) AS n, COALESCE(sum(compra_valorico), 0) AS v FROM dipei.compra
+        $c = ConsultaCi::fila('SELECT count(*) AS n, COALESCE(sum('.CapitalContrato::original('compra').'), 0) AS v FROM dipei.compra
 			WHERE fk_negocio = ? AND compra_estado AND fk_tipo_compra IN (1, 3, 4) AND compra_fechaco BETWEEN ? AND ?', $p);
         $r = ConsultaCi::fila("SELECT COALESCE(sum(retiro_valor_total) FILTER (WHERE retiro_tipo = 'V'), 0) AS ventas,
 				COALESCE(sum(retiro_valor_total - retiro_valor_sobre) FILTER (WHERE retiro_tipo = 'C'), 0) AS recuperado
@@ -50,7 +51,7 @@ class IndicadoresService
             'ventas' => (float) $r->ventas,
             'contratos' => (int) $c->n,
             'capitalizacion' => (float) $c->v,
-            'rotacion' => (float) $c->v > 0 ? round(100 * ((float) $r->recuperado + (float) $r->ventas) / (float) $c->v, 1) : null,
+            'rotacion' => (float) $c->v > 0 ? round(100 * ((float) $r->recuperado + CapitalContrato::abonado($negocio, $mes, $fin) + (float) $r->ventas) / (float) $c->v, 1) : null,
             'cartera_vencida' => null,
         ];
         if ($cartera) {

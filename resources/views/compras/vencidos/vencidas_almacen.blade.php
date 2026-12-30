@@ -13,6 +13,10 @@
 					<small>Ingreso de información de {!! html_escape($tittle) !!}</small>
 				</div>
 			</div>
+			{{-- WCD-REQ-019 · Libro de remate mayores: lo comprado hoy, listo para imprimir --}}
+			@if ((string) $tipo_compra === '5' && \App\Support\Interfaz::nueva())
+				<p class="text-right"><a class="btn btn-secondary btn-lg" href="{{ base_url('libro_remate_mayores') }}"><i class="fa fa-book" aria-hidden="true"></i> Libro de remate</a></p>
+			@endif
 			{!! form_open('guardar_compras','class="form-horizontal"') !!}
 			
 				<!-- START card-->

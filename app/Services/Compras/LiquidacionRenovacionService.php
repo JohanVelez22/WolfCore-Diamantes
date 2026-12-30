@@ -2,8 +2,10 @@
 
 namespace App\Services\Compras;
 
+use App\Support\CapitalContrato;
 use App\Support\CodeIgniter\ConsultaCi;
 use App\Support\Configuracion;
+use App\Support\PesoArticulo;
 use stdClass;
 
 /**
@@ -17,10 +19,13 @@ class LiquidacionRenovacionService
     /** Contratos que devuelve una búsqueda. */
     public const LIMITE = 20;
 
-    private const CONTRATO = "SELECT c.compra_id AS id, c.compra_compra AS numero, c.fk_persona AS persona, c.fk_estado_compra AS estado, e.estado_compra AS estado_nombre,
-            to_char(c.compra_fechaco, 'YYYY-MM-DD') AS fecha, to_char(c.compra_fecvenci, 'YYYY-MM-DD') AS vence, c.compra_valactual AS capital, c.compra_valorico AS original,
+    /** Contrato con sus artículos (y sus gramos) y su liquidación a una fecha: falta la condición. */
+    private static function sqlContrato(): string
+    {
+        return "SELECT c.compra_id AS id, c.compra_compra AS numero, c.fk_persona AS persona, c.fk_estado_compra AS estado, e.estado_compra AS estado_nombre,
+            to_char(c.compra_fechaco, 'YYYY-MM-DD') AS fecha, to_char(c.compra_fecvenci, 'YYYY-MM-DD') AS vence, c.compra_valactual AS capital, ".CapitalContrato::original('c')." AS original,
             round(c.compra_sobre * 100, 2) AS porcentaje, p.persona_cedula AS cedula, trim(concat_ws(' ', p.persona_nombre, p.persona_apellido)) AS cliente, p.persona_telefono AS telefono,
-            COALESCE((SELECT string_agg(d.deco_descrip, ', ' ORDER BY d.deco_conse) FROM dipei.deco d WHERE d.fk_compra = c.compra_id AND d.deco_estado),
+            COALESCE((SELECT string_agg(".PesoArticulo::descripcion('d').", ', ' ORDER BY d.deco_conse) FROM dipei.deco d WHERE d.fk_compra = c.compra_id AND d.deco_estado),
                 (SELECT string_agg(concat_ws(' ', v.vehiculo_clase, v.vehiculo_placa), ', ') FROM dipei.vehiculo v WHERE v.fk_compra = c.compra_id AND v.vehiculo_estado)) AS articulos,
             l.meses, l.valor_mes, l.pagado, l.debe,
             CASE WHEN l.valor_mes > 0 THEN GREATEST(0, ceil(l.meses - l.pagado / l.valor_mes - 0.0001)) ELSE 0 END AS meses_debe,
@@ -30,6 +35,7 @@ class LiquidacionRenovacionService
         JOIN dipei.estado_compra e ON e.estado_compra_id = c.fk_estado_compra
         CROSS JOIN LATERAL dipei.fn_compra_liquidacion(c.compra_id, ?::date) l
         WHERE c.fk_negocio = ? AND c.fk_tipo_compra = ? AND c.compra_estado";
+    }
 
     public function __construct(private Configuracion $configuracion, private DescuentoGraciaService $gracia, private MesesContratoService $meses) {}
 
@@ -59,7 +65,7 @@ class LiquidacionRenovacionService
             $condicion .= ' ORDER BY p.persona_nombre, p.persona_apellido, c.compra_fecvenci';
         }
 
-        return array_map($this->resumen(...), ConsultaCi::filas(self::CONTRATO." AND c.fk_estado_compra IN (1, 8)$condicion LIMIT ".self::LIMITE, $valores));
+        return array_map($this->resumen(...), ConsultaCi::filas(self::sqlContrato()." AND c.fk_estado_compra IN (1, 8)$condicion LIMIT ".self::LIMITE, $valores));
     }
 
     /**
@@ -70,13 +76,13 @@ class LiquidacionRenovacionService
     public function liquidar(int $numero, int $negocio, int $tipo, string $fecha): ?array
     {
         $fecha = (string) ComprasService::fecha($fecha);
-        $fila = ConsultaCi::fila(self::CONTRATO.' AND c.compra_compra = ? ORDER BY c.compra_id DESC LIMIT 1', [$fecha, $negocio, $tipo, $numero]);
+        $fila = ConsultaCi::fila(self::sqlContrato().' AND c.compra_compra = ? ORDER BY c.compra_id DESC LIMIT 1', [$fecha, $negocio, $tipo, $numero]);
         if (! $fila) {
             return null;
         }
         $renovable = in_array((int) $fila->estado, [1, 8], true);
         $efectos = $renovable ? $this->meses->porMeses((int) $fila->id, $fecha, $this->maximo($fila)) : [];
-        $otros = $renovable ? ConsultaCi::filas(self::CONTRATO.' AND c.fk_estado_compra IN (1, 8) AND c.fk_persona = ? AND c.compra_id <> ? ORDER BY c.compra_fecvenci LIMIT '.self::LIMITE,
+        $otros = $renovable ? ConsultaCi::filas(self::sqlContrato().' AND c.fk_estado_compra IN (1, 8) AND c.fk_persona = ? AND c.compra_id <> ? ORDER BY c.compra_fecvenci LIMIT '.self::LIMITE,
             [$fecha, $negocio, $tipo, (int) $fila->persona, (int) $fila->id]) : [];
 
         return [
