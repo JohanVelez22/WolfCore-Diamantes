@@ -57,6 +57,7 @@ psql -U postgres -v ON_ERROR_STOP=1 -d diamond_app_prueba -f database/sql/2026-1
 psql -U postgres -v ON_ERROR_STOP=1 -d diamond_app_prueba -f database/sql/2026-12_controles_contratos.sql
 psql -U postgres -v ON_ERROR_STOP=1 -d diamond_app_prueba -f database/sql/2026-12_anular_compra_indice.sql
 psql -U postgres -v ON_ERROR_STOP=1 -d diamond_app_prueba -f database/sql/2026-12_inventario_indice.sql
+psql -U postgres -v ON_ERROR_STOP=1 -d diamond_app_prueba -f database/sql/2026-12_anular_venta_caja.sql
 psql -U postgres -v ON_ERROR_STOP=1 -d diamond_app_prueba -f database/sql/2026-12_centro_remates.sql
 ```
 

@@ -69,7 +69,7 @@ Entre fases se deja al menos un día de operación normal. Ante cualquier difere
 Como `postgres`, con respaldo probado. Todos se pueden repetir. Producción requiere autorización de dirección.
 
 1. Las migraciones de Proyectodiamantes (`DEPLOY_CHECKLIST.md`).
-2. De WolfCore, `database/sql/2026-12_*`: `peticiones`, `reglas_caja_bajas_permisos`, `dias_atras`, `renovacion_adelantada`, `abono_capital_mismo_contrato`, `contrato_alto_y_precontratos`, `anular_compra_indice`, `inventario_indice`, `contrato_valor_sugerido`, `descuento_retiro`, `descuento_dias_gracia`, `prorrogas_entre_sedes`, `inventario_traslados_faltantes` (deja apagado el Traslado de Artículos, R-076) y `controles_contratos`.
+2. De WolfCore, `database/sql/2026-12_*`: `peticiones`, `reglas_caja_bajas_permisos`, `dias_atras`, `renovacion_adelantada`, `abono_capital_mismo_contrato`, `contrato_alto_y_precontratos`, `anular_compra_indice`, `inventario_indice`, `anular_venta_caja`, `contrato_valor_sugerido`, `descuento_retiro`, `descuento_dias_gracia`, `prorrogas_entre_sedes`, `inventario_traslados_faltantes` (deja apagado el Traslado de Artículos, R-076) y `controles_contratos`.
 3. `sql/rol_aplicacion.sql` de Proyectodiamantes.
 4. `2026-12_centro_remates.sql`, siempre de última. Si después se corre otra migración o `rol_aplicacion.sql`, se repite.
 
@@ -90,6 +90,7 @@ Niveles de menor a mayor. Se usa el menor que resuelva el problema.
 | 5. Índice | `2026-12_indice_retiro_movimiento.sql` da problemas | `DROP INDEX CONCURRENTLY dipei.ix_retiro_movimiento;` | segundos | no se tocan; Modificar movimientos vuelve a ser lento |
 | 5a. Anular contratos | `2026-12_anular_compra_indice.sql` da problemas | correr `database/sql/reversion/2026-12_anular_compra_indice_revertir.sql`: deja la función idéntica a la anterior | segundos | no se tocan; anular un contrato vuelve a ser lento |
 | 5a bis. Inventario | `2026-12_inventario_indice.sql` da problemas | correr `database/sql/reversion/2026-12_inventario_indice_revertir.sql`: quita el índice | segundos | no se tocan; el informe de inventario vuelve a ser lento |
+| 5a ter. Anular ventas | `2026-12_anular_venta_caja.sql` da problemas | correr `database/sql/reversion/2026-12_anular_venta_caja_revertir.sql`: deja las dos funciones idénticas a las anteriores | segundos | no se tocan; anular una venta vuelve a quitar la caja de otra operación con el mismo número |
 | 5b. Centro de Remates | el remate nuevo da problemas | correr `database/sql/reversion/2026-12_centro_remates_revertir.sql`: apaga sus menús, permisos (159 a 170) y disparadores. Probado en una copia el 2026-12-29 y vuelto a encender con `2026-12_centro_remates.sql` | menos de un minuto | no se tocan. Las pantallas de siempre dejan de respetar los aplazamientos y el plazo de quien pagó: hay que apartarlos a mano |
 | 6. Base completa | datos dañados | restaurar el respaldo del §3 con las aplicaciones detenidas | ≈1 minuto por cada 3,5 GB en el laboratorio, más la copia del archivo | **se pierde lo hecho después del respaldo**: requiere autorización del dueño y registrar a mano las operaciones de ese lapso |
 
