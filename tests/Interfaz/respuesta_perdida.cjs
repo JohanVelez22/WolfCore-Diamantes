@@ -51,7 +51,7 @@ if (dir) fs.mkdirSync(dir, { recursive: true });
     const a = await abrir({ nueva, alto: 1000 }),
         b = await abrir({ nueva, alto: 1000, usuario: 'prueba.jefe' });
     let p = a.p;
-    p.setDefaultTimeout(15000);
+    p.setDefaultTimeout(Number(process.env.ESPERA_MS) || 15000);
     p.on('dialog', (d) => d.accept().catch(() => {}));
     const quieto = (q = p) => q.waitForFunction(() => !window.jQuery || !window.jQuery.active, null, { timeout: 15000 }).catch(() => {});
     const ir = async (r, q = p) => {
@@ -427,7 +427,7 @@ if (dir) fs.mkdirSync(dir, { recursive: true });
             // Empezar de cero, como haría quien no sabe si quedó
             p.setDefaultTimeout(4000);
             const otraVez = await Promise.race([o.llenar(c).then(() => 'la pantalla deja repetirlo', () => 'la pantalla ya no lo ofrece'), new Promise((x) => setTimeout(() => x('la pantalla ya no lo ofrece'), 16000))]);
-            p.setDefaultTimeout(15000);
+            p.setDefaultTimeout(Number(process.env.ESPERA_MS) || 15000);
             console.log(`      al buscarlo de nuevo: ${otraVez} · ${(await texto()).slice(-160)}`);
             await cerrar();
             if (nombre === 'remate') rematados.push(c);
