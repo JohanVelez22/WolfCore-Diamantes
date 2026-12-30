@@ -16,8 +16,6 @@
 </div>
 @if (\App\Support\Interfaz::nueva())
 <style nonce="{!! csp_nonce() !!}">
-	/* Diamantes AI no tapa los botones del pie */
-	@media (min-width: 768px) { .wc-ai-boton { bottom: 108px !important; } }
 	/* WCD-UX-011 */
 	#toggleAbono { width: 1.5rem; height: 1.5rem; }
 	#abono { font-weight: 800; font-size: 1.15rem; }

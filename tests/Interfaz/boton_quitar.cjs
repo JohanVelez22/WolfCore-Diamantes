@@ -164,7 +164,7 @@ const medir = (sel) => {
                 await p
                     .addStyleTag({
                         content:
-                            '.topnavbar-wrapper,header,.skip-link,a[href^="#contenido"],.wc-ai-boton,.wc-barra-movil{visibility:hidden!important}',
+                            '.topnavbar-wrapper,header,.skip-link,a[href^="#contenido"],.wc-ai-flota,.wc-barra-movil{visibility:hidden!important}',
                     })
                     .catch(() => {});
                 await p.evaluate(() => {

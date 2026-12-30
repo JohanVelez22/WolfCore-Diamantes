@@ -4,7 +4,14 @@ No existe en CodeIgniter: es una función nueva de la versión Laravel. Está de
 
 ## Qué hace
 
-Un botón "Diamantes AI" abajo a la derecha abre un panel de conversación. Responde:
+Una burbuja en forma de diamante, abajo a la derecha, abre un panel de conversación (WCD-UX-038). Se comporta como el asistente de WolfCore Dev:
+
+* Se arrastra con el ratón o el dedo, o se mueve con las flechas, y recuerda el lugar en ese navegador. Sin moverla, queda encima de la barra de Guardar o Confirmar.
+* Se pone traslúcida según lo que tenga debajo: 40 % sobre un cuadro, 25 % sobre un botón o un campo, 15 % sobre texto. En pantallas táctiles no baja del 35 %, porque no hay ratón que le devuelva el color.
+* El clic sobre un botón o un campo tapado llega a ese botón. Si el puntero se detiene 0,8 segundos encima, la burbuja recupera el color y se puede abrir o mover.
+* Queda por debajo de las ventanas de confirmación.
+
+Prueba: `tests/Interfaz/burbuja_ai.cjs`. Responde:
 
 | Pregunta (ejemplos) | De dónde sale la respuesta | Permiso que exige |
 |---|---|---|

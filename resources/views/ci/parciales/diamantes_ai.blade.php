@@ -3,12 +3,33 @@
 @php
 	$aiAdmin = app(App\Support\CodeIgniter\SesionCi::class)->get('admin') === 't';
 @endphp
-<button type="button" class="wc-ai-boton" id="wc-ai-abrir" aria-haspopup="dialog" aria-controls="wc-ai-panel" aria-expanded="false">
-	<em class="fa fa-wand-magic-sparkles" aria-hidden="true"></em><span>Diamantes AI</span>
-</button>
+{{-- WCD-UX-038: burbuja en forma de diamante. Mismo comportamiento que el asistente de WolfCore Dev: se arrastra, se pone
+     traslúcida sobre lo que haya debajo y, sobre un botón o un campo, el clic pasa a lo de abajo. --}}
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+	<symbol id="wc-ai-gema" viewBox="0 0 64 64">
+		<g stroke-linejoin="round" stroke-width="1.2">
+			<path d="M18 11 6 26h15z" fill="#8fdcec" stroke="#8fdcec"/><path d="M18 11h14L21 26z" fill="#d9f5fb" stroke="#d9f5fb"/>
+			<path d="M32 11 21 26h22z" fill="#a9e6f3" stroke="#a9e6f3"/><path d="M32 11h14l-3 15z" fill="#d9f5fb" stroke="#d9f5fb"/>
+			<path d="M46 11l12 15H43z" fill="#6fcbe0" stroke="#6fcbe0"/>
+			<path d="M6 26h15l11 32z" fill="#1f86c9" stroke="#1f86c9"/><path d="M58 26H43L32 58z" fill="#0f4a86" stroke="#0f4a86"/>
+			<path d="M21 26h22L32 58z" fill="#1766b0" stroke="#1766b0"/>
+		</g>
+	</symbol>
+</svg>
+<div class="wc-ai-flota" id="wc-ai-flota">
+	<button type="button" class="wc-ai-boton" id="wc-ai-abrir" aria-haspopup="dialog" aria-controls="wc-ai-panel" aria-expanded="false" aria-describedby="wc-ai-mover">
+		<svg class="wc-ai-gema" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+			<use href="#wc-ai-gema"/>
+			<g id="wc-ai-ojos" fill="#fff"><rect x="23.6" y="29.5" width="5.4" height="9" rx="2.7"/><rect x="35" y="29.5" width="5.4" height="9" rx="2.7"/></g>
+		</svg>
+		<span class="wc-ai-etiqueta">Diamantes AI</span>
+		<span class="wc-ai-toque" id="wc-ai-toque" aria-hidden="true">@for ($i = 0; $i < 25; $i++)<i></i>@endfor</span>
+	</button>
+	<span class="sr-only" id="wc-ai-mover">Se puede mover con las flechas del teclado o arrastrándolo.</span>
+</div>
 <section class="wc-ai-panel" id="wc-ai-panel" role="dialog" aria-modal="false" aria-labelledby="wc-ai-titulo" hidden data-url="{!! base_url('diamantes_ai/consulta') !!}">
 	<header class="wc-ai-cabecera">
-		<span class="wc-ai-insignia" aria-hidden="true"><em class="fa fa-wand-magic-sparkles"></em></span>
+		<span class="wc-ai-insignia" aria-hidden="true"><svg viewBox="0 0 64 64" width="32" height="32"><use href="#wc-ai-gema"/><g fill="#fff"><rect x="23.6" y="29.5" width="5.4" height="9" rx="2.7"/><rect x="35" y="29.5" width="5.4" height="9" rx="2.7"/></g></svg></span>
 		<div>
 			<h2 id="wc-ai-titulo">Diamantes AI</h2>
 			<p>Solo consulta · usa sus permisos · no hace operaciones</p>
@@ -41,12 +62,34 @@
 	<p class="wc-ai-pie" id="wc-ai-pie">Responde con los datos del sistema, sin conexión externa. Cada consulta queda registrada.</p>
 </section>
 <style nonce="{{ csp_nonce() }}">
-.wc-ai-boton { position: fixed; right: 20px; bottom: 20px; z-index: 1040; display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px;
-	border: 0; border-radius: 999px; color: #fff; font-weight: 700; box-shadow: 0 10px 28px rgba(8, 31, 61, .35);
-	background: linear-gradient(135deg, var(--dl-azul-700, #12406e), var(--dl-azul-900, #0b2440)); }
-.wc-ai-boton em { color: var(--dl-oro-300, #ffdd50); }
-.wc-ai-boton:focus-visible { outline: 3px solid var(--dl-oro-400, #ffcf00); outline-offset: 3px; }
-.wc-ai-panel { position: fixed; right: 20px; bottom: 80px; z-index: 1045; display: flex; flex-direction: column; width: min(420px, calc(100vw - 24px));
+/* Por debajo de las ventanas de confirmación (1040 en adelante): nunca tapa una */
+.wc-ai-flota { position: fixed; right: 20px; bottom: 20px; z-index: 1035; width: 60px; height: 60px; pointer-events: none; transition: opacity .18s ease; }
+.wc-ai-boton { position: relative; display: block; width: 60px; height: 60px; padding: 0; border: 0; border-radius: 18px; background: transparent; cursor: grab; touch-action: none;
+	-webkit-user-select: none; user-select: none; filter: drop-shadow(0 0 5px rgba(34, 190, 220, .5)) drop-shadow(0 3px 5px rgba(8, 31, 61, .4)); transition: transform .18s ease, filter .18s ease; }
+.wc-ai-gema { display: block; width: 60px; height: 60px; pointer-events: none; }
+#wc-ai-ojos { transition: transform .12s ease-out; }
+.wc-ai-boton:hover, .wc-ai-boton:focus-visible { transform: scale(1.06); }
+.wc-ai-boton:focus { outline: 0; }
+.wc-ai-boton:focus-visible { outline: 3px solid var(--dl-primary, #175cd3); outline-offset: 1px; box-shadow: 0 0 0 3px #fff inset; }
+.wc-ai-agarrado .wc-ai-boton { transform: scale(1.1); cursor: grabbing; filter: drop-shadow(0 0 11px rgba(34, 190, 220, .95)) drop-shadow(0 3px 5px rgba(8, 31, 61, .4)); }
+/* Traslúcida: sobre un cuadro, sobre un botón o campo, y casi transparente sobre texto para que se lea */
+.wc-ai-flota.wc-ai-sobre { opacity: .4; }
+.wc-ai-flota.wc-ai-sobre-control { opacity: .25; }
+.wc-ai-flota.wc-ai-sobre-texto { opacity: .15; }
+/* Sin ratón no hay cómo devolverle el color al acercarse: queda un poco más visible */
+@media (hover: none) { .wc-ai-flota.wc-ai-sobre-control, .wc-ai-flota.wc-ai-sobre-texto { opacity: .35; } }
+/* Zona que recibe el clic: 25 cuadros; se apagan solo los que están encima de un control */
+.wc-ai-toque { position: absolute; inset: 0; display: grid; grid-template: repeat(5, 1fr) / repeat(5, 1fr); }
+.wc-ai-toque i { pointer-events: auto; }
+.wc-ai-toque i.wc-ai-pasa { pointer-events: none; }
+.wc-ai-despierto .wc-ai-toque i { pointer-events: auto; }
+.wc-ai-etiqueta { position: absolute; top: 50%; right: calc(100% + 8px); transform: translateY(-50%); padding: 8px 14px; border-radius: 999px; white-space: nowrap; font-size: 1rem; font-weight: 700;
+	color: #fff; background: var(--dl-azul-900, #0b2440); opacity: 0; pointer-events: none; transition: opacity .15s ease; }
+.wc-ai-izquierda .wc-ai-etiqueta { right: auto; left: calc(100% + 8px); }
+.wc-ai-boton:hover .wc-ai-etiqueta, .wc-ai-boton:focus-visible .wc-ai-etiqueta { opacity: 1; }
+.wc-ai-agarrado .wc-ai-etiqueta.wc-ai-etiqueta, .wc-ai-boton[aria-expanded="true"] .wc-ai-etiqueta.wc-ai-etiqueta { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .wc-ai-flota, .wc-ai-boton, #wc-ai-ojos, .wc-ai-etiqueta { transition: none; } }
+.wc-ai-panel { position: fixed; right: 20px; bottom: 90px; z-index: 1036; display: flex; flex-direction: column; width: min(420px, calc(100vw - 24px));
 	height: min(620px, calc(100vh - 120px)); border-radius: 22px; overflow: hidden; background: var(--dl-superficie-solida, #fff); color: var(--dl-texto, #1b2430);
 	border: 1px solid var(--dl-borde, #d9e0e8); box-shadow: 0 24px 60px rgba(8, 31, 61, .30); }
 .wc-ai-panel[hidden] { display: none; }
@@ -76,12 +119,11 @@
 .wc-ai-pie { margin: 0; padding: 0 14px 12px; font-size: .75rem; color: var(--dl-texto-suave, #5b6878); }
 [data-tema="oscuro"] .wc-ai-de-ia { background: rgba(255, 255, 255, .07); }
 @media (max-width: 767.98px) {
-	.wc-ai-boton { bottom: 92px; right: 14px; height: 46px; width: 46px; padding: 0; justify-content: center; }
-	.wc-ai-boton span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-	.wc-ai-boton[aria-expanded="true"] { display: none; }
+	.wc-ai-flota { right: 14px; bottom: 92px; }
+	.wc-ai-flota:has(.wc-ai-boton[aria-expanded="true"]) { display: none; }
 	.wc-ai-panel { right: 8px; left: 8px; bottom: 84px; width: auto; height: calc(100vh - 160px); height: calc(100dvh - 160px); }
 }
-@media print { .wc-ai-boton, .wc-ai-panel { display: none !important; } }
+@media print { .wc-ai-flota, .wc-ai-panel { display: none !important; } }
 </style>
 <script nonce="{{ csp_nonce() }}">
 (function () {
@@ -92,7 +134,7 @@
 	var pie = document.getElementById('wc-ai-pie');
 	function mostrar(visible) {
 		panel.hidden = !visible; abrir.setAttribute('aria-expanded', visible ? 'true' : 'false');
-		if (visible) { campo.focus(); } else { abrir.focus(); }
+		if (visible) { ubicarPanel(); campo.focus(); } else { abrir.focus(); }
 	}
 	function mensaje(clase) {
 		var div = document.createElement('div'); div.className = 'wc-ai-mensaje ' + clase;
@@ -136,9 +178,157 @@
 			.then(function (r) { pintar(respuesta, r); })
 			.catch(function () { pintar(respuesta, { texto: 'No se pudo consultar. Revise la conexión o vuelva a iniciar sesión.' }); });
 	}
-	abrir.addEventListener('click', function () { mostrar(panel.hidden); });
-	cerrar.addEventListener('click', function () { mostrar(false); });
-	panel.addEventListener('keydown', function (e) { if (e.key === 'Escape') { mostrar(false); } });
+
+	// ---------- Burbuja (WCD-UX-038) ----------
+	var flota = document.getElementById('wc-ai-flota'), ojos = document.getElementById('wc-ai-ojos'), cuadros = document.getElementById('wc-ai-toque').children;
+	var TAMANO = 60, BORDE = 8, LLAVE = 'wc-ai-lugar', angosta = window.matchMedia('(max-width: 767.98px)');
+	var CONTROLES = 'button, a[href], input, select, textarea, summary, label, [role="button"], [role="switch"], [role="tab"], [role="menuitem"], [role="checkbox"], [role="radio"], .select2-selection, [data-toggle]';
+	var derecha = 20, abajo = 20, propio = false, arrastre = null, ignorarClic = false, enUso = false, conTeclado = false, despierto = false, reloj = null, espera = null;
+
+	function ancho() { return document.documentElement.clientWidth; }
+	function colocar(d, a) {
+		var barra = document.querySelector('.wc-barra-movil'), caja = barra ? barra.getBoundingClientRect() : null;
+		var minimo = caja && caja.height ? Math.max(BORDE, window.innerHeight - caja.top + BORDE) : BORDE;
+		derecha = Math.max(BORDE, Math.min(d, ancho() - TAMANO - BORDE));
+		abajo = Math.max(minimo, Math.min(a, window.innerHeight - TAMANO - BORDE));
+		flota.style.right = derecha + 'px'; flota.style.bottom = abajo + 'px';
+		flota.classList.toggle('wc-ai-izquierda', derecha > ancho() / 2);
+	}
+	/** Mientras nadie la mueva, sale en la esquina, por encima de la barra de Guardar o Confirmar si la pantalla tiene una. */
+	function lugarInicial() {
+		var alto = 0;
+		document.querySelectorAll('.card-footer[class*="bg-"], .rm-barra').forEach(function (b) {
+			if (b.offsetHeight && getComputedStyle(b).position === 'sticky') { alto = Math.max(alto, b.offsetHeight); }
+		});
+		return { d: angosta.matches ? 14 : 20, a: alto && alto < window.innerHeight / 3 ? alto + 16 : 20 };
+	}
+	function guardarLugar() { propio = true; try { localStorage.setItem(LLAVE, JSON.stringify({ d: derecha, a: abajo })); } catch (e) {} }
+	function ubicar() {
+		var l = null; try { l = JSON.parse(localStorage.getItem(LLAVE)); } catch (e) {}
+		propio = !!l && isFinite(l.d) && isFinite(l.a); if (!propio) { l = lugarInicial(); }
+		colocar(+l.d, +l.a);
+	}
+	/** El panel se abre hacia donde hay sitio; en el celular ocupa el ancho (lo fija el estilo). */
+	function ubicarPanel() {
+		['left', 'right', 'top', 'bottom', 'height'].forEach(function (p) { panel.style[p] = ''; });
+		if (angosta.matches) { return; }
+		var b = flota.getBoundingClientRect(), barra = document.querySelector('.topnavbar-wrapper'), alto = window.innerHeight;
+		var techo = Math.max(BORDE, barra ? barra.getBoundingClientRect().bottom + BORDE : BORDE), w = panel.offsetWidth;
+		var arriba = b.top - 10 - techo, debajo = alto - BORDE - b.bottom - 10, h = Math.min(620, Math.max(arriba, debajo)), x = b.right - w, y;
+		if (h >= 360) { y = arriba >= debajo ? b.top - 10 - h : b.bottom + 10; } else { // a media altura en una pantalla baja: al lado
+			h = Math.min(620, alto - BORDE - techo); y = Math.max(techo, Math.min(b.top, alto - BORDE - h)); x = b.left > ancho() / 2 ? b.left - 10 - w : b.right + 10;
+		}
+		panel.style.right = panel.style.bottom = 'auto'; panel.style.height = h + 'px'; panel.style.top = y + 'px';
+		panel.style.left = Math.max(BORDE, Math.min(x, ancho() - w - BORDE)) + 'px';
+	}
+
+	/** Lo que se ve bajo ese punto, sin contar la burbuja. */
+	function bajoPunto(x, y) { return document.elementsFromPoint(x, y).find(function (e) { return !flota.contains(e); }) || null; }
+	function esControl(e) { return !!e && !!e.closest(CONTROLES); }
+	function limite(e) { return e.closest('.content-wrapper') || document.body; }
+	function esTexto(e) {
+		for (var raiz = limite(e); e && e !== raiz; e = e.parentElement) {
+			if (/^(IMG|CANVAS|VIDEO)$/i.test(e.tagName)) { return true; }
+			for (var n = e.firstChild; n; n = n.nextSibling) { if (n.nodeType === 3 && n.nodeValue.trim() !== '') { return true; } }
+		}
+		return false;
+	}
+	function esContenido(e) {
+		if (!e.closest('.content-wrapper')) { return !!e.closest('svg'); }
+		for (var raiz = limite(e); e && e !== raiz; e = e.parentElement) {
+			var s = getComputedStyle(e);
+			if (/^svg$/i.test(e.tagName) || !/^(transparent|rgba\(.*, 0\))$/.test(s.backgroundColor) || s.backgroundImage !== 'none' || parseFloat(s.borderTopWidth) > 0 || parseFloat(s.borderLeftWidth) > 0) { return true; }
+		}
+		return false;
+	}
+	function pintarFlota(control, texto, contenido) {
+		flota.classList.toggle('wc-ai-sobre-control', control);
+		flota.classList.toggle('wc-ai-sobre-texto', texto && !control);
+		flota.classList.toggle('wc-ai-sobre', contenido && !texto && !control);
+	}
+	/** Mira 25 puntos bajo la burbuja: decide la transparencia y qué cuadros dejan pasar el clic. */
+	function revisar() {
+		if (document.hidden) { return; }
+		if (!propio && !arrastre && panel.hidden) { var l = lugarInicial(); if (l.d !== derecha || l.a !== abajo) { colocar(l.d, l.a); } }
+		var caja = flota.getBoundingClientRect(), paso = TAMANO / 5, vistos = [];
+		if (!caja.width) { return; }
+		for (var i = 0; i < 25; i++) {
+			var e = bajoPunto(caja.left + (i % 5 + .5) * paso, caja.top + (Math.floor(i / 5) + .5) * paso);
+			cuadros[i].className = esControl(e) ? 'wc-ai-pasa' : '';
+			if (e && vistos.indexOf(e) < 0) { vistos.push(e); }
+		}
+		if (!panel.hidden || (enUso && !arrastre)) { pintarFlota(false, false, false); return; }
+		var control = vistos.some(esControl), texto = vistos.some(esTexto);
+		// Mientras se arrastra solo cambia la transparencia, sin perderla de vista
+		if (arrastre) { pintarFlota(false, false, control || texto || vistos.some(esContenido)); } else { pintarFlota(control, texto, vistos.some(esContenido)); }
+	}
+	function programar() { if (!espera) { espera = setTimeout(function () { espera = null; revisar(); }, 80); } }
+	function noDespertar() { clearTimeout(reloj); reloj = null; }
+	function usar(si) {
+		noDespertar(); enUso = si; if (!si) { despierto = false; flota.classList.remove('wc-ai-despierto'); }
+		revisar();
+	}
+	function mirar(x, y) {
+		var b = flota.getBoundingClientRect(), dx = x - b.left - TAMANO / 2, dy = y - b.top - TAMANO / 2, m = Math.hypot(dx, dy) || 1, f = Math.min(1, m / 160) * 2.6;
+		ojos.style.transform = 'translate(' + (dx / m * f).toFixed(2) + 'px,' + (dy / m * f).toFixed(2) + 'px)';
+	}
+	var cuadroOjos = 0;
+	document.addEventListener('pointermove', function (e) {
+		if (e.pointerType === 'touch') { return; }
+		conTeclado = false;
+		if (!cuadroOjos && document.documentElement.getAttribute('data-wc-movimiento') !== 'reducido' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			cuadroOjos = requestAnimationFrame(function () { cuadroOjos = 0; mirar(e.clientX, e.clientY); });
+		}
+		if (arrastre || !panel.hidden) { return; }
+		var b = flota.getBoundingClientRect();
+		if (e.clientX < b.left || e.clientY < b.top || e.clientX > b.right || e.clientY > b.bottom) { if (enUso || reloj) { usar(false); } return; }
+		if (despierto) { return; }
+		noDespertar();
+		if (esControl(bajoPunto(e.clientX, e.clientY))) {
+			// El clic pasa a lo de abajo; si el puntero se detiene encima, la burbuja despierta y se puede abrir o mover
+			if (enUso) { enUso = false; revisar(); }
+			reloj = setTimeout(function () { despierto = true; flota.classList.add('wc-ai-despierto'); usar(true); }, 800);
+		} else if (!enUso) { usar(true); }
+	}, { passive: true });
+	document.documentElement.addEventListener('pointerleave', function () { if (!arrastre) { usar(false); } });
+	document.addEventListener('pointerdown', noDespertar, { capture: true, passive: true });
+	document.addEventListener('keydown', function () { conTeclado = true; }, { capture: true, passive: true });
+	abrir.addEventListener('focus', function () { if (conTeclado) { usar(true); } });
+	abrir.addEventListener('blur', function () { if (!arrastre) { usar(false); } });
+
+	abrir.addEventListener('pointerdown', function (e) {
+		ignorarClic = false; if (e.button !== 0) { return; }
+		arrastre = { x: e.clientX, y: e.clientY, d: derecha, a: abajo, movido: false, umbral: e.pointerType === 'touch' ? 10 : 4 };
+		abrir.setPointerCapture(e.pointerId);
+	});
+	abrir.addEventListener('pointermove', function (e) {
+		if (!arrastre) { return; }
+		var dx = e.clientX - arrastre.x, dy = e.clientY - arrastre.y;
+		if (!arrastre.movido && Math.hypot(dx, dy) < arrastre.umbral) { return; }
+		arrastre.movido = true; flota.classList.add('wc-ai-agarrado');
+		colocar(arrastre.d - dx, arrastre.a - dy); programar();
+	});
+	function soltar() {
+		if (!arrastre) { return; }
+		ignorarClic = arrastre.movido; arrastre = null; flota.classList.remove('wc-ai-agarrado');
+		if (ignorarClic) { guardarLugar(); if (!panel.hidden) { ubicarPanel(); } }
+		programar();
+	}
+	abrir.addEventListener('pointerup', soltar);
+	abrir.addEventListener('pointercancel', soltar);
+	abrir.addEventListener('click', function () { if (ignorarClic) { ignorarClic = false; return; } mostrar(panel.hidden); usar(false); });
+	abrir.addEventListener('keydown', function (e) {
+		var paso = e.shiftKey ? 64 : 16, m = { ArrowLeft: [paso, 0], ArrowRight: [-paso, 0], ArrowUp: [0, paso], ArrowDown: [0, -paso] }[e.key];
+		if (!m) { return; }
+		e.preventDefault(); colocar(derecha + m[0], abajo + m[1]); guardarLugar(); if (!panel.hidden) { ubicarPanel(); }
+	});
+	window.addEventListener('resize', function () { ubicar(); if (!panel.hidden) { ubicarPanel(); } programar(); });
+	document.addEventListener('scroll', programar, { capture: true, passive: true });
+	new MutationObserver(function (m) { if (m.some(function (x) { return !flota.contains(x.target) && !panel.contains(x.target); })) { programar(); } }).observe(document.body, { childList: true, subtree: true });
+	setInterval(revisar, 1000);
+	ubicar(); programar();
+	cerrar.addEventListener('click', function () { mostrar(false); usar(false); });
+	panel.addEventListener('keydown', function (e) { if (e.key === 'Escape') { mostrar(false); usar(true); } });
 	formulario.addEventListener('submit', function (e) { e.preventDefault(); preguntar(campo.value); campo.value = ''; });
 	document.getElementById('wc-ai-sugerencias').addEventListener('click', function (e) {
 		var b = e.target.closest('button[data-pregunta]'); if (b) { preguntar(b.getAttribute('data-pregunta')); }
