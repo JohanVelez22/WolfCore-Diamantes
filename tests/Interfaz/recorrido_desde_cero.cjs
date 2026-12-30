@@ -97,6 +97,11 @@ if (dir) fs.mkdirSync(dir, { recursive: true });
     dice = await aviso();
     ver('1002: abona $500.000 y el capital queda en $3.000.000 con el mismo número', saldo() - antes === 500000 && sql(`select compra_valactual::int from dipei.compra where compra_id=${id(1002)}`) === '3000000', `${saldo() - antes} ${dice}`);
 
+    await ir('consulta_compras?numero=1002');
+    await p.locator('button:has-text("Ver la ficha anterior")').click();
+    await p.locator('a[href="#historial"]').click();
+    const abono = limpio(await p.locator('#bodyAbonosCapital tr').innerText());
+    ver('  la ficha muestra el abono con el capital antes y después', /^1002 \d{4}-\d\d-\d\d 3\.500\.000 500\.000 3\.000\.000 Activo$/.test(abono), abono);
     // ---------- 2001: renovar aquí un contrato de otra sucursal ----------
     const inicio = [saldo(), saldo(otra)];
     const cambio = () => `${saldo() - inicio[0]}|${saldo(otra) - inicio[1]}`;
