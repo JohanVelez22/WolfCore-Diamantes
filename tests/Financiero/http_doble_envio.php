@@ -32,6 +32,8 @@ $pdo->exec("SET TIME ZONE 'America/Bogota'");
 $urlCi = $argv[1] ?? 'http://127.0.0.1:8201/';
 $urlLv = $argv[2] ?? 'http://127.0.0.1:8202/';
 $urlLvParalelo = 'http://127.0.0.1:8203/';
+// En Windows PHP no abre varios procesos (PHP_CLI_SERVER_WORKERS): se dan varios servidores ya abiertos, separados por comas
+$paralelos = array_values(array_filter(explode(',', (string) getenv('PARIDAD_PARALELOS'))));
 $clave = (string) ($env['PARIDAD_CLAVE'] ?? '');
 
 $fallas = 0;
@@ -88,16 +90,17 @@ function ingresar(string $base, string $usuario, string $clave): array
 }
 
 /**
- * El mismo POST $n veces a la vez (curl_multi).
+ * El mismo POST $n veces a la vez (curl_multi), repartido si se dan varias direcciones.
  *
+ * @param  string|list<string>  $url
  * @return list<int> códigos HTTP
  */
-function enParalelo(string $url, array $cookies, array $datos, int $n): array
+function enParalelo(string|array $url, array $cookies, array $datos, int $n): array
 {
     $multi = curl_multi_init();
     $hs = [];
     for ($i = 0; $i < $n; $i++) {
-        $ch = curl_init($url);
+        $ch = curl_init(((array) $url)[$i % count((array) $url)]);
         curl_setopt_array($ch, opciones('POST', $cookies, $datos));
         curl_multi_add_handle($multi, $ch);
         $hs[] = $ch;
@@ -147,11 +150,16 @@ $formulario = fn (string $marca, string $envio, string $csrf) => ['idCliente' =>
     'Tipo_Movimiento' => '1', 'Tipo_Compra' => '1', 'dl_envio' => $envio, 'csrf_diamond' => $csrf];
 
 // Laravel con 4 procesos para peticiones simultáneas de verdad
-$servidor = proc_open([PHP_BINARY, '-S', '127.0.0.1:8203', "$raiz/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php"],
-    [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $tubos, "$raiz/public",
-    ['PHP_CLI_SERVER_WORKERS' => '4', 'WOLFCORE_INSTANCIA' => 'diamantes', 'PATH' => getenv('PATH'), 'TMPDIR' => sys_get_temp_dir()]);
-for ($i = 0; $i < 50 && @file_get_contents($urlLvParalelo.'inicio') === false; $i++) {
-    usleep(100000);
+$servidor = null;
+if ($paralelos) {
+    $urlLvParalelo = $paralelos[0];
+} else {
+    $servidor = proc_open([PHP_BINARY, '-S', '127.0.0.1:8203', "$raiz/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php"],
+        [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $tubos, "$raiz/public",
+        ['PHP_CLI_SERVER_WORKERS' => '4', 'WOLFCORE_INSTANCIA' => 'diamantes', 'PATH' => getenv('PATH'), 'TMPDIR' => sys_get_temp_dir()]);
+    for ($i = 0; $i < 50 && @file_get_contents($urlLvParalelo.'inicio') === false; $i++) {
+        usleep(100000);
+    }
 }
 
 try {
@@ -161,7 +169,7 @@ try {
     // 1. El mismo formulario 6 veces a la vez en Laravel (4 procesos)
     $ck = ingresar($urlLvParalelo, $admin, $clave);
     $marca = 'paridad mov doble simultaneo';
-    $codigos = enParalelo($urlLvParalelo.'guardar_movimientos', $ck, $formulario($marca, uuid(), $ck['csrf_diamond']), 6);
+    $codigos = enParalelo(array_map(fn (string $u): string => $u.'guardar_movimientos', $paralelos ?: [$urlLvParalelo]), $ck, $formulario($marca, uuid(), $ck['csrf_diamond']), 6);
     verificar('Laravel, 6 envíos simultáneos del mismo formulario: un solo movimiento', $movimientos($marca) === 1, 'movimientos '.$movimientos($marca).', códigos '.implode(',', $codigos));
     verificar('Laravel, 6 envíos simultáneos: una sola fila activa en caja', $cajas($marca) === 1, 'cajas '.$cajas($marca));
 
@@ -212,8 +220,10 @@ try {
     }
 } finally {
     $limpiar();
-    proc_terminate($servidor);
-    proc_close($servidor);
+    if ($servidor) {
+        proc_terminate($servidor);
+        proc_close($servidor);
+    }
     $restos = (int) $uno("SELECT count(*) FROM dipei.movimiento WHERE movimiento_descripcion LIKE 'PARIDAD MOV DOBLE%'");
     verificar('limpieza: no quedan movimientos de prueba', $restos === 0, "restos $restos");
 }

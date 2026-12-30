@@ -43,7 +43,7 @@ const propio = () => {
     const entrar = async (usuario) => {
         const s = await L.abrir({ usuario, alto: 768, nueva });
         abiertos.push(s);
-        s.p.setDefaultTimeout(15000);
+        s.p.setDefaultTimeout(60000);
         return s.p;
     };
     const buscar = async (p) => {

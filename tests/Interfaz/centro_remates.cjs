@@ -170,9 +170,13 @@ const medir = (p, raiz) =>
     const carpeta = fs.mkdtempSync(require('os').tmpdir() + '/remates-');
     fs.writeFileSync(carpeta + '/r.pdf', Buffer.from(await bajar('pdf')));
     fs.writeFileSync(carpeta + '/r.xlsx', Buffer.from(await bajar('excel')));
-    const pdf = execFileSync('pdftotext', ['-layout', carpeta + '/r.pdf', '-']).toString();
+    const pdf = execFileSync('pdftotext', ['-enc', 'UTF-8', '-layout', carpeta + '/r.pdf', '-']).toString();
     const xlsx = L.xlsx(carpeta + '/r.xlsx', 'xl/worksheets/');
-    ver('[38] el resumen, el PDF y el Excel dan el mismo total', new RegExp('Se rematan\\s+' + n.replace(/\./g, '\\.?') + '\\s.*' + capital.replace(/\./g, '\\.')).test(pdf) && xlsx.includes('>' + capital.replace(/\./g, '')) && (await p.innerText('#rmRCuerpo')).includes('$' + capital), [n, capital]);
+    // El pdftotext de Windows (xpdf) saca los números en la línea anterior a su rótulo: vale la primera fila de la tabla, que es «Se rematan»
+    const [cuantos, plata] = [n, capital].map((x) => x.replace(/\./g, '\\.'));
+    const enPdf = new RegExp(`Se rematan\\s+${cuantos}\\s.*${plata}|Capital\\s*\\n\\s*${cuantos}\\s+[\\d.]+\\s+[\\d.]+\\s+\\$${plata}\\s[\\s\\S]*Se rematan`).test(pdf);
+    const enExcel = xlsx.includes('>' + capital.replace(/\./g, ''));
+    ver('[38] el resumen, el PDF y el Excel dan el mismo total', enPdf && enExcel && (await p.innerText('#rmRCuerpo')).includes('$' + capital), n + ' ' + capital + (enPdf ? '' : pdf.slice(0, 600)) + (enExcel ? '' : xlsx.slice(0, 900)));
     fs.rmSync(carpeta, { recursive: true });
 
     // ---- [18] [19] doble clic y dos personas a la vez

@@ -42,7 +42,7 @@ const cifra = (t) => +String(t).replace(/\D/g, '');
 
     const s = await L.abrir({ alto: 1000, nueva, escala: dir ? 2 : 1 });
     const p = s.p;
-    p.setDefaultTimeout(15000);
+    p.setDefaultTimeout(60000);
     const foto = async (n) => {
         if (!dir) return;
         await p.waitForTimeout(500);
@@ -54,14 +54,14 @@ const cifra = (t) => +String(t).replace(/\D/g, '');
         await filas(false);
     };
     const cerrar = async () => {
-        for (const b of await p.$$('.swal-overlay--show-modal .swal-button')) await b.click().catch(() => {});
+        for (const b of await p.$$('.swal-overlay--show-modal .swal-button').catch(async () => (await p.waitForLoadState('load'), p.$$('.swal-overlay--show-modal .swal-button')))) await b.click().catch(() => {});
         await p.waitForTimeout(300);
     };
     const envia = async (boton) => {
         const n = p.waitForNavigation({ waitUntil: 'load', timeout: 15000 }).catch(() => 0);
         await boton.click();
         await p.waitForTimeout(500);
-        if (await p.isVisible('dialog[open] [data-wc-confirmar]')) await p.dblclick('dialog[open] [data-wc-confirmar]', { timeout: 2500 }).catch(() => {});
+        if (await p.isVisible('dialog[open] [data-wc-confirmar]')) await p.dblclick('dialog[open] [data-wc-confirmar]', { timeout: 10000 }).catch(() => {});
         await n;
         await p.waitForTimeout(900);
     };

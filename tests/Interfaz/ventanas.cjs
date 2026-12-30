@@ -87,7 +87,7 @@ const medir = (sel) => {
         console.log((peor.length ? 'FALLA ' : 'OK    ') + `${que}: ${VISTAS.length} vistas` + peor.map((x) => '\n        ' + x).join(''));
     };
     const cerrar = async () => {
-        for (const b of await p.$$('.swal-overlay--show-modal .swal-button')) await b.click({ timeout: 800 }).catch(() => {});
+        for (const b of await p.$$('.swal-overlay--show-modal .swal-button').catch(async () => (await p.waitForLoadState('load'), p.$$('.swal-overlay--show-modal .swal-button')))) await b.click({ timeout: 800 }).catch(() => {});
         await p.waitForTimeout(400);
     };
     const [usuario, sede] = sql("select usuario_id||'|'||fk_negocio_id from dipei.usuario where usuario_usuario='prueba.admin'").split('|');

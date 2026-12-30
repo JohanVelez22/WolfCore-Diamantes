@@ -257,7 +257,7 @@ const articulos = () => {
         }
         await p.waitForFunction(() => document.querySelector('#bodyDetallesCompra td, #cfContrato:not([hidden]) h2'), null, { timeout: 15000 });
         await p.waitForTimeout(700);
-        for (const b of await p.$$('.swal-overlay--show-modal .swal-button')) await b.click().catch(() => {});
+        for (const b of await p.$$('.swal-overlay--show-modal .swal-button').catch(async () => (await p.waitForLoadState('load'), p.$$('.swal-overlay--show-modal .swal-button')))) await b.click().catch(() => {});
         // Los avisos vacíos se llenan para revisar también su letra
         await p.evaluate(() => {
             const o = document.querySelector('#observaciones');
@@ -270,7 +270,7 @@ const articulos = () => {
             await p.evaluate(contratos);
             await p.reload({ waitUntil: 'networkidle' });
             await p.waitForTimeout(500);
-            for (const b of await p.$$('.swal-overlay--show-modal .swal-button')) await b.click().catch(() => {});
+            for (const b of await p.$$('.swal-overlay--show-modal .swal-button').catch(async () => (await p.waitForLoadState('load'), p.$$('.swal-overlay--show-modal .swal-button')))) await b.click().catch(() => {});
         } else {
             for (let i = 0; i < (url === 'compras_vehiculos' ? 0 : 9); i++) {
                 await p.evaluate(() => window.agregarArticulo && agregarArticulo());

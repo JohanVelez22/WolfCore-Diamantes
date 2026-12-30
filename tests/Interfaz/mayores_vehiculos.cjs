@@ -25,7 +25,7 @@ const numero = (t) => +String(t).replace(/\D/g, '');
     const negocio = sql("select fk_negocio_id from dipei.usuario where usuario_usuario='prueba.admin'");
     const aviso = () => p.evaluate(() => [...document.querySelectorAll('.swal-overlay--show-modal, #wcFalla')].map((e) => e.innerText).join(' '));
     const cerrar = async () => {
-        for (const b of await p.$$('.swal-overlay--show-modal .swal-button')) await b.click().catch(() => {});
+        for (const b of await p.$$('.swal-overlay--show-modal .swal-button').catch(async () => (await p.waitForLoadState('load'), p.$$('.swal-overlay--show-modal .swal-button')))) await b.click().catch(() => {});
         await p.waitForTimeout(300);
     };
     const envia = async (accion) => {
@@ -98,8 +98,8 @@ const numero = (t) => +String(t).replace(/\D/g, '');
         ver(`${nombre}: la confirmación muestra el valor`, dialogo.includes(String(espera).replace(/\B(?=(\d{3})+$)/g, '.')), dialogo + (await aviso()));
         await foto(`${nombre}-1-confirmar`);
         await envia(async () => {
-            await p.dblclick('dialog[open] [data-wc-confirmar]', { timeout: 2500 }).catch(() => {});
-            await p.locator('.swal-button:has-text("Guardar sin foto")').click({ timeout: 4000 }).catch(() => {});
+            await p.dblclick('dialog[open] [data-wc-confirmar]', { timeout: 10000 }).catch(() => {});
+            await p.locator('.swal-button:has-text("Guardar sin foto")').click({ timeout: 12000 }).catch(() => {});
         });
         const deCliente = `from dipei.compra join dipei.persona on persona_id=fk_persona where persona_cedula='${ced}'`;
         const fila = sql(`select count(*)||'|'||coalesce(sum(compra_valactual),0)::int||'|'||coalesce(min(fk_tipo_compra),0) ${deCliente}`);
@@ -143,7 +143,7 @@ const numero = (t) => +String(t).replace(/\D/g, '');
         await p.waitForTimeout(400);
         await foto(`${nombre}-3-renovar`);
         await p.locator('.card-footer button[type=submit]:visible').last().click();
-        await envia(() => p.dblclick('dialog[open] [data-wc-confirmar]', { timeout: 2500 }).catch(() => {}));
+        await envia(() => p.dblclick('dialog[open] [data-wc-confirmar]', { timeout: 10000 }).catch(() => {}));
         const c1 = caja(viejo).split('|').map(Number);
         ver(`${nombre}: renovar un mes entra una vez a caja (${mes})`, c1[0] - c0[0] === mes && c1[2] - c0[2] === 1, c1 + ' ' + (await aviso()));
         await cerrar();
@@ -161,7 +161,7 @@ const numero = (t) => +String(t).replace(/\D/g, '');
         await p.locator('.card-footer button[type=submit]:visible').last().click();
         await p.waitForTimeout(500);
         await envia(async () => {
-            if (await p.isVisible('dialog[open] [data-wc-confirmar]')) await p.dblclick('dialog[open] [data-wc-confirmar]', { timeout: 2500 }).catch(() => {});
+            if (await p.isVisible('dialog[open] [data-wc-confirmar]')) await p.dblclick('dialog[open] [data-wc-confirmar]', { timeout: 10000 }).catch(() => {});
         });
         const c2 = caja(viejo).split('|').map(Number);
         ver(

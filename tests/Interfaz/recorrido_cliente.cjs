@@ -41,7 +41,7 @@ if (dir) fs.mkdirSync(dir, { recursive: true });
     const quieto = () => p.waitForFunction(() => !window.jQuery || !window.jQuery.active, null, { timeout: 15000 });
     const aviso = async (q = p) => limpio(await q.innerText('.swal-overlay--show-modal', { timeout: 1500 }).catch(() => ''));
     const cerrar = async () => {
-        for (const b of await p.$$('.swal-overlay--show-modal .swal-button')) await b.click({ timeout: 800 }).catch(() => {});
+        for (const b of await p.$$('.swal-overlay--show-modal .swal-button').catch(async () => (await p.waitForLoadState('load'), p.$$('.swal-overlay--show-modal .swal-button')))) await b.click({ timeout: 800 }).catch(() => {});
         await p.waitForTimeout(300);
     };
     const envia = async (accion, q = p) => {
@@ -61,7 +61,7 @@ if (dir) fs.mkdirSync(dir, { recursive: true });
         if (!/pdf/.test(r.headers()['content-type'])) return limpio((await r.text()).replace(/<style[\s\S]*?<\/style>|<[^>]+>/g, ' '));
         const a = path.join(os.tmpdir(), `wc_orden_${process.pid}.pdf`);
         fs.writeFileSync(a, await r.body());
-        const t = limpio(execFileSync('pdftotext', ['-layout', a, '-']).toString());
+        const t = limpio(execFileSync('pdftotext', ['-enc', 'UTF-8', '-layout', a, '-']).toString());
         fs.unlinkSync(a);
         return t;
     };
@@ -140,7 +140,7 @@ if (dir) fs.mkdirSync(dir, { recursive: true });
         await p.waitForTimeout(700);
         const b = p.locator('dialog[open] [data-wc-confirmar]');
         if (await b.count()) await b.dblclick({ timeout: 3000 }).catch(() => {});
-        await p.locator('button:has-text("sin foto")').first().click({ timeout: 4000 }).catch(() => {});
+        await p.locator('button:has-text("sin foto")').first().click({ timeout: 12000 }).catch(() => {});
     });
     const dijo = await aviso();
     await cerrar();
@@ -305,7 +305,8 @@ if (dir) fs.mkdirSync(dir, { recursive: true });
         const a = path.join(os.tmpdir(), `wc_vencidos_${process.pid}.pdf`);
         fs.writeFileSync(a, Buffer.from(r, 'base64'));
         try {
-            return limpio(execFileSync('pdftotext', ['-layout', a, '-'], { maxBuffer: 1 << 28 }).toString());
+            // En orden de impresión: con «-layout», el pdftotext de Windows pega el número del contrato a la fecha
+            return limpio(execFileSync('pdftotext', ['-enc', 'UTF-8', '-raw', a, '-'], { maxBuffer: 1 << 28 }).toString());
         } catch {
             return Buffer.from(r, 'base64').toString().slice(0, 300);
         } finally {
@@ -316,7 +317,7 @@ if (dir) fs.mkdirSync(dir, { recursive: true });
     ver('  la lista de vencidos de hoy no lo trae', !hoy.includes(numero), hoy.slice(0, 200));
     const luego = await listado(dias + 62);
     const suyo = luego.slice(Math.max(0, luego.indexOf(numero)), luego.indexOf(numero) + 900);
-    ver('  la lista del día en que ya se cumple el plazo sí lo trae, con sus cinco artículos', luego.includes(numero) && ['CADENA', 'ANILLO', 'PULSERA', 'RELOJ', 'LICUADORA'].every((x) => suyo.includes(x)), suyo || luego.slice(0, 300));
+    ver('  la lista del día en que ya se cumple el plazo sí lo trae, con sus cinco artículos', luego.includes(numero) && ['CADENA', 'ANILLO', 'PULSERA', 'RELOJ', 'LICUADORA'].every((x) => suyo.includes(x)), `faltan ${dias} días; ${luego.includes(numero) ? 'sale' : 'no sale'} en ${luego.length} letras; la base ${enLista(dias + 62) ? 'sí' : 'no'} lo da por vencido · ` + suyo.slice(0, 300));
     ver('  consultar la lista no cambia el contrato ni sus artículos', sql(`select fk_estado_compra from dipei.compra where compra_id=${id}`) === '1' && articulos().split(',').length === 5, articulos());
 
     const errores = s.err.filter((e) => !/Failed to load|favicon|cámara/.test(e));

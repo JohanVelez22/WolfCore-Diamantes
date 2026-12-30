@@ -57,7 +57,7 @@ const limpio = (t) => String(t).replace(/\s+/g, ' ').trim();
     const sesiones = [];
     const entrar = async (quien) => {
         const s = await L.abrir({ usuario: quien, alto: 768, nueva, escala: dir ? 2 : 1 });
-        s.p.setDefaultTimeout(15000);
+        s.p.setDefaultTimeout(60000);
         sesiones.push(s);
         return s;
     };
@@ -98,7 +98,8 @@ const limpio = (t) => String(t).replace(/\s+/g, ' ').trim();
     ver('cumple hoy los cuatro meses: es candidato y sale en la lista', [(await (await filaDe(p, justo)).count()) === 1, evaluar(justo) !== 'VIGENTE'], [true, true]);
     const ponerFecha = async (dias) => {
         await p.fill('#rmFecha', uno(`SELECT current_date - ${dias}`));
-        await p.locator('#rmFecha').dispatchEvent('change');
+        // La lista llega por AJAX: se espera esa respuesta, no solo que la página esté quieta
+        await Promise.all([p.waitForResponse((r) => r.url().includes('centro_remates_datos?fecha=')), p.locator('#rmFecha').dispatchEvent('change')]);
         await p.waitForLoadState('networkidle');
         await p.waitForTimeout(300);
     };
@@ -217,7 +218,7 @@ const limpio = (t) => String(t).replace(/\s+/g, ' ').trim();
     const carpeta = fs.mkdtempSync(require('os').tmpdir() + '/remates-');
     fs.writeFileSync(carpeta + '/a.pdf', await bajar('pdf'));
     fs.writeFileSync(carpeta + '/a.xlsx', await bajar('excel'));
-    const papel = limpio(execFileSync('pdftotext', ['-layout', carpeta + '/a.pdf', '-']).toString());
+    const papel = limpio(execFileSync('pdftotext', ['-enc', 'UTF-8', '-layout', carpeta + '/a.pdf', '-']).toString());
     const libro = L.xlsx(carpeta + '/a.xlsx');
     ver('el acta en PDF y en Excel traen el contrato y el capital', [papel.includes(cinco.numero), papel.includes('1.000.000'), libro.includes(cinco.numero), libro.includes('1000000')], [true, true, true, true]);
     fs.rmSync(carpeta, { recursive: true });

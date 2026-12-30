@@ -26,6 +26,7 @@ const paso = (n, t, ok, detalle = '') => {
 };
 (async () => {
     const [propia, otra] = [sql("select fk_negocio_id from dipei.usuario where usuario_usuario='prueba.admin'"), process.env.OTRA || '22'];
+    const inicio = sql('select now()'); // Lo que se cuenta es de este recorrido, tarde lo que tarde
     const s = await abrir({ alto: 1000, nueva, movil, escala: dir ? 2 : 1 });
     const p = s.p;
     const hoy = sql('select current_date');
@@ -40,7 +41,7 @@ const paso = (n, t, ok, detalle = '') => {
     const ir = (r) => p.goto(B + r, { waitUntil: 'networkidle' });
     const quieto = () => p.waitForFunction(() => !window.jQuery || !window.jQuery.active, null, { timeout: 15000 });
     const cerrar = async () => {
-        for (const b of await p.$$('.swal-overlay--show-modal .swal-button')) await b.click().catch(() => {});
+        for (const b of await p.$$('.swal-overlay--show-modal .swal-button').catch(async () => (await p.waitForLoadState('load'), p.$$('.swal-overlay--show-modal .swal-button')))) await b.click().catch(() => {});
         await p.waitForTimeout(300);
     };
     const envia = async (accion) => {
@@ -61,7 +62,7 @@ const paso = (n, t, ok, detalle = '') => {
         const
             a = path.join(os.tmpdir(), 'wc_30.pdf');
         fs.writeFileSync(a, await r.body());
-        return limpio(execFileSync('pdftotext', ['-layout', a, '-']).toString());
+        return limpio(execFileSync('pdftotext', ['-enc', 'UTF-8', '-layout', a, '-']).toString());
     };
 
     // 1 a 3
@@ -170,6 +171,8 @@ const paso = (n, t, ok, detalle = '') => {
     const pre = sql(`select compra_tmp_id||'|'||compra_valactual::int||'|'||json_array_length(deco_tmp::json->'Articulos') from dipei.compra_tmp join dipei.persona on persona_id=fk_persona where persona_cedula='${ced}'`);
     paso(9, 'Guardar un precontrato', pre.endsWith('|1250000|3'), pre);
     await ir('compras');
+    // La lista llega por AJAX: se elige cuando ya está, como hace una persona
+    await p.waitForSelector(`#listaPreContratos option[value="${pre.split('|')[0]}"]`, { state: 'attached' });
     await p.evaluate((id) => $('#listaPreContratos').val(id).trigger('change'), pre.split('|')[0]);
     await p.waitForTimeout(2500);
     await quieto();
@@ -180,7 +183,7 @@ const paso = (n, t, ok, detalle = '') => {
     let resumen = await p.innerText('#conteoArticulos');
     if (nueva) {
         await p.click('#guardarContrato');
-        await p.waitForSelector('dialog[open] [data-wc-confirmar]', { timeout: 6000 }).catch(async (e) => {
+        await p.waitForSelector('dialog[open] [data-wc-confirmar]', { timeout: 20000 }).catch(async (e) => {
             if (dir) await p.screenshot({ path: dir + '/falla.png' });
             throw e;
         });
@@ -188,8 +191,8 @@ const paso = (n, t, ok, detalle = '') => {
     }
     await foto('11-confirmar-contrato', nueva ? null : '#conteoArticulos');
     await envia(async () => {
-        await p.dblclick(nueva ? 'dialog[open] [data-wc-confirmar]' : '#guardarContrato', { timeout: 2500 }).catch(() => {});
-        await p.locator('.swal-button:has-text("Guardar sin foto")').click({ timeout: 4000 }).catch(() => {});
+        await p.dblclick(nueva ? 'dialog[open] [data-wc-confirmar]' : '#guardarContrato', { timeout: 10000 }).catch(() => {});
+        await p.locator('.swal-button:has-text("Guardar sin foto")').click({ timeout: 12000 }).catch(() => {});
     });
     const compra = sql(`select compra_id||'|'||compra_compra||'|'||compra_valorico::int||'|'||compra_valactual::int from dipei.compra join dipei.persona on persona_id=fk_persona where persona_cedula='${ced}'`).split('\n');
     const [id, numero, inicial, capital] = compra[0].split('|');
@@ -260,11 +263,11 @@ const paso = (n, t, ok, detalle = '') => {
     };
     await buscar(viejo[1]);
     await foto('16-contrato-por-renovar', nueva ? '#rnContrato' : '#compra_compra');
-    const confirmar = () => (nueva ? p.dblclick('dialog[open] [data-wc-confirmar]', { timeout: 2500 }) : p.locator('.card-footer button[type=submit]:visible').last().dblclick({ timeout: 2500 })).catch(() => {});
+    const confirmar = () => (nueva ? p.dblclick('dialog[open] [data-wc-confirmar]', { timeout: 10000 }) : p.locator('.card-footer button[type=submit]:visible').last().dblclick({ timeout: 2500 })).catch(() => {});
     const mes = await renovar();
     await foto('16-confirmar-renovacion');
     await envia(confirmar);
-    const prorrogas = (c) => sql(`select count(*)||'|'||coalesce(sum(prorroga_valor),0)::int from dipei.prorroga where fk_compra=${c} and prorroga_activa and prorroga_fecha_creacion > now() - interval '3 minutes'`);
+    const prorrogas = (c) => sql(`select count(*)||'|'||coalesce(sum(prorroga_valor),0)::int from dipei.prorroga where fk_compra=${c} and prorroga_activa and prorroga_fecha_creacion > '${inicio}'`);
     const urlRenovacion = new URL(p.url()).searchParams;
     paso(16, 'Renovar un mes con doble clic: una sola renovación', prorrogas(viejo[0]) === `1|${mes}`, prorrogas(viejo[0]) + p.url());
     await cerrar();
@@ -318,7 +321,7 @@ const paso = (n, t, ok, detalle = '') => {
     await foto('22-pago-en-otra-sucursal');
     await envia(confirmar);
     await cerrar();
-    const dinero = () => [neto(otra) - antes[1], +sql(`select coalesce(sum(valor),0)::int from dipei.traslado_sede where estado='TRANSITO' and entregado > now() - interval '5 minutes' and fk_negocio_recibe=${otra} and fk_negocio_dueno=${propia}`), neto(propia) - antes[0]].join('|');
+    const dinero = () => [neto(otra) - antes[1], +sql(`select coalesce(sum(valor),0)::int from dipei.traslado_sede where estado='TRANSITO' and entregado > '${inicio}' and fk_negocio_recibe=${otra} and fk_negocio_dueno=${propia}`), neto(propia) - antes[0]].join('|');
     paso(22, `Renovar desde otra sucursal: $${miles(pago)} quedan allá`, dinero() === `${pago}|0|0` && prorrogas(viejo[0]) === `2|${mes + pago}`, dinero() + prorrogas(viejo[0]) + avisoOtra);
     await ir('cuentas_sedes');
     const enOtra = limpio(await p.innerText('.section-container'));

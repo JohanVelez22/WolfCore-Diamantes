@@ -23,6 +23,20 @@ async function abrir({ nueva = true, movil = false, usuario = 'prueba.admin', es
     if (nueva) await c.addCookies([{ name: 'wc_interfaz', value: 'nueva', url: B }]);
     if (oscuro) await c.addInitScript(() => localStorage.setItem('dl-tema', 'oscuro'));
     const p = await c.newPage();
+    c.setDefaultTimeout(60000);
+    p.setDefaultTimeout(60000); // Equipos de mostrador lentos; cada prueba puede fijar el suyo
+    // Con doble clic, el segundo envío cancela la navegación del primero (ERR_ABORTED): se espera la que la reemplaza, no se da por terminada
+    const navegacion = p.waitForNavigation.bind(p);
+    p.waitForNavigation = async (o = {}) => {
+        const fin = Date.now() + (o.timeout || 60000);
+        for (;;) {
+            try {
+                return await navegacion({ ...o, timeout: Math.max(1, fin - Date.now()) });
+            } catch (e) {
+                if (!/ERR_ABORTED|interrupted by another navigation/.test(e.message) || Date.now() >= fin) throw e;
+            }
+        }
+    };
     const err = [];
     p.on('pageerror', (e) => err.push('JS ' + e.message + ' ' + p.url() + ' ' + (e.stack || '').slice(0, 300)));
     p.on('response', (r) => {
@@ -41,10 +55,12 @@ async function abrir({ nueva = true, movil = false, usuario = 'prueba.admin', es
 const sql = (q) => {
     const base = process.env.WC_BASE || 'diamond_app_prueba';
     if (!/_prueba$/.test(base)) throw new Error('Solo en una base _prueba');
-    return execFileSync('psql', ['-h', process.env.WC_PG_HOST || '127.0.0.1', '-U', process.env.WC_PG_USUARIO || env.PARIDAD_PG_USUARIO || 'wolfcore', base, '-At', '-c', q], {
-        env: { ...process.env, PGPASSWORD: env.PARIDAD_PG_CLAVE },
+    return execFileSync('psql', ['-h', process.env.WC_PG_HOST || '127.0.0.1', '-U', process.env.WC_PG_USUARIO || env.PARIDAD_PG_USUARIO || 'wolfcore', base, '-At', '-1', '-v', 'ON_ERROR_STOP=1', '-f', '-'], {
+        input: q, // por la entrada y en UTF-8: en Windows los argumentos llegan en la codificación del sistema y dañan las tildes
+        env: { ...process.env, PGPASSWORD: env.PARIDAD_PG_CLAVE, PGCLIENTENCODING: 'UTF8' },
     })
         .toString()
+        .replace(/\r/g, '') // Windows termina cada línea con un retorno de carro
         .trim();
 };
 /** Texto de los archivos de un .xlsx (es un ZIP), sin depender de unzip, que Windows no trae. */

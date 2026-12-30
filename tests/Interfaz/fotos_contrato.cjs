@@ -65,11 +65,12 @@ const ver = (t, ok, d = '') => {
         await pag.waitForTimeout(900);
     };
     const aceptar = async (pag = p) => {
-        const nav = pag.waitForNavigation({ waitUntil: 'load', timeout: 12000 }).catch(() => 0);
+        const nav = pag.waitForNavigation({ waitUntil: 'load', timeout: 45000 }).catch(() => 0);
         await pag.click('#guardarContrato');
         await pag.waitForTimeout(500);
         for (const boton of ['dialog[open] [data-wc-confirmar]', 'button:has-text("sin foto")']) {
-            if (await pag.locator(boton).count()) await pag.locator(boton).first().click({ timeout: 3000 }).catch(() => {});
+            await pag.locator(boton).first().waitFor({ timeout: 12000 }).catch(() => {});
+            if (await pag.locator(boton).count()) await pag.locator(boton).first().click({ timeout: 15000 }).catch(() => {});
             await pag.waitForTimeout(400);
         }
         await nav;

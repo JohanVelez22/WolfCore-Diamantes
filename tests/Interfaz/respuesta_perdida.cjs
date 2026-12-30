@@ -187,10 +187,38 @@ if (dir) fs.mkdirSync(dir, { recursive: true });
             enviar: async () => {
                 await p.click('#guardarContrato');
                 await p.locator('dialog[open] [data-wc-confirmar]').click({ timeout: nueva ? 4000 : 1000 }).catch(() => {});
-                await p.locator('button:has-text("sin foto")').first().click({ timeout: 4000 }).catch(() => {});
+                await p.locator('button:has-text("sin foto")').first().click({ timeout: 12000 }).catch(() => {});
             },
             contar: (c) => [+uno(`select count(*) from dipei.compra join dipei.persona on persona_id=fk_persona where persona_cedula='${c.ced}' and compra_estado`), cajaDe(c, c.antes)],
             esperado: [1, [1, 0, 400000]],
+        },
+        // Un ingreso de caja no tiene estado que lo frene: solo lo protege el identificador del formulario
+        movimiento: {
+            ruta: 'guardar_movimientos',
+            mismo: true,
+            preparar: async () => ({ ced: '99028' + String(Date.now()).slice(-6), antes: caja() }),
+            llenar: async (c) => {
+                await ir('ingresos');
+                await p.fill('[name=Cedula_Cliente]', c.ced);
+                await p.press('[name=Cedula_Cliente]', 'Tab');
+                await p.waitForTimeout(900);
+                await cerrar();
+                const datos = { Telefono_Cliente: '3001234567', Nombres_Cliente: 'CLIENTE', Apellidos_Cliente: 'SIN RESPUESTA', Direccion_Cliente: 'CALLE 1', Email_Cliente: 'cliente@prueba.local' };
+                for (const [k, v] of Object.entries(datos)) await p.fill(`[name=${k}]`, v);
+                await p.evaluate(() => {
+                    if (!+$('[name=Municipio_Cliente]').val()) $('[name=Municipio_Cliente]').val('66001').trigger('change');
+                    const s = document.querySelector('[name=Concepto_Movimiento]');
+                    if (s.options && !+s.value) $(s).val([...s.options].find((o) => +o.value > 0).value).trigger('change');
+                });
+                await p.fill('[name=Valor_Movimiento]', '10000');
+                await p.fill('[name=obs]', 'RESPUESTA PERDIDA ' + c.ced);
+            },
+            enviar: async () => {
+                await p.locator('form[action$="guardar_movimientos"] button[type=submit]').last().click();
+                await p.locator('dialog[open] [data-wc-confirmar]').click({ timeout: nueva ? 4000 : 1000 }).catch(() => {});
+            },
+            contar: (c) => [+uno(`select count(*) from dipei.movimiento where movimiento_descripcion like '%RESPUESTA PERDIDA ${c.ced}%'`), cajaDe(c, c.antes)],
+            esperado: [1, [1, 10000, 0]],
         },
         renovacion: {
             ruta: 'guardar_renovacion',
@@ -288,6 +316,8 @@ if (dir) fs.mkdirSync(dir, { recursive: true });
                 await p.click('#rmConfirmar');
                 await p.waitForSelector('#rmVResumen[open]');
                 await p.waitForTimeout(500);
+                // Con más de 5 meses sin pagar la justificación es obligatoria
+                if (await p.isVisible('#rmRNota')) await p.fill('#rmRNota', 'PRUEBA DE LABORATORIO');
                 await p.check('#rmRSeguro');
             },
             enviar: () => p.click('#rmRConfirmar'),
@@ -322,13 +352,14 @@ if (dir) fs.mkdirSync(dir, { recursive: true });
         const patron = (u) => u.pathname.endsWith('/' + o.ruta);
         const cortar = async (r) => {
             if (r.request().method() !== 'POST') return r.continue();
-            estado = (await r.fetch({ maxRedirects: 0 })).status();
+            // Lo que tarda el servidor no es la falla que se busca: se espera más y, si no contesta, se anota
+            estado = await r.fetch({ maxRedirects: 0, timeout: 60000 }).then((x) => x.status()).catch((e) => 'sin respuesta: ' + e.message.slice(0, 60));
             await r.abort('connectionreset').catch(() => {});
             fin();
         };
         await p.route(patron, cortar);
         await o.enviar(c);
-        await Promise.race([listo, new Promise((x) => setTimeout(x, 20000))]);
+        await Promise.race([listo, new Promise((x) => setTimeout(x, 62000))]);
         await p.waitForTimeout(700);
         await p.unroute(patron, cortar);
         return estado;
@@ -348,7 +379,7 @@ if (dir) fs.mkdirSync(dir, { recursive: true });
         const [ta, tb] = [await token(p), await token(b.p)];
         await p.route(patron, tomar);
         await o.enviar(c);
-        await Promise.race([listo, new Promise((x) => setTimeout(x, 20000))]);
+        await Promise.race([listo, new Promise((x) => setTimeout(x, 62000))]);
         await p.unroute(patron, tomar);
         if (!pet) return ['no salió el envío'];
         const enviar = async (i) => {

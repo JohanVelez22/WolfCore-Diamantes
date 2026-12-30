@@ -23,7 +23,7 @@ const ver = (t, ok, d = '') => {
     const p = s.p;
     const quieto = () => p.waitForFunction(() => !window.jQuery || !window.jQuery.active, null, { timeout: 15000 });
     const cerrar = async () => {
-        for (const b of await p.$$('.swal-overlay--show-modal .swal-button')) await b.click({ timeout: 800 }).catch(() => {});
+        for (const b of await p.$$('.swal-overlay--show-modal .swal-button').catch(async () => (await p.waitForLoadState('load'), p.$$('.swal-overlay--show-modal .swal-button')))) await b.click({ timeout: 800 }).catch(() => {});
         await p.waitForTimeout(300);
     };
     const sello = String(Date.now()).slice(-6);
@@ -125,8 +125,8 @@ const ver = (t, ok, d = '') => {
     const n = p.waitForNavigation({ waitUntil: 'load', timeout: 20000 }).catch(() => 0);
     await p.click('#guardarContrato');
     await p.waitForTimeout(700);
-    if (nueva) await p.locator('dialog[open] [data-wc-confirmar]').click({ timeout: 6000 });
-    await p.locator('button:has-text("sin foto")').first().click({ timeout: 4000 }).catch(() => {});
+    if (nueva) await p.locator('dialog[open] [data-wc-confirmar]').click({ timeout: 20000 });
+    await p.locator('button:has-text("sin foto")').first().click({ timeout: 12000 }).catch(() => {});
     await n;
     await p.waitForTimeout(700);
     const deQuien = sql(`select string_agg(persona_cedula||' '||trim(persona_nombre)||' '||compra_valactual::int, ',') from dipei.compra join dipei.persona on persona_id=fk_persona where persona_cedula in ('${a}','${b}')`);

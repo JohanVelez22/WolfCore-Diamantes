@@ -29,7 +29,7 @@ if (dir) fs.mkdirSync(dir, { recursive: true });
 const entrar = async (usuario) => {
     const s = await abrir({ nueva, movil: !!process.env.MOVIL, alto: 1000, escala: dir ? 2 : 1, usuario });
     const { p } = s;
-    p.setDefaultTimeout(8000);
+    p.setDefaultTimeout(60000);
     const envia = async (accion) => {
         const n = p.waitForNavigation({ waitUntil: 'load', timeout: 20000 }).catch(() => 0);
         await accion();
@@ -110,6 +110,14 @@ const compra = () => {
     // Lo que haya dejado un recorrido interrumpido
     if (sql('select negocio_solo_consulta from dipei.negocio where negocio_id=18') === 'f')
         sql("select dipei.fn_negocio_cambiar_consulta(18,(select usuario_id from dipei.usuario where usuario_usuario='prueba.admin'),true,'INICIO DE LA PRUEBA')");
+
+    // El cierre no depende de lo que otros recorridos dejaron ese día: compras sin foto o la caja de la copia en negativo
+    const fotosMinimas = sql("select valor from dipei.configuracion where clave='fotos_minimas'");
+    process.on('exit', () => sql(`update dipei.configuracion set valor='${fotosMinimas}' where clave='fotos_minimas'`));
+    sql("update dipei.configuracion set valor='0' where clave='fotos_minimas'");
+    const saldo = +sql('select coalesce(sum(caja_ingreso - caja_egreso - caja_valor_banco), 0)::bigint from dipei.caja where fk_negocio=13 and caja_activa and caja_fecha<=current_date');
+    if (saldo <= 0)
+        sql(`insert into dipei.caja (fk_negocio,caja_descripcion,caja_ingreso,caja_egreso,caja_fecha,caja_activa) values (13,'SALDO FICTICIO DE LA PRUEBA',${1000000 - saldo},0,current_date,true)`);
 
     const solicitarBaja = async (s, c, base = B) => {
         await s.ir('baja_compras_almacen', base);
