@@ -83,7 +83,7 @@ async function sesion(browser, vista, base) {
     await lvEsc.p.waitForTimeout(1000);
     // Los enlaces apuntan a la URL base configurada (en el laboratorio, el proxy): se toma solo la ruta
     const rutas = [...new Set(await lvEsc.p.$$eval('.sidebar a[href], nav a[href], a.dl-acceso, a.dl-hoja-item', as => as.map(a => a.getAttribute('href'))
-        .filter(h => h && !/^#|javascript:|cerrar|logout|salir|\.pdf|exportar|descargar|imprimir/i.test(h)).map(h => new URL(h, location.href).pathname.replace(/^\//, ''))))]
+        .filter(h => h && !/^#|javascript:|interfaz_actual|interfaz_nueva|cerrar|logout|salir|\.pdf|exportar|descargar|imprimir/i.test(h)).map(h => new URL(h, location.href).pathname.replace(/^\//, ''))))]
         .filter(r => r && r !== 'dashboard').sort();
     rutas.unshift('dashboard');
     const resultado = [];

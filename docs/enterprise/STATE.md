@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Fecha | 2026-12-29 |
+| Fecha | 2026-12-30 |
 | Etapa | E0, E2, E3, E4 hechas; E5 y E6 hechas en laboratorio (falta solo lo que espera al dueño o a FE); E8 en curso (seguridad y rendimiento medidos el 2026-12-22); E1 parcial; E7, E9-E12 pendientes. Informe vivo: `INFORME_AVANCE_WOLFCORE.md` en los archivos del proyecto (informes/2026-12-22), fuera del repo público |
 | Rama | `main` |
 | Objetivo de la etapa | Contexto consolidado, línea base y protección de datos antes de tocar lógica de negocio |
@@ -29,6 +29,7 @@
 
 | Id | Fecha | Fase | Descripción | Archivos | Pruebas | Commit | Reversión |
 |---|---|---|---|---|---|---|---|
+| WCD-FIX-045, WCD-UX-034, WCD-QA-024 | 2026-12-30 | E6, E7 | El plano NIIF de meses ya exportados conserva las causaciones después de un abono (usa el capital que tenía el contrato ese día). Columnas que se leen en tableta. Pendiente del contador: la cuenta de inventario de un artículo trasladado que se vende en otra sede (pregunta 076); mientras tanto no activar Traslado de Artículos. Sin cambios de base | `PlanosService`, `ci/parciales/interfaz_nueva`, `planos_abono_y_sedes.php`, `recorrido_visual.cjs`, `revision_visual.cjs`; en Proyectodiamantes `M_Planos` | PHPUnit 601; `planos_abono_y_sedes.php` 8 (falla una sin el arreglo); paridad de planos sin diferencias (149); revisión visual de 87 pantallas del menú; Contratos, Renovaciones y Remates sin fallas en 768 y 1024 | WCD-FIX-045 | `git revert` del commit en los dos repositorios |
 | WCD-QA-023 | 2026-12-29 | E6 | Las dos pruebas de operaciones simultáneas ya no dependen de la velocidad del equipo: cada proceso avisa que está conectado y todos arrancan juntos. Antes había 1,5 segundos fijos; en un equipo Windows ocupado los procesos llegaban tarde, `sedes_concurrencia.php` fallaba y en otros equipos podía aprobar sin simultaneidad. No cambia el programa ni la base | `tests/Financiero/sedes_concurrencia.php`, `integridad_concurrencia.php` | 13/13 y 12/12, con arranque normal y con cada proceso retrasado entre 1,8 y 3,5 segundos | WCD-QA-023 | `git revert` del commit |
 | WCD-FIX-044 | 2026-12-29 | E6 | En Proyectodiamantes, la compra de un vencido toma las fotos de su propio contrato (el equivalente de WCD-FIX-042) y `2026-11_integridad_dinero.sql` ya no crea la llave `fk_compra_origen`. `reglas_dueno.cjs` retira las ampliaciones con la función de la base | En Proyectodiamantes `subida_helper`, `C_GuardarCompras`, `C_Tareas`; aquí `reglas_dueno.cjs` | 3.000 compras comparadas entre los dos programas y paridad de compras vencidas | WCD-FIX-044 | `git revert` del commit en Proyectodiamantes |
 | WCD-UX-033 | 2026-12-29 | E6 | Revisión visual final de los tres módulos: listas desplegables con el texto completo, buscador del menú, filtros del Centro de Remates y porcentajes. Sin cambios de base ni de fórmulas | `ficha`, `asistente`, `remates/estilos`, `revision_visual.cjs`; en Proyectodiamantes `skin-diamante.css` | `revision_visual.cjs` en los dos diseños | WCD-UX-033 | `git revert` del commit en los dos repositorios |

@@ -94,6 +94,7 @@ class PlanosService
         $cuenta = '3';
         $cdnif = 'CDNIF';
         $selectNumero = $numero === null ? '(SELECT extract(DAY FROM c.caja_fecha))' : "'$numero'";
+        $capitalCausado = $this->capitalCausado();
 
         return ConsultaCi::filas("SELECT '$cdnif' AS tipo,
 			'$prefijo' AS prefijo,
@@ -131,7 +132,7 @@ class PlanosService
 			(pe.persona_cedula)::text AS tercero,
 			centro_costo AS centro,
 			'CAUSACION' AS detalle,
-			(co.compra_valorico * co.compra_sobre)::numeric AS debito,
+			($capitalCausado * co.compra_sobre)::numeric AS debito,
 			0::numeric AS credito,
 			'FERNAN' AS usuario,
 			pe.persona_nombre || ' ' || COALESCE(pe.persona_apellido, '') AS nombretercero,
@@ -148,6 +149,20 @@ class PlanosService
 			AND ca.fecha_ca BETWEEN '$fechaInicial' AND '$fechaFinal'
 			AND ca.estado_ca)
 		ORDER BY fecha, indice_padre, caja_id, indice");
+    }
+
+    /**
+     * Capital sobre el que se causó un interés (WCD-FIX-045). El abono a capital baja compra_valorico en el mismo
+     * contrato: sin sumar de nuevo los abonos posteriores, volver a exportar un mes ya entregado cambiaría su causación.
+     */
+    private function capitalCausado(): string
+    {
+        if (ConsultaCi::fila("SELECT to_regclass('dipei.abono_capital') IS NOT NULL AS hay")?->hay !== 't') {
+            return 'co.compra_valorico';
+        }
+
+        return '(co.compra_valorico + COALESCE((SELECT SUM(ac.abono_valor) FROM dipei.abono_capital ac
+				WHERE ac.fk_compra = co.compra_id AND ac.abono_activo AND ac.vigente_desde > ca.fecha_ca), 0))';
     }
 
     /**

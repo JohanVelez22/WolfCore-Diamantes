@@ -33,7 +33,8 @@
 
 ## 4. Diferencias con el original
 
-* Ninguna en las respuestas, en los archivos generados (byte a byte) ni en lo escrito (incluido el registro en `dipei.evento`).
+* WCD-FIX-045 (2026-12-30, en los dos programas): la causación del plano NIIF se calcula con el capital que tenía el contrato en la fecha de la causación, sumando los abonos activos posteriores (`dipei.abono_capital`). Sin abonos el resultado es el de siempre. Prueba: `tests/Financiero/planos_abono_y_sedes.php`.
+* Fuera de eso, ninguna en las respuestas, en los archivos generados (byte a byte) ni en lo escrito (incluido el registro en `dipei.evento`).
 
 ## 5. Pruebas
 

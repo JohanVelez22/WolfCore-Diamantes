@@ -111,7 +111,11 @@ const medir = ({ alto }) => {
         );
     };
     // Contraste entre el texto del campo y el fondo que de verdad se ve (axe no lo decide cuando hay degradados)
-    const rgb = (c) => (c.match(/[\d.]+/g) || []).map(Number);
+    // Un fondo mezclado (color-mix) llega como «color(srgb 0.9 …)», de 0 a 1: se pasa a 0-255 (WCD-QA-024)
+    const rgb = (c) => {
+        const n = (c.match(/[\d.]+/g) || []).map(Number);
+        return c.startsWith('color(srgb') ? n.map((v, i) => (i < 3 ? v * 255 : v)) : n;
+    };
     const luz = (c) =>
         [0.2126, 0.7152, 0.0722].reduce((a, k, i) => a + k * (c[i] / 255 <= 0.03928 ? c[i] / 255 / 12.92 : ((c[i] / 255 + 0.055) / 1.055) ** 2.4), 0);
     const contraste = (e) => {
