@@ -125,6 +125,10 @@ body.wc-nueva .dl-avisos { top: 6.5rem; bottom: auto; }
 	body.wc-nueva .topnavbar .navbar-header .brand-logo-collapsed { padding: 4px 0; }
 	body.wc-nueva .dl-barra .dl-buscar-item { flex: 0 0 44px; min-width: 44px; }
 }
+/* WCD-UX-043: el buscador y los botones quedaban pegados al borde de arriba; ahora hay el mismo aire arriba, abajo y a los lados */
+@media (min-width: 768px) { body.wc-nueva .dl-barra { padding: 8px 12px; } body.wc-nueva .dl-barra > .dl-cinta { padding: 6px 2px 0; } }
+@media (min-width: 1280px) { body.wc-nueva .dl-barra > .dl-barra-der { gap: 6px; } }
+@media (max-width: 767.98px) { body.wc-nueva .topnavbar { padding-top: 5px; } }
 @media (max-width: 359.98px) { body.wc-nueva .topnavbar .navbar-header { display: none; } }
 @media (min-width: 768px) { body.wc-nueva .dl-barra > .dl-barra-der { flex: 1 1 0; } }
 @media (min-width: 768px) and (max-width: 959.98px) {
