@@ -40,7 +40,8 @@
 							@php $egresos += $row->egresos; @endphp
 						@endif
 					@endforeach
-					@php //if ($caja_clase!=$caja_operacion):; @endphp
+					{{-- WCD-FIX-050: cada grupo sale una vez por día; con dos conceptos del mismo grupo se repetía y el total se sumaba doble --}}
+					@if ($caja_clase !== $rowO->caja_fecha.'|'.$caja_operacion)
 						@php $dateNow = $rowO->caja_fecha; @endphp
 						@if ($dateNow!=$dateAft)
 							<tr>
@@ -78,11 +79,11 @@
 								@endif
 							</td>
 							@php $dateAft      = $dateNow; @endphp
-							@php $caja_clase   = $caja_operacion; @endphp
+							@php $caja_clase   = $rowO->caja_fecha.'|'.$caja_operacion; @endphp
 							@php $suma_ingreso += $ingresos; @endphp
 							@php $suma_egreso  += $egresos; @endphp
 						</tr>
-					@php //endif; @endphp
+					@endif
 				@endforeach
 			@endif
 			<tr class="font-weight-bold">

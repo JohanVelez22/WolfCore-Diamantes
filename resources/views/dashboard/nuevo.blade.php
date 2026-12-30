@@ -25,7 +25,9 @@
 					<p class="wc-saludo-sub"><i class="fa fa-store-alt" aria-hidden="true"></i> {{ $negocio->nombre }} · Punto {{ $negocio->codigo }}</p>
 				@endif
 			</div>
-			<a class="wc-diseno" href="{!! base_url('interfaz_actual') !!}"><i class="fa fa-rotate-left" aria-hidden="true"></i> Volver al diseño anterior</a>
+			@unless (\App\Support\Interfaz::inicial())
+				<a class="wc-diseno" href="{!! base_url('interfaz_actual') !!}"><i class="fa fa-rotate-left" aria-hidden="true"></i> Volver al diseño anterior</a>
+			@endunless
 		</header>
 
 		<div class="dl-tablero-aviso" id="dl-tablero-error" role="alert" hidden>

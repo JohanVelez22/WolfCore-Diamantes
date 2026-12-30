@@ -63,6 +63,15 @@ class CajaDiarioTest extends TestCase
                 return [];
             }
 
+            public function cajaAcumuladoFechas(int $negocioId, string $informeTipo, string $desde, string $hasta): array
+            {
+                $fila = fn (string $fecha, string $tipo, string $grupo, string $ingresos, string $egresos): \stdClass => (object) ['ingresos' => $ingresos,
+                    'egresos' => $egresos, 'inicial' => '0', 'sobrecosto' => '0', 'caja_fecha' => $fecha, 'caja_tipo' => $tipo, 'caja_operacion' => $grupo];
+
+                return [$fila('2026-12-01', 'ABONO A CAPITAL', '0', '500000', '0'), $fila('2026-12-01', 'RETROVENTA', '0', '3000000', '0'),
+                    $fila('2026-12-02', 'RETROVENTA', '0', '1000000', '0'), $fila('2026-12-02', 'COMPRA', '20', '0', '600000')];
+            }
+
             public function saldoInicial(int $negocioId, string $fecha): ?string
             {
                 $this->llamadas[] = ['saldoInicial', func_get_args()];
@@ -139,6 +148,16 @@ class CajaDiarioTest extends TestCase
 
         $this->assertSame([['saldoInicial', [13, '2026-12-01']], ['saldoFinal', [13, '2026-12-19']],
             ['cajaAcumulado', [13, '5', '2026-12-01', '2026-12-19']]], $this->llamadas);
+    }
+
+    /** WCD-FIX-050: abono a capital y retroventa son el mismo grupo; el mismo día salía dos veces y el total se sumaba doble. */
+    public function test_acumulado_por_fechas_no_repite_un_grupo_con_dos_conceptos(): void
+    {
+        $html = (string) $this->enviar([58], ['cajaDiaria' => 'acumuladoFechas', 'fechaDesde' => '2026-12-01', 'fechaHasta' => '2026-12-02'])->assertOk()->getContent();
+
+        $this->assertSame(2, preg_match_all('/>\s*RETROVENTA\s*</', $html));
+        $this->assertStringContainsString('$ 4.500.000', $html);
+        $this->assertStringContainsString('$ 600.000', $html);
     }
 
     public function test_egresos_piden_movimientos_tipo_menos_uno(): void

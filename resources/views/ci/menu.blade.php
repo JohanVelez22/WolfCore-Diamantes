@@ -210,7 +210,7 @@
 									@endif
 									<a class="dl-hoja-item" href="#" data-toggle="modal" data-target="#buscarDocumento"><em class="fa fa-id-card" aria-hidden="true"></em> Buscar documento <kbd class="dl-kbd">F4</kbd></a>
 									<a class="dl-hoja-item" href="#" data-dl-atajos><em class="fa fa-keyboard" aria-hidden="true"></em> Atajos de teclado <kbd class="dl-kbd">?</kbd></a>
-									@if ($interfazNueva)
+									@if ($interfazNueva && ! \App\Support\Interfaz::inicial())
 										<a class="dl-hoja-item" href="{!! base_url('interfaz_actual') !!}"><em class="fa fa-rotate-left" aria-hidden="true"></em> Volver al diseño anterior</a>
 									@endif
 									@if ($verSistemaDiseno)

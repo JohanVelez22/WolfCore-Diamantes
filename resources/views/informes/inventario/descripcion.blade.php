@@ -91,7 +91,7 @@
 					<td class="font-weight-bold text-right">{!! pesos($sumaValor) !!}</td>
 					<td class="font-weight-bold text-right">
 						@if ($sumaPeso>0)
-							{!! pesos($sumaPeso) !!}
+							{!! \App\Support\Interfaz::nueva() ? number_format((float) $sumaPeso, 2, '.', '') : pesos($sumaPeso) !!}
 						@endif
 					</td>
 					@if ($tipoCompras==1 || $tipoCompras==3 || $tipoCompras==4)
