@@ -15,6 +15,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ### Reglas del dueño
 
+* WCD-REQ-018 · Regla 076: cada sede vende solo lo que ella misma compró, como en el programa original. El traslado de artículos queda apagado desde la instalación; el archivo plano y los faltantes del conteo no cambian.
 * WCD-FIX-045 · Exportar otra vez el plano NIIF de un mes ya enviado, después de un abono a capital, da las mismas causaciones que la primera vez. Antes las calculaba con el capital ya rebajado y el archivo no coincidía con el entregado al contador (publicar con Proyectodiamantes; no cambia la base).
 * WCD-UX-034 · En tableta y en ventanas angostas, las opciones, fechas y botones de los informes, Gerencia e Información del Punto ya no se cortan ni se enciman: bajan a otra fila. El buscador de las tablas cabe en el celular con la letra más grande. Solo diseño nuevo.
 * WCD-QA-024 · Prueba del archivo plano con abonos y prórrogas entre sedes, `tests/Financiero/planos_abono_y_sedes.php`. Los recorridos visuales ya no se salen del diseño nuevo ni toman por ilegible un color mezclado.

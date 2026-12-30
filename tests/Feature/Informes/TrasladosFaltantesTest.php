@@ -70,7 +70,8 @@ class TrasladosFaltantesTest extends TestCase
         $this->esquema();
         $sql = (string) file_get_contents(database_path('sql/2026-12_inventario_traslados_faltantes.sql'));
         DB::unprepared($sql);
-        DB::unprepared($sql); // Se puede repetir
+        $this->encender();
+        DB::unprepared($sql); // Se puede repetir y conserva encendido lo que se encendió
         $this->traslados = app(TrasladoArticulosService::class);
         $this->faltantes = app(FaltantesInventarioService::class);
     }
@@ -80,6 +81,23 @@ class TrasladosFaltantesTest extends TestCase
         DB::disconnect('pgsql');
         File::deleteDirectory($this->carpeta ?? '');
         parent::tearDown();
+    }
+
+    public function test_el_traslado_nace_apagado_y_solo_deja_devolver_lo_que_ya_estaba_fuera(): void
+    {
+        $this->traslados->recibir($this->entregar([1]), self::D4, self::JEFE, [1], '');
+        DB::table('dipei.menu')->delete();
+        DB::unprepared((string) file_get_contents(database_path('sql/2026-12_inventario_traslados_faltantes.sql')));
+
+        $this->assertFalse($this->traslados->activo());
+        $this->assertTrue((bool) DB::table('dipei.menu')->where('menu_id', 158)->value('menu_estado'), 'Los faltantes del conteo siguen encendidos');
+        $this->assertRechaza('está apagado', fn () => $this->entregar([2]));
+        $this->assertRechaza('está apagado', fn () => $this->traslados->entregar([1], self::D4, self::D7, self::JEFE, 'Luis Mora', ''));
+        $this->conSesion([157], self::D7)->get('/traslado_articulos')->assertRedirect('http://wolfcore.test/dashboard');
+        $this->assertSame([2], $this->paraVender([2], self::D1), 'Cada sede vende lo suyo');
+
+        $this->traslados->recibir($this->traslados->entregar([1], self::D4, self::D1, self::JEFE, 'Luis Mora', ''), self::D1, self::CAJERA, [1], '');
+        $this->assertSame([1], $this->paraVender([1], self::D1), 'Lo que estaba fuera pudo volver');
     }
 
     public function test_en_camino_nadie_lo_usa_y_al_recibirlo_lo_vende_la_sede_que_lo_tiene(): void
@@ -267,6 +285,11 @@ class TrasladosFaltantesTest extends TestCase
         $this->assertSame(0, DB::table('dipei.inventario_seguimiento')->count());
         $this->conSesion([158], self::D1)->post('/faltante_registrar', $nota)->assertRedirect('http://wolfcore.test/faltantes_inventario?sede=13');
         $this->assertSame('NOTA', DB::table('dipei.inventario_seguimiento')->sole()->tipo);
+    }
+
+    private function encender(): void
+    {
+        DB::update('UPDATE dipei.menu SET menu_estado = true WHERE menu_id = 157');
     }
 
     /** @param list<int> $compras */

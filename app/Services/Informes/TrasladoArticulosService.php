@@ -28,6 +28,12 @@ class TrasladoArticulosService
         return $this->ubicacion->disponible();
     }
 
+    /** R-076: apagado (como nace), cada sede vende solo lo suyo; únicamente se termina o se devuelve lo que ya estaba trasladado. */
+    public function activo(): bool
+    {
+        return DB::table('dipei.menu')->where('menu_id', self::PERMISO)->where('menu_estado', true)->exists();
+    }
+
     /** @return array{llegan: int, salen: int, novedad: int, aqui: int} artículos */
     public function resumen(int $negocio): array
     {

@@ -55,7 +55,7 @@ Entre fases se deja al menos un día de operación normal. Ante cualquier difere
 Como `postgres`, con respaldo probado. Todos se pueden repetir. Producción requiere autorización de dirección.
 
 1. Las migraciones de Proyectodiamantes (`DEPLOY_CHECKLIST.md`).
-2. De WolfCore, `database/sql/2026-12_*`: `peticiones`, `reglas_caja_bajas_permisos`, `dias_atras`, `renovacion_adelantada`, `abono_capital_mismo_contrato`, `contrato_alto_y_precontratos`, `contrato_valor_sugerido`, `descuento_retiro`, `descuento_dias_gracia`, `prorrogas_entre_sedes`, `inventario_traslados_faltantes` y `controles_contratos`.
+2. De WolfCore, `database/sql/2026-12_*`: `peticiones`, `reglas_caja_bajas_permisos`, `dias_atras`, `renovacion_adelantada`, `abono_capital_mismo_contrato`, `contrato_alto_y_precontratos`, `contrato_valor_sugerido`, `descuento_retiro`, `descuento_dias_gracia`, `prorrogas_entre_sedes`, `inventario_traslados_faltantes` (deja apagado el Traslado de Artículos, R-076) y `controles_contratos`.
 3. `sql/rol_aplicacion.sql` de Proyectodiamantes.
 4. `2026-12_centro_remates.sql`, siempre de última. Si después se corre otra migración o `rol_aplicacion.sql`, se repite.
 
