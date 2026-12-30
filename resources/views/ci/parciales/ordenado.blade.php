@@ -111,6 +111,8 @@ body.wc-nueva .content-wrapper :is(.content-heading, .content-heading > .text-ju
 @media (max-width: 767.98px) {
 	body.wc-nueva .wc-tabla-barra .dt-buttons.btn-group { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	body.wc-nueva .wc-tabla-barra .dt-buttons.btn-group > .btn { white-space: normal !important; display: flex; align-items: center; justify-content: flex-start; gap: 8px; min-width: 0; padding: 8px 10px; letter-spacing: -.01em; line-height: 1.2; text-align: left; font-size: .92rem; }
+	body.wc-nueva .content-wrapper .card .card > .card-body { padding-left: 12px !important; padding-right: 12px !important; }
+	body.wc-nueva .content-wrapper .card .card :is(#datosRenovacion, #datosRetroventa) > tr { padding-left: 14px !important; padding-right: 14px !important; }
 	body.wc-nueva .wc-tabla-barra .dt-buttons.btn-group > .btn > span:only-child { display: flex; align-items: center; gap: 8px; }
 	body.wc-nueva #inventarioVigente > .form-group.row > .row:has(> label) { grid-template-columns: auto minmax(0, 1fr); }
 	body.wc-nueva #inventarioVigente > .form-group.row > .row > label:nth-of-type(1) + div + div { grid-area: 2 / 1 / auto / span 2; } body.wc-nueva #inventarioVigente > .form-group.row > .row > label:nth-of-type(2) { grid-area: 3 / 2; } body.wc-nueva #inventarioVigente > .form-group.row > .row > label:nth-of-type(2) + div { grid-area: 3 / 1; } body.wc-nueva #inventarioVigente > .form-group.row > .row > label:nth-of-type(2) + div + div { grid-area: 4 / 1 / auto / span 2; }
