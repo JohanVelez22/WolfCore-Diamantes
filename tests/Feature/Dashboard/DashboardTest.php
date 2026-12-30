@@ -252,6 +252,7 @@ class DashboardTest extends TestCase
             ->assertSee('id="graf-caja"', false)
             ->assertSee('Buscar cliente, contrato o pantalla…', false)
             ->assertSee('id="wc-ai-abrir"', false)
+            ->assertSee('id="wc-ai-flota"', false)
             // Sin permisos de cartera ni almacén: esas cifras no aparecen
             ->assertDontSee('id="kpi-vigentes"', false)
             ->assertDontSee('id="kpi-venta"', false)

@@ -100,10 +100,6 @@
 	background: transparent; color: #fff; border: 2px solid rgba(255, 255, 255, .7); }
 .wc-nueva.wc-contrato .card-footer .dl-acciones > button[type="submit"], .wc-nueva.wc-renovacion .card-footer .dl-acciones > button[type="submit"] { order: 9; min-width: min(100%, 16rem); max-width: 100%; white-space: normal; font-size: 1.15rem; }
 
-/* Diamantes AI no tapa campos ni acciones de la operación (WCD-UX-014 y 016): en estas pantallas va en la barra superior.
-   El lector de pantalla sigue leyendo su nombre. */
-.dl-barra-der .wc-ai-boton { position: static; flex: none; width: 2.75rem; height: 2.75rem; min-width: 44px; min-height: 44px; margin: 0 .25rem; padding: 0; justify-content: center; font-size: 1.1rem; box-shadow: none; }
-.dl-barra-der .wc-ai-boton > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Barra angosta (tableta, o mucho aumento): el buscador no se aplasta. Accesos está en Frecuentes y el tema en «Aa Ver» */
 @media (min-width: 768px) and (max-width: 819.98px) {
 	body.wc-nueva .dl-barra .wc-pref-boton span + span { display: none; }
@@ -113,7 +109,6 @@
 /* Celular angosto o tableta con letra grande: medidas fijas para que el perfil no quede cortado. Accesos sigue en el menú */
 @media (max-width: 419.98px), (min-width: 768px) and (max-width: 819.98px) {
 	body.wc-nueva .dl-barra .dl-accesos-item { display: none !important; }
-	body.wc-nueva .dl-barra-der .wc-ai-boton { width: 44px; height: 44px; margin: 0 2px; }
 	body.wc-nueva .dl-barra .dl-buscar-item { flex: 0 0 48px; min-width: 48px; }
 	body.wc-nueva.wc-nueva .topnavbar .dl-barra .dl-buscar { width: 48px; min-width: 0; margin: 0; padding: 0; justify-content: center; }
 }
@@ -694,15 +689,8 @@ html[data-wc-letra="extragrande"] body.wc-nueva .aside-container li > a > span {
 		destino.parentNode.insertBefore(aviso, destino.nextSibling);
 	}
 
-	function asistenteEnLaBarra() {
-		var boton = document.getElementById('wc-ai-abrir'), barra = document.querySelector('.dl-barra-der');
-		if (!boton || !barra) { return; } // WCD-UX-018: en todas las pantallas; flotando tapaba la paginación y los botones de las tablas
-		var lugar = document.createElement('li'); lugar.className = 'nav-item d-flex align-items-center'; lugar.appendChild(boton);
-		barra.insertBefore(lugar, barra.firstChild);
-	}
-
 	document.addEventListener('DOMContentLoaded', function () {
 		document.body.classList.toggle('wc-letra', !!document.querySelector('#guardarContrato, #datosRenovacion, #datosRetroventa'));
-		contrato(); renovacion(); avisoGuardado(); asistenteEnLaBarra(); });
+		contrato(); renovacion(); avisoGuardado(); });
 })();
 </script>
