@@ -11,7 +11,7 @@
 	$avance = $total > 0 ? (int) round(100 * ($cuenta['COMPRADO'] ?? 0) / $total) : 0;
 @endphp
 <section class="section-container"><div class="content-wrapper dl-tablero"><div class="container-fluid rm">
-	<div class="rm-titulo"><h1>Artículos rematados</h1><div class="rm-acciones">@if ($acta)<a class="btn rm-boton rm-suave" href="{{ base_url('remates_acta?id='.$acta) }}">Volver al acta</a><a class="btn rm-boton rm-suave" href="{{ base_url('remates_articulos') }}">Ver todos</a>@endif<a class="btn rm-boton rm-suave" href="{{ base_url('remates_historial') }}">Historial</a></div></div>
+	<div class="rm-titulo"><div><h1>Artículos rematados <i class="fa fa-box-open" aria-hidden="true"></i></h1><p class="rm-guia">Artículos que salieron en remate y su compra para el almacén</p></div><div class="rm-acciones">@if ($acta)<a class="btn rm-boton rm-suave" href="{{ base_url('remates_acta?id='.$acta) }}">Volver al acta</a><a class="btn rm-boton rm-suave" href="{{ base_url('remates_articulos') }}">Ver todos</a>@endif<a class="btn rm-boton rm-suave" href="{{ base_url('remates_historial') }}"><i class="fa fa-clock-rotate-left" aria-hidden="true"></i> Historial</a></div></div>
 	@unless ($acta)@include('remates.rango', ['ruta' => 'remates_articulos'])@endunless
 	<div class="rm-tarjetas" role="group" aria-label="Filtrar">
 		@foreach ($grupos as $clave => [$nombre, $color])

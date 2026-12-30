@@ -1,6 +1,7 @@
 @include('ci.parciales.preferencias')
 @include('ci.parciales.rediseno_contratos')
 @include('ci.parciales.acabados')
+@include('ci.parciales.uniforme')
 {{-- WCD-UI-002: estilos del diseño nuevo (solo con la cookie wc_interfaz=nueva). Usan las variables de la
      skin (--dl-*), así que siguen el tema claro/oscuro y la marca de cada instancia. --}}
 <style nonce="{{ csp_nonce() }}">

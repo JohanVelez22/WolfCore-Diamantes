@@ -6,6 +6,7 @@
 @section('contenido')
 <style nonce="{{ csp_nonce() }}">
 	.ac-dato { display: block; white-space: nowrap; }
+	td[data-t="Contrato"] .ac-dato { white-space: normal; }
 	.ac-tabla td { vertical-align: middle; }
 	.ac-acciones .btn, .ac-acciones summary { min-height: 48px; display: inline-flex; align-items: center; gap: 8px; }
 	.ac-acciones summary { padding: 0 12px; cursor: pointer; font-weight: 600; }
@@ -13,7 +14,7 @@
 	.ac-buscar { gap: 12px; }
 	.ac-buscar .form-control, .ac-buscar .btn { min-height: 48px; margin: 0; }
 	/* En pantallas angostas cada abono es una tarjeta con sus títulos */
-	@media (max-width: 1799.98px) {
+	@media (max-width: 1339.98px) {
 		.ac-tabla, .ac-tabla tbody, .ac-tabla tr, .ac-tabla td { display: block; width: 100%; }
 		.ac-tabla tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; }
 		.ac-tabla thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

@@ -10,8 +10,8 @@
 	$faltan = array_sum(array_map(fn ($d) => $d->retiro_estado === 't' ? (int) $d->por_comprar : 0, $rematados));
 @endphp
 <section class="section-container"><div class="content-wrapper dl-tablero"><div class="container-fluid rm">
-	<div class="rm-titulo"><h1>Acta de remate N.º {{ $acta->numero }}</h1>
-		<div class="rm-acciones"><a class="btn btn-primary rm-boton" target="_blank" rel="noopener" href="{{ base_url('remates_acta?formato=pdf&id='.$acta->acta_id) }}">Imprimir PDF</a><a class="btn rm-boton rm-suave" href="{{ base_url('remates_acta?formato=excel&id='.$acta->acta_id) }}">Bajar Excel</a><a class="btn rm-boton rm-suave" href="{{ base_url('remates_historial') }}">Historial</a></div></div>
+	<div class="rm-titulo"><div><h1>Acta de remate N.º {{ $acta->numero }} <i class="fa fa-file-signature" aria-hidden="true"></i></h1><p class="rm-guia">Constancia del remate confirmado. Imprimirla no repite ningún movimiento</p></div>
+		<div class="rm-acciones"><a class="btn btn-primary rm-boton" target="_blank" rel="noopener" href="{{ base_url('remates_acta?formato=pdf&id='.$acta->acta_id) }}"><i class="fa fa-print" aria-hidden="true"></i> Imprimir PDF</a><a class="btn rm-boton rm-suave" href="{{ base_url('remates_acta?formato=excel&id='.$acta->acta_id) }}"><i class="fa fa-file-excel" aria-hidden="true"></i> Bajar Excel</a><a class="btn rm-boton rm-suave" href="{{ base_url('remates_historial') }}"><i class="fa fa-clock-rotate-left" aria-hidden="true"></i> Historial</a></div></div>
 	<div class="rm-bloque"><dl class="rm-datos">
 		@foreach (['Sucursal' => $acta->sede, 'Fecha del remate' => date('d/m/Y', strtotime($acta->fecha)), 'Confirmó' => $acta->usuario, 'Hora' => $acta->hora, 'Contratos rematados' => $acta->contratos, 'Artículos' => $acta->articulos, 'Clientes' => $acta->clientes,
 			'Capital' => $pesos($acta->capital), 'Sobrecosto' => $pesos($acta->sobrecosto), 'Aplazados' => $acta->aplazados, 'Por revisar' => $acta->por_revisar, 'Renovados en el periodo' => $acta->renovados] as $t => $v)

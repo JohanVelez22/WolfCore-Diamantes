@@ -19,7 +19,7 @@
 	<div class="content-wrapper wc-tablero">
 		<header class="wc-saludo">
 			<div class="wc-saludo-texto">
-				<p class="wc-saludo-fecha"><i class="fa fa-calendar-check" aria-hidden="true"></i> Fecha de trabajo <strong>{{ $fechaTrabajo }}</strong></p>
+				<p class="wc-saludo-fecha"><i class="fa fa-calendar-check" aria-hidden="true"></i> Fecha de trabajo <strong>{{ date('d/m/Y', strtotime($fechaTrabajo)) }}</strong></p>
 				<h1 class="wc-saludo-titulo">{{ $saludo }}, {{ $usuarioNombre }}</h1>
 				@if ($negocio)
 					<p class="wc-saludo-sub"><i class="fa fa-store-alt" aria-hidden="true"></i> {{ $negocio->nombre }} · Punto {{ $negocio->codigo }}</p>

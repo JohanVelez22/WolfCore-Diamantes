@@ -5,5 +5,5 @@
 	@isset($sedes)
 		<div><label for="rmSedes">Sucursal</label><select class="form-control" id="rmSedes" name="sedes"><option value="">Esta sucursal</option><option value="todas" @selected($sedes)>Comparar todas</option></select></div>
 	@endisset
-	<div><button class="btn btn-primary rm-boton w-100">Ver</button></div>
+	<div><button class="btn btn-primary rm-boton w-100"><i class="fa fa-magnifying-glass" aria-hidden="true"></i> Ver</button></div>
 </form>

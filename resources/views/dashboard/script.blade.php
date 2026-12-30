@@ -10,16 +10,16 @@
 (function ($) {
 	'use strict';
 	var datos = null, graficos = {};
-	var dinero = function (v) { return '$' + Math.round(Number(v) || 0).toLocaleString('es-CO'); };
+	var dinero = function (v) { var n = Math.round(Number(v) || 0); return (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('es-CO'); };
 	var entero = function (v) { return (Number(v) || 0).toLocaleString('es-CO'); };
 	/*Cifra corta para ejes y tarjetas estrechas: 1,2 M / 350 mil*/
 	var corto = function (v) {
 		v = Number(v) || 0;
-		var a = Math.abs(v);
-		if (a >= 1e9) { return '$' + (v / 1e9).toLocaleString('es-CO', { maximumFractionDigits: 1 }) + ' mil M'; }
-		if (a >= 1e6) { return '$' + (v / 1e6).toLocaleString('es-CO', { maximumFractionDigits: 1 }) + ' M'; }
-		if (a >= 1e3) { return '$' + Math.round(v / 1e3).toLocaleString('es-CO') + ' mil'; }
-		return '$' + Math.round(v);
+		var a = Math.abs(v), s = v < 0 ? '-$' : '$';
+		if (a >= 1e9) { return s + (a / 1e9).toLocaleString('es-CO', { maximumFractionDigits: 1 }) + ' mil M'; }
+		if (a >= 1e6) { return s + (a / 1e6).toLocaleString('es-CO', { maximumFractionDigits: 1 }) + ' M'; }
+		if (a >= 1e3) { return s + Math.round(a / 1e3).toLocaleString('es-CO') + ' mil'; }
+		return s + Math.round(a);
 	};
 	/*Escribe valor y pie de una tarjeta (si existe en la página)*/
 	var tarjeta = function (id, valor, pie) {
