@@ -727,4 +727,5 @@
 
 @section('scripts')
 @include('compras.script')
+@includeWhen(! \App\Support\Interfaz::nueva(), 'compras.renovaciones.vencimiento_visto')
 @endsection
