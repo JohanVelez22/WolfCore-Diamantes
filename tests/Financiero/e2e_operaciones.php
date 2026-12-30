@@ -140,11 +140,16 @@ try {
     verificar('venta: el artículo sale del inventario (estado 4)', $estado($directa) === 4);
     verificar('venta: factura y auditoría', $d['facturas'] === 1 && $d['eventos'] > 0, "facturas +{$d['facturas']}");
     $idFacturaVenta = (int) (explode(',', trim(preg_replace('/^\[[^]]*\]=/', '', $venta), '{}'))[1] ?? 0);
+    // WCD-FIX-057: el número de la venta lo comparten renovaciones viejas; esa caja no es de la venta
+    $ajena = (int) $uno('INSERT INTO dipei.caja (fk_negocio, fk_tipo_compra, caja_descripcion, caja_vinicial, caja_vsobre, caja_ingreso, caja_egreso, caja_fecha, caja_activa,
+        fk_caja_tipo, fk_numero) SELECT '.NEGOCIO.", 1, 'E2E RENOVACION AJENA', 0, 1000, 1000, 0, date '2019-11-26', true, 15, retiro_id FROM dipei.retiro WHERE fk_factura = ?
+        RETURNING caja_id", [$idFacturaVenta]);
     $a = $foto();
     $anulada = (int) $uno('SELECT dipei.fn_venta_factura_inactivar(?, ?, ?, ?)', [$idFacturaVenta, USUARIO, NEGOCIO, 'E2E ANULACION VENTA']);
     $d = $cambio($a, $foto());
     verificar('anular venta: sale de caja lo cobrado y el artículo vuelve al almacén', $anulada > 0 && $d['saldo'] === -800000.0 && $estado($directa) === 3,
         "resultado $anulada, saldo {$d['saldo']}, estado ".$estado($directa));
+    verificar('anular venta: no toca la caja de otra operación con el mismo número', (bool) $uno('SELECT caja_activa FROM dipei.caja WHERE caja_id = ?', [$ajena]));
     verificar('anular venta: la factura queda anulada', $uno('SELECT factura_estado FROM dipei.factura WHERE factura_id = ?', [$idFacturaVenta]) === false);
     $a = $foto();
     $doble = (int) $uno('SELECT dipei.fn_venta_factura_inactivar(?, ?, ?, ?)', [$idFacturaVenta, USUARIO, NEGOCIO, 'E2E DOBLE ENVIO']);
@@ -249,8 +254,9 @@ try {
     observar('anular separado: la caja del abono inicial sigue activa (observación A-1, regla pendiente del dueño)', $d['saldo'] === 0.0, "saldo {$d['saldo']}");
     verificar('doble envío de la anulación de separado: no reversa dos veces', (int) $uno('SELECT dipei.fn_separado_inactivar(?, ?, ?, ?)', [$idSep2, USUARIO, NEGOCIO, 'E2E DOBLE']) === -998);
 
-    // 9. Inventario: la foto toma los artículos vigentes, en almacén, separados y en remate del negocio
-    $esperados = (int) $uno('SELECT count(*) FROM dipei.compra WHERE fk_estado_compra IN (1, 3, 5, 8) AND fk_negocio = ? AND compra_estado', [NEGOCIO]);
+    // 9. Inventario: la foto toma los artículos vigentes, en almacén, separados y en remate que están en la sede (dipei.articulo_fuera dice cuáles están en otra)
+    $esperados = (int) $uno('SELECT count(*) FROM dipei.compra c LEFT JOIN dipei.articulo_fuera f ON f.fk_compra = c.compra_id
+        WHERE c.fk_estado_compra IN (1, 3, 5, 8) AND coalesce(f.sede, c.fk_negocio) = ? AND c.compra_estado', [NEGOCIO]);
     $inv = (int) $uno('SELECT dipei.fn_nuevo_inventario(?, ?)', [USUARIO, NEGOCIO]);
     verificar('inventario: incluye todos los artículos en existencia', (int) $uno("SELECT count(*) FROM dipei.inventario_detalle WHERE fk_inventario = $inv") === $esperados, "$esperados artículos");
     verificar('inventario: el contrato y la compra directa aparecen con su estado', (int) $uno("SELECT count(*) FROM dipei.inventario_detalle WHERE fk_inventario = $inv
