@@ -15,6 +15,7 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ### Reglas del dueño
 
+* WCD-UX-044 · Precios del oro: el dólar del día lleva punto de mil al escribirlo y al volver a abrir la pantalla (4.000). Los centavos siguen con coma.
 * WCD-UX-043 · Barra superior: el buscador y los botones ya no quedan pegados al borde del recuadro; hay el mismo aire arriba y abajo, también en celular.
 * WCD-UX-042 · El interruptor «M» lleva la letra primero y la casilla a su derecha, con el mismo recuadro discreto de la fecha de trabajo. Solo la casilla cambia al marcarla.
 * WCD-FIX-053 · Un abono a capital ya no cambia los informes de fechas anteriores. El contrato conserva su número y su fecha, y Gerencia, Indicadores, el tablero, los avisos, Recibidos, el Inventario a una fecha pasada, la ficha del cliente y el contrato impreso muestran el capital que había ese día. Lo recibido por abonos entra en «recuperado», y anular el abono deja todo como estaba. No cambia la base.
