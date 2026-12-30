@@ -115,6 +115,7 @@ const compra = () => {
     const fotosMinimas = sql("select valor from dipei.configuracion where clave='fotos_minimas'");
     process.on('exit', () => sql(`update dipei.configuracion set valor='${fotosMinimas}' where clave='fotos_minimas'`));
     sql("update dipei.configuracion set valor='0' where clave='fotos_minimas'");
+    process.on('exit', () => reabrir(13)); // Si se corta a la mitad, la caja no queda cerrada para las demás pruebas
     const saldo = +sql('select coalesce(sum(caja_ingreso - caja_egreso - caja_valor_banco), 0)::bigint from dipei.caja where fk_negocio=13 and caja_activa and caja_fecha<=current_date');
     if (saldo <= 0)
         sql(`insert into dipei.caja (fk_negocio,caja_descripcion,caja_ingreso,caja_egreso,caja_fecha,caja_activa) values (13,'SALDO FICTICIO DE LA PRUEBA',${1000000 - saldo},0,current_date,true)`);

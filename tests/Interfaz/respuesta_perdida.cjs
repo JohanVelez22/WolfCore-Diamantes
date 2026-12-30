@@ -420,7 +420,10 @@ if (dir) fs.mkdirSync(dir, { recursive: true });
             await p.goBack({ waitUntil: 'load' }).catch(() => {});
             await p.waitForTimeout(700);
             const n = p.waitForNavigation({ waitUntil: 'load', timeout: 5000 }).catch(() => 0);
-            await Promise.race([Promise.resolve(o.enviar(c)).catch(() => 0), new Promise((x) => setTimeout(x, 5000))]);
+            // El clic vence antes de seguir: uno que quedara esperando un botón desactivado se cumpliría en el paso siguiente
+            p.setDefaultTimeout(4000);
+            await Promise.resolve(o.enviar(c)).catch(() => 0);
+            p.setDefaultTimeout(Number(process.env.ESPERA_MS) || 15000);
             await n;
             ver('  volver atrás y guardar otra vez no lo repite', o.contar(c), o.esperado);
             await cerrar();
@@ -514,7 +517,9 @@ if (dir) fs.mkdirSync(dir, { recursive: true });
                 if (hacer === perder) {
                     await p.reload({ waitUntil: 'load' }).catch(() => {});
                     await p.goBack({ waitUntil: 'load' }).catch(() => {});
-                    await Promise.race([entregar.enviar(c).catch(() => 0), new Promise((x) => setTimeout(x, 5000))]);
+                    p.setDefaultTimeout(4000);
+                    await entregar.enviar(c).catch(() => 0);
+                    p.setDefaultTimeout(Number(process.env.ESPERA_MS) || 15000);
                     await p.waitForTimeout(1500);
                     ver('  recargar, volver atrás y entregar otra vez no lo repite', [traslados(c), cambio()], ['1|100000|TRANSITO', [-100000, 0]]);
                 }
@@ -526,7 +531,9 @@ if (dir) fs.mkdirSync(dir, { recursive: true });
                 if (hacer === perder) {
                     await p.reload({ waitUntil: 'load' }).catch(() => {});
                     await p.goBack({ waitUntil: 'load' }).catch(() => {});
-                    await Promise.race([recibir.enviar(c).catch(() => 0), new Promise((x) => setTimeout(x, 5000))]);
+                    p.setDefaultTimeout(4000);
+                    await recibir.enviar(c).catch(() => 0);
+                    p.setDefaultTimeout(Number(process.env.ESPERA_MS) || 15000);
                     await p.waitForTimeout(1500);
                     ver('  recargar, volver atrás y recibir otra vez no lo repite', [traslados(c).split('|')[0], cambio()], ['1', [-100000, 100000]]);
                 }
