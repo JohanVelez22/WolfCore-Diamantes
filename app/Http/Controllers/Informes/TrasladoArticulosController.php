@@ -32,6 +32,11 @@ class TrasladoArticulosController extends Controller
         }
         $negocio = $this->negocio();
         $resumen = $this->traslados->resumen($negocio);
+        if (array_sum($resumen) === 0 && ! $this->traslados->activo()) {
+            $this->sesion->flash('error', 'El traslado de artículos está apagado: cada sede vende lo que ella misma compró.');
+
+            return Respuestas::redirigir('dashboard');
+        }
         $ver = $request->query('ver');
         if (! in_array($ver, self::SECCIONES, true)) {
             $ver = $resumen['llegan'] > 0 ? 'recibir' : 'entregar';

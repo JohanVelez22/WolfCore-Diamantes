@@ -84,6 +84,10 @@ const compra = (descripcion, sede = 13, numero = null) => {
         select 900000, '99019900000', 'CLIENTE', 'TRASLADOS', 66001, 'CALLE 1', '3001234567', 'cliente@prueba.local' where not exists (select 1 from dipei.persona where persona_id >= 900000)`);
     sql(`insert into dipei.persona (persona_cedula, persona_nombre, persona_apellido, fk_ciudad, persona_direccion, persona_telefono, persona_email)
         select '990000123', 'CLIENTE', 'COMPRADOR', 66001, 'CALLE 1', '3000000000', 'cliente@ejemplo.test' where not exists (select 1 from dipei.persona where persona_cedula = '990000123')`);
+    // WCD-REQ-018: el traslado nace apagado; la prueba lo enciende y al terminar lo deja como estaba
+    const encendido = sql('select menu_estado from dipei.menu where menu_id=157') === 't';
+    process.on('exit', () => encendido || sql('update dipei.menu set menu_estado=false where menu_id=157'));
+    sql('update dipei.menu set menu_estado=true where menu_id=157');
     const jefe = await entrar('prueba.jefe'),
         admin = await entrar('prueba.admin'),
         otra = await entrar('prueba.oficina');

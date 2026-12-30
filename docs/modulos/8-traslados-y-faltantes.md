@@ -25,7 +25,10 @@ Decisiones:
 * Registrar un traslado no mueve dinero de las cajas ni crea deuda entre sedes. Decisión del dueño (065 A): la sede que vende no le debe nada a la de origen.
 * La base lo exige con disparadores en `dipei.compra` y `dipei.retiro_detalle`, así que CodeIgniter tampoco puede vender lo que está en otra sede. Lo recibido se vende desde Laravel: CodeIgniter no lo encuentra en la sede que lo recibió (D-22).
 
-**Pendiente contable (pregunta 076):** el traslado no escribe nada en el archivo plano. Al vender el artículo, la salida de inventario va a la cuenta de la sede que vende, aunque la compra quedó en la cuenta de la sede de origen. No activar el traslado hasta que el contador lo decida.
+**Apagado por R-076 (WCD-REQ-018, 2026-12-30):** cada sede vende solo lo que compró, como en el programa original, donde no existe el traslado. El menú 157 nace apagado y `fn_articulos_entregar` rechaza las entregas; solo deja recibir, anular o devolver a su sede lo que ya estuviera trasladado. Los faltantes del conteo siguen encendidos.
+
+* Por qué: el traslado no escribe nada en el archivo plano y la venta descuenta la cuenta de inventario de la sede que vende, no la de la sede que compró.
+* Encenderlo exige antes una decisión con el contador: `UPDATE dipei.menu SET menu_estado = true WHERE menu_id = 157;`. Repetir el SQL conserva el estado que tenga, así que una copia donde ya estaba encendido se apaga con la misma orden y `false`.
 
 ## 2. Artículos que faltan
 

@@ -119,6 +119,11 @@ DECLARE
 	pedidos  integer = (SELECT count(DISTINCT x) FROM unnest($1) x);
 	vistos   integer = 0;
 BEGIN
+	-- WCD-REQ-018 (R-076): el traslado nace apagado (menú 157). Apagado, solo se puede devolver un artículo a la sede que lo compró
+	IF NOT EXISTS (SELECT 1 FROM dipei.menu m WHERE m.menu_id = 157 AND m.menu_estado)
+	   AND (pedidos = 0 OR EXISTS (SELECT 1 FROM dipei.compra c WHERE c.compra_id = ANY ($1) AND c.fk_negocio IS DISTINCT FROM $3)) THEN
+		RAISE EXCEPTION 'DL: El traslado de artículos está apagado: cada sede vende lo que ella misma compró.' USING ERRCODE = 'P0001';
+	END IF;
 	IF pedidos = 0 OR pedidos > 100 THEN
 		RAISE EXCEPTION 'DL: Marque los artículos que va a entregar (máximo 100 por entrega).' USING ERRCODE = 'P0001';
 	END IF;
@@ -378,9 +383,11 @@ ON CONFLICT (clave) DO UPDATE SET nombre = EXCLUDED.nombre, descripcion = EXCLUD
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- 3. Menús y permisos. 157: quien vende compra directa (17 o 18). 158: quien ve los conteos (87).
+-- WCD-REQ-018 (R-076): 157 nace apagado, como el programa original. Encenderlo exige una decisión nueva con el contador:
+-- UPDATE dipei.menu SET menu_estado = true WHERE menu_id = 157; repetir este archivo conserva como esté.
 -- ---------------------------------------------------------------------------------------------------------------------
 INSERT INTO dipei.menu (menu_id, menu_id_padre, menu_orden, menu_nombre, menu_referencia, menu_icono, menu_estado, menu_nivel, menu_nombre_largo, menu_link)
-VALUES (157, 59, 7, 'Traslado de Artículos', 'traslado_articulos', 'fa fa-truck', true, 2, 'Mover artículos entre sedes: entregar y recibir', true),
+VALUES (157, 59, 7, 'Traslado de Artículos', 'traslado_articulos', 'fa fa-truck', false, 2, 'Mover artículos entre sedes: entregar y recibir', true),
        (158, 59, 8, 'Artículos que Faltan', 'faltantes_inventario', 'fa fa-magnifying-glass', true, 2, 'Artículos que faltaron en el último conteo', true)
 ON CONFLICT (menu_id) DO UPDATE SET menu_nombre = EXCLUDED.menu_nombre, menu_referencia = EXCLUDED.menu_referencia, menu_icono = EXCLUDED.menu_icono, menu_nombre_largo = EXCLUDED.menu_nombre_largo;
 SELECT setval('dipei.menu_id_seq', GREATEST((SELECT max(menu_id) FROM dipei.menu), (SELECT last_value FROM dipei.menu_id_seq)));
