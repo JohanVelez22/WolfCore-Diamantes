@@ -2,6 +2,7 @@
 
 namespace App\Services\Clientes;
 
+use App\Support\CapitalContrato;
 use App\Support\CodeIgniter\ConsultaCi;
 use Illuminate\Support\Facades\DB;
 use stdClass;
@@ -83,7 +84,7 @@ class ClientesService
     {
         $cabecera = ConsultaCi::fila("SELECT c.compra_id, c.compra_compra, c.fk_tipo_compra, tc.descripcion_compra AS tipo, ec.estado_compra AS estado,
                 c.fk_estado_compra AS estado_id, to_char(c.compra_fechaco, 'YYYY-MM-DD') AS fecha, to_char(c.compra_fecvenci, 'YYYY-MM-DD') AS vence,
-                to_char(c.compra_feculpago, 'YYYY-MM-DD') AS ultimo_pago, c.compra_plazo AS plazo, c.compra_valorico AS valor_inicial,
+                to_char(c.compra_feculpago, 'YYYY-MM-DD') AS ultimo_pago, c.compra_plazo AS plazo, ".CapitalContrato::original('c')." AS valor_inicial,
                 c.compra_valactual AS valor_actual, c.compra_sobre AS sobrecosto, round(c.compra_valactual * c.compra_sobre) AS cuota_mensual,
                 CASE WHEN c.compra_fecvenci < current_date
                      THEN (date_part('year', age(current_date, c.compra_fecvenci)) * 12 + date_part('month', age(current_date, c.compra_fecvenci))

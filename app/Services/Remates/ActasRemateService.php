@@ -3,6 +3,7 @@
 namespace App\Services\Remates;
 
 use App\Support\CodeIgniter\ConsultaCi;
+use App\Support\PesoArticulo;
 use Illuminate\Support\Facades\DB;
 use stdClass;
 
@@ -56,6 +57,22 @@ class ActasRemateService
             LEFT JOIN dipei.fn_remate_articulos(?) q ON q.deco = d.deco_id LEFT JOIN dipei.remate_acta t ON t.acta_id = q.acta LEFT JOIN dipei.compra n ON n.compra_id = q.compra_nueva
             LEFT JOIN dipei.compra x ON q.deco IS NULL AND x.compra_id = dipei.fn_remate_ingresado(r.fk_negocio, c.compra_compra, r.retiro_fecha)
             WHERE r.fk_negocio = ? AND ".self::REMATADOS.($acta === null ? ' AND r.retiro_fecha BETWEEN ? AND ?' : ' AND q.acta = ?').' ORDER BY r.retiro_fecha DESC, c.compra_compra, d.deco_conse LIMIT 2000', [$negocio, $negocio, ...($acta === null ? [$desde, $hasta] : [$acta])]);
+    }
+
+    /**
+     * WCD-REQ-019 · Libro de remate mayores: las compras de Compras Vencidas Almacén Mayores (tipo 5, R) con el contrato que se escribió al
+     * comprar. Las anuladas aparecen, para que no falte ningún consecutivo, pero no suman.
+     *
+     * @return list<stdClass> fecha, numero, contrato, existe (ese contrato está en la sede), articulos, compra, venta, anulada
+     */
+    public function libroMayores(int $negocio, string $desde, string $hasta, ?int $numero = null): array
+    {
+        return ConsultaCi::filas('SELECT c.compra_fechaco AS fecha, c.compra_compra AS numero, c.fk_compra_origen AS contrato, c.compra_valorico AS compra, c.compra_valsal AS venta, NOT c.compra_estado AS anulada,
+                EXISTS (SELECT 1 FROM dipei.compra o WHERE o.fk_negocio = c.fk_negocio AND o.compra_compra = c.fk_compra_origen AND o.fk_tipo_compra NOT IN (2, 5)) AS existe,
+                (SELECT string_agg('.PesoArticulo::descripcion('d').", ' + ' ORDER BY d.deco_conse) FROM dipei.deco d WHERE d.fk_compra = c.compra_id) AS articulos
+            FROM dipei.compra c
+            WHERE c.fk_negocio = ? AND c.fk_tipo_compra = 5 AND c.compra_tipo = 'R' AND c.fk_compra_origen IS NOT NULL".($numero === null ? ' AND c.compra_fechaco BETWEEN ? AND ?' : ' AND c.compra_compra = ?').'
+            ORDER BY c.compra_compra', [$negocio, ...($numero === null ? [$desde, $hasta] : [$numero])]);
     }
 
     /**

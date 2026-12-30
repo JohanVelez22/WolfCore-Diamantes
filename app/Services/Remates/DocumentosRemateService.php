@@ -53,16 +53,41 @@ class DocumentosRemateService
             array_map(fn (stdClass $d): array => [$d->numero, $d->cliente, $d->articulos, $d->meses_vencidos, self::pesos((float) $d->capital), self::pesos((float) $d->sobrecosto), $d->retiro], $listos));
         $resto = array_filter($acta->detalle, fn (stdClass $d): bool => in_array($d->grupo, ['APLAZADO', 'REVISAR', 'CANDIDATO'], true));
         $this->tabla($pdf, 'Quedaron por fuera', ['Contrato' => 17, 'Cliente' => 42, 'Capital' => 22, 'Estado' => 28, 'Motivo' => 81], array_map(fn (stdClass $d): array => [$d->numero, $d->cliente, self::pesos((float) $d->capital), CentroRematesService::CASOS[$d->codigo], $d->explicacion], $resto));
+        $this->firmas($pdf, 'Quien confirma: '.$acta->usuario, 'Quien recibe y revisa');
+
+        return $this->cerrar($pdf, 'ActaRemate_'.$acta->numero.'.pdf', $usuario);
+    }
+
+    /**
+     * WCD-REQ-019 · Reemplaza el libro escrito a mano: se imprime, se firma y se archiva.
+     *
+     * @param  list<stdClass>  $filas  de ActasRemateService::libroMayores
+     */
+    public function libroPdf(array $filas, int $negocio, string $titulo, string $usuario): Response
+    {
+        $pdf = $this->hoja($negocio, 'Libro de remate mayores', [$titulo]);
+        $si = fn (mixed $v): bool => $v === true || $v === 't';
+        $validas = array_filter($filas, fn (stdClass $f): bool => ! $si($f->anulada));
+        $tabla = array_map(fn (stdClass $f): array => [$f->numero, self::fecha($f->fecha), $f->contrato, $f->articulos.($si($f->anulada) ? ' - ANULADA, no suma' : ''), self::pesos((float) $f->compra), self::pesos((float) $f->venta)], $filas);
+        if ($filas !== []) {
+            $tabla[] = ['Total', '', '', count($validas).(count($validas) === 1 ? ' compra' : ' compras'), self::pesos(array_sum(array_map(fn (stdClass $f): float => (float) $f->compra, $validas))), self::pesos(array_sum(array_map(fn (stdClass $f): float => (float) $f->venta, $validas)))];
+        }
+        $this->tabla($pdf, 'Compras', ['Compra' => 20, 'Fecha' => 20, 'Contrato' => 20, 'Descripción' => 78, 'Valor compra' => 26, 'Valor venta' => 26], $tabla);
+        $this->firmas($pdf, 'Quien compra', 'Quien recibe y revisa');
+
+        return $this->cerrar($pdf, 'LibroRemateMayores.pdf', $usuario);
+    }
+
+    private function firmas(FPDF $pdf, string $izquierda, string $derecha): void
+    {
         if ($pdf->GetY() > 235) {
             $pdf->AddPage();
         }
         $pdf->Ln(18);
         $pdf->SetFont('Arial', '', 9);
-        $pdf->Cell(90, 5, texto_latin1('Quien confirma: '.$acta->usuario), 'T', 0, 'L');
+        $pdf->Cell(90, 5, texto_latin1($izquierda), 'T', 0, 'L');
         $pdf->Cell(10, 5, '', 0, 0);
-        $pdf->Cell(90, 5, 'Quien recibe y revisa', 'T', 1, 'L');
-
-        return $this->cerrar($pdf, 'ActaRemate_'.$acta->numero.'.pdf', $usuario);
+        $pdf->Cell(90, 5, texto_latin1($derecha), 'T', 1, 'L');
     }
 
     public function actaExcel(stdClass $acta): Response
@@ -154,7 +179,7 @@ class DocumentosRemateService
      */
     private function tabla(FPDF $pdf, string $titulo, array $columnas, array $filas): void
     {
-        $numericas = ['Capital', 'Sobrecosto', 'Contratos', 'Clientes', 'Artículos', 'Valor', 'Meses', 'Veces', 'Promesas'];
+        $numericas = ['Capital', 'Sobrecosto', 'Contratos', 'Clientes', 'Artículos', 'Valor', 'Valor compra', 'Valor venta', 'Meses', 'Veces', 'Promesas'];
         $anchos = array_values($columnas);
         $derecha = array_map(fn (string $c): bool => in_array($c, $numericas, true), array_keys($columnas));
         if (isset($columnas['Cliente'])) {

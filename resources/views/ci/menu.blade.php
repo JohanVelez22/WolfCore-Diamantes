@@ -130,6 +130,9 @@
 								<kbd class="dl-kbd" aria-hidden="true">Ctrl K</kbd>
 							</a>
 						</li>
+						@if ($interfazNueva)
+							@include('ci.parciales.interruptor_mayores')
+						@endif
 						<!-- Accesos rápidos (antes la fila de botones de colores) -->
 						<li class="nav-item dl-accesos-item">
 							<a class="nav-link dl-accesos-boton" href="#" role="button" data-dl-hoja="dl-accesos" aria-haspopup="true" aria-expanded="false" aria-controls="dl-accesos" title="Accesos rápidos" aria-label="Accesos rápidos">

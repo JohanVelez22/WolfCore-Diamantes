@@ -2,6 +2,7 @@
 
 namespace App\Services\Imprimibles;
 
+use App\Support\CapitalContrato;
 use App\Support\CodeIgniter\ConsultaCi;
 use stdClass;
 
@@ -42,7 +43,7 @@ class DocumentosService
 
         return ConsultaCi::fila("SELECT COALESCE(persona_nombre, '') || ' ' || COALESCE(persona_apellido, '') as persona,
             persona_cedula AS documento, persona_telefono AS telefono, persona_direccion AS direccion, compra_compra AS compra, c.sufijo AS sufijo,
-            fk_compra_origen AS origen, compra_fechaco AS fecha, compra_valorico AS valor, compra_sobre AS sobrecosto, compra_plazo AS plazo,
+            fk_compra_origen AS origen, compra_fechaco AS fecha, ".CapitalContrato::original('c')." AS valor, compra_valactual AS capital_vigente, compra_sobre AS sobrecosto, compra_plazo AS plazo,
             compra_obser AS descripcion, fk_tipo_compra AS tipo, fk_tipo_compra AS tico, compra_fecvenci AS vence,
             string_agg(subgrupo_nombre || ', ' || deco_descrip ||
                 (CASE WHEN (deco_peso IS NOT NULL AND deco_peso > 0) THEN ('- PESO REAL: ' || deco_peso::text || ' GMS') ELSE '' END) ||

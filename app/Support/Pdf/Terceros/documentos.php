@@ -572,6 +572,39 @@ if (!function_exists('docContratoClausulas')) {
 		$pdf->SetXY($x0, $pdf->GetY() + 0.8);
 		$pdf->SetFont('Arial', '', 7);
 		$pdf->MultiCell($w, 3, docTexto($constancia), 0, 'L');
+		docContratoAvisoMes($pdf, $data, $c);
+	}
+}
+
+if (!function_exists('docContratoAvisoMes')) {
+	/**
+	 * Contrato: aviso resaltado de cómo se cuentan los meses (WCD-DOC-019). No cambia las cláusulas ni la regla de cobro
+	 * (dipei.fn_compra_liquidacion): el día del contrato se cobra el mes cumplido y desde el siguiente empieza otro. Si el contrato
+	 * ya tuvo abonos a capital, dice además cuánto capital queda.
+	 */
+	function docContratoAvisoMes($pdf, $data, array $c) {
+		$dia = intval(date('j', strtotime($data->fecha)));
+		$texto = 'LOS MESES SE CUENTAN DESDE EL DÍA '.$dia.($dia > 28 ? ' (o el último día del mes que no lo tenga)' : '').'. Si viene el mismo día '.$dia
+			.', ese mes ya se cobra completo; desde el día siguiente empieza otro, que también se cobra completo. Valor de cada mes: '.$c['moneda']($c['valorMes']).'.';
+		if (($c['letra'] ?? 8) <= 5.6) { //muchos artículos: en un renglón, para que ORIGINAL y COPIA sigan en la misma hoja
+			$texto = 'LOS MESES SE CUENTAN DESDE EL DÍA '.$dia.': ese día el mes ya se cobra completo y desde el día siguiente empieza otro. Valor del mes: '.$c['moneda']($c['valorMes']).'.';
+		}
+		$capital = isset($data->capital_vigente) ? floatval($data->capital_vigente) : floatval($data->valor);
+		if ($capital < floatval($data->valor)) {
+			$texto .= ' ABONOS A CAPITAL: '.$c['moneda']($data->valor - $capital).'. Capital que queda: '.$c['moneda']($capital)
+				.'. Valor de cada mes desde el abono: '.$c['moneda']($data->sobrecosto * $capital).'.';
+		}
+		$azul = $c['azul'];
+		$pdf->SetDrawColor($azul[0], $azul[1], $azul[2]);
+		$pdf->SetLineWidth(0.4);
+		$pdf->SetFont('Arial', 'B', 7.4);
+		$arriba = $pdf->GetY() + 0.8;
+		$pdf->SetXY($c['x0'] + 0.5, $arriba + 0.5);
+		$pdf->MultiCell($c['w'] - 1, 3, docTexto($texto), 0, 'L');
+		$pdf->Rect($c['x0'], $arriba, $c['w'], $pdf->GetY() + 0.5 - $arriba);
+		$pdf->SetY($pdf->GetY() + 0.5);
+		$pdf->SetLineWidth(0.2);
+		$pdf->SetDrawColor(0);
 	}
 }
 

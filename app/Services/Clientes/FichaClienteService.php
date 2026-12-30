@@ -2,6 +2,7 @@
 
 namespace App\Services\Clientes;
 
+use App\Support\CapitalContrato;
 use App\Support\CodeIgniter\ConsultaCi;
 use stdClass;
 
@@ -30,8 +31,8 @@ class FichaClienteService
      */
     public function contratos(int $negocio, int $persona): array
     {
-        return ConsultaCi::filas("SELECT c.compra_id, c.compra_compra, c.fk_tipo_compra, c.fk_estado_compra, e.estado_compra AS estado, c.compra_estado,
-				c.compra_fechaco, c.compra_fecvenci, c.compra_plazo, c.compra_valorico, c.compra_valactual, c.compra_valpro, c.compra_valabon,
+        return ConsultaCi::filas('SELECT c.compra_id, c.compra_compra, c.fk_tipo_compra, c.fk_estado_compra, e.estado_compra AS estado, c.compra_estado,
+				c.compra_fechaco, c.compra_fecvenci, c.compra_plazo, '.CapitalContrato::original('c')." AS compra_valorico, c.compra_valactual, c.compra_valpro, c.compra_valabon,
 				coalesce((SELECT string_agg(d.deco_descrip, ', ' ORDER BY d.deco_conse) FROM dipei.deco d WHERE d.fk_compra = c.compra_id AND d.deco_estado),
 				         (SELECT 'PLACA ' || v.vehiculo_placa || ' ' || coalesce(v.vehiculo_marca, '') FROM dipei.vehiculo v WHERE v.fk_compra = c.compra_id AND v.vehiculo_estado LIMIT 1)) AS descripcion
 			FROM dipei.compra c LEFT JOIN dipei.estado_compra e ON e.estado_compra_id = c.fk_estado_compra
@@ -114,11 +115,11 @@ class FichaClienteService
      */
     public function totales(int $negocio, int $persona): ?stdClass
     {
-        return ConsultaCi::fila("SELECT
+        return ConsultaCi::fila('SELECT
 				(SELECT count(*) FROM dipei.compra WHERE fk_negocio = ? AND fk_persona = ? AND compra_estado AND fk_tipo_compra IN (1, 3, 4) AND fk_estado_compra = 1) AS vigentes,
 				(SELECT coalesce(sum(compra_valactual), 0) FROM dipei.compra WHERE fk_negocio = ? AND fk_persona = ? AND compra_estado AND fk_tipo_compra IN (1, 3, 4) AND fk_estado_compra = 1) AS capital_vigente,
 				(SELECT count(*) FROM dipei.compra WHERE fk_negocio = ? AND fk_persona = ? AND compra_estado AND fk_tipo_compra IN (1, 3, 4)) AS contratos,
-				(SELECT coalesce(sum(compra_valorico), 0) FROM dipei.compra WHERE fk_negocio = ? AND fk_persona = ? AND compra_estado AND fk_tipo_compra IN (1, 3, 4)) AS prestado,
+				(SELECT coalesce(sum('.CapitalContrato::original('compra')."), 0) FROM dipei.compra WHERE fk_negocio = ? AND fk_persona = ? AND compra_estado AND fk_tipo_compra IN (1, 3, 4)) AS prestado,
 				(SELECT count(*) FROM dipei.compra WHERE fk_negocio = ? AND fk_persona = ? AND compra_estado AND fk_tipo_compra IN (1, 3, 4) AND fk_estado_compra = 8) AS en_remate,
 				(SELECT count(*) FROM dipei.prorroga r JOIN dipei.compra c ON c.compra_id = r.fk_compra WHERE c.fk_negocio = ? AND c.fk_persona = ? AND r.prorroga_activa) AS renovaciones,
 				(SELECT coalesce(sum(r.prorroga_valor), 0) FROM dipei.prorroga r JOIN dipei.compra c ON c.compra_id = r.fk_compra WHERE c.fk_negocio = ? AND c.fk_persona = ? AND r.prorroga_activa) AS valor_renovaciones,

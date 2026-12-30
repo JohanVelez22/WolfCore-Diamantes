@@ -2,7 +2,9 @@
 
 namespace App\Services\Compras;
 
+use App\Support\CapitalContrato;
 use App\Support\CodeIgniter\ConsultaCi;
+use App\Support\PesoArticulo;
 use stdClass;
 
 /**
@@ -57,7 +59,7 @@ class ConsultaContratoService
             'fecha' => $c->fecha, 'vence' => $c->vence, 'capital' => (float) $c->capital, 'articulos' => $c->articulos,
         ], ConsultaCi::filas("SELECT c.compra_compra AS numero, trim(concat_ws(' ', p.persona_nombre, p.persona_apellido)) AS cliente, p.persona_cedula AS cedula, e.estado_compra AS estado,
                 c.fk_estado_compra AS estado_id, to_char(c.compra_fechaco, 'YYYY-MM-DD') AS fecha, to_char(c.compra_fecvenci, 'YYYY-MM-DD') AS vence, c.compra_valactual AS capital,
-                COALESCE((SELECT string_agg(d.deco_descrip, ', ' ORDER BY d.deco_conse) FROM dipei.deco d WHERE d.fk_compra = c.compra_id AND d.deco_estado),
+                COALESCE((SELECT string_agg(".PesoArticulo::descripcion('d').", ', ' ORDER BY d.deco_conse) FROM dipei.deco d WHERE d.fk_compra = c.compra_id AND d.deco_estado),
                     (SELECT string_agg(concat_ws(' ', v.vehiculo_clase, v.vehiculo_placa), ', ') FROM dipei.vehiculo v WHERE v.fk_compra = c.compra_id AND v.vehiculo_estado)) AS articulos
             FROM dipei.compra c JOIN dipei.persona p ON p.persona_id = c.fk_persona JOIN dipei.estado_compra e ON e.estado_compra_id = c.fk_estado_compra
             WHERE c.fk_negocio = ? AND c.fk_tipo_compra = ?$condicion ORDER BY $orden LIMIT ".self::LIMITE, $valores));
@@ -71,7 +73,7 @@ class ConsultaContratoService
     public function ficha(int $numero, int $negocio, int $tipo, string $fecha): ?array
     {
         $c = ConsultaCi::fila("SELECT c.compra_id AS id, c.compra_compra AS numero, c.fk_estado_compra AS estado_id, e.estado_compra AS estado, to_char(c.compra_fechaco, 'YYYY-MM-DD') AS fecha,
-                to_char(c.compra_fecvenci, 'YYYY-MM-DD') AS vence, c.compra_plazo AS plazo, c.compra_valactual AS capital, c.compra_valorico AS original, round(c.compra_sobre * 100, 2) AS porcentaje,
+                to_char(c.compra_fecvenci, 'YYYY-MM-DD') AS vence, c.compra_plazo AS plazo, c.compra_valactual AS capital, ".CapitalContrato::original('c')." AS original, round(c.compra_sobre * 100, 2) AS porcentaje,
                 c.compra_obser AS observaciones, a.avaluador_nombre AS avaluador, u.usuario_usuario AS usuario, p.persona_cedula AS cedula, trim(concat_ws(' ', p.persona_nombre, p.persona_apellido)) AS cliente,
                 p.persona_telefono AS telefono, p.persona_direccion AS direccion, l.meses, l.valor_mes, l.pagado, l.debe, k.caja_id, k.caja_egreso, k.caja_activa,
                 (SELECT o.compra_compra FROM dipei.compra_rel_abono r JOIN dipei.compra o ON o.compra_id = r.compra_fk_origen WHERE r.compra_fk_abono = c.compra_id AND o.fk_negocio = c.fk_negocio LIMIT 1) AS viene_de,
@@ -112,9 +114,9 @@ class ConsultaContratoService
     private function articulos(int $compra): array
     {
         return array_map(fn (stdClass $d): array => ['item' => (int) $d->item, 'grupo' => $d->grupo, 'detalle' => $d->detalle, 'peso' => (float) $d->peso, 'estimado' => (float) $d->estimado, 'valor' => (float) $d->valor],
-            ConsultaCi::filas("SELECT d.deco_conse AS item, concat_ws(' · ', g.grupo_nombre, s.subgrupo_nombre) AS grupo, d.deco_descrip AS detalle, d.deco_peso AS peso, d.deco_peso_oro AS estimado, d.deco_valor AS valor
+            ConsultaCi::filas("SELECT d.deco_conse AS item, concat_ws(' · ', g.grupo_nombre, s.subgrupo_nombre) AS grupo, ".PesoArticulo::descripcion('d').' AS detalle, d.deco_peso AS peso, d.deco_peso_oro AS estimado, d.deco_valor AS valor
                 FROM dipei.deco d LEFT JOIN dipei.subgrupo s ON s.subgrupo_id = d.fk_subgrupo LEFT JOIN dipei.grupo g ON g.grupo_id = s.fk_grupo
-                WHERE d.fk_compra = ? AND d.deco_estado ORDER BY d.deco_conse", [$compra]));
+                WHERE d.fk_compra = ? AND d.deco_estado ORDER BY d.deco_conse', [$compra]));
     }
 
     /** @return array<string, ?string>|null */
@@ -146,11 +148,8 @@ class ConsultaContratoService
         }
         // usort conserva el orden de llegada en fechas iguales: retiro, renovaciones y abonos; la creación siempre al final
         usort($eventos, fn (array $a, array $b): int => strcmp((string) $b['fecha'], (string) $a['fecha']));
-        // Cada abono a capital también baja compra_valorico (fn_abono_capital_crear): se suman para mostrar por cuánto se hizo el contrato
-        $abonos = array_filter($eventos, fn (array $e): bool => $e['clase'] === 'ABONO' && $e['activo']);
-        $valorInicial = (float) $contrato->original + array_sum(array_column($abonos, 'valor'));
         $eventos[] = [
-            'clase' => 'CONTRATO', 'titulo' => 'Contrato', 'numero' => (int) $contrato->numero, 'fecha' => $contrato->fecha, 'valor' => $valorInicial, 'activo' => (int) $contrato->estado_id !== 7,
+            'clase' => 'CONTRATO', 'titulo' => 'Contrato', 'numero' => (int) $contrato->numero, 'fecha' => $contrato->fecha, 'valor' => (float) $contrato->original, 'activo' => (int) $contrato->estado_id !== 7,
             'usuario' => $contrato->usuario, 'sede' => null, 'meses' => null, 'vence' => null, 'capital' => null,
             'caja' => $contrato->caja_id === null ? null : ['id' => (int) $contrato->caja_id, 'egreso' => (float) $contrato->caja_egreso, 'activa' => $contrato->caja_activa === 't'],
         ];

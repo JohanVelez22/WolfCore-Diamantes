@@ -2,6 +2,7 @@
 
 namespace App\Services\Sistema;
 
+use App\Support\CapitalContrato;
 use App\Support\CodeIgniter\ConsultaCi;
 use stdClass;
 
@@ -118,7 +119,7 @@ class NotificacionesService
         $meses = ConsultaCi::filas("SELECT to_char(m, 'YYYY-MM') AS periodo, coalesce(c.compras, 0) AS compras, coalesce(c.total, 0) AS total,
 				to_char(s.hecho_fecha, 'YYYY-MM-DD HH24:MI') AS hecho_fecha, u.usuario_nombre AS usuario
 			FROM generate_series(date_trunc('month', ?::date) - make_interval(months => ?::integer), date_trunc('month', ?::date), interval '1 month') m
-			LEFT JOIN (SELECT date_trunc('month', compra_fechaco) AS mes, count(*) AS compras, sum(compra_valorico) AS total
+			LEFT JOIN (SELECT date_trunc('month', compra_fechaco) AS mes, count(*) AS compras, sum(".CapitalContrato::original('compra').") AS total
 			             FROM dipei.compra WHERE fk_negocio = ? AND compra_estado AND fk_compra_origen IS NULL
 			              AND NOT coalesce(compra_importado, false) AND compra_fechaco >= date_trunc('month', ?::date) - make_interval(months => ?::integer)
 			              AND compra_fechaco < date_trunc('month', ?::date) + interval '1 month'
