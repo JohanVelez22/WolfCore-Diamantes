@@ -82,6 +82,18 @@
 		function campo(fila, nombre) { return $(fila).find('[name^="' + (nombre === 'Precioso' ? 'Precioso_Oro' : nombre + '_Articulo') + '"]'); }
 		function filas() { return $('#tablaArticulos > tbody > tr, #bodyDetallesCompra > tr').filter(function () { return campo(this, 'Valor').length > 0; }); }
 
+		/**
+		 * WCD-FIX-050: un subgrupo que lleva peso siempre lo pide. Al salir del grupo o del subgrupo antes de que llegaran sus listas, o
+		 * al pasar de «Agregar» directo al detalle, los pesos quedaban bloqueados con «oro» elegido: el artículo se guardaba sin peso y sin
+		 * pedir la aprobación del valor sugerido (R-015). Solo habilita; quien bloquea sigue siendo quitarPeso() y habilitarPeso().
+		 */
+		function pedirPesos() {
+			$('#tablaArticulos > tbody > tr').each(function () {
+				if (String(campo(this, 'Grupo').val()) !== '3' || !subgrupoLlevaPeso(campo(this, 'Subgrupo').val())) { return; } // Al cambiar de grupo, el subgrupo anterior sigue puesto hasta que llega su lista
+				campo(this, 'Precioso').add(campo(this, 'Peso')).filter(':disabled').prop({ disabled: false, required: true });
+			});
+		}
+
 		/** Lo que le falta a una fila; un peso deshabilitado no se pide en ese subgrupo. */
 		function faltantes(fila) {
 			return CAMPOS.filter(function (c) {
@@ -165,6 +177,7 @@
 			var tabla = $('#tablaArticulos').length ? $('#tablaArticulos') : $('#bodyDetallesCompra').closest('table');
 			if (!tabla.length || (!$('#tablaArticulos').length && !filas().length)) { return; }
 			preparar();
+			pedirPesos();
 			var datos = leer();
 			oculto('Conteo_Articulos', datos.cantidad);
 			oculto('Conteo_Total', datos.total);
@@ -194,6 +207,7 @@
 			// Un contrato sin artículos no se envía: el servidor lo rechaza y se perderían las fotos elegidas
 			document.addEventListener('click', function (e) {
 				var boton = e.target.closest && e.target.closest('button[type="submit"]');
+				if (boton) { pedirPesos(); }
 				if (!boton || !boton.form || !$('#tablaArticulos').length || $('#tablaArticulos').closest('form')[0] !== boton.form || leer().cantidad) { return; }
 				e.preventDefault(); e.stopImmediatePropagation();
 				swal('No hay artículos', 'Agregue al menos un artículo con su valor antes de continuar.', 'warning');
@@ -804,9 +818,15 @@
 		Session.limpiarSession();
 	};
 
+	/** Subgrupos que llevan peso (los mismos de siempre). */
+	function subgrupoLlevaPeso(subgrupo) {
+		return ['5', '6', '38', '46', '47', '48', '49', '50', '51', '52', '64', '68'].indexOf(String(subgrupo)) >= 0;
+	}
+
 	function quitarPeso(id) {
 		subgrupo = $('#subgrupo' + id).val();
-		if (subgrupo == 5 || subgrupo == 6 || subgrupo == 38 || subgrupo == 46 || subgrupo == 47 || subgrupo == 48 || subgrupo == 49 || subgrupo == 50 || subgrupo == 51 || subgrupo == 52 || subgrupo == 64 || subgrupo == 68) {
+		if (!subgrupo || subgrupo === '0') { return; } // La lista todavía está cargando: mientras tanto manda el grupo (WCD-FIX-050)
+		if (subgrupoLlevaPeso(subgrupo)) {
 			$('#peso' + id).removeAttr('disabled', 'ok');
 			$('#peso' + id).prop('required', 'ok');
 			$('#peso' + id).val('');
@@ -825,6 +845,7 @@
 
 	function habilitarPeso(id) {
 		grupo = $('#grupo' + id).val();
+		if (!grupo) { return; } // Igual: sin lista no se sabe el grupo
 		if (grupo == 3) {
 			$('#peso' + id).removeAttr('disabled', 'ok');
 			$('#peso' + id).prop('required', 'ok');
