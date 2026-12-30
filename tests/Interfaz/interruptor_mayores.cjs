@@ -19,6 +19,9 @@ const mayores = p => p.$$eval('aside a[href]', a => a.filter(x => /mayores|vehic
 		revisar(quien + 'la franja dice la fecha de los precios', /^(Actualizado: )?\d\d\/\d\d\/\d{4}$/.test(await p.$eval('#wc-cinta-fecha', e => e.innerText.trim())));
 		const orden = await p.evaluate(() => ['.dl-buscar-item', '.wc-mayores-item', '.dl-fecha-item', '.dl-barra-der > li:last-child'].map(s => document.querySelector(s).getBoundingClientRect()).map(r => [r.left, r.right]));
 		revisar(quien + 'cabe entre el buscador y lo demás', orden[0][1] <= orden[1][0] + 1 && orden[1][1] <= orden[2][0] + 1 && orden[3][1] <= ancho, orden);
+		const aire = await p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), m = r('.wc-mayores'), marco = innerWidth < 768 ? r('.topnavbar') : r('.dl-barra');
+			return {arriba: Math.min(m.top, r('.dl-buscar').top) - marco.top, letraPrimero: r('.wc-mayores > span:first-child').right <= r('.wc-mayores-caja').left}; });
+		revisar(quien + 'la M va antes de la casilla y nada queda pegado al borde de arriba', aire.arriba >= 5 && aire.letraPrimero, aire);
 		if (fotos) { await p.screenshot({path: `${fotos}/mayores-${usuario}-${ancho}.png`}); }
 		await p.goto(B + 'renovacion_compras');
 		await Promise.all([p.waitForNavigation(), p.click('.wc-mayores')]);
