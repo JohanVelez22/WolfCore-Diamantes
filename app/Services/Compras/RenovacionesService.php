@@ -61,7 +61,7 @@ class RenovacionesService
     }
 
     /**
-     * WCD-FIX-017 y WCD-FIX-051: los dos diseños envían en vencia_N el vencimiento que tenía cada contrato al agregarlo. Si ya no es ese
+     * WCD-FIX-017 y WCD-FIX-056: los dos diseños envían en vencia_N el vencimiento que tenía cada contrato al agregarlo. Si ya no es ese
      * (se renovó en otra pestaña o en otro equipo) no se cobra otro mes sin que lo sepan: devuelve el aviso. Bloquea las
      * filas hasta terminar la operación; las de otro negocio las rechaza la base. Sin vencia_N ni
      * verificar_vencimientos (CodeIgniter) no revisa nada.

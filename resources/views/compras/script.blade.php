@@ -83,7 +83,7 @@
 		function filas() { return $('#tablaArticulos > tbody > tr, #bodyDetallesCompra > tr').filter(function () { return campo(this, 'Valor').length > 0; }); }
 
 		/**
-		 * WCD-FIX-050: un subgrupo que lleva peso siempre lo pide. Al salir del grupo o del subgrupo antes de que llegaran sus listas, o
+		 * WCD-FIX-055: un subgrupo que lleva peso siempre lo pide. Al salir del grupo o del subgrupo antes de que llegaran sus listas, o
 		 * al pasar de «Agregar» directo al detalle, los pesos quedaban bloqueados con «oro» elegido: el artículo se guardaba sin peso y sin
 		 * pedir la aprobación del valor sugerido (R-015). Solo habilita; quien bloquea sigue siendo quitarPeso() y habilitarPeso().
 		 */
@@ -241,7 +241,7 @@
 		};
 	})();
 
-	/* WCD-FIX-049: el contrato se guardó pero la respuesta no llegó, la persona vuelve con «Atrás» y guarda otra vez. La página se
+	/* WCD-FIX-054: el contrato se guardó pero la respuesta no llegó, la persona vuelve con «Atrás» y guarda otra vez. La página se
 	   arma de nuevo y assets/js/seguridad.js le daba otro identificador: quedaba un segundo contrato con su salida de caja. El
 	   identificador se deja anotado en esta página del historial y al volver a ella se usa el mismo, que el servidor ya conoce. */
 	(function () {
@@ -825,7 +825,7 @@
 
 	function quitarPeso(id) {
 		subgrupo = $('#subgrupo' + id).val();
-		if (!subgrupo || subgrupo === '0') { return; } // La lista todavía está cargando: mientras tanto manda el grupo (WCD-FIX-050)
+		if (!subgrupo || subgrupo === '0') { return; } // La lista todavía está cargando: mientras tanto manda el grupo (WCD-FIX-055)
 		if (subgrupoLlevaPeso(subgrupo)) {
 			$('#peso' + id).removeAttr('disabled', 'ok');
 			$('#peso' + id).prop('required', 'ok');

@@ -76,7 +76,7 @@ class EnvioUnico
     }
 
     /**
-     * WCD-FIX-049: el controlador rechazó y no guardó nada. El mismo formulario, corregido, se puede enviar otra vez aunque la
+     * WCD-FIX-054: el controlador rechazó y no guardó nada. El mismo formulario, corregido, se puede enviar otra vez aunque la
      * persona haya vuelto con «Atrás». Solo después de deshacer la transacción.
      */
     public static function liberar(Request $request): void

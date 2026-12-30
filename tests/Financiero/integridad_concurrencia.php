@@ -127,7 +127,7 @@ $contrato = fn (int $numero, string $valor = '1000000') => 'SELECT dipei.fn_comp
     .", $numero, 1, '2026-09-01', 4, $valor, 10, 'PARIDAD INTEGRIDAD', '47', 1, NULL, false, 0)";
 $uno = fn (string $sql) => $pdo->query($sql)->fetchColumn();
 
-// WCD-QA-025: no toca datos que no creó. Antes borraba desde el 990500 en adelante, también lo de otros recorridos.
+// WCD-QA-028: no toca datos que no creó. Antes borraba desde el 990500 en adelante, también lo de otros recorridos.
 $previos = (int) $uno('SELECT (SELECT count(*) FROM dipei.compra WHERE compra_id BETWEEN 990500 AND 990504)
     + (SELECT count(*) FROM dipei.factura WHERE fk_persona = '.PERSONA." AND factura_fecha = '$hoy')");
 if ($previos > 0) {

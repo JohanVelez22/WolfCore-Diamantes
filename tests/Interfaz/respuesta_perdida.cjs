@@ -1,5 +1,5 @@
 /**
- * WCD-QA-026: el servidor guardó pero la respuesta no llegó, y dos cajeros guardan lo mismo en el mismo instante.
+ * WCD-QA-029: el servidor guardó pero la respuesta no llegó, y dos cajeros guardan lo mismo en el mismo instante.
  *
  *  Para contrato, renovación, abono a capital, retroventa, anulación (contrato, renovación, abono), entrega y recepción de dinero entre
  *  sucursales, confirmación de remate (AJAX) y compra de lo rematado:

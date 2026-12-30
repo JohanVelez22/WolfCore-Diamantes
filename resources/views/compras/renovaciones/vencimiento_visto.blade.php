@@ -1,4 +1,4 @@
-{{-- WCD-FIX-051 · Diseño de siempre: envía el vencimiento que tenía cada contrato al agregarlo, igual que el diseño nuevo (WCD-FIX-017).
+{{-- WCD-FIX-056 · Diseño de siempre: envía el vencimiento que tenía cada contrato al agregarlo, igual que el diseño nuevo (WCD-FIX-017).
      Si se perdió la respuesta y se vuelve atrás a guardar, o si ya lo renovaron en otro equipo, el servidor avisa y no cobra otro mes. --}}
 <script nonce="{!! csp_nonce() !!}">
 	(function () {

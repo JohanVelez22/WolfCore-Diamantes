@@ -176,7 +176,7 @@ class EnvioUnicoTest extends TestCase
         $this->enviar($id, 'guardar_compras', ['valor' => '1', 'dl_envio' => self::TOKEN], ajax: true)->assertStatus(303);
     }
 
-    /** WCD-FIX-049: lo rechazado sin guardar se puede corregir y enviar otra vez; lo guardado, no. */
+    /** WCD-FIX-054: lo rechazado sin guardar se puede corregir y enviar otra vez; lo guardado, no. */
     public function test_solo_lo_que_no_se_guardo_libera_el_identificador(): void
     {
         $id = $this->sesion();

@@ -116,7 +116,7 @@ const ver = (t, ok, d = '') => {
     ver('por encima: el cajero lo guarda', contratos(a) === 1, await aviso());
     await cerrar();
 
-    // ------------------------------------------------------------ WCD-FIX-050: se sale del subgrupo antes de que llegue su lista
+    // ------------------------------------------------------------ WCD-FIX-055: se sale del subgrupo antes de que llegue su lista
     const lento = cliente();
     await escribir(p, lento, [[47, SUGERIDO + 5000]]);
     const demora = async (ruta) => {

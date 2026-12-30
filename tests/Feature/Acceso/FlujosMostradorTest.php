@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/** WCD-QA-025 (caso preparado por Codex, WCD-QA-260). Peticiones reales al kernel, sin cuentas, pagos ni conexiones externas. */
+/** WCD-QA-028 (caso preparado por Codex, WCD-QA-260). Peticiones reales al kernel, sin cuentas, pagos ni conexiones externas. */
 class FlujosMostradorTest extends TestCase
 {
     private string $carpeta;
