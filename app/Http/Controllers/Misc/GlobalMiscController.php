@@ -9,6 +9,9 @@ use App\Services\Compras\ComprasService;
 use App\Services\Misc\GlobalMiscService;
 use App\Services\Parametrizacion\NegocioService;
 use App\Support\CodeIgniter\SesionCi;
+use App\Support\Interfaz;
+use App\Support\Mayores;
+use App\Support\Respuestas;
 use App\Support\Vista;
 use DateTime;
 use Illuminate\Http\Request;
@@ -117,6 +120,29 @@ class GlobalMiscController extends Controller
         $this->sesion->put(['key' => md5($this->sesion->get('usuarioId').'230916'.$negocio->id)]);
 
         return self::texto($recargar);
+    }
+
+    /**
+     * POST ver_mayores (WCD-UX-040): enciende o apaga el interruptor «M» y vuelve a la pantalla donde estaba si sigue permitida.
+     * Un cajero invitado en otra sede conserva allí el perfil de invitado (12 con mayores, 11 sin ellos), como en cambiarNegocio.
+     */
+    public function verMayores(Request $request, Mayores $mayores, IngresoService $ingreso): Response
+    {
+        $encender = $request->request->get('encender') === '1';
+        $control = $mayores->disponible() ? $mayores->control($encender) : null;
+        if ($control === null) {
+            return Respuestas::redirigir('dashboard');
+        }
+        $visita = $this->sesion->get('cajeroInvitado') && $this->sesion->get('negocioId') != $this->sesion->get('negocioIdOri');
+        $this->sesion->put([
+            'controlOri' => $control,
+            'control' => $visita ? $this->misc->controlPerfil($encender ? '12' : '11') : $control,
+            'mayor' => $encender ? '1' : '0',
+        ]);
+        $this->redibujarMenu($ingreso);
+        $pantalla = self::cadena($request->request->get('pantalla'));
+
+        return Respuestas::redirigir(isset(Interfaz::rutasPermitidas($this->sesion)[$pantalla]) ? $pantalla : 'dashboard');
     }
 
     /** misc/C_GlobalMisc/cambiarFecha (AJAX): fecha de trabajo válida y dentro de fechaMin..fechaMax del usuario. */

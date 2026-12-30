@@ -81,6 +81,10 @@ El sobrecosto son los meses, contando el mes empezado, por el capital y por la t
 
 Los casos 18, 19, 20, 26, 27, 38 y 39 de la orden están en la prueba de navegador; el resto de los 65, en la financiera.
 
+### Libro de remate mayores (WCD-REQ-019)
+
+`GET libro_remate_mayores` (permiso 36 o 56) reemplaza el libro escrito a mano. Lista las compras tipo 5 de clase `R` de la sede con el contrato escrito en `fk_compra_origen`, por fechas (`desde`, `hasta`; hoy si no se dicen) o por `numero`; `formato=pdf` lo entrega en carta, con totales y firmas. Solo lee. Las anuladas salen marcadas y no suman. Si el número de contrato no existe en la sede, la pantalla lo avisa. Se abre desde Compras Vencidas Almacén Mayores (diseño nuevo). No necesita el SQL del Centro de Remates.
+
 ## 5. Activación y reversión
 
 1. Respaldo probado de la base.

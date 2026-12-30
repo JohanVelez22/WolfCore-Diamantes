@@ -116,6 +116,20 @@ class SeguimientoRematesController extends Controller
         };
     }
 
+    /** GET libro_remate_mayores?desde=&hasta=&numero=&formato=pdf: solo lee (WCD-REQ-019). Con número sale solo esa compra. */
+    public function libro(Request $request, DocumentosRemateService $documentos): Response
+    {
+        [$desde, $hasta] = $this->rango($request, 'today');
+        $numero = $this->entero($request->query('numero')) ?: null;
+        $filas = $this->actas->libroMayores($this->negocio(), $desde, $hasta, $numero);
+        $titulo = $numero !== null ? 'Compra N.º '.$numero : 'Del '.date('d/m/Y', (int) strtotime($desde)).' al '.date('d/m/Y', (int) strtotime($hasta));
+        if ($request->query('formato') === 'pdf') {
+            return $documentos->libroPdf($filas, $this->negocio(), $titulo, (string) $this->sesion->get('usuario'));
+        }
+
+        return response()->view('remates.libro', ['tittle' => 'Libro de Remate Mayores', 'linkActivo' => 36, 'sinMasScripts' => false, 'filas' => $filas, 'desde' => $desde, 'hasta' => $hasta, 'numero' => $numero, 'titulo' => $titulo]);
+    }
+
     public function configuracion(Configuracion $configuracion): Response
     {
         return $this->vista('configuracion', 'Configuración de Remates', 167, fn (): array => $this->actas->configuracion() + ['plantillas' => $this->remates->plantillas(true), 'meses' => $configuracion->valor('remate_meses', 4), 'referencia' => $configuracion->valor('remate_meses_referencia', 5), 'esAdmin' => $this->sesion->get('admin') === 't']);

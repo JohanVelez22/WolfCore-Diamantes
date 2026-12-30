@@ -252,6 +252,7 @@ class DashboardTest extends TestCase
             ->assertSee('id="graf-caja"', false)
             ->assertSee('Buscar cliente, contrato o pantalla…', false)
             ->assertSee('id="wc-ai-abrir"', false)
+            ->assertSee('id="wc-ai-flota"', false)
             // Sin permisos de cartera ni almacén: esas cifras no aparecen
             ->assertDontSee('id="kpi-vigentes"', false)
             ->assertDontSee('id="kpi-venta"', false)
@@ -301,16 +302,21 @@ class DashboardTest extends TestCase
         $this->assertStringContainsString('wc_interfaz=deleted', (string) $this->cookieDe($quitar, 'wc_interfaz'));
     }
 
-    public function test_diseno_inicial_nuevo_vale_hasta_que_la_persona_elige_el_de_siempre(): void
+    public function test_diseno_inicial_nuevo_no_ofrece_volver_y_el_de_siempre_dura_hasta_cerrar(): void
     {
         config(['wolfcore.interfaz_inicial' => 'nueva']);
 
-        $this->conSesion([58])->get('/dashboard')->assertOk()->assertSee('wc-tablero', false);
+        $this->conSesion([58])->get('/dashboard')->assertOk()->assertSee('wc-tablero', false)->assertDontSee('Volver al diseño anterior');
+
+        // Un navegador que guardó el diseño anterior también abre con el nuevo
+        $this->conSesion([58], ['wc_interfaz' => 'anterior'])->get('/dashboard')->assertOk()->assertSee('wc-tablero', false);
 
         $quitar = $this->conSesion([])->get('/interfaz_actual')->assertRedirect('http://wolfcore.test/dashboard');
-        $this->assertMatchesRegularExpression('/^wc_interfaz=anterior; expires=/', (string) $this->cookieDe($quitar, 'wc_interfaz'));
+        $cookie = (string) $this->cookieDe($quitar, 'wc_interfaz');
+        $this->assertStringStartsWith('wc_interfaz=actual;', $cookie);
+        $this->assertStringNotContainsString('expires', $cookie);
 
-        $this->conSesion([58], ['wc_interfaz' => 'anterior'])->get('/dashboard')->assertOk()->assertDontSee('wc-tablero', false);
+        $this->conSesion([58], ['wc_interfaz' => 'actual'])->get('/dashboard')->assertOk()->assertDontSee('wc-tablero', false);
     }
 
     public function test_vista_previa_sin_sesion_no_pone_la_cookie(): void

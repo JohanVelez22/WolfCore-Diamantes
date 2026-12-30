@@ -26,7 +26,7 @@ class PermisosRutasTest extends TestCase
         'imagenes/C_Imagenes/contar', 'imagenes/C_Imagenes/foto', 'imagenes/C_Imagenes/index', 'informes/C_RetirarComprasVencidas/getComprasVencidas', 'interfaz_actual',
         'interfaz_nueva', 'misc/C_GlobalMisc/cambiarFecha', 'modificar_compras_datos', 'notificaciones', 'operacion_lista', 'peticiones', 'peticiones/aprobar',
         'peticiones/rechazar', 'precios_oro_guardar', 'precios_oro_subgrupo', 'precios_oro_vigentes', 'renovar_compras', 'retirar_compras', 'score_recalcular',
-        'separar_compras', 'sesion_actividad', 'subir_imagenes', 'vender_compras'];
+        'separar_compras', 'sesion_actividad', 'subir_imagenes', 'vender_compras', 'ver_mayores'];
 
     private string $carpeta;
 

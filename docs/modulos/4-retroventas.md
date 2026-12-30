@@ -57,7 +57,7 @@ Regla Q-02 B del dueño. Con `abono_capital_mismo_contrato` encendido (lo crea `
 * **Artículos:** su valor baja en la misma proporción y suma el capital nuevo exacto.
 * **Caja:** concepto propio ABONO A CAPITAL (no es sobrecosto). Sin descuento.
 * **Pantallas:** vista previa antes de Terminar, tiquete, lista `abonos_capital` y anulación (permiso 49; solo el último abono y sin renovaciones posteriores). La anulación devuelve el abono; el interés se anula aparte en Anular.
-* **Informes históricos** que suman `compra_valorico` por mes de ingreso muestran el capital ya rebajado. El valor original está en `dipei.abono_capital` y en `dipei.historico`.
+* **Informes históricos (WCD-FIX-053):** `App\Support\CapitalContrato` devuelve el capital que tenía el contrato en una fecha (capital actual más los abonos vigentes posteriores) y el valor original. Lo usan Gerencia, Indicadores, tablero, avisos, Recibidos, Inventario, ficha del cliente, consultas y el contrato impreso. Un informe nuevo que lea `compra_valorico` de una fecha pasada debe usarlo. Prueba: `tests/Financiero/abono_historial.php`.
 * **Error corregido del flujo anterior:** la fecha del contrato nuevo se pasaba al mes siguiente cuando el mes no tenía ese día (contrato del 31 abonado el 19 de junio quedaba el 1 de julio en vez del 30 de junio). Diferencia D-08.
 
 * **Mes mínimo entre abonos (WCD-FIX-006):** se mide por cortes del contrato, no por días de calendario. Antes, un contrato del 29, 30 o 31 abonado el 28 de febrero no podía volver a abonar en su corte de marzo.

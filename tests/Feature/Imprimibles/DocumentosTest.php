@@ -86,6 +86,22 @@ class DocumentosTest extends TestCase
         $this->assertSame(2 * $cantidad, substr_count($texto, "11.80\xA0g"));
     }
 
+    /** WCD-DOC-019: el cliente que viene el mismo día del contrato sabe que ese mes ya se cobra; tras un abono ve el capital que queda. */
+    public function test_el_contrato_dice_desde_que_dia_se_cuentan_los_meses_y_el_capital_despues_de_un_abono(): void
+    {
+        $falso = $this->falso();
+        $falso->contrato = $this->contratoConArticulos(1);
+        $falso->contrato->fecha = '2026-08-30';
+        $sinAbono = $this->textoPdf((string) $this->conSesion([3])->get('/contrato?idCompra=9')->assertOk()->getContent());
+        $falso->contrato->capital_vigente = $falso->contrato->valor - 200000;
+        $conAbono = $this->textoPdf((string) $this->conSesion([3])->get('/contrato?idCompra=9')->assertOk()->getContent());
+
+        $this->assertMatchesRegularExpression('/DESDE EL D.A 30/s', $sinAbono);
+        $this->assertStringContainsString('Si viene el mismo d', $sinAbono);
+        $this->assertStringNotContainsString('ABONOS A CAPITAL', $sinAbono);
+        $this->assertStringContainsString('ABONOS A CAPITAL: $200,000', $conAbono);
+    }
+
     /** @return array<string, array{int, int}> */
     public static function cantidadesDeArticulos(): array
     {

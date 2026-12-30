@@ -130,6 +130,9 @@
 								<kbd class="dl-kbd" aria-hidden="true">Ctrl K</kbd>
 							</a>
 						</li>
+						@if ($interfazNueva)
+							@include('ci.parciales.interruptor_mayores')
+						@endif
 						<!-- Accesos rápidos (antes la fila de botones de colores) -->
 						<li class="nav-item dl-accesos-item">
 							<a class="nav-link dl-accesos-boton" href="#" role="button" data-dl-hoja="dl-accesos" aria-haspopup="true" aria-expanded="false" aria-controls="dl-accesos" title="Accesos rápidos" aria-label="Accesos rápidos">
@@ -210,7 +213,7 @@
 									@endif
 									<a class="dl-hoja-item" href="#" data-toggle="modal" data-target="#buscarDocumento"><em class="fa fa-id-card" aria-hidden="true"></em> Buscar documento <kbd class="dl-kbd">F4</kbd></a>
 									<a class="dl-hoja-item" href="#" data-dl-atajos><em class="fa fa-keyboard" aria-hidden="true"></em> Atajos de teclado <kbd class="dl-kbd">?</kbd></a>
-									@if ($interfazNueva)
+									@if ($interfazNueva && ! \App\Support\Interfaz::inicial())
 										<a class="dl-hoja-item" href="{!! base_url('interfaz_actual') !!}"><em class="fa fa-rotate-left" aria-hidden="true"></em> Volver al diseño anterior</a>
 									@endif
 									@if ($verSistemaDiseno)

@@ -116,3 +116,20 @@ Los 30 pasos que pidió el dueño, en orden. `node tests/Interfaz/aceptacion_30.
 8. Reimprimir y revisar el historial.
 
 Para mostrar que no se pierde nada: desconectar la red antes de Confirmar, o cerrar la sesión en otra pestaña. La ventana avisa y el formulario sigue como estaba.
+
+## 7. Demostración desde cero (WCD-OPS-011)
+
+Para mostrar todo el proceso sobre un programa sin operaciones. La base se arma aparte y la copia de seguridad no se toca:
+
+1. Crear la base de prueba con `tests/crear_base_prueba.sql` y `tests/crear_base_prueba_limpieza.sql` de Proyectodiamantes, y los SQL de WolfCore.
+2. Correr `tests/crear_base_desde_cero.sql` de Proyectodiamantes. Borra clientes, contratos, ventas, compras, caja y eventos; deja los negocios, sus parámetros y tres avaluadores ficticios en cada uno. Se niega si el nombre de la base no termina en `_prueba`.
+3. `php artisan wolfcore:demostracion --desde-cero`. Pone $20.000.000 en la caja de dos sucursales y crea cuatro contratos de meses anteriores.
+
+| Contrato | Cliente | Cómo está | Para mostrar |
+|---|---|---|---|
+| 1001 | ANA MARIA LOPEZ CANO, 1000000001 | $1.000.000, debe 2 meses | Renovar |
+| 1002 | CARLOS RAMIREZ SOTO, 1000000002 | $3.500.000, del día 31, al día | Abono a capital y retroventa |
+| 1003 | JULIAN MEJIA ROJAS, 1000000003 | $800.000, más de 5 meses sin pagar | Centro de Remates |
+| 2001, en otra sucursal | PAULA OSPINA VELEZ, 1000000004 | $1.200.000, debe 2 meses | Renovar desde la primera sucursal y mandar el dinero |
+
+Contrato nuevo, cliente nuevo, compra directa, venta y cierre se hacen en el momento. `tests/Interfaz/recorrido_desde_cero.cjs` hace el mismo guion y compara la caja en cada paso.

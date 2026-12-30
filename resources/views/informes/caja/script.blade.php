@@ -94,7 +94,7 @@
 							title         : ''+cabecera+'',
 							messageTop    : ''+dataReporte+'',
 							className     : 'btn btn-success',
-							filename      : 'Caja Detallado',
+							filename      : {!! \App\Support\Interfaz::nueva() ? 'titulo' : "'Caja Detallado'" !!},
 							exportOptions : {
 								header  : true,
 								columns : ':visible'

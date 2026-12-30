@@ -3,6 +3,7 @@
 namespace App\Services\Informes;
 
 use App\Services\Dashboard\CifrasTableroService;
+use App\Support\CapitalContrato;
 use App\Support\CodeIgniter\ConsultaCi;
 use stdClass;
 
@@ -146,7 +147,7 @@ class CajaDiarioService
     public function recibidos(int $negocioId, string $informeTipo, string $desde, string $hasta): array
     {
         $sql = 'SELECT compra_compra, avaluador_nombre, persona_cedula, persona_nombre, persona_apellido, compra_sobre, compra_fechaco, compra_plazo,
-				compra_fecvenci, compra_valactual, compra_valpro, compra_estado, fk_estado_compra
+				compra_fecvenci, '.CapitalContrato::original('c', 'compra_valactual').' AS compra_valactual, '.CapitalContrato::pagado('c').' AS compra_valpro, compra_estado, fk_estado_compra
 			FROM dipei.compra C
 			JOIN dipei.persona P ON C.fk_persona = P.persona_id
 			JOIN dipei.avaluador A ON C.fk_avaluador = A.avaluador_id

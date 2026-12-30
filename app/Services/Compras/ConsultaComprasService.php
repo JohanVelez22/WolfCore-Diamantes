@@ -2,6 +2,7 @@
 
 namespace App\Services\Compras;
 
+use App\Support\CapitalContrato;
 use App\Support\CodeIgniter\ConsultaCi;
 use stdClass;
 
@@ -31,7 +32,7 @@ class ConsultaComprasService
                 $uniones $filtro", [$numero, $negocio, $tipoCompra]);
         }
 
-        return ConsultaCi::fila("SELECT C.compra_id, C.compra_compra, avaluador_id, avaluador_nombre, persona_id, persona_cedula, persona_nombre, persona_apellido, persona_direccion, persona_telefono, persona_email, estado_id, ciudad_id, C.compra_sobre, C.compra_valabon, C.compra_fechaco, C.compra_plazo, C.compra_fecvenci, C.compra_feculpago, C.compra_valorico, C.compra_valactual, C.compra_valsal, C.compra_valpro, C.compra_fechaorig, tipo_compra_id, descripcion_compra, estado_compra_id, estado_compra, fk_compra_origen AS compra_origen, DC.deco_valor_min_admin AS valor_min_venta_admin, $meses,
+        return ConsultaCi::fila('SELECT C.compra_id, C.compra_compra, avaluador_id, avaluador_nombre, persona_id, persona_cedula, persona_nombre, persona_apellido, persona_direccion, persona_telefono, persona_email, estado_id, ciudad_id, C.compra_sobre, C.compra_valabon, C.compra_fechaco, C.compra_plazo, C.compra_fecvenci, C.compra_feculpago, '.CapitalContrato::original('c')." AS compra_valorico, C.compra_valactual, C.compra_valsal, C.compra_valpro, C.compra_fechaorig, tipo_compra_id, descripcion_compra, estado_compra_id, estado_compra, fk_compra_origen AS compra_origen, DC.deco_valor_min_admin AS valor_min_venta_admin, $meses,
             C.fk_persona, C.fk_negocio, C.fk_usuario, C.fk_avaluador, C.fk_tipo_compra, C.compra_fechaco, C.compra_obser, fk_estado_compra
             $uniones JOIN dipei.deco DC ON DC.fk_compra = C.compra_id $filtro", [$numero, $negocio, $tipoCompra]);
     }
@@ -119,7 +120,8 @@ class ConsultaComprasService
 
     /**
      * M_ConsultaCompras::consultarHistorialAbonosCompleto(): los contratos de origen, la compra y los que nacieron de ella
-     * por abono a capital, sin repetidos, cada uno con sus retiros.
+     * por abono a capital, sin repetidos, cada uno con sus retiros. Los abonos que bajaron el capital del mismo contrato (FIN-007)
+     * van en `abonos_capital`, solo cuando los hay (WCD-FIX-052).
      *
      * @return list<array<string, mixed>>
      */
@@ -134,12 +136,28 @@ class ConsultaComprasService
         $vistos = [];
         foreach ($historial as $item) {
             if (! in_array($item['compra_id'], $vistos)) {
-                $unico[] = $item;
+                $abonos = $this->abonosDelContrato($item['compra_id']);
+                $unico[] = $abonos ? $item + ['abonos_capital' => $abonos] : $item;
                 $vistos[] = $item['compra_id'];
             }
         }
 
         return $unico;
+    }
+
+    /**
+     * Abonos que bajaron el capital del mismo contrato, del primero al último. La tabla solo existe con el SQL de FIN-007.
+     *
+     * @return list<stdClass>
+     */
+    private function abonosDelContrato(mixed $compraId): array
+    {
+        if (ConsultaCi::fila("SELECT to_regclass('dipei.abono_capital') IS NOT NULL AS hay")?->hay !== 't') {
+            return [];
+        }
+
+        return ConsultaCi::filas("SELECT to_char(abono_fecha, 'YYYY-MM-DD') AS fecha, abono_valor AS valor, capital_antes, capital_despues, abono_activo AS activo
+            FROM dipei.abono_capital WHERE fk_compra = ? ORDER BY abono_capital_id", [$compraId]);
     }
 
     /**

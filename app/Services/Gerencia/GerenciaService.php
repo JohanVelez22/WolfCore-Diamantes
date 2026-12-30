@@ -2,6 +2,7 @@
 
 namespace App\Services\Gerencia;
 
+use App\Support\CapitalContrato;
 use App\Support\CodeIgniter\ConsultaCi;
 use App\Support\Gerencia\Gerencia;
 use stdClass;
@@ -50,7 +51,7 @@ class GerenciaService
     {
         $p = [$negocio, $desde, $hasta];
         $res = ['contratos' => [], 'retiros' => [], 'perdidos' => [], 'ventas' => [], 'prorrogas' => []];
-        $filas = $this->q('por_clase_contratos', 'SELECT cl.clase, count(*) AS n, sum(c.compra_valorico) AS valor, sum(cl.peso) AS peso
+        $filas = $this->q('por_clase_contratos', 'SELECT cl.clase, count(*) AS n, sum('.CapitalContrato::original('c').') AS valor, sum(cl.peso) AS peso
 			FROM dipei.compra c '.Gerencia::sqlClase('c').'
 			WHERE c.fk_negocio = ? AND c.compra_estado AND c.fk_tipo_compra IN (1, 3, 4) AND c.compra_fechaco BETWEEN ? AND ?
 			GROUP BY 1', $p);
@@ -142,6 +143,7 @@ class GerenciaService
         $g = fn (string $t, string $k): int|float => $tot[$t][$k] ?? 0;
         $retirados = $g('retiros', 'n');
         $perdidos = $g('perdidos', 'n');
+        $recuperado = $g('retiros', 'capital') + CapitalContrato::abonado($negocio, $desde, $hasta);
         $cerrados = $retirados + $perdidos;
 
         return [
@@ -149,9 +151,9 @@ class GerenciaService
             'totales' => $tot,
             'balance' => [
                 'prestado' => $g('contratos', 'valor'),
-                'recuperado' => $g('retiros', 'capital'),
+                'recuperado' => $recuperado,
                 'a_almacen' => $g('perdidos', 'capital'),
-                'neto' => $g('contratos', 'valor') - $g('retiros', 'capital') - $g('perdidos', 'capital'),
+                'neto' => $g('contratos', 'valor') - $recuperado - $g('perdidos', 'capital'),
                 'ingresos' => $g('retiros', 'utilidad') + $g('prorrogas', 'valor') + $g('ventas', 'utilidad'),
             ],
             'tasa_retiro' => $cerrados ? round(100 * $retirados / $cerrados, 1) : null,
@@ -174,9 +176,9 @@ class GerenciaService
                 'utilidad' => 0, 'perdidos' => 0, 'ventas' => 0, 'ventas_valor' => 0, 'prorrogas' => 0, 'prorrogas_valor' => 0, 'tasa_retiro' => null];
         }
         $p = [$negocio, $ini, $fin];
-        foreach ($this->q('serie_contratos', "SELECT to_char(compra_fechaco, 'YYYY-MM') AS mes, count(*) AS n, sum(compra_valorico) AS v
+        foreach ($this->q('serie_contratos', "SELECT to_char(compra_fechaco, 'YYYY-MM') AS mes, count(*) AS n, sum(".CapitalContrato::original('compra').') AS v
 				FROM dipei.compra WHERE fk_negocio = ? AND compra_estado AND fk_tipo_compra IN (1, 3, 4) AND compra_fechaco BETWEEN ? AND ?
-				GROUP BY 1", $p) as $f) {
+				GROUP BY 1', $p) as $f) {
             $meses[$f->mes]['contratos'] = (int) $f->n;
             $meses[$f->mes]['capital'] = (float) $f->v;
         }
@@ -194,6 +196,9 @@ class GerenciaService
             } else {
                 $meses[$f->mes]['perdidos'] += (int) $f->n;
             }
+        }
+        foreach ($meses as $mes => $m) {
+            $meses[$mes]['retiros_capital'] += CapitalContrato::abonado($negocio, $mes.'-01', date('Y-m-t', (int) strtotime($mes.'-01')));
         }
         foreach ($this->q('serie_prorrogas', "SELECT to_char(prorroga_fecha, 'YYYY-MM') AS mes, count(*) AS n, sum(prorroga_valor) AS v
 				FROM dipei.prorroga WHERE fk_nego = ? AND prorroga_activa AND prorroga_fecha BETWEEN ? AND ?
@@ -219,14 +224,14 @@ class GerenciaService
     {
         $p = [$negocio, $desde, $hasta];
         $clientes = $this->q('ranking_clientes', "SELECT pe.persona_cedula AS cedula, btrim(pe.persona_nombre || ' ' || COALESCE(pe.persona_apellido, '')) AS cliente,
-				count(*) AS contratos, sum(c.compra_valorico) AS capital, s.score, s.segmento
+				count(*) AS contratos, sum(".CapitalContrato::original('c').') AS capital, s.score, s.segmento
 			FROM dipei.compra c
 			JOIN dipei.persona pe ON pe.persona_id = c.fk_persona
 			LEFT JOIN dipei.cliente_score s ON s.fk_persona = c.fk_persona AND s.fk_negocio = c.fk_negocio
 			WHERE c.fk_negocio = ? AND c.compra_estado AND c.fk_tipo_compra IN (1, 3, 4) AND c.compra_fechaco BETWEEN ? AND ?
-			GROUP BY 1, 2, 5, 6 ORDER BY capital DESC, contratos DESC LIMIT ?", array_merge($p, [$limite]));
+			GROUP BY 1, 2, 5, 6 ORDER BY capital DESC, contratos DESC LIMIT ?', array_merge($p, [$limite]));
         $avaluadores = $this->q('ranking_avaluadores', 'WITH nuevos AS (
-				SELECT c.fk_avaluador, count(*) AS contratos, sum(c.compra_valorico) AS capital, sum(cl.peso) AS peso
+				SELECT c.fk_avaluador, count(*) AS contratos, sum('.CapitalContrato::original('c').') AS capital, sum(cl.peso) AS peso
 				FROM dipei.compra c '.Gerencia::sqlClase('c')."
 				WHERE c.fk_negocio = ? AND c.compra_estado AND c.fk_tipo_compra IN (1, 3, 4) AND c.compra_fechaco BETWEEN ? AND ?
 				GROUP BY 1
@@ -244,12 +249,12 @@ class GerenciaService
 			WHERE n.fk_avaluador IS NOT NULL OR x.fk_avaluador IS NOT NULL
 			ORDER BY capital DESC, contratos DESC LIMIT ?", array_merge($p, $p, [$limite]));
         $subgrupos = $this->q('ranking_subgrupos', "SELECT COALESCE(btrim(s.subgrupo_nombre), 'SIN SUBGRUPO') AS subgrupo, count(*) AS articulos,
-				sum(COALESCE(NULLIF(d.deco_peso_oro, 0), d.deco_peso, 0)) AS peso, sum(d.deco_valor) AS valor
+				sum(COALESCE(NULLIF(d.deco_peso_oro, 0), d.deco_peso, 0)) AS peso, sum(".CapitalContrato::enFecha('c', 'd', '0001-01-01')['articulo'].') AS valor
 			FROM dipei.compra c
 			JOIN dipei.deco d ON d.fk_compra = c.compra_id
 			LEFT JOIN dipei.subgrupo s ON s.subgrupo_id = d.fk_subgrupo
 			WHERE c.fk_negocio = ? AND c.compra_estado AND c.fk_tipo_compra IN (1, 3, 4) AND c.compra_fechaco BETWEEN ? AND ?
-			GROUP BY 1 ORDER BY valor DESC LIMIT ?", array_merge($p, [$limite]));
+			GROUP BY 1 ORDER BY valor DESC LIMIT ?', array_merge($p, [$limite]));
 
         return ['clientes' => $clientes, 'avaluadores' => $avaluadores, 'subgrupos' => $subgrupos];
     }
@@ -265,7 +270,7 @@ class GerenciaService
         $p = [$negocio, $desde, $hasta];
 
         return $this->q('operacional', "WITH ops AS (
-				SELECT fk_usuario, 'contratos' AS op, count(*) AS n, sum(compra_valorico) AS v FROM dipei.compra
+				SELECT fk_usuario, 'contratos' AS op, count(*) AS n, sum(".CapitalContrato::original('compra').") AS v FROM dipei.compra
 				 WHERE fk_negocio = ? AND compra_estado AND fk_tipo_compra IN (1, 3, 4) AND compra_fechaco BETWEEN ? AND ? GROUP BY 1
 				UNION ALL
 				SELECT fk_usuario, 'prorrogas', count(*), sum(prorroga_valor) FROM dipei.prorroga

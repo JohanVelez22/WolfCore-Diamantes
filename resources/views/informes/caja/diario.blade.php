@@ -9,7 +9,7 @@
 		<div class="content-wrapper">
 			<div class="content-heading">
 				<div>
-					Informes y Reportes Detallado <i class="fas fa-file-alt"></i>
+					{{ \App\Support\Interfaz::nueva() ? 'Informe de Caja' : 'Informes y Reportes Detallado' }} <i class="fas fa-file-alt"></i>
 					<small>Movimientos de caja del rango elegido</small>
 				</div>
 			</div>

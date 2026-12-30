@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Acceso;
 use App\Http\Controllers\Controller;
 use App\Services\Acceso\IngresoService;
 use App\Support\CodeIgniter\SesionCi;
+use App\Support\Interfaz;
 use App\Support\IpCliente;
+use App\Support\Mayores;
 use App\Support\Respuestas;
 use Illuminate\Http\Request;
 use stdClass;
@@ -64,6 +66,9 @@ class IngresoController extends Controller
         $this->sesion->regenerar();
         $this->sesion->vaciar();
         $this->cargarSesion($filas[0], $mayor);
+        if (Interfaz::nueva($request)) {
+            app(Mayores::class)->iniciar($mayor); // WCD-UX-040: interruptor «M»
+        }
         $this->adquirirMenu();
 
         return Respuestas::redirigir('dashboard');

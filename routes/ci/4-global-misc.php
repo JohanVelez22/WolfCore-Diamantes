@@ -15,6 +15,8 @@ Route::middleware('ci.sesion')->group(function () {
     Route::match($metodos, 'consultar_subgrupo', [GlobalMiscController::class, 'subgrupos']);
     Route::match($metodos, 'cambiar_negocio', [GlobalMiscController::class, 'cambiarNegocio']);
     Route::match($metodos, 'misc/C_GlobalMisc/cambiarFecha', [GlobalMiscController::class, 'cambiarFecha']);
+    // WCD-UX-040: interruptor «M» de la barra superior (solo Laravel)
+    Route::post('ver_mayores', [GlobalMiscController::class, 'verMayores']);
     Route::middleware('ci.operativo')->group(function () use ($metodos) {
         Route::match($metodos, 'consultarCliente', [GlobalMiscController::class, 'cliente']);
         Route::match($metodos, 'consultarInformacionCompras', [GlobalMiscController::class, 'comprasCliente']);

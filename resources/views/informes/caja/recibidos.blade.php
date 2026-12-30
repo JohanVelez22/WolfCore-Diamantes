@@ -63,7 +63,7 @@
 					@endif
 					<tr>
 						<td></td>
-						<td>{!! pesos($row->compra_compra) !!}</td>
+						<td>{!! html_escape($row->compra_compra) !!}</td>
 						<td>{!! (float) $row->compra_sobre * 100 !!} %</td>
 						<td>{!! html_escape($row->compra_plazo) !!}</td>
 						<td>{!! html_escape($row->compra_fecvenci) !!}</td>

@@ -1,12 +1,6 @@
 {{-- WCD-UX-018: acabados comunes a todas las pantallas del diseño nuevo (solo con la cookie wc_interfaz=nueva): nada cortado,
      encimado ni desalineado con letra de 18 px, y botones con icono y palabra. No cambia datos ni formularios. --}}
 <style nonce="{{ csp_nonce() }}">
-/* ---------- Asistente: siempre en la barra superior, con su nombre cuando cabe ---------- */
-@media (min-width: 1500px) {
-	.wc-nueva .dl-barra-der .wc-ai-boton { width: auto; padding: 0 1rem; font-size: 1rem; }
-	.wc-nueva .dl-barra-der .wc-ai-boton > span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
-}
-
 /* ---------- Encabezado de tarjeta: icono y título juntos, herramientas a la derecha ---------- */
 .wc-nueva .card-header > a.float-right { margin-left: .25rem; }
 .wc-nueva .card-header > :not(a) + a.float-right { margin-left: auto; }

@@ -14,3 +14,9 @@
 		Contrato {{ $contrato->numero }} vence el {{ $contrato->vence }}<br>
 	@endforeach
 @endif
+{{-- WCD-DOC-019 · Cuándo empieza el mes siguiente: el día del contrato se cobra el mes cumplido y desde el otro día empieza uno nuevo --}}
+@foreach ($contratos as $contrato)
+	@isset($contrato->corte)
+		Contrato {{ $contrato->numero }}: si viene el día {{ $contrato->corte }} de un mes, ese mes ya se cobra completo; desde el día siguiente empieza otro.<br>
+	@endisset
+@endforeach
