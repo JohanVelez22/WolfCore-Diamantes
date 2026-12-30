@@ -119,7 +119,8 @@ class ConsultaComprasService
 
     /**
      * M_ConsultaCompras::consultarHistorialAbonosCompleto(): los contratos de origen, la compra y los que nacieron de ella
-     * por abono a capital, sin repetidos, cada uno con sus retiros.
+     * por abono a capital, sin repetidos, cada uno con sus retiros. Los abonos que bajaron el capital del mismo contrato (FIN-007)
+     * van en `abonos_capital`, solo cuando los hay (WCD-FIX-052).
      *
      * @return list<array<string, mixed>>
      */
@@ -134,12 +135,28 @@ class ConsultaComprasService
         $vistos = [];
         foreach ($historial as $item) {
             if (! in_array($item['compra_id'], $vistos)) {
-                $unico[] = $item;
+                $abonos = $this->abonosDelContrato($item['compra_id']);
+                $unico[] = $abonos ? $item + ['abonos_capital' => $abonos] : $item;
                 $vistos[] = $item['compra_id'];
             }
         }
 
         return $unico;
+    }
+
+    /**
+     * Abonos que bajaron el capital del mismo contrato, del primero al último. La tabla solo existe con el SQL de FIN-007.
+     *
+     * @return list<stdClass>
+     */
+    private function abonosDelContrato(mixed $compraId): array
+    {
+        if (ConsultaCi::fila("SELECT to_regclass('dipei.abono_capital') IS NOT NULL AS hay")?->hay !== 't') {
+            return [];
+        }
+
+        return ConsultaCi::filas("SELECT to_char(abono_fecha, 'YYYY-MM-DD') AS fecha, abono_valor AS valor, capital_antes, capital_despues, abono_activo AS activo
+            FROM dipei.abono_capital WHERE fk_compra = ? ORDER BY abono_capital_id", [$compraId]);
     }
 
     /**

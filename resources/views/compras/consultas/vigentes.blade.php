@@ -650,7 +650,22 @@
 								</div>
 								<div class="tab-pane" id="historial" role="tabpanel">
 									<div class="table-responsive dl-desplazable-200">
-										<table class="table table-sm table-hover">
+										<p id="sinAbonosCapital" class="text-center my-4" hidden>Este contrato no tiene abonos a capital.</p>
+										<table class="table table-sm table-hover" id="tablaAbonosCapital" hidden>
+											<thead class="text-center">
+												<tr>
+													<th>N° contrato</th>
+													<th>Fecha del abono</th>
+													<th>Capital antes</th>
+													<th>Valor abono</th>
+													<th>Capital después</th>
+													<th>Estado</th>
+												</tr>
+											</thead>
+											<tbody class='text-center' id="bodyAbonosCapital">
+											</tbody>
+										</table>
+										<table class="table table-sm table-hover" id="tablaHistorialAbono" hidden>
 											<thead class="text-center">
 												<tr>
 													<th width="25%">
@@ -660,13 +675,8 @@
 														Valor Contrato <i class="fa fa-money-bill-alt"></i>
 													</th>
 													<th width="25%">
-														<span data-toggle="tooltip"
-															title="Este valor representa el abono realizado al contrato ANTERIOR">
-															<button type="button" class="btn btn-sm btn-info rounded-circle" aria-label="Este valor representa el abono realizado al contrato anterior">
-																<i class="fa fa-info" aria-hidden="true"></i>
-															</button>
-														</span>
 														Valor Abono <i class="fa fa-money-bill-alt"></i>
+														<span data-toggle="tooltip" tabindex="0" role="img" aria-label="Este valor representa el abono realizado al contrato anterior" title="Este valor representa el abono realizado al contrato ANTERIOR"><i class="fa fa-info-circle" aria-hidden="true"></i></span>
 													</th>
 													<th width="25%">
 														Fecha Retiro <i class="fa fa-calendar-plus"></i>
