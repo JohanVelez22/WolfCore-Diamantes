@@ -276,6 +276,9 @@ const ver = (t, ok, d = '') => {
         `select string_agg(deco_conse||':'||trim(deco_descrip)||'='||deco_valor::int||'/'||coalesce(deco_peso::text,''),',' order by deco_conse) from dipei.deco where fk_compra=${cid} and deco_estado`,
     );
     ver('artículos en inventario', /^1:ANILLO=100000\/5[.0]*,2:CADENA=320000\/7[.0]*,3:RELOJ=80000\/3[.0]*$/.test(r), r);
+    // Las consultas se piden desde una página ya quieta: tras guardar todavía puede estar navegando
+    await p.waitForURL(/print=contrato/, { waitUntil: 'load' });
+    await p.waitForLoadState('networkidle');
     const pide = (ruta, datos) =>
         p.evaluate(
             ({ u, d }) =>

@@ -54,7 +54,7 @@ const comoTexto = (n) => String(n).replace('.', ',');
     const liquida = (c, n) => +sql(`select round(valor_mes*${n}) from dipei.fn_compra_liquidacion(${c.id}, current_date)`);
     const vence = (c, n) => sql(`select to_char(dipei.fn_vencimiento_mover(compra_fechaco, compra_fecvenci, ${n}),'DD/MM/YYYY') from dipei.compra where compra_id=${c.id}`);
     const quieto = () => p.waitForFunction(() => !window.jQuery.active, null, { timeout: 15000 });
-    const aviso = async () => (await p.innerText('.swal-overlay--show-modal').catch(() => '')).replace(/\s+/g, ' ');
+    const aviso = async () => (await p.innerText('.swal-overlay--show-modal', { timeout: 1000 }).catch(() => '')).replace(/\s+/g, ' ');
     const cerrar = async () => {
         for (const b of await p.$$('.swal-overlay--show-modal .swal-button').catch(async () => (await p.waitForLoadState('load'), p.$$('.swal-overlay--show-modal .swal-button')))) await b.click().catch(() => {});
         await p.waitForTimeout(300);
