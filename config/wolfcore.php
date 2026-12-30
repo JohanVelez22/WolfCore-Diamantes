@@ -20,6 +20,8 @@ return [
     // la fecha de modificación del archivo, igual que CodeIgniter. Vacía: los enlaces salen sin ?v=.
     // WCD-UI-002: permite activar la vista previa del diseño nuevo (cookie wc_interfaz=nueva por navegador)
     'interfaz_nueva' => (bool) env('WOLFCORE_INTERFAZ_NUEVA', true),
+    // WCD-UX-035: diseño con el que abre un navegador que todavía no ha elegido: 'nueva' en la demostración; vacío, el de siempre
+    'interfaz_inicial' => (string) env('WOLFCORE_INTERFAZ_INICIAL', ''),
     // WCD-UX-006/007: fondo del inicio de sesión con el diseño nuevo: 'b' diamantes facetados (elegido por el dueño
     // el 23-dic), 'a' degradado petróleo u 'original'
     'fondo_login' => env('WOLFCORE_FONDO_LOGIN', 'b'),

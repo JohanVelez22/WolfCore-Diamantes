@@ -41,10 +41,12 @@ body.wc-nueva .rm-boton > i { font-size: .95em; line-height: 1; }
 	body.wc-nueva :is(.rn-boton, .cf-boton)[type=submit], body.wc-nueva .wc-pre-abrir { flex: 1 1 100%; width: 100%; }
 	body.wc-nueva .dl-barra .dl-cinta { padding-right: 12px; }
 }
+/* Celular bajito: la barra va al final, como la de los demás formularios, y no tapa la lista */
+@media (max-width: 767.98px) and (max-height: 600px) { body.wc-nueva .rm-barra { position: static; } }
 /* Lista del remate: el tiempo sin pagar en dos renglones y los dos botones del mismo ancho */
 @media (min-width: 1360px) {
-	html:not([data-wc-letra="extragrande"]) body.wc-nueva #rmFilas td[data-t="Sin pagar"] { min-width: 10.4rem; }
-	html:not([data-wc-letra="extragrande"]) body.wc-nueva #rmFilas td[data-t="Sin pagar"] small { font-size: .94rem; }
+	html:not([data-wc-letra*="grande"]) body.wc-nueva #rmFilas td[data-t="Sin pagar"] { min-width: 10.4rem; }
+	html:not([data-wc-letra*="grande"]) body.wc-nueva #rmFilas td[data-t="Sin pagar"] small { font-size: .94rem; }
 }
 @media (min-width: 1280px) {
 	html:not([data-wc-letra="extragrande"]) body.wc-nueva #rmFilas .rm-acciones { flex-direction: column; align-items: stretch; }
@@ -65,14 +67,14 @@ body.wc-nueva .rm-marca { display: flex; align-items: center; gap: 10px; min-hei
 }
 
 /* Buscar contrato en el mismo renglón que el campo, también en pantallas de 1366 px */
-@media (min-width: 992px) { body.wc-nueva :is(.rn-buscar, .cf-buscar) { flex-wrap: nowrap; } body.wc-nueva :is(.rn-buscar input, .cf-buscar input[type="search"]) { flex: 1 1 12rem; min-width: 0; } body.wc-nueva :is(.rn-buscar, .cf-buscar) select.form-control { flex: 0 1 19rem; } body.wc-nueva :is(.rn-boton, .cf-boton)[type=submit] { flex: none; } }
+@media (min-width: 1200px) { body.wc-nueva :is(.rn-buscar, .cf-buscar) { flex-wrap: nowrap; } body.wc-nueva :is(.rn-buscar input, .cf-buscar input[type="search"]) { flex: 1 1 12rem; min-width: 0; } body.wc-nueva :is(.rn-buscar, .cf-buscar) select.form-control { flex: 0 0 auto; } body.wc-nueva :is(.rn-boton, .cf-boton)[type=submit] { flex: none; } }
 
 body.wc-nueva .cf-cifras { gap: 12px 16px; } body.wc-nueva .cf-cifras dd { font-size: 1.25rem; } body.wc-nueva :is(.cf-remate, .rn-remate) { border-radius: 16px; line-height: 1.3; }
 
 /* Fila convertida en ficha: sus botones no llevan el fondo de la columna fija de las tablas */
 html:not([data-wc-letra="extragrande"]) body.wc-nueva .table-responsive .ac-tabla > tbody > tr > td.ac-acciones:last-child { position: static; background: transparent; box-shadow: none; }
 @media (max-width: 1339.98px) { html body.wc-nueva .table-responsive .ac-tabla > tbody > tr > td.ac-acciones:last-child:last-child { position: static; background: transparent; box-shadow: none; } }
-@media (min-width: 1340px) and (max-width: 1599.98px) { body.wc-nueva .ac-tabla :is(td, th) { padding-left: .5rem !important; padding-right: .5rem !important; } }
+@media (min-width: 1340px) and (max-width: 1599.98px) { body.wc-nueva .ac-tabla :is(td, th) { padding-left: .5rem !important; padding-right: .5rem !important; } html[data-wc-letra="grande"] body.wc-nueva .ac-tabla :is(td, th) { padding-left: .25rem !important; padding-right: .25rem !important; } }
 /* Dinero entre sucursales: icono arriba y valor abajo, a la misma altura en las cuatro fichas */
 @media (min-width: 768px) { body.wc-nueva .ds-menu a > span { display: flex; flex-direction: column; justify-content: center; } }
 
@@ -85,6 +87,9 @@ body.wc-nueva .dl-barra .dl-buscar .dl-kbd { display: inline-flex !important; al
 
 /* Tercer nivel del menú: las palabras largas (Aplazamientos, Configuración) caben enteras aunque la barra de desplazamiento ocupe ancho, como en Windows */
 body.wc-nueva .sidebar-subnav .sidebar-subnav { margin-left: 0; } body.wc-nueva .sidebar-subnav .sidebar-subnav > li > a { padding-right: 4px; letter-spacing: 0; }
+
+/* «Volver y corregir» se lee igual en claro y en oscuro */
+body.wc-nueva .wc-confirmar footer .btn-outline-secondary { background: var(--dl-superficie-solida, #fff); color: var(--dl-texto) !important; }
 
 /* El foco del teclado, igual en todas partes: azul en claro y amarillo en oscuro */
 html.wc-ui:not([data-tema="oscuro"]) body.wc-nueva :focus-visible { outline-color: #175cd3 !important; }

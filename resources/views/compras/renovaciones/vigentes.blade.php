@@ -564,7 +564,7 @@
 														<strong class="float-right">
 															Nº Factura: <em class="fa fa-sort-numeric-down"></em>
 															<span class="font-italic">
-																{!! html_escape($numero_factura) !!}
+																{!! \App\Support\Interfaz::nueva() ? 'se asigna al guardar' : html_escape($numero_factura) !!}
 															</span>
 														</strong>
 													@php else: @endphp
