@@ -88,6 +88,9 @@ body.wc-nueva .dl-barra .dl-buscar .dl-kbd { display: inline-flex !important; al
 /* Tercer nivel del menú: las palabras largas (Aplazamientos, Configuración) caben enteras aunque la barra de desplazamiento ocupe ancho, como en Windows */
 body.wc-nueva .sidebar-subnav .sidebar-subnav { margin-left: 0; } body.wc-nueva .sidebar-subnav .sidebar-subnav > li > a { padding-right: 4px; letter-spacing: 0; }
 
+/* El cuerpo gris de las fichas heredadas dibujaba una mancha clara arriba */
+body.wc-nueva .card-body.bg-secondary { background-image: none !important; }
+
 /* «Volver y corregir» se lee igual en claro y en oscuro */
 body.wc-nueva .wc-confirmar footer .btn-outline-secondary { background: var(--dl-superficie-solida, #fff); color: var(--dl-texto) !important; }
 
