@@ -105,8 +105,8 @@ body.wc-nueva .table-responsive > .table:has(> tbody > tr > td:last-child > :is(
 /* La ficha plegable mide su alto antes de que llegue la tabla y la dejaba cortada */
 body.wc-nueva .card-wrapper.collapse.show { max-height: none !important; overflow: visible !important; }
 
-/* La tabla del artículo aparece solo al buscarlo: mientras tanto no deja un hueco entre los campos */
-body.wc-nueva .content-wrapper .card-body > .row.mb-4:has(> div > .table-responsive > table > tbody):not(:has(tbody tr)) { display: none; }
+/* La tabla del artículo aparece solo al buscarlo: mientras tanto no deja un hueco entre los campos. Nunca se oculta un bloque con botones o campos: al quitar el último artículo del contrato debe seguir «Agregar» */
+body.wc-nueva .content-wrapper .card-body > .row.mb-4:has(> div > .table-responsive > table > tbody):not(:has(tbody tr)):not(:has(button, input:not([type=hidden]), select, textarea, a.btn)) { display: none; }
 body.wc-nueva .content-wrapper :is(.content-heading, .content-heading > .text-justify, h1, h2, h3) { text-align: left !important; }
 @media (max-width: 767.98px) {
 	body.wc-nueva .wc-tabla-barra .dt-buttons.btn-group { grid-template-columns: repeat(2, minmax(0, 1fr)); }
