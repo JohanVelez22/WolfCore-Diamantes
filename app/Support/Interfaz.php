@@ -17,8 +17,8 @@ class Interfaz
 
     public const VALOR_NUEVA = 'nueva';
 
-    /** Lo que guarda quien vuelve al diseño de siempre donde el nuevo es el inicial (WOLFCORE_INTERFAZ_INICIAL=nueva) */
-    public const VALOR_ANTERIOR = 'anterior';
+    /** Diseño de siempre pedido a propósito donde el nuevo es el inicial: dura hasta cerrar el navegador (WCD-FIX-051) */
+    public const VALOR_POR_AHORA = 'actual';
 
     /** Duración de la preferencia en el navegador (segundos) */
     public const DURACION = 31536000;
@@ -61,7 +61,7 @@ class Interfaz
     public const MAXIMO_GERENCIA = 2;
 
     /**
-     * ¿El usuario activó el diseño nuevo en este navegador?
+     * ¿El usuario activó el diseño nuevo en este navegador? Donde el nuevo es el inicial, vale salvo que pida el otro (WCD-FIX-051).
      */
     public static function nueva(?Request $request = null): bool
     {
@@ -69,8 +69,18 @@ class Interfaz
             return false;
         }
         $request ??= request();
+        $elegida = $request->cookies->get(self::COOKIE);
 
-        return ($request->cookies->get(self::COOKIE) ?: config('wolfcore.interfaz_inicial')) === self::VALOR_NUEVA;
+        return self::inicial() ? $elegida !== self::VALOR_POR_AHORA : $elegida === self::VALOR_NUEVA;
+    }
+
+    /**
+     * WOLFCORE_INTERFAZ_INICIAL=nueva (demostración): el programa abre siempre con el diseño nuevo. Las pantallas no ofrecen volver,
+     * porque la elección quedaba guardada un año; con /interfaz_actual se ve el de siempre hasta cerrar el navegador.
+     */
+    public static function inicial(): bool
+    {
+        return config('wolfcore.interfaz_inicial') === self::VALOR_NUEVA;
     }
 
     /**

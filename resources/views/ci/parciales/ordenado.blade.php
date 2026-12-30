@@ -47,6 +47,21 @@ body.wc-nueva .dataTables_wrapper table.dataTable { margin-top: 0 !important; ma
 	body.wc-nueva .wc-tabla-pie { justify-content: center; text-align: center; } body.wc-nueva .wc-tabla-pie .dataTables_paginate { margin: 0 auto; } body.wc-nueva .wc-tabla-pie .dataTables_paginate .pagination { justify-content: center; }
 }
 
+/* ---------- Tablas de los informes: totales, grupos por fecha, sin datos y pie (WCD-UX-037) ---------- */
+body.wc-nueva .wc-informe caption { display: none !important; }
+body.wc-nueva .wc-informe :is(thead th, td.wc-cifra) { white-space: nowrap !important; }
+body.wc-nueva .wc-informe td.wc-corto { white-space: nowrap; }
+body.wc-nueva .wc-informe :is(th, td).wc-cifra { text-align: right !important; font-variant-numeric: tabular-nums; }
+body.wc-nueva .wc-informe :is(th, td):not(.wc-cifra) { text-align: left !important; }
+body.wc-nueva .wc-informe td.wc-largo { min-width: 13rem; }
+body.wc-nueva .wc-informe tbody tr.wc-resumen > td { background: color-mix(in srgb, var(--dl-primary) 6%, var(--dl-superficie-solida)) !important; border-left-color: transparent !important; border-right-color: transparent !important; font-weight: 700; white-space: nowrap; }
+body.wc-nueva .wc-informe tbody tr:not(.wc-resumen) + tr.wc-resumen > td { border-top: 2px solid var(--dl-borde-campo, var(--dl-borde)) !important; }
+body.wc-nueva .wc-informe tbody tr.wc-grupo > td { background: color-mix(in srgb, var(--dl-primary) 3%, var(--dl-superficie-solida)) !important; border-left-color: transparent !important; border-right-color: transparent !important; color: var(--dl-titulo); font-weight: 700; }
+body.wc-nueva .wc-informe tbody tr.wc-oculta { display: none; }
+body.wc-nueva .wc-vacio { padding: 34px 20px; border: 1px solid var(--dl-borde); border-top: 0; border-radius: 0 0 12px 12px; color: var(--dl-texto-suave); text-align: center; }
+body.wc-nueva .wc-vacio strong { display: block; margin-bottom: 4px; color: var(--dl-texto); font-size: 1.1rem; }
+body.wc-nueva .wc-una-pagina .dataTables_paginate { display: none; }
+
 /* ---------- 3. Formularios: etiqueta junto a su campo y filas parejas ---------- */
 body.wc-nueva .content-wrapper .dl-campos.dl-campos { row-gap: 6px; margin-bottom: 20px !important; }
 body.wc-nueva .content-wrapper .dl-campos.dl-campos > label.col-form-label { margin: 0 !important; }
@@ -228,6 +243,84 @@ body.wc-nueva #abonoDetalle > .row { gap: 4px 28px; margin: 0; } body.wc-nueva #
 		document.querySelectorAll('.wc-tabla-barra .dt-buttons .wc-nombre').forEach(function (s) { s.textContent = s.textContent.replace(/^\s*Exportar a\s+/i, ' '); });
 		document.querySelectorAll('.wc-tabla-barra .buttons-page-length').forEach(function (b) { var s = b.querySelector('span') || b; if (/^\s*\d+\s*$/.test(s.textContent)) { s.textContent = s.textContent.trim() + ' filas'; } });
 	}
+	/** Informes: las filas de total no son registros. Se marcan, no se cuentan, y sin registros se dice en vez de dejar la tabla en blanco. */
+	var RESUMEN = /^((total(es)?|registros|movimientos|recibidos|migrados)( (d[ií]a|registros|movimientos|recibidos))?\s*:|totales$|sub ?total\s*:|art[ií]culos\s*:|saldo final\s*:|promedio[^:]*:)/i;
+	var CIFRAS = /^(valor( .*)?|utilidad|ingresos?|egresos?|total|sobrecosto|pr[oó]rrogas|por banco|por cobrar|pagado|debe|retiro|peso.*|costo|meses (pag|debe).*)$/i;
+	/** Los PDF salen con el mismo orden de la pantalla: encabezado centrado, tabla al ancho de la hoja, cifras a la derecha y totales resaltados. */
+	function hoja(doc) {
+		var m = document.querySelector('.wc-membrete'), t = (doc.content || []).filter(function (x) { return x && x.table; })[0]; if (!m || !t) { return doc; }
+		var lee = function (q) { return [].map.call(m.querySelectorAll(q), function (e) { return e.textContent.replace(/\s+/g, ' ').trim(); }).filter(Boolean); };
+		var filas = t.table.body, cabeza = filas[0].map(function (c) { return String(c.text || '').trim(); }), cifra = cabeza.map(function (c) { return CIFRAS.test(c); }), ancho = cabeza.length > 8, tipo = [];
+		var hay = /descripci/i.test(cabeza.join()), larga = cabeza.map(function (c) { return (hay ? /descripci|nombre/i : /nombre|negocio|avaluador|tipo/i).test(c); });
+		t.table.widths = cabeza.map(function (c, i) { return larga[i] || larga.indexOf(true) < 0 ? '*' : 'auto'; });
+		filas.forEach(function (f, i) {
+			var con = f.filter(function (c) { return String(c.text || '').trim(); }), uno = con[0] ? String(con[0].text).trim() : '';
+			tipo[i] = !i ? 'cabeza' : (!con.length || RESUMEN.test(uno) ? 'resumen' : (con.length === 1 && con[0] === f[0] && f.length > 2 ? 'grupo' : ''));
+			f.forEach(function (c, j) {
+				if (typeof c.text === 'string') { c.text = c.text.replace(/\s+/g, ' ').trim(); }
+				delete c.style; c.alignment = cifra[j] ? 'right' : 'left'; c.bold = !!tipo[i]; c.fontSize = i ? 8 : 7.5; c.color = i ? '#1c2733' : '#ffffff'; c.noWrap = cifra[j] || String(c.text || '').length < 13;
+				c.fillColor = tipo[i] === 'cabeza' ? '#0b2f52' : (tipo[i] === 'resumen' ? '#e6edf4' : (tipo[i] === 'grupo' ? '#f4f7fa' : null));
+			});
+		});
+		var lleno = tipo.some(function (x) { return !x; });
+		t.table.body = filas.filter(function (f, i) { return !i || (lleno && !f.every(function (c) { return !c.text; }) && !(tipo[i] === 'resumen' && /^registros:?\s*\d*$/i.test(f.map(function (c) { return c.text; }).join('')))); });
+		t.table.headerRows = 1; t.margin = [0, 12, 0, 0];
+		t.layout = { hLineWidth: function () { return 0.5; }, vLineWidth: function () { return 0; }, hLineColor: function () { return '#c9d3dd'; }, paddingLeft: function () { return 5; }, paddingRight: function () { return 5; }, paddingTop: function () { return 4; }, paddingBottom: function () { return 4; } };
+		var linea = ancho ? 732 : 552, lista = lee('.wc-m-lista > *'), titulo = lee('.wc-m-titulo'), centro = function (texto, tam, negrita, arriba) { return { text: texto, fontSize: tam, bold: !!negrita, alignment: 'center', color: '#1c2733', margin: [0, arriba || 0, 0, 0] }; };
+		doc.pageSize = 'LETTER'; doc.pageOrientation = ancho ? 'landscape' : 'portrait'; doc.pageMargins = [30, 30, 30, 40];
+		doc.content = [centro(lee('.wc-m-dueno').join(''), 9), centro(lee('.wc-m-nombre').join(''), 15, true, 2), centro(lista.length ? lista.join(', ') : lee('.wc-m-datos > *').join('     '), lista.length ? 7 : 9, false, 3),
+			{ canvas: [{ type: 'line', x1: 0, y1: 0, x2: linea, y2: 0, lineWidth: 0.7, lineColor: '#c9d3dd' }], margin: [0, 8, 0, 8] }, centro(titulo.join(' '), 11, true), centro(lee('.wc-m-pie').join('     ').replace(/ ?(Fecha:)/, '     $1'), 9, false, 3), t].concat(lleno ? [] : [centro('No hay registros para mostrar', 10, true, 18)]);
+		doc.footer = function (n, de) { return { columns: [{ text: 'WolfCore Diamantes' }, { text: 'Página ' + n + ' de ' + de, alignment: 'right' }], margin: [30, 12, 30, 0], fontSize: 8, color: '#5b6875' }; };
+		return doc;
+	}
+	function informes() {
+		if (window.pdfMake && !pdfMake.wcHoja) { var crear = pdfMake.createPdf; pdfMake.wcHoja = true; pdfMake.createPdf = function (doc) { arguments[0] = hoja(doc); return crear.apply(pdfMake, arguments); }; }
+		if (!window.jQuery || !jQuery.fn.dataTable) { return; }
+		document.querySelectorAll('.content-wrapper .card:has(> .wc-membrete) .dataTables_wrapper.wc-ordenada:not(.wc-informe)').forEach(function (w) {
+			var t = [].slice.call(w.querySelectorAll('table.dataTable')).filter(function (x) { return x.id && jQuery.fn.dataTable.isDataTable(x); })[0]; if (!t) { return; }
+			var api = jQuery(t).DataTable(), filas = api.rows().nodes().toArray(), titulo = document.querySelector('.wc-m-titulo'), registros = 0, columnas = api.columns().count();
+			w.classList.add('wc-informe'); [].forEach.call(w.querySelectorAll('.table-borderless'), function (x) { x.classList.replace('table-borderless', 'table-bordered'); }); if (titulo) { t.setAttribute('aria-label', titulo.textContent.trim()); }
+			filas.forEach(function (r) {
+				var c = [].slice.call(r.cells), con = c.filter(function (x) { return x.textContent.trim(); }), uno = con[0] ? con[0].textContent.trim() : '';
+				c.forEach(function (x) { if (/^\s*\$\d/.test(x.textContent) && !x.firstElementChild) { x.textContent = x.textContent.trim().replace('$', '$ '); } });
+				if (r.matches('.footer, .dl-fila-total') || !con.length || RESUMEN.test(uno)) {
+					r.classList.add('wc-resumen'); c.forEach(function (x) { [].forEach.call(x.querySelectorAll('br'), function (b) { b.replaceWith(' / '); x.textContent = x.textContent.replace(/\s+/g, ' ').trim(); }); });
+					c.slice(columnas).forEach(function (x) { if (!x.textContent.trim()) { x.remove(); } });
+					if (con.length === 2 && columnas > 9 && c.indexOf(con[1]) === columnas - 1 && /^total:$/i.test(uno)) { c[c.indexOf(con[0]) + 1].textContent = con[1].textContent.trim(); con[1].textContent = ''; }
+					if (!con.length || (con.length === 1 && /^registros:?\s*\d*$/i.test(uno))) { r.classList.add('wc-oculta'); } return;
+				}
+				if (con.length === 1 && c.length > 2 && con[0] === c[0]) { r.classList.add('wc-grupo'); } else { registros++; }
+				c.forEach(function (x) {
+					var s = x.textContent.trim(); if (!x.firstElementChild && /^\d{4}-\d\d-\d\d$/.test(s)) { x.textContent = s.split('-').reverse().join('/'); }
+					if (s && s.length < 15) { x.classList.add('wc-corto'); } else if (s.length > 28) { x.classList.add('wc-largo'); }
+				});
+			});
+			api.columns().every(function (i) {
+				var h = jQuery(this.header()); if (!CIFRAS.test(h.text().trim())) { return; }
+				h.addClass('wc-cifra'); this.nodes().to$().addClass('wc-cifra');
+			});
+			if (!api.settings()[0].oFeatures.bSort) { api.rows().invalidate('dom'); }
+			var imprime = api.button && api.button('.buttons-print');
+			if (imprime && imprime.length && window.pdfMake) {
+				imprime.action(function () {
+					var d = api.buttons.exportData({ columns: ':visible' }), celda = function (x) { return { text: x == null ? '' : String(x) }; };
+					pdfMake.createPdf({ content: [{ table: { headerRows: 1, body: [d.header.map(celda)].concat(d.body.map(function (f) { return f.map(celda); })) } }] }).print();
+				});
+			}
+			if (!registros) {
+				filas.forEach(function (r) { r.classList.add('wc-oculta'); });
+				var vacio = caja('wc-vacio'), fuerte = document.createElement('strong'), pie = w.querySelector('.wc-tabla-pie');
+				fuerte.textContent = 'No hay registros para mostrar'; vacio.appendChild(fuerte); vacio.appendChild(document.createTextNode('Con «Atrás» puede elegir otras fechas u otras opciones.')); w.insertBefore(vacio, pie);
+			}
+			var cuenta = function () {
+				var es = function (r) { return !/wc-(resumen|grupo)/.test(r.className); }, info = w.querySelector('.dataTables_info'), p = api.page.info(); if (!info) { return; }
+				var todas = api.rows({ search: 'applied' }).nodes().toArray(), n = todas.filter(es).length, desde = todas.slice(0, p.start).filter(es).length, aqui = todas.slice(p.start, p.end).filter(es).length;
+				w.classList.toggle('wc-una-pagina', p.pages < 2);
+				info.textContent = !registros ? '' : (p.pages > 1 ? 'Del ' + (desde + 1) + ' al ' + (desde + aqui) + ' de ' : '') + n + (n === 1 ? ' registro' : ' registros') + (n < registros ? ' con esa búsqueda, de ' + registros + ' en total' : '');
+			};
+			jQuery(t).on('draw.dt', function () { setTimeout(cuenta, 0); }); api.columns.adjust().draw(false); cuenta();
+		});
+	}
 	/** Fuera de las tablas, las fechas se leen día/mes/año y el signo va antes del peso. */
 	function textos() {
 		var raiz = document.querySelector('.content-wrapper'); if (!raiz) { return; }
@@ -237,10 +330,10 @@ body.wc-nueva #abonoDetalle > .row { gap: 4px 28px; margin: 0; } body.wc-nueva #
 		[].slice.call(raiz.querySelectorAll('td'), 0, 3000).forEach(function (c) { if (!c.firstElementChild && /^\s*\d{4}-\d\d-\d\d\s*$/.test(c.textContent)) { c.style.whiteSpace = 'nowrap'; } });
 		lista.forEach(function (t) { t.nodeValue = t.nodeValue.replace(/(^|[^\d-])(\d{4})-(\d\d)-(\d\d)(?![\d-])/g, '$1$4/$3/$2').replace(/\$\s*-(?=\d)/g, '-$ '); });
 	}
-	function repasar() { membretes(); lineas(); tablas(); textos(); }
+	function repasar() { membretes(); lineas(); tablas(); informes(); textos(); }
 	document.addEventListener('DOMContentLoaded', function () {
 		repasar();
-		if (window.jQuery) { jQuery(document).on('init.dt', function () { setTimeout(tablas, 0); setTimeout(tablas, 60); }).on('draw.dt ajaxComplete', function () { setTimeout(function () { tablas(); textos(); }, 0); }); }
+		if (window.jQuery) { jQuery(document).on('init.dt', function () { setTimeout(tablas, 0); setTimeout(function () { tablas(); informes(); }, 60); }).on('draw.dt ajaxComplete', function () { setTimeout(function () { tablas(); textos(); }, 0); }); }
 		window.addEventListener('load', function () { repasar(); setTimeout(repasar, 400); });
 	});
 })();
