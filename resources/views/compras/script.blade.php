@@ -5,7 +5,7 @@
 	//Verificar Numero de compra
 	function consultarNumeroCompra(numeroCompra) {
 		var tipoCompra = $("#tipo_compra").val();
-		if (numeroCompra.length >= 3) {
+		if (numeroCompra.length > 0) {
 			var consulta = $.ajax({
 				type: 'POST',
 				url: base_url('misc/C_GlobalMisc/consultarNumeroCompra'),
