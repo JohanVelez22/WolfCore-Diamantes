@@ -17,6 +17,9 @@ class Interfaz
 
     public const VALOR_NUEVA = 'nueva';
 
+    /** Lo que guarda quien vuelve al diseño de siempre donde el nuevo es el inicial (WOLFCORE_INTERFAZ_INICIAL=nueva) */
+    public const VALOR_ANTERIOR = 'anterior';
+
     /** Duración de la preferencia en el navegador (segundos) */
     public const DURACION = 31536000;
 
@@ -67,7 +70,7 @@ class Interfaz
         }
         $request ??= request();
 
-        return $request->cookies->get(self::COOKIE) === self::VALOR_NUEVA;
+        return ($request->cookies->get(self::COOKIE) ?: config('wolfcore.interfaz_inicial')) === self::VALOR_NUEVA;
     }
 
     /**

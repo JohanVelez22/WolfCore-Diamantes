@@ -21,7 +21,9 @@ class InterfazController extends Controller
 
     public function desactivar(): RedirectResponse
     {
-        return $this->volverAlTablero('', 1);
+        return config('wolfcore.interfaz_inicial') === Interfaz::VALOR_NUEVA
+            ? $this->volverAlTablero(Interfaz::VALOR_ANTERIOR, time() + Interfaz::DURACION)
+            : $this->volverAlTablero('', 1);
     }
 
     private function volverAlTablero(string $valor, int $expira): RedirectResponse

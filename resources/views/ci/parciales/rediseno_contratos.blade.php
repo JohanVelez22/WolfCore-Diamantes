@@ -682,6 +682,9 @@ html[data-wc-letra="extragrande"] body.wc-nueva .aside-container li > a > span {
 			enlaces.push(['Imprimir el comprobante', 'abono_capital_tiquete?id=' + q.get('abonoCapital')]);
 		}
 		if (!titulo) { return; }
+		// Al cambiar de sucursal la página se recarga con la misma dirección: el aviso de la otra sucursal ya no aplica
+		var sede = (document.querySelector('.dl-negocio-texto') || {}).textContent || '';
+		try { var vista = 'wcGuardado' + location.search, antes = sessionStorage.getItem(vista); if (antes !== null && antes !== sede) { return; } sessionStorage.setItem(vista, sede); } catch (x) { /* sin almacenamiento */ }
 		var destino = document.querySelector('.content-heading'); if (!destino) { return; }
 		var aviso = document.createElement('div'); aviso.className = 'alert alert-success wc-aviso-guardado'; aviso.setAttribute('role', 'status');
 		aviso.innerHTML = '<strong><i class="fa fa-circle-check" aria-hidden="true"></i> </strong> <span>Si la impresión no se abrió sola, use: </span>';

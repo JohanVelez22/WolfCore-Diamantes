@@ -11,7 +11,7 @@
 	$cuenta = array_count_values(array_map(fn ($f) => isset($grupos[$f->cuando]) ? $f->cuando : 'luego', $filas));
 @endphp
 <section class="section-container"><div class="content-wrapper dl-tablero"><div class="container-fluid rm">
-	<div class="rm-titulo"><h1>{{ $tittle }}</h1><a class="btn rm-boton rm-suave" href="{{ base_url('centro_remates') }}">Ir al remate</a></div>
+	<div class="rm-titulo"><div><h1>{{ $tittle }} <i class="fa {{ $promesas ? 'fa-handshake' : 'fa-calendar-check' }}" aria-hidden="true"></i></h1><p class="rm-guia">{{ $promesas ? 'Clientes que se comprometieron a pagar y la fecha que dieron' : 'Contratos que no entran al remate por ahora, con su motivo y su fecha' }}</p></div><a class="btn rm-boton rm-suave" href="{{ base_url('centro_remates') }}"><i class="fa fa-gavel" aria-hidden="true"></i> Ir al remate</a></div>
 	<div class="rm-tarjetas" role="group" aria-label="Filtrar">
 		@foreach ($grupos as $clave => [$nombre, $color])
 			<button type="button" class="rm-tarjeta rm-c-{{ $color }}" data-ver="{{ $clave }}" aria-pressed="false"><span>{{ $nombre }}</span><b>{{ $cuenta[$clave] ?? 0 }}</b></button>

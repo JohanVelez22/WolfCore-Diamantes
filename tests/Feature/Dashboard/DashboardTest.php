@@ -301,6 +301,18 @@ class DashboardTest extends TestCase
         $this->assertStringContainsString('wc_interfaz=deleted', (string) $this->cookieDe($quitar, 'wc_interfaz'));
     }
 
+    public function test_diseno_inicial_nuevo_vale_hasta_que_la_persona_elige_el_de_siempre(): void
+    {
+        config(['wolfcore.interfaz_inicial' => 'nueva']);
+
+        $this->conSesion([58])->get('/dashboard')->assertOk()->assertSee('wc-tablero', false);
+
+        $quitar = $this->conSesion([])->get('/interfaz_actual')->assertRedirect('http://wolfcore.test/dashboard');
+        $this->assertMatchesRegularExpression('/^wc_interfaz=anterior; expires=/', (string) $this->cookieDe($quitar, 'wc_interfaz'));
+
+        $this->conSesion([58], ['wc_interfaz' => 'anterior'])->get('/dashboard')->assertOk()->assertDontSee('wc-tablero', false);
+    }
+
     public function test_vista_previa_sin_sesion_no_pone_la_cookie(): void
     {
         $respuesta = $this->get('/interfaz_nueva');

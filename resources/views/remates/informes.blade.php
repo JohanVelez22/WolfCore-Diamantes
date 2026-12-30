@@ -5,7 +5,7 @@
 @include('remates.estilos')
 @php $enlace = fn ($formato) => base_url('remates_informes?'.http_build_query(['formato' => $formato, 'desde' => $desde, 'hasta' => $hasta, 'sedes' => $todas ? 'todas' : ''])); @endphp
 <section class="section-container"><div class="content-wrapper dl-tablero"><div class="container-fluid rm">
-	<div class="rm-titulo"><h1>Informes y actas</h1><div class="rm-acciones"><a class="btn btn-primary rm-boton" target="_blank" rel="noopener" href="{{ $enlace('pdf') }}">PDF</a><a class="btn rm-boton rm-suave" href="{{ $enlace('excel') }}">Excel</a></div></div>
+	<div class="rm-titulo"><div><h1>Informes y actas <i class="fa fa-chart-column" aria-hidden="true"></i></h1><p class="rm-guia">Resultados de los remates entre dos fechas</p></div><div class="rm-acciones"><a class="btn btn-primary rm-boton" target="_blank" rel="noopener" href="{{ $enlace('pdf') }}"><i class="fa fa-file-pdf" aria-hidden="true"></i> PDF</a><a class="btn rm-boton rm-suave" href="{{ $enlace('excel') }}"><i class="fa fa-file-excel" aria-hidden="true"></i> Excel</a></div></div>
 	@include('remates.rango', ['ruta' => 'remates_informes', 'sedes' => $puedeSedes ? $todas : null])
 	<p><strong>{{ $titulo }}</strong></p>
 	<div class="rm-graficas">
@@ -23,6 +23,6 @@
 		@endforeach
 	</div>
 	<h2 class="h4 mt-4">Actas de esta sucursal</h2>
-	@forelse ($actas as $l)<a class="btn rm-boton rm-suave mb-2" href="{{ base_url('remates_acta?id='.$l->acta_id) }}">Acta {{ $l->numero }} del {{ date('d/m/Y', strtotime($l->fecha)) }}</a>@empty<p>Todavía no hay actas.</p>@endforelse
+	@forelse ($actas as $l)<a class="btn rm-boton rm-suave mb-2" href="{{ base_url('remates_acta?id='.$l->acta_id) }}"><i class="fa fa-file-lines" aria-hidden="true"></i> Acta {{ $l->numero }} del {{ date('d/m/Y', strtotime($l->fecha)) }}</a>@empty<p>Todavía no hay actas.</p>@endforelse
 </div></div></section>
 @endsection

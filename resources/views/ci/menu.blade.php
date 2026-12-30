@@ -45,6 +45,7 @@
 	$negocioCerrado = \App\Support\Vista::negocioSoloConsulta();
 	// WCD-UI-002: diseño nuevo (vista previa por navegador). Sin la cookie el HTML es el de CodeIgniter.
 	$interfazNueva = \App\Support\Interfaz::nueva();
+	$fechaVisible = $interfazNueva && strtotime((string) $fechaUsuario) ? date('d/m/Y', strtotime((string) $fechaUsuario)) : $fechaUsuario;
 	$frecuentes = $interfazNueva ? \App\Support\Interfaz::accesosFrecuentes($sesion) : array();
 	// Migas de pan (solo instancias con funciones.migas: Dollar, diseño v9). Diamantes las quitó en v10.
 	$conMigas = (bool) config('funciones.funciones.migas');
@@ -157,9 +158,9 @@
 						</li>
 						<!-- Fecha de trabajo: chip que abre el calendario -->
 						<li class="nav-item dl-fecha-item">
-							<a class="nav-link dl-fecha" href="#" role="button" title="Cambiar la fecha de trabajo" aria-label="Fecha de trabajo {{ $fechaUsuario }}: cambiar" id="datetimepicker">
+							<a class="nav-link dl-fecha" href="#" role="button" title="Cambiar la fecha de trabajo" aria-label="Fecha de trabajo {{ $fechaVisible }}: cambiar" id="datetimepicker">
 								<em class="fas fa-calendar-check" aria-hidden="true"></em>
-								<span class="dl-fecha-texto d-none d-sm-inline">{{ $fechaUsuario }}</span>
+								<span class="dl-fecha-texto d-none d-sm-inline">{{ $fechaVisible }}</span>
 								<input type="hidden" id="fechaUsuario">
 							</a>
 						</li>
@@ -200,7 +201,7 @@
 								</div>
 								<div class="dl-perfil-datos">
 									<div><em class="fa fa-store" aria-hidden="true"></em> {{ $negocioSesion }}</div>
-									<div><em class="fa fa-calendar-check" aria-hidden="true"></em> Trabajando el <strong>{{ $fechaUsuario }}</strong></div>
+									<div><em class="fa fa-calendar-check" aria-hidden="true"></em> Trabajando el <strong>{{ $fechaVisible }}</strong></div>
 									<div><em class="fa fa-clock" aria-hidden="true"></em> <span data-now="" data-format="dddd D [de] MMMM, h:mm a"></span></div>
 								</div>
 								<div class="dl-hoja-lista">
