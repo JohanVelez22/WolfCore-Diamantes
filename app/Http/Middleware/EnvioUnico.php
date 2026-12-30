@@ -70,8 +70,22 @@ class EnvioUnico
 
             return $this->rechazar($request, self::AVISO);
         }
+        $request->attributes->set(self::CAMPO, $token);
 
         return $next($request);
+    }
+
+    /**
+     * WCD-FIX-049: el controlador rechazó y no guardó nada. El mismo formulario, corregido, se puede enviar otra vez aunque la
+     * persona haya vuelto con «Atrás». Solo después de deshacer la transacción.
+     */
+    public static function liberar(Request $request): void
+    {
+        $token = $request->attributes->get(self::CAMPO);
+        if (is_string($token)) {
+            DB::delete('DELETE FROM dipei.envio_formulario WHERE envio_token = ?', [$token]);
+            $request->attributes->remove(self::CAMPO);
+        }
     }
 
     private function rechazar(Request $request, string $aviso): Response

@@ -167,11 +167,11 @@ const medir = (p, raiz) =>
             const r = await fetch(base_url('centro_remates_resumen'), { method: 'POST', body: d });
             return [...new Uint8Array(await r.arrayBuffer())];
         }, formato);
-    const carpeta = fs.mkdtempSync('/tmp/remates-');
+    const carpeta = fs.mkdtempSync(require('os').tmpdir() + '/remates-');
     fs.writeFileSync(carpeta + '/r.pdf', Buffer.from(await bajar('pdf')));
     fs.writeFileSync(carpeta + '/r.xlsx', Buffer.from(await bajar('excel')));
     const pdf = execFileSync('pdftotext', ['-layout', carpeta + '/r.pdf', '-']).toString();
-    const xlsx = execFileSync('unzip', ['-p', carpeta + '/r.xlsx', 'xl/worksheets/*'], { maxBuffer: 5e7 }).toString();
+    const xlsx = L.xlsx(carpeta + '/r.xlsx', 'xl/worksheets/');
     ver('[38] el resumen, el PDF y el Excel dan el mismo total', new RegExp('Se rematan\\s+' + n.replace(/\./g, '\\.?') + '\\s.*' + capital.replace(/\./g, '\\.')).test(pdf) && xlsx.includes('>' + capital.replace(/\./g, '')) && (await p.innerText('#rmRCuerpo')).includes('$' + capital), [n, capital]);
     fs.rmSync(carpeta, { recursive: true });
 

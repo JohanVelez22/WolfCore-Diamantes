@@ -5,7 +5,7 @@
  *
  * Lanza varios procesos PHP a la vez contra las funciones de dinero de la base (dipei.fn_*, ADR-002), cada uno con
  * su propia conexión, y revisa que no queden contratos repetidos, consecutivos repetidos o con saltos, facturas sin
- * prórroga ni valores que no cuadren. Solo usa datos sintéticos (cliente 990301, contratos 990500+) y borra todo lo
+ * prórroga ni valores que no cuadren. Solo usa datos sintéticos (cliente 990301, contratos 990500 a 990504) y borra todo lo
  * que escribe al terminar, igual que la paridad de Renovaciones.
  *
  * Uso (solo contra una copia cuyo nombre termine en _prueba; lee .env.paridad):
@@ -100,16 +100,17 @@ function verificar(string $nombre, bool $cumple, string $detalle = ''): void
 $pdo = conectar($dsn, $env);
 $hoy = (string) $pdo->query('SELECT current_date')->fetchColumn(); // fecha de Colombia, la misma con que escriben las funciones
 $limpiar = function () use ($pdo, $hoy): void {
+    $pdo->beginTransaction(); // todo o nada: una limpieza que falla no deja nada a medias
     foreach ([
-        'DELETE FROM dipei.factura_detalle WHERE fk_compra >= 990500',
-        'UPDATE dipei.prorroga SET fk_caja = NULL, fk_factura = NULL WHERE fk_compra >= 990500',
+        'DELETE FROM dipei.factura_detalle WHERE fk_compra BETWEEN 990500 AND 990504',
+        'UPDATE dipei.prorroga SET fk_caja = NULL, fk_factura = NULL WHERE fk_compra BETWEEN 990500 AND 990504',
         'DELETE FROM dipei.factura WHERE fk_persona = '.PERSONA." AND factura_fecha = '$hoy' AND NOT EXISTS (SELECT 1 FROM dipei.factura_detalle d WHERE d.fk_factura = factura_id)",
-        'DELETE FROM dipei.prorroga WHERE fk_compra >= 990500',
-        'DELETE FROM dipei.historico WHERE compra_id >= 990500',
-        'DELETE FROM dipei.deco WHERE fk_compra >= 990500',
-        'UPDATE dipei.compra SET fk_caja = NULL WHERE compra_id >= 990500',
-        'DELETE FROM dipei.caja WHERE fk_compra >= 990500',
-        'DELETE FROM dipei.compra WHERE compra_id >= 990500',
+        'DELETE FROM dipei.prorroga WHERE fk_compra BETWEEN 990500 AND 990504',
+        'DELETE FROM dipei.historico WHERE compra_id BETWEEN 990500 AND 990504',
+        'DELETE FROM dipei.deco WHERE fk_compra BETWEEN 990500 AND 990504',
+        'UPDATE dipei.compra SET fk_caja = NULL WHERE compra_id BETWEEN 990500 AND 990504',
+        'DELETE FROM dipei.caja WHERE fk_compra BETWEEN 990500 AND 990504',
+        'DELETE FROM dipei.compra WHERE compra_id BETWEEN 990500 AND 990504',
         "SELECT setval('dipei.compra_compra_id_seq', (SELECT max(compra_id) FROM dipei.compra))",
         "SELECT setval('dipei.caja_caja_id_seq', (SELECT max(caja_id) FROM dipei.caja))",
         "SELECT setval('dipei.deco_deco_id_seq', (SELECT max(deco_id) FROM dipei.deco))",
@@ -120,12 +121,19 @@ $limpiar = function () use ($pdo, $hoy): void {
     ] as $sql) {
         $pdo->exec($sql);
     }
+    $pdo->commit();
 };
 $contrato = fn (int $numero, string $valor = '1000000') => 'SELECT dipei.fn_compra_nueva('.PERSONA.', '.NEGOCIO.', '.USUARIO.', '.AVALUADOR
     .", $numero, 1, '2026-09-01', 4, $valor, 10, 'PARIDAD INTEGRIDAD', '47', 1, NULL, false, 0)";
 $uno = fn (string $sql) => $pdo->query($sql)->fetchColumn();
 
-$limpiar();
+// WCD-QA-025: no toca datos que no creó. Antes borraba desde el 990500 en adelante, también lo de otros recorridos.
+$previos = (int) $uno('SELECT (SELECT count(*) FROM dipei.compra WHERE compra_id BETWEEN 990500 AND 990504)
+    + (SELECT count(*) FROM dipei.factura WHERE fk_persona = '.PERSONA." AND factura_fecha = '$hoy')");
+if ($previos > 0) {
+    fwrite(STDERR, "Hay $previos registro(s) anteriores en el rango reservado (contratos 990500 a 990504 o facturas de hoy del cliente ".PERSONA."). No se tocó nada: use una copia limpia.\n");
+    exit(2);
+}
 // El cliente y el avaluador ficticios quedan en la copia: antes solo existían si otra prueba los había creado
 $pdo->exec('INSERT INTO dipei.persona (persona_id, fk_ciudad, persona_cedula, persona_nombre, persona_apellido, persona_direccion, persona_telefono, persona_email, persona_fecha)
     VALUES ('.PERSONA.", 66001, 'PARIDAD301', 'CLIENTE', 'DE PARIDAD', 'CALLE 301', '3010000000', 'cliente@prueba.local', '2026-01-01') ON CONFLICT (persona_id) DO NOTHING");
@@ -140,7 +148,7 @@ try {
     verificar('contratos en paralelo con el mismo número: todos se registran', $ok === HIJOS, "registrados $ok; ".json_encode(array_column($r, 'error')));
     $filas = $pdo->query('SELECT k.compra_id, k.compra_compra, count(c.caja_id) AS cajas, sum(c.caja_egreso) AS egreso
         FROM dipei.compra k LEFT JOIN dipei.caja c ON c.fk_compra = k.compra_id
-        WHERE k.compra_id >= 990500 GROUP BY k.compra_id, k.compra_compra ORDER BY k.compra_compra')->fetchAll(PDO::FETCH_ASSOC);
+        WHERE k.compra_id BETWEEN 990500 AND 990504 GROUP BY k.compra_id, k.compra_compra ORDER BY k.compra_compra')->fetchAll(PDO::FETCH_ASSOC);
     $numeros = array_map('intval', array_column($filas, 'compra_compra'));
     verificar('contratos en paralelo: números únicos y seguidos (sin repetir ni saltar)', $numeros === range(9907771, 9907770 + $ok), json_encode($numeros));
     $malos = array_filter($filas, fn ($f) => (int) $f['cajas'] !== 1 || $f['egreso'] !== '1000000.00');
@@ -193,8 +201,8 @@ try {
         $pdo->rollBack();
     }
     $limpiar();
-    $restos = (int) $uno('SELECT (SELECT count(*) FROM dipei.compra WHERE compra_id >= 990500) + (SELECT count(*) FROM dipei.caja WHERE fk_compra >= 990500)
-        + (SELECT count(*) FROM dipei.prorroga WHERE fk_compra >= 990500)
+    $restos = (int) $uno('SELECT (SELECT count(*) FROM dipei.compra WHERE compra_id BETWEEN 990500 AND 990504) + (SELECT count(*) FROM dipei.caja WHERE fk_compra BETWEEN 990500 AND 990504)
+        + (SELECT count(*) FROM dipei.prorroga WHERE fk_compra BETWEEN 990500 AND 990504)
         + (SELECT count(*) FROM dipei.factura WHERE fk_persona = '.PERSONA." AND factura_fecha = '$hoy')");
     verificar('limpieza: no quedan datos sintéticos', $restos === 0, "restos $restos");
 }

@@ -32,6 +32,20 @@ Plan para el día en que el dueño autorice llevar Laravel a producción. **Nada
 | Prueba de restauración | `php artisan wolfcore:tareas restaurar_prueba 10 --ejecutar` | restaurado en una base nueva en 47 s: 76 tablas y 8.570.668 filas iguales al respaldo; la base de verificación se borró sola |
 | Restauración real (solo si hay que volver atrás con datos) | `pg_restore --clean --if-exists -d <base> <archivo.dump>` con las aplicaciones detenidas | no se ejecuta sobre una base real sin autorización; la prueba anterior demuestra que el archivo sirve |
 
+### 3.1 Restaurar en otro servidor (WCD-OPS-012)
+
+Si el respaldo se restaura en un servidor de PostgreSQL distinto del que lo produjo (equipo nuevo, recuperación después de un daño, laboratorio), hay un paso obligatorio **antes de abrir el programa y antes de cualquier migración**, con el dueño de la base:
+
+```
+psql -v ON_ERROR_STOP=1 -d <base> -f database/sql/tras_restaurar.sql
+```
+
+* Debe terminar en «LISTO: la auditoría no choca con el historial».
+* Por qué: la auditoría numera sus eventos con el contador de transacciones del servidor, que en uno nuevo empieza de cero. Sin este paso, parte de las operaciones (contratos, renovaciones, retiros) se rechaza con «evento_pkey» hasta que el contador alcance el historial. No se pierde ni se duplica dinero, porque la operación completa se devuelve, pero el cajero no puede guardar.
+* Medido el 2026-12-30 en el laboratorio: contador en 5.591 contra un historial hasta 464.686; cuatro de los trece programas financieros fallaban y después del paso pasan los trece. Tarda 14 segundos.
+* También actualiza las estadísticas: sin ellas, `2026-12_centro_remates.sql` llevaba más de cinco minutos; con ellas, medio segundo.
+* Restaurar en el mismo servidor, como hace «Probar restauración», no lo necesita. Repetirlo no hace daño.
+
 El respaldo #10 era solo para esta prueba: después se borró su fila y su archivo del laboratorio (la paridad de Copias de Seguridad cuenta con que el respaldo sintético 990001 sea el último automático).
 
 Regla: si el respaldo o su prueba de restauración fallan, **no se publica**.

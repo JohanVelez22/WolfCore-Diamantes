@@ -2,7 +2,8 @@
 const { execFileSync } = require('child_process');
 const { chromium } = require('playwright');
 const fs = require('fs'),
-    path = require('path');
+    path = require('path'),
+    zlib = require('zlib');
 const env = Object.fromEntries(
     fs
         .readFileSync(path.join(__dirname, '..', '..', '.env.paridad'), 'utf8')
@@ -46,4 +47,21 @@ const sql = (q) => {
         .toString()
         .trim();
 };
-module.exports = { abrir, B, sql, CLAVE: env.PARIDAD_CLAVE };
+/** Texto de los archivos de un .xlsx (es un ZIP), sin depender de unzip, que Windows no trae. */
+const xlsx = (archivo, carpeta = '') => {
+    const z = fs.readFileSync(archivo);
+    const salida = [];
+    let i = z.readUInt32LE(z.lastIndexOf(Buffer.from('PK\x05\x06', 'latin1')) + 16);
+    while (z.readUInt32LE(i) === 0x02014b50) {
+        const [nombre, extra, nota] = [28, 30, 32].map((n) => z.readUInt16LE(i + n));
+        if (z.toString('utf8', i + 46, i + 46 + nombre).startsWith(carpeta)) {
+            const local = z.readUInt32LE(i + 42);
+            const desde = local + 30 + z.readUInt16LE(local + 26) + z.readUInt16LE(local + 28);
+            const datos = z.subarray(desde, desde + z.readUInt32LE(i + 20));
+            salida.push((z.readUInt16LE(i + 10) ? zlib.inflateRawSync(datos) : datos).toString());
+        }
+        i += 46 + nombre + extra + nota;
+    }
+    return salida.join('\n');
+};
+module.exports = { abrir, B, sql, xlsx, CLAVE: env.PARIDAD_CLAVE };

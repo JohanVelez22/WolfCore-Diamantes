@@ -227,6 +227,21 @@
 		};
 	})();
 
+	/* WCD-FIX-049: el contrato se guardó pero la respuesta no llegó, la persona vuelve con «Atrás» y guarda otra vez. La página se
+	   arma de nuevo y assets/js/seguridad.js le daba otro identificador: quedaba un segundo contrato con su salida de caja. El
+	   identificador se deja anotado en esta página del historial y al volver a ella se usa el mismo, que el servidor ya conoce. */
+	(function () {
+		var formulario = document.querySelector('form[action$="guardar_compras"]');
+		if (!formulario || !window.history.replaceState || !window.performance || !performance.getEntriesByType) { return; }
+		var entrada = performance.getEntriesByType('navigation')[0];
+		var anotado = history.state && history.state.dlEnvioCompra;
+		if (anotado && entrada && entrada.type === 'back_forward') { formulario.dlEnvio = anotado; }
+		formulario.addEventListener('formdata', function (e) {
+			var envio = e.formData.get('dl_envio');
+			if (envio) { history.replaceState(Object.assign({}, history.state, { dlEnvioCompra: envio }), ''); }
+		});
+	})();
+
 	/* Compra que el servidor no guardó: se vuelve a poner lo escrito para corregirlo (WCD-UX-015). */
 	function restaurarCompraDevuelta(datos) {
 		if (!datos || String(datos.tipo_compra) !== String($('#tipo_compra').val())) { return; }

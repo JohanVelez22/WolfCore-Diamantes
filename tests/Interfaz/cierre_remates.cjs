@@ -214,11 +214,11 @@ const limpio = (t) => String(t).replace(/\s+/g, ' ').trim();
     await foto(p, '6-acta');
     const acta = new URL(p.url()).searchParams.get('id');
     const bajar = async (formato) => (await jefe.c.request.get(`${L.B}remates_acta?id=${acta}&formato=${formato}`)).body();
-    const carpeta = fs.mkdtempSync('/tmp/remates-');
+    const carpeta = fs.mkdtempSync(require('os').tmpdir() + '/remates-');
     fs.writeFileSync(carpeta + '/a.pdf', await bajar('pdf'));
     fs.writeFileSync(carpeta + '/a.xlsx', await bajar('excel'));
     const papel = limpio(execFileSync('pdftotext', ['-layout', carpeta + '/a.pdf', '-']).toString());
-    const libro = execFileSync('unzip', ['-p', carpeta + '/a.xlsx'], { maxBuffer: 5e7 }).toString();
+    const libro = L.xlsx(carpeta + '/a.xlsx');
     ver('el acta en PDF y en Excel traen el contrato y el capital', [papel.includes(cinco.numero), papel.includes('1.000.000'), libro.includes(cinco.numero), libro.includes('1000000')], [true, true, true, true]);
     fs.rmSync(carpeta, { recursive: true });
 

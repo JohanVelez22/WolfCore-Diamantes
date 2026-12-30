@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Compras;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\EnvioUnico;
 use App\Http\Middleware\FechaOperacion;
 use App\Services\Clientes\ClientesService;
 use App\Services\Compras\ComprasService;
@@ -359,6 +360,7 @@ class ComprasController extends Controller
             $resultado = $error === '' ? $this->compras->guardarCompra($this->cabecera($post->all(), $tipoCompra, $valorTotal), $articulos, $tipoCompra) : 'Error';
             if ($resultado === 'Error') {
                 DB::rollBack();
+                EnvioUnico::liberar($request);
                 $error = $error !== '' ? $error : 'Encontramos una diferencia en el contrato: la suma de los artículos no coincide con el valor total. No se guardó la compra. Revise los artículos antes de continuar. Su información se ha conservado.';
                 Log::error('Compra no guardada. Usuario '.(int) $this->sesion->get('usuarioId').', negocio '.(int) $this->sesion->get('negocioId').', tipo '.(int) $tipoCompra.': '.$error);
                 $this->sesion->flash('error', $error);
@@ -374,6 +376,7 @@ class ComprasController extends Controller
             DB::commit();
         } catch (QueryException $e) {
             DB::rollBack();
+            EnvioUnico::liberar($request);
             report($e);
             $this->sesion->flash('error', ErrorOperacion::mensaje($e, 'No se pudo guardar la compra. No se registró ningún cambio; intente de nuevo.'));
             $this->devolverCompra($post->all());

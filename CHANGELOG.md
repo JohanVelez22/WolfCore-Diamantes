@@ -4,6 +4,13 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ## [Sin publicar]
 
+### Restauración y pruebas
+
+* WCD-OPS-012 · Al restaurar un respaldo en otro servidor de PostgreSQL, parte de las operaciones se rechazaba con «evento_pkey», porque la auditoría numera con el contador de transacciones, que allí empieza de cero. `database/sql/tras_restaurar.sql` lo adelanta y actualiza las estadísticas. Paso obligatorio en `PLAN-DESPLIEGUE-REVERSION.md` §3.1.
+* WCD-FIX-049 · Si un contrato se guardaba pero la respuesta no llegaba (corte de red), volver con «Atrás» y guardar otra vez creaba un segundo contrato con otra salida de caja. Ahora se reconoce como el mismo formulario y avisa que ya se había enviado. Lo que el programa rechazó sin guardar sí se puede corregir y enviar otra vez. En los dos diseños.
+* WCD-QA-025 · Pruebas de medios de pago y de los flujos del mostrador (aporte de Codex, adaptadas a `main`). `integridad_concurrencia.php` solo borra los contratos que crea; antes borraba desde el 990500 en adelante.
+* WCD-QA-026 · Prueba nueva `respuesta_perdida.cjs`: el servidor guarda y la respuesta no llega, y dos cajeros guardan lo mismo a la vez. Las pruebas de Remates en navegador corren también en Windows.
+
 ### Documentación
 
 * WCD-DOC-018 · Instalación en sucursales, lista para las pruebas físicas (cámara, impresora, Windows y personas) y manuales al día con los plazos de remate y los permisos por tipo de contrato: `docs/enterprise/INSTALACION-SUCURSALES.md` y `LISTA-PRUEBAS-FISICAS.md`.
