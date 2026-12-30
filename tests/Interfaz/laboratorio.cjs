@@ -13,6 +13,7 @@ const env = Object.fromEntries(
         .map((m) => [m[1], m[2]]),
 );
 const B = process.env.BASE || 'http://127.0.0.1:8200/';
+const ESPERA = Number(process.env.ESPERA_MS) || 60000; // En un equipo muy cargado se alarga la espera, no lo que se comprueba
 async function abrir({ nueva = true, movil = false, usuario = 'prueba.admin', escala = 1, oscuro = false, alto = 900, ancho = 1366, args = [] } = {}) {
     const b = await chromium.launch({ args });
     const c = await b.newContext(
@@ -23,12 +24,12 @@ async function abrir({ nueva = true, movil = false, usuario = 'prueba.admin', es
     if (nueva) await c.addCookies([{ name: 'wc_interfaz', value: 'nueva', url: B }]);
     if (oscuro) await c.addInitScript(() => localStorage.setItem('dl-tema', 'oscuro'));
     const p = await c.newPage();
-    c.setDefaultTimeout(60000);
-    p.setDefaultTimeout(60000); // Equipos de mostrador lentos; cada prueba puede fijar el suyo
+    c.setDefaultTimeout(ESPERA);
+    p.setDefaultTimeout(ESPERA); // Equipos de mostrador lentos; cada prueba puede fijar el suyo
     // Con doble clic, el segundo envío cancela la navegación del primero (ERR_ABORTED): se espera la que la reemplaza, no se da por terminada
     const navegacion = p.waitForNavigation.bind(p);
     p.waitForNavigation = async (o = {}) => {
-        const fin = Date.now() + (o.timeout || 60000);
+        const fin = Date.now() + (o.timeout || ESPERA);
         for (;;) {
             try {
                 return await navegacion({ ...o, timeout: Math.max(1, fin - Date.now()) });

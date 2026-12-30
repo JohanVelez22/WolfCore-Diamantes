@@ -110,11 +110,11 @@ if (dir) fs.mkdirSync(dir, { recursive: true });
     await cerrar();
     const tmp = sql(`select max(compra_tmp_id) from dipei.compra_tmp join dipei.persona on persona_id=fk_persona where persona_cedula='${ced}'`);
     await ir('compras');
-    await p.evaluate((x) => {
-        const l = $('#listaPreContratos');
-        if (!l.find(`option[value="${x}"]`).length) l.append(new Option(x, x));
-        l.val(x).trigger('change');
-    }, tmp);
+    // Se elige de la lista cuando ya llegó, como hace una persona
+    await p.waitForSelector(`#listaPreContratos option[value="${tmp}"]`, { state: 'attached' });
+    const abierto = p.waitForResponse((r) => r.url().endsWith('/listarPreContrato'));
+    await p.evaluate((x) => $('#listaPreContratos').val(x).trigger('change'), tmp);
+    await abierto;
     await p.waitForTimeout(1500);
     await quieto();
     ver('  al abrirlo sigue valiendo $1.200.000 y es de su cliente', cuenta(1, '1.200.000').test(await pie()) && (await p.inputValue('#cedula')).trim() === ced, await pie());
