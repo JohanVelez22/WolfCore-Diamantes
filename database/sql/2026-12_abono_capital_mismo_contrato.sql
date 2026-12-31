@@ -133,6 +133,15 @@ BEGIN
 		RAISE EXCEPTION 'DL: Después del abono deben quedar al menos $% de capital. Baje el abono o haga la retroventa completa.',
 			replace(to_char(minimo, 'FM999,999,999,990'), ',', '.') USING ERRCODE = 'P0001';
 	END IF;
+	--WCD-FIX-060: el abono no puede ser anterior al contrato ni al último abono; desordenaría el capital de cada fecha
+	IF fecha < cx.compra_fechaco THEN
+		RAISE EXCEPTION 'DL: El contrato % es del %: no puede tener un abono con fecha anterior.', cx.compra_compra, to_char(cx.compra_fechaco, 'DD/MM/YYYY') USING ERRCODE = 'P0001';
+	END IF;
+	SELECT max(a.abono_fecha) INTO desde FROM dipei.abono_capital a WHERE a.fk_compra = comprax AND a.abono_activo;
+	IF fecha < desde THEN
+		RAISE EXCEPTION 'DL: El contrato % ya tiene un abono del %: el nuevo no puede tener una fecha anterior.', cx.compra_compra, to_char(desde, 'DD/MM/YYYY') USING ERRCODE = 'P0001';
+	END IF;
+	desde = NULL;
 	--Meses mínimos desde que rige el abono anterior (o desde la fecha del contrato si nació de un abono con el flujo anterior)
 	SELECT a.vigente_desde INTO desde FROM dipei.abono_capital a
 	 WHERE a.fk_compra = comprax AND a.abono_activo ORDER BY a.abono_capital_id DESC LIMIT 1;
@@ -345,6 +354,31 @@ $function$;
 DROP TRIGGER IF EXISTS tr_abono_capital_prorroga ON dipei.prorroga;
 CREATE TRIGGER tr_abono_capital_prorroga BEFORE UPDATE ON dipei.prorroga FOR EACH ROW
 	WHEN (OLD.prorroga_activa AND NOT NEW.prorroga_activa) EXECUTE FUNCTION dipei.fn_abono_capital_proteger_prorroga();
+
+-- WCD-FIX-060 · Después de un abono el mes puede valer pesos con centavos ($26.666,70) y se cobra en pesos enteros ($26.667 o $26.666).
+-- Esos centavos se acumulaban en compra_valpro y al cabo de unos meses el contrato al día aparecía debiendo un mes más, que el abono
+-- siguiente cobraba. Si lo pagado queda a menos de un peso de completar meses exactos, se anotan los meses exactos. Solo toca contratos
+-- cuyo mes tiene centavos: los que valen pesos exactos (todos los vigentes de la copia del 19/12/2026) quedan como estaban. La caja y las facturas no cambian.
+CREATE OR REPLACE FUNCTION dipei.fn_compra_meses_exactos()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+DECLARE
+	mes    numeric := NEW.compra_valactual * NEW.compra_sobre;
+	exacto numeric;
+BEGIN
+	IF mes > 10 AND mes <> trunc(mes) THEN
+		exacto = round(NEW.compra_valpro / mes) * mes;
+		IF abs(exacto - NEW.compra_valpro) <= 1 THEN
+			NEW.compra_valpro = exacto;
+		END IF;
+	END IF;
+	RETURN NEW;
+END;
+$function$;
+DROP TRIGGER IF EXISTS tr_compra_meses_exactos ON dipei.compra;
+CREATE TRIGGER tr_compra_meses_exactos BEFORE UPDATE OF compra_valpro ON dipei.compra FOR EACH ROW
+	WHEN (NEW.fk_tipo_compra IN (1, 3) AND NEW.compra_valpro IS DISTINCT FROM OLD.compra_valpro) EXECUTE FUNCTION dipei.fn_compra_meses_exactos();
 
 DROP TRIGGER IF EXISTS tr_auditoria_insert ON dipei.abono_capital;
 DROP TRIGGER IF EXISTS tr_auditoria_update ON dipei.abono_capital;

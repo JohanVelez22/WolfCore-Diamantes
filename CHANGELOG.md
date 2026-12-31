@@ -15,6 +15,9 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ### Reglas del dueño
 
+* WCD-FIX-060 · Abono a capital: si después de un abono el mes quedaba con centavos, a los pocos meses el contrato al día aparecía debiendo un mes más y el abono siguiente lo cobraba. Ya no. Tampoco se acepta un abono con fecha anterior al contrato o al último abono. La caja, las facturas y las cuentas contables no cambian.
+* WCD-FIX-061 · Centro de Remates: un contrato con abono y meses pagados por adelantado ya no sale «por revisar» ni con un mes de más sin pagar.
+* WCD-QA-033 · Pruebas a fondo del abono a capital: historias al azar contra una cuenta hecha aparte, y cuentas contables, caja e informes por sede contra el proceso anterior. `tests/Financiero/abono_situaciones.php`, `abono_contabilidad.php` y `tests/Interfaz/abono_seguido.cjs`.
 * WCD-UX-045 · Revisión del diseño en todas las pantallas del menú, en computador, tableta, celular, letra extragrande y tema oscuro. Nada queda pegado al borde, encimado ni cortado: el Panel, las pestañas, las tablas con botones a la derecha (Eventos, Plan de cuentas), Avalúo de joyas, Ficha del cliente, Usuarios, Remates, Respaldos y las observaciones con rayas. «Sugerir valor por peso» y «Cambiar también el mínimo» son casillas y no un punto azul. En «Pendientes de revisión», el filtro «Mostrar» ya no sale vacío. El menú del usuario dice la fecha en español. Solo diseño nuevo; no cambian valores ni permisos.
 * WCD-QA-032 · Medición automática de espacios en todas las pantallas del menú: `tests/Interfaz/espaciado.cjs`.
 * WCD-UX-044 · Precios del oro: el dólar del día lleva punto de mil al escribirlo y al volver a abrir la pantalla (4.000). Los centavos siguen con coma.

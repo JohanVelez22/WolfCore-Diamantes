@@ -168,6 +168,31 @@ try {
     verificar('anulado todo en orden, el contrato queda como al principio', $compra($c), $original);
     verificar('y sus artículos también', $uno("SELECT string_agg(deco_valor::integer::text, ',' ORDER BY deco_conse) FROM dipei.deco WHERE fk_compra = $c"), '600000,300000,100000');
 
+    // Fechas atrasadas, caja cerrada y meses con centavos (WCD-FIX-060)
+    $f = $contrato(9907906, '2026-08-30', 1, 540000, 5, [540000]);
+    $abonarEn = fn (string $dia, int $valor): string => "SELECT dipei.fn_abono_capital_nuevo($f, ".DUENO.', '.USUARIO.", '$dia', $valor)";
+    verificar('abono con fecha anterior al contrato: rechazado', str_contains($rechazo($abonarEn('2026-08-29', 100000)), 'es del 30/08/2026'));
+    $pdo->exec('SAVEPOINT cierre');
+    $cerrar = fn (string $dia): string => 'INSERT INTO dipei.caja_cierre (fk_negocio, cierre_fecha, cierre_saldo_inicial, cierre_ingresos, cierre_egresos, cierre_saldo_sistema, cierre_efectivo_esperado, cierre_efectivo_contado, cierre_diferencia, fk_usuario) VALUES ('.DUENO.", '$dia', 0, 0, 0, 0, 0, 0, 0, ".USUARIO.')';
+    $pdo->exec($cerrar('2026-09-30'));
+    $antes = [$compra($f), $saldo(DUENO)];
+    verificar('caja de ese día cerrada: no deja abonar y no cambia nada', [str_contains($rechazo($abonarEn('2026-09-30', 77777)), 'cerr'), [$compra($f), $saldo(DUENO)] === $antes], [true, true]);
+    $pdo->exec('ROLLBACK TO SAVEPOINT cierre');
+    $abono = (int) $uno($abonarEn('2026-09-30', 77777));
+    verificar('abono con fecha anterior al último abono: rechazado', str_contains($rechazo($abonarEn('2026-09-29', 100000)), 'ya tiene un abono del 30/09/2026'));
+    $pdo->exec('SAVEPOINT cierre');
+    $pdo->exec($cerrar('2026-09-30'));
+    verificar('con la caja ya cerrada, el abono de ese día no se anula', str_contains($rechazo("SELECT dipei.fn_abono_capital_anular($abono, ".USUARIO.', '.DUENO.", 'PRUEBA')"), 'cerr'));
+    $pdo->exec('ROLLBACK TO SAVEPOINT cierre');
+    // El mes nuevo vale 23.111,15: se cobra 23.111 y a los 12 meses no debe aparecer un mes de más
+    $deudas = [];
+    for ($i = 2; $i <= 13; $i++) {
+        $uno('SELECT dipei.fn_prorroga_nueva(?, ?, ?, ?, 23111, 1)', [$f, DUENO, USUARIO, $corte(new DateTimeImmutable('2026-08-30'), $i)]);
+        $deudas[] = $debe($f, $corte(new DateTimeImmutable('2026-08-30'), $i))['debe'];
+    }
+    verificar('mes con centavos: tras 12 renovaciones sigue al día', $deudas, array_fill(0, 12, 0.0));
+    verificar('y el siguiente abono solo cobra el mes que corre', $fila("SELECT meses_cobrar m FROM dipei.fn_abono_capital_interes($f, '2027-10-15')"), ['m' => 1]);
+
     // Un abono en cada corte durante 14 meses: contratos del 28 al 31 que cruzan febrero (normal y bisiesto), abril y el año
     $numero = 9907910;
     $contratos = (int) $uno('SELECT count(*) FROM dipei.compra');

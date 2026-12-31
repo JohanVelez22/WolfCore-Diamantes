@@ -62,11 +62,14 @@ Regla Q-02 B del dueño. Con `abono_capital_mismo_contrato` encendido (lo crea `
 
 * **Mes mínimo entre abonos (WCD-FIX-006):** se mide por cortes del contrato, no por días de calendario. Antes, un contrato del 29, 30 o 31 abonado el 28 de febrero no podía volver a abonar en su corte de marzo.
 * **Corte y festivos:** el corte contractual no se mueve. Si el día cae en domingo o festivo, `fn_vencimiento` corre solo la fecha de vencimiento al siguiente día hábil; el mes siguiente vuelve al día original.
+* **Mes con centavos (WCD-FIX-060):** después de un abono el mes puede valer $23.111,15 y se cobra en pesos enteros. El disparador `tr_compra_meses_exactos` anota meses exactos en `compra_valpro` cuando lo pagado queda a un peso o menos de completarlos; sin eso, a los pocos meses aparecía un mes de más por cobrar. No toca la caja, las facturas ni los contratos cuyo mes vale pesos exactos.
+* **Fechas (WCD-FIX-060):** no se acepta un abono anterior a la fecha del contrato ni a la del último abono. Con la caja del día cerrada no se abona ni se anula.
+* **Contabilidad:** el abono usa la operación de caja 0, la misma de la retroventa, y por eso las mismas cuentas de cada sede. Da en los tres planos lo mismo que retirar y volver a recibir por el saldo.
 * **Contratos históricos:** los que ya nacieron de un abono con el flujo anterior no se tocan. Con el interruptor apagado el flujo anterior crea un contrato nuevo y su día puede quedar recortado.
 
 Verificación del día (16 contratos de días 28, 29, 30 y 31, bisiesto, no bisiesto y cambio de año, con 14 abonos mensuales seguidos cada uno): todos conservan número, fecha y día.
 
-Pruebas: `tests/Financiero/abono_y_sedes.php` y `tests/Feature/Compras/AbonoCapitalTest.php`.
+Pruebas: `tests/Financiero/abono_y_sedes.php`, `abono_situaciones.php` (historias al azar), `abono_contabilidad.php` (cuentas, caja e informes por sede), `tests/Interfaz/abono_seguido.cjs` y `tests/Feature/Compras/AbonoCapitalTest.php`.
 
 ## Confirmar el abono (WCD-REN-003)
 

@@ -322,7 +322,7 @@ BEGIN
 	SELECT * INTO l FROM dipei.fn_compra_liquidacion(comprax, hoy);
 	debidos = 0;
 	IF l.valor_mes > 0 THEN
-		ya = round(l.pagado / l.valor_mes);
+		ya = ceil(l.pagado / l.valor_mes - 0.0001); -- un mes pagado en parte no cuenta como mes completo sin pagar (WCD-FIX-061)
 		debidos = GREATEST(0, ceil(l.meses - l.pagado / l.valor_mes - 0.0001));
 	END IF;
 	pagados = n;
@@ -429,7 +429,8 @@ WITH base AS MATERIALIZED (
 	  LEFT JOIN dipei.remate_decision d ON d.fk_lote = b.lote_id AND d.fk_compra = c.compra_id AND d.activo AND d.decision_origen IS DISTINCT FROM 'PRORROGA' -- el pago ya lo aparta con sus meses hábiles
 ), medidos AS (
 	SELECT c.*, q.meses - (c.compra_fechaco + make_interval(months => q.meses) > c.mide)::integer AS transcurridos,
-		(c.compra_valpro / COALESCE(NULLIF(c.compra_valorico * c.compra_sobre, 0), 1))::integer AS pagados,
+		-- Después de un abono, lo pagado por adelantado puede cubrir parte de un mes: ese mes no está completo sin pagar (WCD-FIX-061)
+		ceil(c.compra_valpro / COALESCE(NULLIF(c.compra_valorico * c.compra_sobre, 0), 1) - 0.0001)::integer AS pagados,
 		art.cuantos, art.meses_regla, pro.suma, pro.ultima, pro.otra_sede, abo.hay AS con_abono, hab.pendientes AS queda, hab.habiles, hab.habiles_hasta AS protegido,
 		a.aplazamiento_id AS ap_id, a.motivo AS ap_motivo, a.texto AS ap_texto, a.fecha_compromiso AS ap_fecha, a.bloquea AS ap_bloquea, a.es_promesa AS ap_promesa, COALESCE(a.estado = 'PROPUESTO', false) AS ap_propuesto,
 		(SELECT count(*) FROM dipei.remate_aplazamiento h WHERE h.fk_compra = c.compra_id AND h.estado NOT IN ('PROPUESTO', 'RECHAZADO') AND h.creado > COALESCE(pro.creada, '-infinity'))::integer AS seguidos,
@@ -463,7 +464,7 @@ WITH base AS MATERIALIZED (
 			WHEN m.compra_sobre <= 0 THEN 'la tasa está en cero'
 			WHEN m.retirado THEN 'ya tiene un retiro registrado y sigue activo'
 			WHEN NOT m.con_abono AND m.compra_valorico <> m.compra_valactual THEN 'el capital inicial y el actual son distintos y no hay abono registrado'
-			WHEN mod(m.compra_valpro, m.compra_valorico * m.compra_sobre) <> 0 THEN 'lo pagado no completa meses exactos'
+			WHEN NOT m.con_abono AND mod(m.compra_valpro, m.compra_valorico * m.compra_sobre) <> 0 THEN 'lo pagado no completa meses exactos'
 			WHEN NOT m.con_abono AND m.compra_valpro <> COALESCE(m.suma, 0) THEN 'lo pagado en el contrato no coincide con sus renovaciones'
 		END AS problema
 	  FROM medidos m

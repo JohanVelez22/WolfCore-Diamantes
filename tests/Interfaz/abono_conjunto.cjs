@@ -36,11 +36,11 @@ const ver = (t, ok, d = '') => {
     ).split('\n')[0];
     const avaluador = sql(`select min(avaluador_id) from dipei.avaluador where fk_negocio=${negocio} and avaluador_estado`);
     let numero = +sql(`select greatest(max(compra_compra), 10000400) from dipei.compra where fk_negocio=${negocio} and fk_tipo_compra=1 and compra_compra between 10000001 and 10099999`) || 10000400;
-    // Contrato de $1.000.000 al 10 % hecho hace un mes: debe un mes
+    // Contrato de $1.000.000 al 10 % hecho hace 20 días: debe el mes empezado (hace «un mes» fallaría los días 31)
     const crear = () => {
         numero++;
         const id = sql(
-            `select dipei.fn_compra_nueva(${persona},${negocio},${usuario},${avaluador},${numero},1,(current_date - interval '1 month')::date,4,1000000,10,'PRUEBA ABONOS','47',1,null,false,0)`,
+            `select dipei.fn_compra_nueva(${persona},${negocio},${usuario},${avaluador},${numero},1,current_date - 20,4,1000000,10,'PRUEBA ABONOS','47',1,null,false,0)`,
         );
         sql(
             `insert into dipei.deco (deco_conse, fk_compra, fk_subgrupo, deco_descrip, deco_peso, deco_peso_oro, deco_valor, deco_valminven, deco_estado, deco_valor_min_admin) values (1,${id},47,'CADENA',5,5,1000000,1000000,true,1000000)`,

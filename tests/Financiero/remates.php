@@ -154,6 +154,12 @@ try {
     verificar('[15] capital distinto sin abono registrado: por revisar', $caso($abonado), 'INCONSISTENTE');
     $pdo->exec("UPDATE dipei.compra SET compra_valactual = 100000 WHERE compra_id = $abonado");
 
+    // Abono con meses pagados por adelantado: lo pagado de más se conserva en pesos y puede cubrir parte de un mes (WCD-FIX-061)
+    $adelantado = $contrato('2026-07-10', 8);
+    $uno('SELECT dipei.fn_abono_capital_nuevo(?, ?, ?, ?::date, 30000)', [$adelantado, SEDE, DIRECCION, HOY]);
+    $r = $evaluar($adelantado);
+    verificar('abono con meses adelantados: cuenta como renovado, no «por revisar»', [$r['codigo'], $r['meses'] <= 0], ['RENOVADO', true]);
+
     // ---------------------------------------------------------------- 3. aplazar
     $lote = (int) $uno('SELECT dipei.fn_remate_preparar(?, ?, ?, ?)', [SEDE, CAJERA, HOY, HOY]);
     verificar('la cajera prepara el listado y los candidatos entran', [$lote > 0, (int) $uno('SELECT fk_estado_compra FROM dipei.compra WHERE compra_id = ?', [$cuatro])], [true, 8]);
