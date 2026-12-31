@@ -79,7 +79,7 @@
 										<div class="input-group">
 											<div class="input-group-prepend"><span class="input-group-text">$</span></div>
 											<input type="text" inputmode="decimal" class="form-control" id="prDolar" name="dolar"
-												value="{!! $dolar && (float) $dolar->valor > 0 ? number_format((float) $dolar->valor, 2, ',', '.') : '' !!}{{-- seguro: número formateado --}}"
+												value="{!! $dolar && (float) $dolar->valor > 0 ? number_format((float) $dolar->valor, \App\Support\Interfaz::nueva() && fmod((float) $dolar->valor, 1) === 0.0 ? 0 : 2, ',', '.') : '' !!}{{-- seguro: número formateado --}}"
 												{!! $puedeEditar ? '' : 'readonly' !!} placeholder="Sin registrar">
 										</div>
 										<small class="form-text text-muted">{!! $dolar && $dolar->actualizado ? 'Actualizado ' . html_escape($dolar->actualizado) . ($dolar->usuario ? ' por ' . html_escape($dolar->usuario) : '') : '' !!}{{-- seguro: texto fijo + html_escape --}}</small>
@@ -291,6 +291,18 @@
 			this.value = d ? Number(d).toLocaleString('es-CO') : '';
 		});
 
+@if (\App\Support\Interfaz::nueva())
+		/* WCD-UX-044 · El dólar también lleva punto de mil mientras se escribe; los centavos van con coma (el punto del teclado numérico vale como coma) */
+		$('#prDolar').on('input', function(e){
+			var tipo = (e.originalEvent || e).inputType || '', t = this.value, desdeElFinal = t.length - this.selectionStart;
+			if (/^insert/.test(tipo) && t.indexOf(',') < 0 && (/\d\.$/.test(t) || /^\D*\d+\.\d{1,2}$/.test(t))) { t = t.replace(/\.(\d*)$/, ',$1'); }
+			var partes = t.split(','), entero = partes[0].replace(/\D/g, '');
+			this.value = (entero ? Number(entero).toLocaleString('es-CO') : (partes.length > 1 ? '0' : '')) + (partes.length > 1 ? ',' + partes.slice(1).join('').replace(/\D/g, '').slice(0, 2) : '');
+			var lugar = Math.max(0, this.value.length - desdeElFinal);
+			this.setSelectionRange(lugar, lugar);
+		});
+
+@endif
 		/* Guardar precios y dólar (solo lo que cambió queda en el historial) */
 		$('#formPreciosOro').on('submit', function(e){
 			e.preventDefault();
