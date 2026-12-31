@@ -93,5 +93,7 @@ Si el pago no se guarda o se anula, el contrato no sale de remate. Ningún contr
 |---|---|
 | Diste doble clic o recargaste | Nada: se cobra una sola vez |
 | La página se cerró con una lista sin terminar | Vuelve a entrar: la lista se recupera y se comprueba otra vez |
+| Se fue el internet al guardar | Busca el contrato antes de repetir: si el vencimiento ya corrió, el pago quedó |
+| «El contrato … cambió después de que lo buscó» | Ya se renovó en otra pestaña o en otro equipo. No se cobró otra vez: quítalo de la lista y búscalo de nuevo |
 | Pide buscar de nuevo un contrato | Búscalo otra vez. No se ha cobrado nada |
 | Te equivocaste en el pago | Un usuario con permiso lo anula en Anular, con el motivo |
