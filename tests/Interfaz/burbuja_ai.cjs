@@ -15,7 +15,13 @@ const ver = (bien, que, dato = '') => {
     if (!bien) malas++;
 };
 async function preparar(movil) {
-    if (!PAGINA) return require('./laboratorio.cjs').abrir({ movil });
+    if (!PAGINA) {
+        const s = await require('./laboratorio.cjs').abrir({ movil });
+        // Con dinero pendiente entre sucursales el Panel abre una ventana encima de todo, también de la burbuja
+        const luego = s.p.locator('#wc-sedes[open] .wc-sedes-pie button');
+        if (await luego.count()) await luego.click();
+        return s;
+    }
     const b = await chromium.launch();
     const p = await (await b.newContext(movil ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1366, height: 900 } })).newPage();
     await p.goto(PAGINA);
@@ -40,6 +46,16 @@ const debajo = (p, html) =>
     }, html);
 const opacidad = async (p) => {
     await p.waitForTimeout(450);
+    // En un equipo cargado el cambio de color puede ir a medias: se espera a que se quede quieto
+    await p.evaluate(async () => {
+        const e = document.getElementById('wc-ai-flota');
+        for (let antes = -1, iguales = 0, i = 0; iguales < 5 && i < 60; i++) {
+            const ahora = getComputedStyle(e).opacity;
+            iguales = ahora === antes ? iguales + 1 : 0;
+            antes = ahora;
+            await new Promise((r) => setTimeout(r, 60));
+        }
+    });
     return p.$eval('#wc-ai-flota', (e) => +getComputedStyle(e).opacity);
 };
 const centro = (p) => p.$eval('#wc-ai-flota', (e) => ((c) => [c.left + 30, c.top + 30])(e.getBoundingClientRect()));

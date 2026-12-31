@@ -86,6 +86,14 @@ class CajaDiarioTest extends TestCase
                 return '2500';
             }
 
+            public function recibidos(int $negocioId, string $informeTipo, string $desde, string $hasta): array
+            {
+                return array_map(fn (int $estado): \stdClass => (object) ['compra_compra' => (string) (100 + $estado), 'avaluador_nombre' => 'AVALUADOR',
+                    'persona_cedula' => '1', 'persona_nombre' => 'CLIENTE', 'persona_apellido' => 'FICTICIO', 'compra_sobre' => '0.1', 'compra_fechaco' => '2026-12-01',
+                    'compra_plazo' => '4', 'compra_fecvenci' => '2027-04-01', 'compra_valactual' => '100000', 'compra_valpro' => '0',
+                    'compra_estado' => $estado === 7 ? 'f' : 't', 'fk_estado_compra' => (string) $estado], range(1, 8));
+            }
+
             public function movimientos(int $negocioId, string $informeTipo, int $tipoMovimiento, string $desde, string $hasta): array
             {
                 $this->llamadas[] = ['movimientos', func_get_args()];
@@ -166,6 +174,24 @@ class CajaDiarioTest extends TestCase
             ->assertOk()->assertSee('Caja Diario por Operaciones - Egresos');
 
         $this->assertSame([['movimientos', [13, '1', -1, '2026-12-01', '2026-12-19']]], $this->llamadas);
+    }
+
+    /** WCD-FIX-058: un contrato anulado o para venta dejaba su fila sin la celda del estado y la tabla quedaba sin buscador, Excel ni PDF. */
+    public function test_recibidos_tiene_todas_las_celdas_en_cualquier_estado(): void
+    {
+        $html = (string) $this->enviar([58], ['cajaDiaria' => 'cajaOperaciones', 'operacionTipo' => '4', 'fechaDesde' => '2026-12-01', 'fechaHasta' => '2026-12-19'])->assertOk()->getContent();
+        $pagina = new \DOMDocument;
+        @$pagina->loadHTML('<?xml encoding="utf-8">'.$html);
+        $ruta = new \DOMXPath($pagina);
+        $columnas = $ruta->query('//table[@id="tblCaja"]/thead/tr/th')->length;
+        $filas = $ruta->query('//table[@id="tblCaja"]/tbody/tr');
+
+        $this->assertSame(11, $filas->length);
+        foreach ($filas as $fila) {
+            $this->assertSame($columnas, $ruta->query('td', $fila)->length, $fila->textContent);
+        }
+        $this->assertStringContainsString('Para Venta', $html);
+        $this->assertMatchesRegularExpression('/>\s*Anulada\s*<\/td>\s*<td[^>]*>\s*Anulada\s*</', $html);
     }
 
     /**

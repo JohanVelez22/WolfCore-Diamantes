@@ -3,7 +3,8 @@
 // Guarda una compra ficticia: solo en una copia _prueba.
 const fs = require('fs');
 const {abrir} = require('./laboratorio.cjs');
-const fotos = process.argv[2] || '';
+// CONTRATO= número de un contrato de la sede; por defecto 1003, el de la demostración desde cero
+const fotos = process.argv[2] || '', contrato = process.env.CONTRATO || '1003';
 let fallas = 0;
 const revisar = (nombre, bien, dato) => { fallas += bien ? 0 : 1; console.log((bien ? 'OK     ' : 'FALLA  ') + nombre + (bien ? '' : '  ' + JSON.stringify(dato))); };
 (async () => {
@@ -13,7 +14,7 @@ const revisar = (nombre, bien, dato) => { fallas += bien ? 0 : 1; console.log((b
 	await p.goto(B + 'libro_remate_mayores');
 	const antes = (await filas()).length;
 	await p.goto(B + 'vencidas_compras_almacen_mayores', {waitUntil: 'networkidle'});
-	await p.fill('#contrato', '1003');
+	await p.fill('#contrato', contrato);
 	await p.press('#contrato', 'Tab');
 	await p.waitForTimeout(900);
 	await p.evaluate(() => { if (document.querySelector('.swal-overlay--show-modal')) { swal.close(); } const o = [...document.querySelector('#avaluador').options].find(x => +x.value > 0); $('#avaluador').val(o.value).trigger('change'); });
@@ -27,7 +28,7 @@ const revisar = (nombre, bien, dato) => { fallas += bien ? 0 : 1; console.log((b
 	await p.goto(B + 'vencidas_compras_almacen_mayores');
 	await Promise.all([p.waitForNavigation(), p.click('a[href*=libro_remate_mayores]')]);
 	const hoy = await filas(), nueva = hoy.at(-2) || [], total = hoy.at(-1) || [];
-	revisar('sale en el libro de hoy con contrato, gramos, compra y venta', hoy.length === (antes || 1) + 1 && nueva[2] === '1003' && nueva[3] === 'CADENA FICTICIA (6,1 g)' && nueva[4] === '$2.745.000' && nueva[5] === '$2.928.000' && total[0] === 'Total', hoy);
+	revisar('sale en el libro de hoy con contrato, gramos, compra y venta', hoy.length === (antes || 1) + 1 && nueva[2] === contrato && nueva[3] === 'CADENA FICTICIA (6,1 g)' && nueva[4] === '$2.745.000' && nueva[5] === '$2.928.000' && total[0] === 'Total', hoy);
 	await foto('pantalla');
 	await p.fill('#rmNumero', nueva[0]);
 	await Promise.all([p.waitForNavigation(), p.click('.rm button:has-text("Ver")')]);

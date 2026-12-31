@@ -66,6 +66,15 @@ const medir = (p, raiz) =>
 (async () => {
     const { b, c, p, err, B } = await L.abrir({ ancho: 1366, alto: 768, nueva: !process.env.ACTUAL });
     const sede = uno("SELECT fk_negocio_id FROM dipei.usuario WHERE usuario_usuario = 'prueba.admin'");
+    // Un lote que dejó abierto una corrida interrumpida no deja entrar candidatos nuevos: se cancela como lo haría la persona
+    L.sql(`SELECT dipei.fn_remate_cancelar(l.lote_id, ${sede}, u.usuario_id) FROM dipei.remate_lote l, dipei.usuario u WHERE l.fk_negocio = ${sede} AND l.lote_estado = 'A' AND l.fk_tipo_compra = 1 AND u.usuario_usuario = 'prueba.admin'`);
+    // Cada corrida deja un remate hecho y gasta candidatos: si quedan menos de 8 corrientes, se atrasan contratos al día de la copia
+    const faltan = 8 - uno(`SELECT count(*) FROM dipei.fn_remate_evaluar(${sede}, current_date) WHERE grupo = 'CANDIDATO' AND codigo <> 'ESPECIAL'`);
+    if (faltan > 0) {
+        L.sql(`SET dipei.abono_capital = 'on'; UPDATE dipei.compra c SET compra_fechaco = c.compra_fechaco - d.dias, compra_fechaorig = c.compra_fechaorig - d.dias, compra_fecvenci = c.compra_fecvenci - d.dias, compra_feculpago = c.compra_feculpago - d.dias
+            FROM (SELECT v.compra_id, v.compra_fechaco - (current_date - interval '5 months 5 days')::date AS dias FROM dipei.fn_remate_evaluar(${sede}, current_date) e JOIN dipei.compra v ON v.compra_id = e.compra_id
+                WHERE e.grupo = 'VIGENTE' AND v.compra_valpro = 0 AND v.compra_valorico = v.compra_valactual AND v.compra_fechaco > current_date - 60 ORDER BY v.compra_id DESC LIMIT ${faltan}) d WHERE d.compra_id = c.compra_id`);
+    }
     await p.goto(B + 'centro_remates');
     if (await p.isVisible('#rmPreparar')) {
         ver('sin preparar solo se consulta: no se puede confirmar', await p.isDisabled('#rmConfirmar'));

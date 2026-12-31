@@ -306,6 +306,11 @@ const articulos = () => {
                 await p.mouse.move(Math.round(w / z) - 3, 3);
                 await p.evaluate((c) => document.body.classList.toggle('aside-collapsed', c), cerrado);
                 await p.waitForTimeout(220);
+                // El programa cambia un dato de solo lectura que no cabe por su texto completo 150 ms después: en un equipo cargado se le espera.
+                // Si no lo cambia, la medida de abajo lo da por cortado.
+                await p
+                    .waitForFunction(() => ![...document.querySelectorAll('.input-group > input.form-control[readonly]')].some((e) => e.value && e.offsetWidth && e.scrollWidth > e.clientWidth + 1), null, { timeout: 2500 })
+                    .catch(() => {});
                 const r = await p.evaluate(medir, { alto: nueva ? 44 : 0 });
                 if (axe && z === 1 && !cerrado && letra === 'normal' && (w === 390 || w === 1366)) {
                     if (!(await p.evaluate(() => !!window.axe))) await p.evaluate(axe);
