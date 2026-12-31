@@ -234,7 +234,7 @@ body.wc-nueva :is(#tblCuentas, #tblPv) :is(th, td) { padding-right: 7px; padding
 /* Respaldos: la tabla de descargas con el aire de las demás */
 body.wc-nueva .content-wrapper .card-body.p-0 :is(th, td):first-child { padding-left: 18px; } body.wc-nueva .content-wrapper .card-body.p-0 :is(th, td):last-child { padding-right: 18px; }
 /* Informe sin datos: un solo aviso */
-body.wc-nueva .wc-informe:has(> .wc-vacio) td.dataTables_empty { display: none; }
+body.wc-nueva .wc-informe:has(> .wc-vacio) tr:has(> td.dataTables_empty) { display: none; }
 /* «Aa Ver» en el celular y ficha del contrato: las palabras largas no se parten ni tocan la orilla */
 @media (max-width: 575.98px) { body.wc-nueva .wc-pref-opciones label { gap: 8px; padding-right: 8px; padding-left: 10px; } body.wc-nueva .wc-pref-opciones { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 body.wc-nueva #dl-notif-panel { padding-bottom: 8px; }
