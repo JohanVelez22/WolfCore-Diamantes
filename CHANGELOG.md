@@ -15,6 +15,8 @@ Formato: versiones semánticas cuando haya entregas; cada línea cita su id de t
 
 ### Reglas del dueño
 
+* WCD-UX-045 · Revisión del diseño en todas las pantallas del menú, en computador, tableta, celular, letra extragrande y tema oscuro. Nada queda pegado al borde, encimado ni cortado: el Panel, las pestañas, las tablas con botones a la derecha (Eventos, Plan de cuentas), Avalúo de joyas, Ficha del cliente, Usuarios, Remates, Respaldos y las observaciones con rayas. «Sugerir valor por peso» y «Cambiar también el mínimo» son casillas y no un punto azul. En «Pendientes de revisión», el filtro «Mostrar» ya no sale vacío. El menú del usuario dice la fecha en español. Solo diseño nuevo; no cambian valores ni permisos.
+* WCD-QA-032 · Medición automática de espacios en todas las pantallas del menú: `tests/Interfaz/espaciado.cjs`.
 * WCD-UX-044 · Precios del oro: el dólar del día lleva punto de mil al escribirlo y al volver a abrir la pantalla (4.000). Los centavos siguen con coma.
 * WCD-UX-043 · Barra superior: el buscador y los botones ya no quedan pegados al borde del recuadro; hay el mismo aire arriba y abajo, también en celular.
 * WCD-UX-042 · El interruptor «M» lleva la letra primero y la casilla a su derecha, con el mismo recuadro discreto de la fecha de trabajo. Solo la casilla cambia al marcarla.

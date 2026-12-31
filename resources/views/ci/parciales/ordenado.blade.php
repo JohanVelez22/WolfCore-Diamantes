@@ -106,7 +106,7 @@ body.wc-nueva #inventarioVigente > .form-group.row > .row:has(> label) { display
 body.wc-nueva #inventarioVigente > .form-group.row > .row:has(> label) > * { width: auto; max-width: none; margin: 0; padding: 0; text-align: left !important; }
 body.wc-nueva #inventarioVigente > .form-group.row > .row > label:nth-of-type(1) { grid-area: 1 / 2; } body.wc-nueva #inventarioVigente > .form-group.row > .row > label:nth-of-type(1) + div { grid-area: 1 / 1; } body.wc-nueva #inventarioVigente > .form-group.row > .row > label:nth-of-type(1) + div + div { grid-area: 1 / 3; }
 body.wc-nueva #inventarioVigente > .form-group.row > .row > label:nth-of-type(2) { grid-area: 2 / 2; } body.wc-nueva #inventarioVigente > .form-group.row > .row > label:nth-of-type(2) + div { grid-area: 2 / 1; } body.wc-nueva #inventarioVigente > .form-group.row > .row > label:nth-of-type(2) + div + div { grid-area: 2 / 3; }
-@media (min-width: 768px) { body.wc-nueva .content-wrapper #opcionInventario { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 768px) { body.wc-nueva .content-wrapper #opcionInventario { grid-template-columns: repeat(auto-fit, minmax(max(11.5rem, 30%), 1fr)); } }
 body.wc-nueva #opcionInventario, body.wc-nueva #gruposVencidos { flex: 1 1 100%; max-width: 100%; padding: 0; }
 @media (min-width: 992px) {
 	body.wc-nueva #inventarioVigente { grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: start; }
@@ -178,6 +178,78 @@ body.wc-nueva #formPeriodo .btn-group { display: flex; gap: 8px; } body.wc-nueva
 /* El título de un grupo va dentro del recuadro, no montado sobre el borde. Las cifras del abono no se parten en dos renglones */
 body.wc-nueva .content-wrapper fieldset.dl-medio-pago > legend { float: left; width: 100%; margin: 0 0 10px; padding: 0; } body.wc-nueva .content-wrapper fieldset.dl-medio-pago > legend + * { clear: both; }
 body.wc-nueva #abonoDetalle > .row { gap: 4px 28px; margin: 0; } body.wc-nueva #abonoDetalle > .row > div { flex: 0 1 auto; width: auto; max-width: 100%; padding: 0; }
+/* WCD-UX-045. Revisión de todas las pantallas: nada pegado a la orilla, encimado ni cortado (se mide con tests/Interfaz/espaciado.cjs) */
+/* Panel: «Ingresos del día» quedaba contra su línea */
+body.wc-nueva .wc-tablero .wc-caja-dia { padding-top: 14px; }
+/* Pie del menú: el nombre del usuario cabe completo */
+body.wc-nueva .dl-menu-pie { gap: 8px; padding-right: 6px; padding-left: 10px; } body.wc-nueva .dl-menu-pie-texto strong { font-size: .9rem; letter-spacing: -.01em; }
+/* Pestañas: las fichas de adentro quedan del mismo ancho que la barra de pestañas */
+body.wc-nueva .content-wrapper .nav-tabs + .tab-content { padding: 16px 0 8px; }
+body.wc-nueva .content-wrapper .nav-tabs { padding: 6px; gap: 4px; }
+body.wc-nueva .content-wrapper .nav-tabs + .tab-content > .tab-pane:has(table):not(:has(.card)) { padding: 18px 20px; border: 1px solid var(--dl-borde); border-radius: var(--dl-r-xl, 22px); background: var(--dl-superficie-solida); box-shadow: var(--dl-sombra-sm); }
+/* Las observaciones sin rayas: parecían texto tachado */
+body.wc-nueva .content-wrapper textarea.note-editor { background-image: none !important; line-height: 1.5; padding: 10px 14px; }
+/* Botones que bajan de renglón: con separación también hacia abajo */
+body.wc-nueva .content-wrapper form [class*="col-"].text-md-right:has(> .btn ~ .btn) { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-end; align-self: flex-end; gap: 8px; } body.wc-nueva .content-wrapper form [class*="col-"].text-md-right > .btn { margin: 0 !important; } body.wc-nueva .content-wrapper #formPeriodo [class*="col-"].text-md-right { justify-content: flex-start; }
+body.wc-nueva .content-wrapper .dt-buttons > .btn { flex: 0 0 auto; width: auto; max-width: 100%; padding-right: 16px; padding-left: 16px; white-space: normal; }
+body.wc-nueva #btnCrearRespaldo, body.wc-nueva #btnRetencion { margin: 8px 8px 0 0 !important; }
+body.wc-nueva #btnTiposPago { margin-left: 8px !important; }
+body.wc-nueva #gerComparado { display: block; margin-top: 8px; }
+/* Ayuda dentro de los campos: si no cabe termina en puntos, no en media letra */
+body.wc-nueva input:placeholder-shown { text-overflow: ellipsis; }
+/* Existencias de otras compraventas: los rangos no tocan el borde de abajo */
+body.wc-nueva .content-wrapper .dl-ao-filtros > .dl-ao-rango { min-width: 0; border: 0; background: none; box-shadow: none; }
+/* Remates: aire arriba y abajo en la barra de la fecha, y cantidad y capital separados */
+body.wc-nueva .rm-cabeza.rm-cabeza { padding-top: 10px; padding-bottom: 10px; }
+/* Ficha del cliente: el buscador en su propio recuadro y separado del botón */
+body.wc-nueva form.form-inline:has(> #fichaCedula) { gap: 10px; padding: 18px 20px; border: 1px solid var(--dl-borde); border-radius: var(--dl-r-xl, 22px); background: var(--dl-superficie-solida); box-shadow: var(--dl-sombra-sm); }
+body.wc-nueva form.form-inline:has(> #fichaCedula) > * { margin: 0 !important; } body.wc-nueva #fichaCedula { flex: 0 1 18rem; }
+/* Días hacia atrás: el resumen empieza donde empiezan los campos */
+body.wc-nueva .content-wrapper #diasResumen { margin: 1rem 0; }
+/* Automatizaciones: textos largos dentro de su ficha */
+body.wc-nueva .wc-aut-kpis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); } body.wc-nueva .wc-aut-rejilla { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); } body.wc-nueva .wc-aut-kpi { min-width: 0; overflow-wrap: anywhere; } body.wc-nueva .wc-aut-pie code { min-width: 0; overflow-wrap: anywhere; word-break: normal; }
+/* Fichas de cifras: el texto no llega a la orilla */
+body.wc-nueva .content-wrapper .dl-kpi-pie, body.wc-nueva .content-wrapper .dl-kpi-titulo { overflow-wrap: anywhere; }
+@media (max-width: 575.98px) { body.wc-nueva .content-wrapper .dt-buttons > .btn { padding-right: 8px !important; padding-left: 8px !important; } }
+/* Información del Punto: las opciones empiezan en la misma línea que los campos y no van pegadas entre renglones */
+body.wc-nueva .form-inline > fieldset.dl-grupo-radio { margin-bottom: 10px; } body.wc-nueva .form-inline > fieldset.dl-grupo-radio > legend { padding-left: 5px; text-align: left !important; }
+/* Ventana «Cambios» de Eventos: el mismo encabezado claro de las demás ventanas */
+body.wc-nueva #modalCambios .modal-header { background: transparent !important; color: var(--dl-titulo) !important; border-bottom: 1px solid var(--dl-borde); } body.wc-nueva #modalCambios .modal-header :is(.modal-title, .close) { color: inherit !important; text-shadow: none; }
+/* Encabezado de una ficha en el celular: el icono va junto al título, no en un renglón aparte */
+@media (max-width: 575.98px) { body.wc-nueva .content-wrapper .card-header.dl-ch-con-icono:not(:has(> :nth-child(2))) { flex-wrap: nowrap; } }
+/* Avalúo de joyas: las cuatro columnas de precios caben, y la calculadora muestra grande el valor */
+body.wc-nueva #tblPreciosOro th { white-space: normal; } body.wc-nueva #tblPreciosOro :is(th, td) { padding-right: 9px; padding-left: 9px; } body.wc-nueva #tblPreciosOro td .form-control { width: 7rem; min-width: 0; margin-left: auto; }
+body.wc-nueva #tblCalLista :is(th, td) { padding-right: 6px; padding-left: 6px; } body.wc-nueva #tblCalLista { font-size: .9rem; }
+body.wc-nueva .content-wrapper .card-body:has(#calPureza) { container-type: inline-size; } body.wc-nueva .card-body:has(#calPureza) .wc-deslice { margin-top: 12px; }
+@container (max-width: 36rem) {
+	body.wc-nueva .form-row > div:has(> #calPureza) { flex: 0 0 100%; max-width: 100%; } body.wc-nueva .form-row > div:has(> :is(#calPeso, #calPiedras)) { flex: 0 0 50%; max-width: 50%; }
+	body.wc-nueva .dl-kpis:has(#calContrato) > .col-6 { flex: 0 0 100%; max-width: 100%; }
+}
+/* Eventos y Plan de cuentas: la tabla cabe sin que el botón de la derecha tape la descripción */
+body.wc-nueva .ev-tabla :is(th, td) { padding-right: 7px !important; padding-left: 7px !important; } body.wc-nueva .ev-tabla td.ev-col-contrato { white-space: normal; min-width: 5.5rem; max-width: 6.2rem; } body.wc-nueva .ev-tabla td.ev-col-fecha { white-space: normal !important; min-width: 7rem; } body.wc-nueva .ev-tabla td.ev-col-desc { min-width: 12rem; } body.wc-nueva .ev-tabla td.ev-col-operacion { min-width: 7.5rem; }
+body.wc-nueva :is(#tblCuentas, #tblPv) :is(th, td) { padding-right: 7px; padding-left: 7px; }
+@media (min-width: 1200px) { body.wc-nueva #tblCuentas td:nth-child(2) { min-width: 12rem; } body.wc-nueva #tblCuentas thead > tr > th[class*="sorting"] { padding-right: 1.6rem !important; } }
+/* La columna de botones que se queda fija se distingue de lo que pasa por debajo */
+@media (min-width: 768px) { body.wc-nueva .table-responsive .table > tbody > tr > td:last-child:has(> .btn, > button, > .btn-group) { border-left: 1px solid var(--dl-borde); } }
+/* Respaldos: la tabla de descargas con el aire de las demás */
+body.wc-nueva .content-wrapper .card-body.p-0 :is(th, td):first-child { padding-left: 18px; } body.wc-nueva .content-wrapper .card-body.p-0 :is(th, td):last-child { padding-right: 18px; }
+/* Informe sin datos: un solo aviso */
+body.wc-nueva .wc-informe:has(> .wc-vacio) tr:has(> td.dataTables_empty) { display: none; }
+/* «Aa Ver» en el celular y ficha del contrato: las palabras largas no se parten ni tocan la orilla */
+@media (max-width: 575.98px) { body.wc-nueva .wc-pref-opciones label { gap: 8px; padding-right: 8px; padding-left: 10px; } body.wc-nueva .wc-pref-opciones { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+body.wc-nueva #dl-notif-panel { padding-bottom: 8px; }
+/* Permiso para descargar copias: separación entre los dos campos */
+body.wc-nueva #formAutorizar .form-control { margin-bottom: 14px !important; }
+body.wc-nueva #tblDescargas { table-layout: auto; } body.wc-nueva .wc-registro #tblDescargas :is(th, td) { padding-right: 8px; padding-left: 8px; }
+/* Tableta: las dos fechas del rango caben junto a su icono */
+@media (min-width: 768px) and (max-width: 1023.98px) { body.wc-nueva .content-wrapper .input-group:has(> #fechaDesde ~ #fechaHasta) > :is(#fechaDesde, #fechaHasta).form-control { min-width: 0; padding-right: 26px; padding-left: 0; font-size: .875rem !important; letter-spacing: -.01em; } }
+body.wc-nueva .content-wrapper .dl-info .btn { max-width: 100%; white-space: normal; }
+/* Pantalla ancha: el nombre de la sucursal cabe completo en la barra de arriba */
+@media (min-width: 1800px) { body.wc-nueva .dl-barra .dl-negocio-texto { max-width: 22rem; } }
+/* Letra extragrande: opciones y botones crecen sin que el texto toque la orilla */
+body.wc-nueva .wc-aut-datos dd { min-width: 0; overflow-wrap: anywhere; }
+html[data-wc-letra="extragrande"] body.wc-nueva .content-wrapper fieldset.dl-grupo-radio label.c-radio { padding-right: 8px; padding-left: 8px; } html[data-wc-letra="extragrande"] body.wc-nueva .content-wrapper fieldset.dl-grupo-radio > div:has(> .c-radio) { flex: 0 0 auto; width: auto; max-width: none; }
+@media (max-width: 575.98px) { html[data-wc-letra="extragrande"] body.wc-nueva .content-wrapper .dt-buttons.btn-group { grid-template-columns: minmax(0, 1fr); } body.wc-nueva .content-wrapper .badge { max-width: 100%; white-space: normal; } }
 </style>
 <script nonce="{{ csp_nonce() }}">
 (function () {
@@ -331,8 +403,13 @@ body.wc-nueva #abonoDetalle > .row { gap: 4px 28px; margin: 0; } body.wc-nueva #
 		lista.forEach(function (t) { t.nodeValue = t.nodeValue.replace(/(^|[^\d-])(\d{4})-(\d\d)-(\d\d)(?![\d-])/g, '$1$4/$3/$2').replace(/\$\s*-(?=\d)/g, '-$ '); });
 	}
 	function repasar() { membretes(); lineas(); tablas(); informes(); textos(); }
+	/** Fecha y hora del menú del usuario, en español: el reloj de la plantilla la escribía en inglés. */
+	function reloj() {
+		var d = new Date(), h = d.getHours(), texto = d.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '') + ', ' + (h % 12 || 12) + ':' + String(d.getMinutes()).padStart(2, '0') + (h < 12 ? ' a. m.' : ' p. m.');
+		[].forEach.call(document.querySelectorAll('[data-wc-ahora]'), function (e) { e.textContent = texto.charAt(0).toUpperCase() + texto.slice(1); });
+	}
 	document.addEventListener('DOMContentLoaded', function () {
-		repasar();
+		repasar(); reloj(); setInterval(reloj, 10000);
 		if (window.jQuery) { jQuery(document).on('init.dt', function () { setTimeout(tablas, 0); setTimeout(function () { tablas(); informes(); }, 60); }).on('draw.dt ajaxComplete', function () { setTimeout(function () { tablas(); textos(); }, 0); }); }
 		window.addEventListener('load', function () { repasar(); setTimeout(repasar, 400); });
 	});

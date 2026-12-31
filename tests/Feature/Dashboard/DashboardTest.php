@@ -253,6 +253,9 @@ class DashboardTest extends TestCase
             ->assertSee('Buscar cliente, contrato o pantalla…', false)
             ->assertSee('id="wc-ai-abrir"', false)
             ->assertSee('id="wc-ai-flota"', false)
+            // WCD-UX-045: la fecha del menú del usuario en español, no con el reloj en inglés de la plantilla
+            ->assertSee('data-wc-ahora', false)
+            ->assertDontSee('data-now=', false)
             // Sin permisos de cartera ni almacén: esas cifras no aparecen
             ->assertDontSee('id="kpi-vigentes"', false)
             ->assertDontSee('id="kpi-venta"', false)
@@ -290,6 +293,7 @@ class DashboardTest extends TestCase
         $this->conSesion([58], ['wc_interfaz' => 'nueva'])->get('/dashboard')
             ->assertOk()
             ->assertSee('id="sec-caja"', false)
+            ->assertSee('data-now=', false)
             ->assertDontSee('wc-tablero', false);
     }
 

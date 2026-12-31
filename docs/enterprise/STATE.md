@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Fecha | 2026-12-30 |
+| Fecha | 2026-12-31 |
 | Etapa | E0, E2, E3, E4 hechas; E5 y E6 hechas en laboratorio (falta solo lo que espera al dueño o a FE); E8 en curso (seguridad y rendimiento medidos el 2026-12-22); E1 parcial; E7, E9-E12 pendientes. Informe vivo: `INFORME_AVANCE_WOLFCORE.md` en los archivos del proyecto (informes/2026-12-22), fuera del repo público |
 | Rama | `main` |
 | Objetivo de la etapa | Contexto consolidado, línea base y protección de datos antes de tocar lógica de negocio |
@@ -29,6 +29,7 @@
 
 | Id | Fecha | Fase | Descripción | Archivos | Pruebas | Commit | Reversión |
 |---|---|---|---|---|---|---|---|
+| WCD-UX-045, WCD-QA-032 | 2026-12-31 | E6 | Revisión de espacios en las 99 pantallas del menú, 34 ventanas, informes generados y contratos abiertos. Solo aspecto del diseño nuevo, más el filtro de «Pendientes de revisión» y la fecha en español del menú del usuario. Pendiente: facturación electrónica, Mekano y mensajes los sirve CodeIgniter con el aspecto anterior | `ci/parciales/ordenado`, `rediseno_contratos`, `ci/menu`, `remates/centro_script` | `espaciado.cjs` (nueva) a 1920, 1366, 1024, 768 y 390 px, letra extragrande, oscuro y cajero; `DashboardTest` | WCD-UX-045 | `git revert` del commit |
 | WCD-UX-044 | 2026-12-30 | E6 | Dólar del día con punto de mil, solo en el diseño nuevo. El guardado no cambia | `gerencia/avaluo.blade.php` | `dolar_miles.cjs`, `AvaluoTest`, `GerenciaEscriturasTest` | WCD-UX-044 | `git revert` del commit |
 | WCD-UX-043 | 2026-12-30 | E6 | Barra superior con aire entre los elementos y el borde del recuadro. Solo aspecto | `rediseno_contratos.blade.php` | `interruptor_mayores.cjs` (mide el margen); revisión visual a 1920, 1440, 1024, 768 y 390 px | WCD-UX-043 | `git revert` del commit |
 | WCD-UX-042 | 2026-12-30 | E6 | Interruptor «M» con la letra primero, la casilla a la derecha y el estilo de la barra. Solo aspecto | `interruptor_mayores.blade.php` | `interruptor_mayores.cjs`; revisión visual a 1440, 1024, 768 y 390 px, en claro y oscuro | WCD-UX-042 | `git revert` del commit |

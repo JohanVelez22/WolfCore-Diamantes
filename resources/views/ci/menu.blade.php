@@ -205,7 +205,7 @@
 								<div class="dl-perfil-datos">
 									<div><em class="fa fa-store" aria-hidden="true"></em> {{ $negocioSesion }}</div>
 									<div><em class="fa fa-calendar-check" aria-hidden="true"></em> Trabajando el <strong>{{ $fechaVisible }}</strong></div>
-									<div><em class="fa fa-clock" aria-hidden="true"></em> <span data-now="" data-format="dddd D [de] MMMM, h:mm a"></span></div>
+									<div><em class="fa fa-clock" aria-hidden="true"></em> @if ($interfazNueva)<span data-wc-ahora></span>@else<span data-now="" data-format="dddd D [de] MMMM, h:mm a"></span>@endif</div>
 								</div>
 								<div class="dl-hoja-lista">
 									@if ($esAdmin)

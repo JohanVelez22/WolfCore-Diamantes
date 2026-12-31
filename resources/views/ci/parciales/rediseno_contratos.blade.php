@@ -242,11 +242,11 @@ body.wc-nueva:is(:has(#datosRetroventa), :has(#btnCorregirDatos)) .card-footer .
 	.wc-letra #tablaArticulos > tbody > tr:not(:has([name^="ValorMinimo_Articulo"])) { grid-template-columns: 2.2fr 2fr 3.9fr 10.25rem 8.75rem 2fr; }
 }
 /* La casilla de sugerir el valor era un punto de color: ahora es una casilla con su chulo */
-.wc-contrato .custom-switch { min-height: 2.75rem; padding-left: 2.4rem; display: flex; align-items: center; }
-.wc-contrato .custom-switch .custom-control-label { min-height: 2.75rem; display: flex; align-items: center; font-size: 1rem; cursor: pointer; }
-.wc-contrato .custom-switch .custom-control-label::before { left: -2.4rem; top: .55rem; width: 1.65rem; height: 1.65rem; border: 2px solid var(--dl-borde-campo, #6b7a88); border-radius: 7px; }
-.wc-contrato .custom-switch .custom-control-label::after { left: -2.4rem; top: .55rem; width: 1.65rem; height: 1.65rem; background: none; transform: none !important; }
-.wc-contrato .custom-switch .custom-control-input:checked ~ .custom-control-label::after { content: "✓"; display: grid; place-items: center; color: #fff; font-size: 1.15rem; font-weight: 800; line-height: 1; }
+:is(.wc-contrato, .wc-nueva .content-wrapper) .custom-switch { min-height: 2.75rem; padding-left: 2.4rem; display: flex; align-items: center; }
+:is(.wc-contrato, .wc-nueva .content-wrapper) .custom-switch .custom-control-label { min-height: 2.75rem; display: flex; align-items: center; font-size: 1rem; cursor: pointer; }
+:is(.wc-contrato, .wc-nueva .content-wrapper) .custom-switch .custom-control-label::before { left: -2.4rem; top: .55rem; width: 1.65rem; height: 1.65rem; border: 2px solid var(--dl-borde-campo, #6b7a88); border-radius: 7px; }
+:is(.wc-contrato, .wc-nueva .content-wrapper) .custom-switch .custom-control-label::after { left: -2.4rem; top: .55rem; width: 1.65rem; height: 1.65rem; background: none; transform: none !important; }
+:is(.wc-contrato, .wc-nueva .content-wrapper) .custom-switch .custom-control-input:checked ~ .custom-control-label::after { content: "✓"; display: grid; place-items: center; color: #fff; font-size: 1.15rem; font-weight: 800; line-height: 1; }
 /* Observaciones: sin las rayas que se confundían con texto tachado */
 .wc-letra textarea.form-control, .wc-nueva:has(#btnCorregirDatos) textarea.form-control { background-image: none !important; line-height: 1.5; min-height: 5rem; }
 

@@ -448,7 +448,7 @@
 	preparar();
 	var guardado = datos.borrador && datos.borrador.datos, pedido = fijos.filtro || new URLSearchParams(location.search).get('ver');
 	if (guardado) { ponerFiltro(guardado.filtro || {}); (guardado.marcados || []).forEach(function (id) { var f = datos.filas.find(function (x) { return x.id === id; }); if (f && puedeAplazar(f)) { marcados.add(id); } }); } else { ponerFiltro({}); }
-	if (pedido) { ponerFiltro({ ver: pedido }); }
+	if (pedido) { ponerFiltro({ ver: pedido === 'PENDIENTES' ? 'REVISAR' : pedido }); }
 	if (new URLSearchParams(location.search).get('buscar')) { ponerFiltro({ texto: new URLSearchParams(location.search).get('buscar') }); }
 	pintar();
 })();
