@@ -67,7 +67,7 @@ const comoTexto = (n) => String(n).replace('.', ',');
             const boton = p.locator(`.rn-mes:has-text("Pagar ${n} mes")`).first();
             const dice = (await boton.innerText()).replace(/\s+/g, ' ');
             const ficha = (await p.innerText('#rnContrato')).replace(/\s+/g, ' ');
-            const bien = dice.includes('$' + miles(liquida(c, n))) && ficha.includes(`(${comoTexto(c.tasa)} %)`);
+            const bien = dice.replace(/\$\s/g, '$').includes('$' + miles(liquida(c, n))) && ficha.includes(`(${comoTexto(c.tasa)} %)`);
             if (!bien) ver(`${comoTexto(c.tasa)} %: el botón dice lo que liquida el servidor`, false, dice + ' / ' + ficha);
             await boton.click();
         } else {

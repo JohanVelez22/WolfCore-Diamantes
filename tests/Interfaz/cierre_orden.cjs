@@ -256,7 +256,7 @@ if (dir) fs.mkdirSync(dir, { recursive: true });
     const donde = ['dashboard', 'renovacion_compras', 'cierre_caja'];
     const pesos = (t, re) => +((t.match(re) || [])[1] || '0').replace(/\D/g, '');
     await sede(otra);
-    const reBase = [/Tiene \$([\d.]+) que NO son/, /le tiene \$([\d.]+) de/, /Vienen en camino \$([\d.]+)/];
+    const reBase = [/Tiene \$\s?([\d.]+) que NO son/, /le tiene \$\s?([\d.]+) de/, /Vienen en camino \$\s?([\d.]+)/];
     const base = { otra: (await avisos(donde)).map((t) => pesos(t, reBase[0])) };
     await sede(propia);
     let a = await avisos(donde);
