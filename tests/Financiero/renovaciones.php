@@ -230,7 +230,8 @@ try {
                     $malos[] = [$capital, $meses, $da, $espera];
                 }
             }
-            if ((float) $uno('SELECT compra_valpro FROM dipei.compra WHERE compra_id = ?', [$id]) != $pagado || $servicio->liquidar($numero, DUENO, 1, '2026-05-31')['contrato']['meses_debe'] !== 0) {
+            // Si el mes tiene centavos, se anotan los meses exactos (WCD-FIX-060): menos de un peso de diferencia con lo pagado
+            if (abs((float) $uno('SELECT compra_valpro FROM dipei.compra WHERE compra_id = ?', [$id]) - $pagado) >= ($capital * $tasa % 100 === 0 ? 0.001 : 1) || $servicio->liquidar($numero, DUENO, 1, '2026-05-31')['contrato']['meses_debe'] !== 0) {
                 $malos[] = [$capital, 'al final', $pagado, $servicio->liquidar($numero, DUENO, 1, '2026-05-31')['contrato']];
             }
         }
