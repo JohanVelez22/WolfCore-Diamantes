@@ -36,7 +36,7 @@ const ver = (t, ok, d = '') => {
             r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(process.env.JS_ANTERIOR, 'utf8') }),
         );
     const cerrar = async () => {
-        for (const b of await p.$$('.swal-overlay--show-modal .swal-button')) await b.click().catch(() => {});
+        for (const b of await p.$$('.swal-overlay--show-modal .swal-button').catch(async () => (await p.waitForLoadState('load'), p.$$('.swal-overlay--show-modal .swal-button')))) await b.click().catch(() => {});
         await p.waitForTimeout(250);
     };
     const ced = '99013' + String(Date.now()).slice(-6);
@@ -173,10 +173,14 @@ const ver = (t, ok, d = '') => {
     ver('el precontrato no toca el inventario', inv === deco());
     const id = sql(`select compra_tmp_id from dipei.compra_tmp join dipei.persona on persona_id=fk_persona where persona_cedula='${ced}'`);
     await p.goto(B + 'compras', { waitUntil: 'networkidle' });
+    // La lista llega por AJAX: se elige cuando ya está, como hace una persona
+    await p.waitForSelector(`#listaPreContratos option[value="${id}"]`, { state: 'attached' });
     await p.evaluate((id) => {
         $('#listaPreContratos').val(id).trigger('change');
     }, id);
     await p.waitForTimeout(2500);
+    // Cada artículo pide sus subgrupos: se comprueba cuando terminan de llegar
+    await p.waitForFunction(() => /Todos/.test(document.getElementById('conteoArticulos')?.innerText || ''), null, { timeout: 20000 }).catch(() => {});
     t = await pie();
     ver('precontrato retomado', /Artículos registrados 3 Valor total \$ 500\.000 Todos/.test(t), t + JSON.stringify(await tabla()));
     // envío que no coincide: no guarda, conserva el formulario y el precontrato
@@ -191,7 +195,7 @@ const ver = (t, ok, d = '') => {
         if (await p.isVisible('[data-wc-confirmar]')) await p.click('[data-wc-confirmar]');
         await p.waitForTimeout(400);
         const b = p.locator('button:has-text("sin foto")').first();
-        if (await b.isVisible().catch(() => false)) await b.click().catch(() => {});
+        if (await b.waitFor({ timeout: 5000 }).then(() => 1, () => 0)) await b.click().catch(() => {});
         return nav;
     };
     for (const [caso, romper] of [
@@ -218,7 +222,7 @@ const ver = (t, ok, d = '') => {
             new Function('(' + f + ')()')();
             document.querySelectorAll('[name^=Conteo_]').forEach((e) => e.remove());
         }, romper.toString());
-        const nav = p.waitForNavigation({ waitUntil: 'networkidle', timeout: 15000 });
+        const nav = p.waitForNavigation({ waitUntil: 'networkidle', timeout: 45000 });
         await p.evaluate(() => {
             HTMLFormElement.prototype.submit.call(document.querySelector('#guardarContrato').closest('form'));
         });
@@ -236,7 +240,10 @@ const ver = (t, ok, d = '') => {
                 sql(`select count(*) from dipei.compra_tmp where compra_tmp_id=${id}`) === '1',
             [await p.inputValue('#cedula'), await p.inputValue('#idPreContrato'), id].join(),
         );
+        // Los subgrupos y los pesos vuelven en una segunda consulta
+        await p.waitForFunction(() => !window.jQuery.active, null, { timeout: 30000 });
         t = await pie();
+        ver('  y devuelve los pesos', !/peso/.test(t), t + JSON.stringify(await tabla()));
         console.log('        pie:', t);
         // corrige y deja otra vez los tres
         await p.evaluate(() => {});
@@ -269,6 +276,9 @@ const ver = (t, ok, d = '') => {
         `select string_agg(deco_conse||':'||trim(deco_descrip)||'='||deco_valor::int||'/'||coalesce(deco_peso::text,''),',' order by deco_conse) from dipei.deco where fk_compra=${cid} and deco_estado`,
     );
     ver('artículos en inventario', /^1:ANILLO=100000\/5[.0]*,2:CADENA=320000\/7[.0]*,3:RELOJ=80000\/3[.0]*$/.test(r), r);
+    // Las consultas se piden desde una página ya quieta: tras guardar todavía puede estar navegando
+    await p.waitForURL(/print=contrato/, { waitUntil: 'load' });
+    await p.waitForLoadState('networkidle');
     const pide = (ruta, datos) =>
         p.evaluate(
             ({ u, d }) =>
@@ -302,7 +312,7 @@ const ver = (t, ok, d = '') => {
     ver('informe de inventario', i > 0 && /ANILLO/.test(r) && /CADENA/.test(r) && /RELOJ/.test(r), i + ' ' + r.length);
     const pdf = await (await s.c.request.get(B + 'contrato?idCompra=' + cid)).body();
     fs.writeFileSync(PDF, pdf);
-    const txt = execFileSync('pdftotext', ['-layout', PDF, '-']).toString();
+    const txt = execFileSync('pdftotext', ['-enc', 'UTF-8', '-layout', PDF, '-']).toString();
     ver(
         'impresión',
         ['ANILLO', 'CADENA', 'RELOJ'].every((x) => txt.includes(x)) && /500[.,]000/.test(txt) && !/TELEVISOR/.test(txt),

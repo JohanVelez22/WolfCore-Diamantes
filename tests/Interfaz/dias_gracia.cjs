@@ -173,7 +173,7 @@ const ver = (t, ok, d = '') => {
     let papel = cuerpo.toString('utf8');
     if (cuerpo.slice(0, 4).toString() === '%PDF') {
         fs.writeFileSync(PDF, cuerpo);
-        papel = execFileSync('pdftotext', ['-layout', PDF, '-']).toString();
+        papel = execFileSync('pdftotext', ['-enc', 'UTF-8', '-layout', PDF, '-']).toString();
     }
     ver('el recibo dice el descuento y lo que pagó', /gracia: -\$40\.000/.test(papel) && /Pagó: \$160\.000/.test(papel), papel.replace(/<[^>]+>/g, ' ').slice(-900));
     if (dir) {

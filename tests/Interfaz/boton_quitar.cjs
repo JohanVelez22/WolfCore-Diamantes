@@ -151,7 +151,7 @@ const medir = (sel) => {
             }
             await p.waitForTimeout(350);
             // Los contratos de la lista son ficticios: la pantalla avisa que no los encuentra
-            for (const b of await p.$$('.swal-overlay--show-modal .swal-button')) await b.click().catch(() => {});
+            for (const b of await p.$$('.swal-overlay--show-modal .swal-button').catch(async () => (await p.waitForLoadState('load'), p.$$('.swal-overlay--show-modal .swal-button')))) await b.click().catch(() => {});
             await p.waitForTimeout(350);
             const r = await p.evaluate(medir, sel);
             total++;

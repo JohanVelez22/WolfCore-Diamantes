@@ -214,7 +214,7 @@ const miles = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
         await p.fill('#cedula', ced);
         await p.press('#cedula', 'Tab');
         await p.waitForTimeout(700);
-        for (const b of await p.$$('.swal-overlay--show-modal .swal-button')) await b.click().catch(() => {});
+        for (const b of await p.$$('.swal-overlay--show-modal .swal-button').catch(async () => (await p.waitForLoadState('load'), p.$$('.swal-overlay--show-modal .swal-button')))) await b.click().catch(() => {});
         for (const [k, v] of Object.entries({ telefono: '3001234567', nombres: 'CLIENTE', apellidos: 'FICTICIO', direccion: 'CALLE 1', email: 'cliente@prueba.local' })) await p.fill('#' + k, v);
         await p.evaluate(() => {
             $('#avaluador').val([...document.querySelector('#avaluador').options].find((o) => +o.value > 0).value).trigger('change');
@@ -244,11 +244,14 @@ const miles = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
             await p.click('#guardarContrato');
             await p.locator('[data-wc-confirmar]').dblclick();
         }
-        await p.waitForTimeout(300);
         const sinFoto = p.locator('button:has-text("sin foto")').first();
-        if (await sinFoto.isVisible().catch(() => false)) await sinFoto.dblclick().catch(() => {});
+        // La pregunta sale después de la confirmación; en un equipo lento tarda más de un instante
+        if (await sinFoto.waitFor({ timeout: 8000 }).then(() => 1, () => 0)) await sinFoto.dblclick().catch(() => {});
         await nav;
-        await p.waitForTimeout(500);
+        // El segundo clic cancela la navegación del primero: se espera el contrato en la base y dos segundos más, por si llegara otro
+        for (let i = 0; i < 50 && sql(`select count(*) from dipei.compra join dipei.persona on persona_id=fk_persona where persona_cedula='${ced}'`) === '0'; i++) await p.waitForTimeout(500);
+        await p.waitForTimeout(2000);
+        await p.waitForLoadState('load').catch(() => {});
         const compras = sql(`select compra_id||'|'||compra_compra||'|'||compra_valorico::int||'|'||compra_valactual::int||'|'||compra_fechaco from dipei.compra join dipei.persona on persona_id=fk_persona where persona_cedula='${ced}'`).split('\n');
         const [id, num, valorico, actual, hoy] = compras[0].split('|');
         ver('  doble clic: un solo contrato por el total', compras.length === 1 && +valorico === total && +actual === total, compras.join(' '));
@@ -264,7 +267,7 @@ const miles = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
         const papel = async () => {
             const a = path.join(os.tmpdir(), `wc_sec_${n}.pdf`);
             fs.writeFileSync(a, await (await s.c.request.get(B + 'contrato?idCompra=' + id)).body());
-            return execFileSync('pdftotext', ['-layout', a, '-']).toString().replace(/\s+/g, ' ');
+            return execFileSync('pdftotext', ['-enc', 'UTF-8', '-layout', a, '-']).toString().replace(/\s+/g, ' ');
         };
         const uno = await papel(),
             dos = await papel();

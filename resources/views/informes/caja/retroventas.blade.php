@@ -75,6 +75,9 @@
 							<td class="font-weight-bold text-warning"> Migrado </td>
 							@php $counterMigrados++; @endphp
 							@php $sumaMigrados += $row->retiro_valor_total; @endphp
+						@else
+							{{-- WCD-FIX-058: los retiros por baja (B) dejaban la fila sin esta celda --}}
+							<td class="font-weight-bold text-secondary"> {{ $row->retiro_tipo === 'B' ? 'Baja' : 'Otro' }} </td>
 						@endif
 						@if ($row->retiro_estado=='t')
 							<td class="font-weight-bold text-success"> Activo </td>

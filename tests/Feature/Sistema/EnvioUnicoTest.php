@@ -176,6 +176,24 @@ class EnvioUnicoTest extends TestCase
         $this->enviar($id, 'guardar_compras', ['valor' => '1', 'dl_envio' => self::TOKEN], ajax: true)->assertStatus(303);
     }
 
+    /** WCD-FIX-054: lo rechazado sin guardar se puede corregir y enviar otra vez; lo guardado, no. */
+    public function test_solo_lo_que_no_se_guardo_libera_el_identificador(): void
+    {
+        $id = $this->sesion();
+        Route::middleware(['ci', 'ci.sesion'])->post('prueba_liberar', function (Request $r) {
+            if ($r->request->get('valor') === '0') {
+                EnvioUnico::liberar($r);
+            }
+
+            return response('atendido '.$r->request->get('valor'));
+        });
+
+        $this->enviar($id, 'prueba_liberar', ['valor' => '0', 'dl_envio' => self::TOKEN])->assertOk()->assertSee('atendido 0');
+        $this->enviar($id, 'prueba_liberar', ['valor' => '5', 'dl_envio' => self::TOKEN])->assertOk()->assertSee('atendido 5');
+        $this->enviar($id, 'prueba_liberar', ['valor' => '5', 'dl_envio' => self::TOKEN])->assertStatus(303);
+        $this->assertSame(EnvioUnico::AVISO, $this->leerSesion($id)['error'] ?? null);
+    }
+
     public function test_ajax_o_un_valor_que_no_es_uuid_no_se_registran_pero_el_campo_se_quita(): void
     {
         $id = $this->sesion();

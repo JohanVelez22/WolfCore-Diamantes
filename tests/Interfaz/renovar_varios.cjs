@@ -99,7 +99,7 @@ const miles = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
         );
     const aviso = async () => (await p.innerText('.swal-overlay--show-modal').catch(() => '')).replace(/\s+/g, ' ');
     const cerrar = async () => {
-        for (const b of await p.$$('.swal-overlay--show-modal .swal-button')) await b.click().catch(() => {});
+        for (const b of await p.$$('.swal-overlay--show-modal .swal-button').catch(async () => (await p.waitForLoadState('load'), p.$$('.swal-overlay--show-modal .swal-button')))) await b.click().catch(() => {});
         await p.waitForTimeout(300);
     };
 

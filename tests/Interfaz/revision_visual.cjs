@@ -257,7 +257,7 @@ const articulos = () => {
         }
         await p.waitForFunction(() => document.querySelector('#bodyDetallesCompra td, #cfContrato:not([hidden]) h2'), null, { timeout: 15000 });
         await p.waitForTimeout(700);
-        for (const b of await p.$$('.swal-overlay--show-modal .swal-button')) await b.click().catch(() => {});
+        for (const b of await p.$$('.swal-overlay--show-modal .swal-button').catch(async () => (await p.waitForLoadState('load'), p.$$('.swal-overlay--show-modal .swal-button')))) await b.click().catch(() => {});
         // Los avisos vacíos se llenan para revisar también su letra
         await p.evaluate(() => {
             const o = document.querySelector('#observaciones');
@@ -270,7 +270,7 @@ const articulos = () => {
             await p.evaluate(contratos);
             await p.reload({ waitUntil: 'networkidle' });
             await p.waitForTimeout(500);
-            for (const b of await p.$$('.swal-overlay--show-modal .swal-button')) await b.click().catch(() => {});
+            for (const b of await p.$$('.swal-overlay--show-modal .swal-button').catch(async () => (await p.waitForLoadState('load'), p.$$('.swal-overlay--show-modal .swal-button')))) await b.click().catch(() => {});
         } else {
             for (let i = 0; i < (url === 'compras_vehiculos' ? 0 : 9); i++) {
                 await p.evaluate(() => window.agregarArticulo && agregarArticulo());
@@ -306,6 +306,11 @@ const articulos = () => {
                 await p.mouse.move(Math.round(w / z) - 3, 3);
                 await p.evaluate((c) => document.body.classList.toggle('aside-collapsed', c), cerrado);
                 await p.waitForTimeout(220);
+                // El programa cambia un dato de solo lectura que no cabe por su texto completo 150 ms después: en un equipo cargado se le espera.
+                // Si no lo cambia, la medida de abajo lo da por cortado.
+                await p
+                    .waitForFunction(() => ![...document.querySelectorAll('.input-group > input.form-control[readonly]')].some((e) => e.value && e.offsetWidth && e.scrollWidth > e.clientWidth + 1), null, { timeout: 2500 })
+                    .catch(() => {});
                 const r = await p.evaluate(medir, { alto: nueva ? 44 : 0 });
                 if (axe && z === 1 && !cerrado && letra === 'normal' && (w === 390 || w === 1366)) {
                     if (!(await p.evaluate(() => !!window.axe))) await p.evaluate(axe);

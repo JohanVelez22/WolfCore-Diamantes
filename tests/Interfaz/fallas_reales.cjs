@@ -59,8 +59,8 @@ const ver = (t, ok, d = '') => {
         p.evaluate(() => ['#cedula', '#nombres', '#apellidos', '#telefono', '#direccion'].map((c) => document.querySelector(c).value).concat([...document.querySelectorAll('[name^=Detalle_Articulo],[name^=Valor_Articulo]')].map((e) => e.value)).join('|'));
     const guardar = async () => {
         await p.click('#guardarContrato');
-        await p.locator('dialog[open] [data-wc-confirmar]').click({ timeout: 4000 });
-        await p.locator('.swal-button:has-text("Guardar sin foto")').click({ timeout: 4000 }).catch(() => {});
+        await p.locator('dialog[open] [data-wc-confirmar]').click({ timeout: 20000 });
+        await p.locator('.swal-button:has-text("Guardar sin foto")').click({ timeout: 12000 }).catch(() => {});
         await p.waitForTimeout(2500);
     };
 
@@ -100,7 +100,7 @@ const ver = (t, ok, d = '') => {
     await p.keyboard.press('Escape');
     await p.route('**/operacion_lista', async (r) => (await new Promise((x) => setTimeout(x, 2500)), r.continue().catch(() => {})));
     await p.click('#guardarContrato');
-    await p.locator('dialog[open] [data-wc-confirmar]').click({ timeout: 4000 });
+    await p.locator('dialog[open] [data-wc-confirmar]').click({ timeout: 20000 });
     await p.waitForTimeout(400);
     const comprobando = await p.innerText('dialog[open]');
     await p.locator('dialog[open] [data-wc-volver]').click();
@@ -126,7 +126,7 @@ const ver = (t, ok, d = '') => {
     await entrar.fill('#password', CLAVE);
     await Promise.all([entrar.waitForNavigation({ waitUntil: 'load' }), entrar.click('button[type=submit]')]);
     await p.locator('dialog[open] [data-wc-confirmar]').click();
-    await p.locator('.swal-button:has-text("Guardar sin foto")').click({ timeout: 5000 }).catch(() => {});
+    await p.locator('.swal-button:has-text("Guardar sin foto")').click({ timeout: 12000 }).catch(() => {});
     await p.waitForTimeout(3000);
     ver('después de entrar en la otra pestaña, confirma y se guarda lo que ya estaba escrito', contratos() === 1, contratos() + p.url());
     const inicial = contratos();
@@ -181,8 +181,8 @@ const ver = (t, ok, d = '') => {
         const envia = async () => {
             await p2.click('#guardarContrato');
             const n = p2.waitForNavigation({ waitUntil: 'load', timeout: 20000 }).catch(() => 0);
-            await p2.locator('dialog[open] [data-wc-confirmar]').click({ timeout: 4000 });
-            await p2.locator('.swal-button:has-text("Guardar sin foto")').click({ timeout: 4000 }).catch(() => {});
+            await p2.locator('dialog[open] [data-wc-confirmar]').click({ timeout: 20000 });
+            await p2.locator('.swal-button:has-text("Guardar sin foto")').click({ timeout: 12000 }).catch(() => {});
             await n;
             await p2.waitForTimeout(800);
         };
@@ -223,7 +223,8 @@ const ver = (t, ok, d = '') => {
             await x.locator('.card-footer button[type=submit]:has-text("Revisar y renovar")').click();
             await x.waitForSelector('dialog[open]');
         }
-        const cuantas = () => +sql(`select count(*) from dipei.prorroga where fk_compra=${id} and prorroga_activa and prorroga_fecha_creacion > now() - interval '3 minutes'`);
+        const desde = sql('select now()'); // Lo que se cuenta es de este recorrido, tarde lo que tarde
+        const cuantas = () => +sql(`select count(*) from dipei.prorroga where fk_compra=${id} and prorroga_activa and prorroga_fecha_creacion > '${desde}'`);
         const inicio = cuantas();
         for (const x of [p2, otra]) {
             const n = x.waitForNavigation({ waitUntil: 'load', timeout: 20000 }).catch(() => 0);

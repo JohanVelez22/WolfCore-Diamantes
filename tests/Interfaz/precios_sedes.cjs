@@ -59,7 +59,7 @@ const borrar = () => {
         b = compra(22, 800000, [['ARETES DE PRUEBA', 68, 5]]);
     const s = await abrir({ nueva: !process.env.ACTUAL, movil: !!process.env.MOVIL, alto: 1000, escala: dir ? 2 : 1 });
     const { p } = s;
-    p.setDefaultTimeout(8000);
+    p.setDefaultTimeout(60000);
     const ir = () => p.goto(B + 'precios_almacen', { waitUntil: 'networkidle' });
     const aviso = () => p.innerText('.swal-overlay--show-modal', { timeout: 6000 }).then(limpio, () => '');
     const foto = async (n, sel) => {

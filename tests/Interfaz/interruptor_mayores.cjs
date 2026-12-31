@@ -11,7 +11,7 @@ const mayores = p => p.$$eval('aside a[href]', a => a.filter(x => /mayores|vehic
 (async () => {
 	await Promise.all([['prueba.cajero', 1440, 'false'], ['prueba.cajero', 1024, 'false'], ['prueba.jefe', 390, 'false'], ['prueba.admin', 768, 'true']].map(async ([usuario, ancho, inicial]) => {
 		const {b, p, err, B} = await abrir({usuario, ancho});
-		p.setDefaultTimeout(8000);
+		p.setDefaultTimeout(Number(process.env.ESPERA_MS) || 8000);
 		const quien = `${usuario} a ${ancho}: `;
 		await p.goto(B + 'dashboard');
 		await p.waitForSelector('#wc-cinta-fecha:not([hidden])');

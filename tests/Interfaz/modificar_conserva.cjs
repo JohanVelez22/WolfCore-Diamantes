@@ -68,7 +68,7 @@ const ver = (t, ok, d = '') => {
     await p.waitForFunction(() => document.querySelector('#inactivarDetalles2')?.checked, null, { timeout: 15000 }).catch(() => {});
     await p.waitForFunction(() => !window.jQuery.active);
     if (dir) await p.screenshot({ path: `${dir}/modificar-1-aviso.png` });
-    for (const b of await p.$$('.swal-overlay--show-modal .swal-button')) await b.click().catch(() => {});
+    for (const b of await p.$$('.swal-overlay--show-modal .swal-button').catch(async () => (await p.waitForLoadState('load'), p.$$('.swal-overlay--show-modal .swal-button')))) await b.click().catch(() => {});
     const v = await p.evaluate(() => {
         const q = (x) => document.querySelector(x)?.value;
         return [q('#compra_compra'), document.querySelector('#inactivarDetalles2')?.checked, q('#detalle2'), q('#valor2'), q('#valor'), q('[name=Observacion_Modifiacion]')].join('|').replace(/,/g, '');

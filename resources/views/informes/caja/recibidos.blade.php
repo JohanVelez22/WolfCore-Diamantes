@@ -78,6 +78,9 @@
 							<td class="font-weight-bold text-primary"> Retirado </td>
 						@elseif ($row->fk_estado_compra == 8)
 							<td class="font-weight-bold text-warning"> En Proceso de Remate </td>	
+						@else
+							{{-- WCD-FIX-058: sin esta celda la fila queda corta y la tabla pierde el buscador, Excel y PDF --}}
+							<td class="font-weight-bold text-secondary"> {{ [3 => 'Para Venta', 4 => 'Vendido', 5 => 'Separado', 6 => 'Dado de Baja', 7 => 'Anulada'][(int) $row->fk_estado_compra] ?? 'Otro' }} </td>
 						@endif
 						@if ($row->compra_estado=='t')
 							<td class="font-weight-bold text-success"> Activo </td>
@@ -104,7 +107,6 @@
 					<td></td>
 					<td></td>
 					<td></td>
-					<td></td>
 				</tr>
 				<tr>
 					<td> <b>Total:</b> {!! html_escape($counter) !!}</td>
@@ -113,7 +115,6 @@
 					<td></td>
 					<td class="font-weight-bold"> Total: </td>
 					<td class="font-weight-bold"> {!! pesos($sumaRecibidos) !!} </td>
-					<td></td>
 					<td></td>
 					<td></td>
 					<td></td>

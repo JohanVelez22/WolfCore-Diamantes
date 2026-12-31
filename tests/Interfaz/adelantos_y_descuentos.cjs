@@ -130,7 +130,7 @@ const ver = (t, ok, d = '') => {
     let papel = cuerpo.toString('utf8');
     if (cuerpo.slice(0, 4).toString() === '%PDF') {
         fs.writeFileSync(PDF, cuerpo);
-        papel = execFileSync('pdftotext', ['-layout', PDF, '-']).toString();
+        papel = execFileSync('pdftotext', ['-enc', 'UTF-8', '-layout', PDF, '-']).toString();
     }
     ver('el recibo dice los meses adelantados y que no se devuelven', /MESES ADELANTADOS/.test(papel) && papel.includes(`Contrato ${c.numero}: 2 meses ($200.000)`) && /no se devuelven/.test(papel), papel.slice(0, 900));
     if (dir) {

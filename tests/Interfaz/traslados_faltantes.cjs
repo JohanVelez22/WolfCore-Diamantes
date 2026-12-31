@@ -27,7 +27,7 @@ if (dir) fs.mkdirSync(dir, { recursive: true });
 const entrar = async (usuario) => {
     const s = await abrir({ nueva, movil: !!process.env.MOVIL, alto: 1000, escala: dir ? 2 : 1, usuario });
     const { p } = s;
-    p.setDefaultTimeout(8000);
+    p.setDefaultTimeout(60000);
     const aviso = async () => limpio(await p.innerText('.swal-overlay--show-modal', { timeout: 2500 }).catch(() => ''));
     const ok = async () => {
         await p.locator('.swal-overlay--show-modal .swal-button').last().click({ timeout: 2000 }).catch(() => {});

@@ -41,7 +41,7 @@ if (dir) fs.mkdirSync(dir, { recursive: true });
     const quieto = () => p.waitForFunction(() => !window.jQuery || !window.jQuery.active, null, { timeout: 15000 });
     const aviso = async (q = p) => limpio(await q.innerText('.swal-overlay--show-modal', { timeout: 1500 }).catch(() => ''));
     const cerrar = async () => {
-        for (const b of await p.$$('.swal-overlay--show-modal .swal-button')) await b.click({ timeout: 800 }).catch(() => {});
+        for (const b of await p.$$('.swal-overlay--show-modal .swal-button').catch(async () => (await p.waitForLoadState('load'), p.$$('.swal-overlay--show-modal .swal-button')))) await b.click({ timeout: 800 }).catch(() => {});
         await p.waitForTimeout(300);
     };
     const envia = async (accion, q = p) => {
@@ -61,7 +61,7 @@ if (dir) fs.mkdirSync(dir, { recursive: true });
         if (!/pdf/.test(r.headers()['content-type'])) return limpio((await r.text()).replace(/<style[\s\S]*?<\/style>|<[^>]+>/g, ' '));
         const a = path.join(os.tmpdir(), `wc_orden_${process.pid}.pdf`);
         fs.writeFileSync(a, await r.body());
-        const t = limpio(execFileSync('pdftotext', ['-layout', a, '-']).toString());
+        const t = limpio(execFileSync('pdftotext', ['-enc', 'UTF-8', '-layout', a, '-']).toString());
         fs.unlinkSync(a);
         return t;
     };

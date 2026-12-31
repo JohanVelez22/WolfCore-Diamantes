@@ -63,7 +63,7 @@ const meses = (n) => n + (n === 1 ? ' mes' : ' meses');
     const quieto = () => p.waitForFunction(() => !window.jQuery || !window.jQuery.active, null, { timeout: 15000 });
     const aviso = async () => limpio(await p.innerText('.swal-overlay--show-modal', { timeout: 2500 }).catch(() => ''));
     const cerrar = async () => {
-        for (const b of await p.$$('.swal-overlay--show-modal .swal-button')) await b.click({ timeout: 800 }).catch(() => {});
+        for (const b of await p.$$('.swal-overlay--show-modal .swal-button').catch(async () => (await p.waitForLoadState('load'), p.$$('.swal-overlay--show-modal .swal-button')))) await b.click({ timeout: 800 }).catch(() => {});
         await p.waitForTimeout(300);
     };
     const abrirPantalla = () => p.goto(B + 'renovacion_compras', { waitUntil: 'networkidle' });
@@ -105,7 +105,7 @@ const meses = (n) => n + (n === 1 ? ' mes' : ' meses');
         const cuerpo = await r.body();
         if (cuerpo.slice(0, 4).toString() !== '%PDF') return limpio(cuerpo.toString('utf8').replace(/<style[\s\S]*?<\/style>|<[^>]+>/g, ' '));
         fs.writeFileSync(PDF, cuerpo);
-        return limpio(execFileSync('pdftotext', ['-layout', PDF, '-']).toString());
+        return limpio(execFileSync('pdftotext', ['-enc', 'UTF-8', '-layout', PDF, '-']).toString());
     };
     const ficha = async (c) => {
         await p.goto(B + 'consulta_compras?numero=' + c.numero, { waitUntil: 'networkidle' });

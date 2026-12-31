@@ -21,7 +21,7 @@ const pesos = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
     const s = await abrir({ alto: 1000, nueva: !process.env.ACTUAL });
     const p = s.p;
     const cerrar = async () => {
-        for (const b of await p.$$('.swal-overlay--show-modal .swal-button')) await b.click().catch(() => {});
+        for (const b of await p.$$('.swal-overlay--show-modal .swal-button').catch(async () => (await p.waitForLoadState('load'), p.$$('.swal-overlay--show-modal .swal-button')))) await b.click().catch(() => {});
         await p.waitForTimeout(250);
     };
     const pie = async () => {
@@ -96,9 +96,12 @@ const pesos = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
     if (await p.isVisible('[data-wc-confirmar]')) await p.click('[data-wc-confirmar]');
     await p.waitForTimeout(400);
     const sinFoto = p.locator('button:has-text("sin foto")').first();
-    if (await sinFoto.isVisible().catch(() => false)) await sinFoto.click().catch(() => {});
+    if (await sinFoto.waitFor({ timeout: 5000 }).then(() => 1, () => 0)) await sinFoto.click().catch(() => {});
     await nav;
     await p.waitForTimeout(1000);
+    // En un equipo lento el guardado puede terminar después de la espera de la navegación
+    for (let i = 0; i < 60 && sql(`select count(*) from dipei.compra join dipei.persona on persona_id=fk_persona where persona_cedula='${cedula}'`) === '0'; i++) await p.waitForTimeout(500);
+    await p.waitForLoadState('load').catch(() => {});
     const [id, valor] = sql(
         `select compra_id||'|'||round(compra_valactual) from dipei.compra join dipei.persona on persona_id=fk_persona where persona_cedula='${cedula}'`,
     ).split('|');
@@ -112,7 +115,7 @@ const pesos = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
     let texto = papel.toString('utf8');
     if (papel.slice(0, 4).toString() === '%PDF') {
         fs.writeFileSync(PDF, papel);
-        texto = execFileSync('pdftotext', ['-layout', PDF, '-']).toString();
+        texto = execFileSync('pdftotext', ['-enc', 'UTF-8', '-layout', PDF, '-']).toString();
     }
     ver('el contrato impreso trae todas', grupos.every(([g]) => texto.includes('ARTICULO ' + g)), p.url() + ' ' + texto.slice(0, 500));
     console.log(malas ? malas + ' FALLAS' : 'TODO CUMPLE');

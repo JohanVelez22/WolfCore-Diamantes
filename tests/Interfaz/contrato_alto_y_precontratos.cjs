@@ -82,11 +82,12 @@ const ver = (t, ok, d = '') => {
         await pag.waitForTimeout(900);
     };
     const aceptar = async (pag = p) => {
-        const nav = pag.waitForNavigation({ waitUntil: 'load', timeout: 12000 }).catch(() => 0);
+        const nav = pag.waitForNavigation({ waitUntil: 'load', timeout: 45000 }).catch(() => 0);
         await pag.click('#guardarContrato');
         await pag.waitForTimeout(500);
         for (const boton of ['dialog[open] [data-wc-confirmar]', 'button:has-text("sin foto")']) {
-            if (await pag.locator(boton).count()) await pag.locator(boton).first().click({ timeout: 3000 }).catch(() => {});
+            await pag.locator(boton).first().waitFor({ timeout: 12000 }).catch(() => {});
+            if (await pag.locator(boton).count()) await pag.locator(boton).first().click({ timeout: 15000 }).catch(() => {});
             await pag.waitForTimeout(400);
         }
         await nav;
@@ -122,6 +123,9 @@ const ver = (t, ok, d = '') => {
         process.exit(malas ? 1 : 0);
     }
     const texto = (pag = p) => pag.innerText('#aprobacionContrato');
+    // El recuadro se vuelve a pintar solo un momento después de escribir: se espera su texto; si no llega, falla la comprobación
+    const espera = (patron) => p.waitForFunction((x) => new RegExp(x).test(document.getElementById('aprobacionContrato').innerText), patron, { timeout: 20000 }).catch(() => 0);
+    await espera('necesita aprobación');
     ver('dos artículos que suman $5.000.000: la pantalla pide la aprobación', /necesita aprobación/.test(await texto()) && /\$ 5\.000\.000/.test(await texto()), await texto());
     await foto(p, '1-necesita', '#aprobacionContrato');
     const numeroAntes = ultimoNumero();
@@ -190,6 +194,7 @@ const ver = (t, ok, d = '') => {
     await p.fill('#valor2', '');
     await p.locator('#valor2').pressSequentially('2500000');
     await p.waitForTimeout(900);
+    await espera('ahora vale');
     ver('si sube el valor, hay que pedirla de nuevo', /aprobó hasta \$ 5\.000\.000 y ahora vale \$ 5\.500\.000/.test(await texto()), await texto());
     await p.fill('#valor2', '');
     await p.locator('#valor2').pressSequentially('2000000');

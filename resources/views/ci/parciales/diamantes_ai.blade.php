@@ -314,6 +314,8 @@
 		if (ignorarClic) { guardarLugar(); if (!panel.hidden) { ubicarPanel(); } }
 		programar();
 	}
+	// WCD-FIX-059: con un enlace debajo, el navegador empezaba a arrastrar el enlace y soltaba la burbuja a medio camino
+	document.addEventListener('dragstart', function (e) { if (arrastre) { e.preventDefault(); } }, true);
 	abrir.addEventListener('pointerup', soltar);
 	abrir.addEventListener('pointercancel', soltar);
 	abrir.addEventListener('click', function () { if (ignorarClic) { ignorarClic = false; return; } mostrar(panel.hidden); usar(false); });

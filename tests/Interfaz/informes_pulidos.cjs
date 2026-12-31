@@ -31,7 +31,7 @@ const INFORMES = {
     for (const [nombre, [ruta, accion, datos]] of Object.entries(INFORMES)) {
         await p.goto(B + ruta, { waitUntil: 'load' });
         await Promise.all([
-            p.waitForNavigation({ waitUntil: 'load', timeout: 40000 }),
+            p.waitForNavigation({ waitUntil: 'load', timeout: Number(process.env.ESPERA_MS) || 40000 }),
             p.evaluate(
                 ([a, d]) => {
                     const f = [...document.querySelectorAll('.content-wrapper form')].find((x) => x.action.endsWith('/' + a));
@@ -46,7 +46,7 @@ const INFORMES = {
                 [accion, datos],
             ),
         ]);
-        await p.waitForSelector('.wc-informe', { timeout: 8000 }).catch(() => {});
+        await p.waitForSelector('.wc-informe', { timeout: Number(process.env.ESPERA_MS) || 8000 }).catch(() => {});
         await p.waitForTimeout(300);
         const r = await p.evaluate(() => {
             const f = [],
@@ -69,7 +69,9 @@ const INFORMES = {
             if (filas.some((t) => ![...t.cells].some((x) => x.innerText.trim()))) f.push('fila vacía');
             if (/\d{4}-\d\d-\d\d/.test(w.innerText)) f.push('fecha con otro formato');
             if (document.documentElement.scrollWidth > innerWidth + 1) f.push('la página se desborda');
-            return { f, total: (filas.filter((t) => /wc-resumen/.test(t.className)).pop()?.innerText.match(/\$ [\d.]+/g) || []).join(' ') };
+            // El total general está en la última página de la tabla, que con mucho movimiento no es la que se ve
+            const todas = jQuery(w.querySelector('table.dataTable[id]')).DataTable().rows().nodes().toArray();
+            return { f, total: (todas.filter((t) => /wc-resumen/.test(t.className)).pop()?.textContent.match(/\$ [\d.]+/g) || []).join(' ') };
         });
         totales[nombre] = r.total;
         if (r.f.length) malas++;

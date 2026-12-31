@@ -45,7 +45,7 @@ const medir = () => {
     const p = s.p;
     const quieto = () => p.waitForFunction(() => !window.jQuery.active, null, { timeout: 15000 });
     const cerrar = async () => {
-        for (const b of await p.$$('.swal-overlay--show-modal .swal-button')) await b.click().catch(() => {});
+        for (const b of await p.$$('.swal-overlay--show-modal .swal-button').catch(async () => (await p.waitForLoadState('load'), p.$$('.swal-overlay--show-modal .swal-button')))) await b.click().catch(() => {});
         await p.waitForTimeout(350);
     };
     // Uno que deba meses: si está al día, la pantalla pregunta por el pago adelantado y no es lo que se mide aquí

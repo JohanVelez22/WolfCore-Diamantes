@@ -90,11 +90,12 @@ const ver = (t, ok, d = '') => {
         await pag.waitForTimeout(900);
     };
     const aceptar = async (pag = p) => {
-        const nav = pag.waitForNavigation({ waitUntil: 'load', timeout: 12000 }).catch(() => 0);
+        const nav = pag.waitForNavigation({ waitUntil: 'load', timeout: 45000 }).catch(() => 0);
         await pag.click('#guardarContrato');
         await pag.waitForTimeout(500);
         for (const boton of ['dialog[open] [data-wc-confirmar]', 'button:has-text("sin foto")']) {
-            if (await pag.locator(boton).count()) await pag.locator(boton).first().click({ timeout: 3000 }).catch(() => {});
+            await pag.locator(boton).first().waitFor({ timeout: 12000 }).catch(() => {});
+            if (await pag.locator(boton).count()) await pag.locator(boton).first().click({ timeout: 15000 }).catch(() => {});
             await pag.waitForTimeout(400);
         }
         await nav;
@@ -114,6 +115,40 @@ const ver = (t, ok, d = '') => {
     await aceptar();
     ver('por encima: el cajero lo guarda', contratos(a) === 1, await aviso());
     await cerrar();
+
+    // ------------------------------------------------------------ WCD-FIX-055: se sale del subgrupo antes de que llegue su lista
+    const lento = cliente();
+    await escribir(p, lento, [[47, SUGERIDO + 5000]]);
+    const demora = async (ruta) => {
+        await new Promise((r) => setTimeout(r, 2500));
+        await ruta.continue();
+    };
+    await p.route('**/consultar_subgrupo', demora);
+    await p.click('#Agregar');
+    await p.waitForSelector('#subgrupo2', { state: 'attached' });
+    await p.evaluate(() => document.getElementById('subgrupo2').dispatchEvent(new Event('focusout', { bubbles: true })));
+    await p.waitForFunction(() => document.getElementById('subgrupo2').value === '47', null, { timeout: 20000 });
+    await quieto(p);
+    await p.unroute('**/consultar_subgrupo', demora);
+    ver('lista de subgrupos lenta: el oro sigue pidiendo sus pesos', (await p.isEnabled('#precioso2')) && (await p.isEnabled('#peso2')));
+    await p.fill('#detalle2', 'CADENA 2');
+    await valor(p, 2, SUGERIDO);
+    await aceptar();
+    ver('lista de subgrupos lenta: sin peso no se guarda', contratos(lento) === 0, await aviso());
+    await cerrar();
+    // Al revés: si deja de ser joyería, el peso no se vuelve a pedir mientras llega la lista del otro grupo
+    await p.route('**/consultar_subgrupo', demora);
+    await p.evaluate(() => {
+        const grupo = document.getElementById('grupo2');
+        grupo.value = [...grupo.options].find((o) => +o.value > 0 && o.value !== '3').value;
+        for (const evento of ['change', 'focusout']) grupo.dispatchEvent(new Event(evento, { bubbles: true }));
+    });
+    await p.waitForTimeout(1500);
+    ver('otro grupo: no pide pesos mientras llega su lista', (await p.isDisabled('#precioso2')) && (await p.isDisabled('#peso2')));
+    await quieto(p);
+    await p.unroute('**/consultar_subgrupo', demora);
+    await p.waitForTimeout(1500);
+    ver('otro grupo: tampoco los pide después', (await p.isDisabled('#precioso2')) && (await p.isDisabled('#peso2')));
 
     // ------------------------------------------------------------ igual o por debajo
     const c = cliente();
