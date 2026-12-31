@@ -112,15 +112,15 @@ const ver = (t, ok, d = '') => {
     ver('dice desde cuándo y cuántos días lleva, y quién lo aprueba', (await texto(p, '#rnGraciaTexto')).includes(`empezó el ${dma(CORTE)} y el cliente lleva ${LLEVA} días`) && /lo aprueba un administrador/.test(await texto(p, '#rnGracia')), await texto(p, '#rnGracia'));
     ver('al cajero no le pide los días', await p.isHidden('#rnGraciaDias'));
     await p.locator('#rnGraciaValor').pressSequentially('250000');
-    ver('más de lo que debe: lo dice antes de enviar', /no puede pasar de lo que debe: \$200\.000/.test(await texto(p, '#rnGraciaPaga')), await texto(p, '#rnGraciaPaga'));
+    ver('más de lo que debe: lo dice antes de enviar', /no puede pasar de lo que debe: \$\s?200\.000/.test(await texto(p, '#rnGraciaPaga')), await texto(p, '#rnGraciaPaga'));
     await p.fill('#rnGraciaValor', '');
     await p.locator('#rnGraciaValor').pressSequentially('40000');
-    ver('hace la cuenta', /Debe \$200\.000, se le descuentan \$40\.000 y paga \$160\.000/.test(await texto(p, '#rnGraciaPaga')), await texto(p, '#rnGraciaPaga'));
+    ver('hace la cuenta', /Debe \$\s?200\.000, se le descuentan \$\s?40\.000 y paga \$\s?160\.000/.test(await texto(p, '#rnGraciaPaga')), await texto(p, '#rnGraciaPaga'));
     await p.fill('#rnGraciaMotivo', 'Avisó por teléfono');
     await foto(p, '1-pedir', '#rnGracia');
     await p.click('#rnGraciaEnviar');
     await p.waitForFunction(() => /en revisión/.test(document.getElementById('rnGraciaTexto').textContent), null, { timeout: 10000 }).catch(() => 0);
-    ver('queda en revisión y puede renovar sin esperar', /en revisión: descuento de \$40\.000/.test(await texto(p, '#rnGracia')) && (await p.isHidden('#rnGraciaPedir')) && (await p.locator('.rn-mes:not(:disabled)').count()) > 0, await texto(p, '#rnGracia'));
+    ver('queda en revisión y puede renovar sin esperar', /en revisión: descuento de \$\s?40\.000/.test(await texto(p, '#rnGracia')) && (await p.isHidden('#rnGraciaPedir')) && (await p.locator('.rn-mes:not(:disabled)').count()) > 0, await texto(p, '#rnGracia'));
     await foto(p, '2-en-revision', '#rnGracia');
     const peticion = sql(`select max(peticion_id) from dipei.peticion where peticion_tipo='descuento_gracia'`);
     await q.goto(B + 'peticiones', { waitUntil: 'networkidle' });
@@ -142,8 +142,8 @@ const ver = (t, ok, d = '') => {
 
     // ------------------------------------------------------------ 2. lo usa el cajero
     await p.waitForFunction(() => /Descuento aprobado/.test(document.getElementById('rnGraciaTexto').textContent), null, { timeout: 30000 }).catch(() => 0);
-    ver('al cajero le aparece sin recargar, con el último día', (await texto(p, '#rnGraciaTexto')).includes(`$40.000. Sirve hasta el ${HASTA}`), await texto(p, '#rnGraciaTexto'));
-    ver('los meses muestran lo que paga con el descuento', /Pagar 2 meses \$200\.000 Con el descuento: \$160\.000/.test(await texto(p, '.rn-mes-aldia')) && !/descuento/.test(await p.locator('.rn-mes').first().innerText()), await texto(p, '.rn-meses'));
+    ver('al cajero le aparece sin recargar, con el último día', (await texto(p, '#rnGraciaTexto')).replace(/\$\s/g, '$').includes(`$40.000. Sirve hasta el ${HASTA}`), await texto(p, '#rnGraciaTexto'));
+    ver('los meses muestran lo que paga con el descuento', /Pagar 2 meses \$\s?200\.000 Con el descuento: \$\s?160\.000/.test(await texto(p, '.rn-mes-aldia')) && !/descuento/.test(await p.locator('.rn-mes').first().innerText()), await texto(p, '.rn-meses'));
     await foto(p, '4-aprobado', '#rnGracia');
     await p.locator('.rn-mes').first().click();
     await p.waitForTimeout(400);
@@ -175,7 +175,7 @@ const ver = (t, ok, d = '') => {
         fs.writeFileSync(PDF, cuerpo);
         papel = execFileSync('pdftotext', ['-layout', PDF, '-']).toString();
     }
-    ver('el recibo dice el descuento y lo que pagó', /gracia: -\$40\.000/.test(papel) && /Pagó: \$160\.000/.test(papel), papel.replace(/<[^>]+>/g, ' ').slice(-900));
+    ver('el recibo dice el descuento y lo que pagó', /gracia: -\$\s?40\.000/.test(papel) && /Pagó: \$\s?160\.000/.test(papel), papel.replace(/<[^>]+>/g, ' ').slice(-900));
     if (dir) {
         const r = await caja.c.newPage();
         await r.setContent(papel.replace(/<script[\s\S]*?<\/script>/g, ''));
@@ -186,7 +186,7 @@ const ver = (t, ok, d = '') => {
     await cerrar();
     await buscar(p, c);
     await p.locator('#rnContrato details summary').click();
-    ver('el historial lo muestra y ya no hay nada que descontar', /Descuento \$40\.000/.test(await texto(p, '.rn-tabla')) && (await p.isHidden('#rnGracia')), await texto(p, '.rn-tabla'));
+    ver('el historial lo muestra y ya no hay nada que descontar', /Descuento \$\s?40\.000/.test(await texto(p, '.rn-tabla')) && (await p.isHidden('#rnGracia')), await texto(p, '.rn-tabla'));
 
     // ------------------------------------------------------------ 3. rechazado, y dado por un administrador
     const d = crear();
@@ -210,7 +210,7 @@ const ver = (t, ok, d = '') => {
     await foto(q, '8-administrador', '#rnGracia');
     await q.click('#rnGraciaEnviar');
     await q.waitForFunction(() => /Descuento aprobado/.test(document.getElementById('rnGraciaTexto').textContent), null, { timeout: 10000 }).catch(() => 0);
-    ver('y queda aprobado de una vez', /Descuento aprobado: \$30\.000/.test(await texto(q, '#rnGraciaTexto')), await texto(q, '#rnGracia'));
+    ver('y queda aprobado de una vez', /Descuento aprobado: \$\s?30\.000/.test(await texto(q, '#rnGraciaTexto')), await texto(q, '#rnGracia'));
     // Por banco: lo descontado no entró al banco
     await q.locator('.rn-mes-aldia').click();
     await q.waitForTimeout(400);

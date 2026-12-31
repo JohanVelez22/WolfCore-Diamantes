@@ -250,6 +250,21 @@ body.wc-nueva .content-wrapper .dl-info .btn { max-width: 100%; white-space: nor
 body.wc-nueva .wc-aut-datos dd { min-width: 0; overflow-wrap: anywhere; }
 html[data-wc-letra="extragrande"] body.wc-nueva .content-wrapper fieldset.dl-grupo-radio label.c-radio { padding-right: 8px; padding-left: 8px; } html[data-wc-letra="extragrande"] body.wc-nueva .content-wrapper fieldset.dl-grupo-radio > div:has(> .c-radio) { flex: 0 0 auto; width: auto; max-width: none; }
 @media (max-width: 575.98px) { html[data-wc-letra="extragrande"] body.wc-nueva .content-wrapper .dt-buttons.btn-group { grid-template-columns: minmax(0, 1fr); } body.wc-nueva .content-wrapper .badge { max-width: 100%; white-space: normal; } }
+/* WCD-UX-046. Calendarios centrados bajo su campo, con las siete columnas iguales */
+body.wc-nueva .datepicker.datepicker-dropdown { max-width: calc(100vw - 16px); }
+body.wc-nueva .datepicker.datepicker-dropdown .datepicker-days table { table-layout: fixed; }
+body.wc-nueva .datepicker.datepicker-dropdown table tr :is(th, td) { padding: 0 !important; text-align: center !important; vertical-align: middle; }
+body.wc-nueva .datepicker.datepicker-dropdown .datepicker-days table tr :is(th, td) { width: auto !important; }
+body.wc-nueva .datepicker.datepicker-dropdown :is(.prev, .next) { font-size: 0 !important; letter-spacing: 0; }
+@media (max-width: 767.98px) { body.wc-nueva .daterangepicker { max-width: calc(100vw - 16px); } }
+/* WCD-UX-048. Barra de acciones: salir o limpiar a la izquierda y la acción que guarda siempre de última, a la derecha */
+body.wc-nueva .card-footer[class*="bg-"] .btn.wc-principal, body.wc-nueva .card-footer[class*="bg-"] .btn-primary { order: 2; }
+@media (min-width: 768px) { body.wc-nueva .card-footer[class*="bg-"] .btn.wc-salida { order: -1; margin-right: auto !important; } body.wc-nueva .card-footer[class*="bg-"] > :only-child:has(> .btn.wc-salida) { display: flex; flex: 1 1 100%; flex-wrap: wrap; gap: 8px; } }
+@media (max-width: 767.98px) { body.wc-nueva .card-footer[class*="bg-"] .btn.wc-salida { order: 3; } }
+body.wc-nueva .card-footer[class*="bg-"] .btn-primary:not(:disabled) { background: #1f6fd0 !important; border-color: rgba(255, 255, 255, .38) !important; color: #fff !important; } body.wc-nueva .card-footer[class*="bg-"] .btn-primary:not(:disabled):hover { background: #2a7de0 !important; }
+/* Visor de Eventos: con descripciones largas, la fecha y el usuario se leen desde el primer renglón */
+body.wc-nueva #tblEventos > tbody > tr > td { vertical-align: top; }
+@media (max-width: 480px) { body.wc-nueva .col-6 > input[type="date"] { font-size: 16px !important; letter-spacing: 0; padding-left: 8px !important; } }
 </style>
 <script nonce="{{ csp_nonce() }}">
 (function () {
@@ -393,14 +408,51 @@ html[data-wc-letra="extragrande"] body.wc-nueva .content-wrapper fieldset.dl-gru
 			jQuery(t).on('draw.dt', function () { setTimeout(cuenta, 0); }); api.columns.adjust().draw(false); cuenta();
 		});
 	}
-	/** Fuera de las tablas, las fechas se leen día/mes/año y el signo va antes del peso. */
-	function textos() {
-		var raiz = document.querySelector('.content-wrapper'); if (!raiz) { return; }
-		var paseo = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT, { acceptNode: function (n) {
-			return /\d{4}-\d\d-\d\d|\$\s*-\d/.test(n.nodeValue) && !n.parentNode.closest('script, style, textarea, table, select, code, pre, [contenteditable]') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT; } }), n, lista = [];
-		while ((n = paseo.nextNode())) { lista.push(n); }
-		[].slice.call(raiz.querySelectorAll('td'), 0, 3000).forEach(function (c) { if (!c.firstElementChild && /^\s*\d{4}-\d\d-\d\d\s*$/.test(c.textContent)) { c.style.whiteSpace = 'nowrap'; } });
-		lista.forEach(function (t) { t.nodeValue = t.nodeValue.replace(/(^|[^\d-])(\d{4})-(\d\d)-(\d\d)(?![\d-])/g, '$1$4/$3/$2').replace(/\$\s*-(?=\d)/g, '-$ '); });
+	/**
+	 * Una sola escritura en todo el programa (WCD-UX-047): fechas día/mes/año, horas «1:36 p. m.», signo antes del peso y un
+	 * espacio que no se parte entre el peso y la cifra. Solo cambia lo que se lee: los campos y lo que se envía quedan igual.
+	 */
+	var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
+		CRUDO = /\d{4}-\d\d|\$\s*[-\u2212]?\d|\d:\d\d(:\d\d)?\s*[ap]\.?m\b/i, SIN_FORMATO = 'script, style, textarea, select, code, pre, [contenteditable], .dl-cinta, .datepicker, .daterangepicker';
+	function escribir(t) {
+		return t.replace(/(^|[^\d-])(\d{4})-(\d\d)-(\d\d)(?![\d-])/g, '$1$4/$3/$2').replace(/\bde (20\d\d)-(0[1-9]|1[0-2])(?![\d-])/g, function (x, a, m) { return 'de ' + MESES[m - 1] + ' de ' + a; })
+			.replace(/\b0?(\d{1,2}:\d\d)(?::\d\d)?\s*([ap])\.?m\b\.?/gi, function (x, h, m) { return h + ' ' + m.toLowerCase() + '. m.'; })
+			.replace(/\$\s*([-\u2212])\s*(?=\d)/g, '$1$\u00a0').replace(/\$(?=\d)/g, '$\u00a0');
+	}
+	function textos(raiz) {
+		raiz = raiz || document.body; if (!raiz || (raiz.nodeType === 1 && raiz.closest(SIN_FORMATO))) { return; }
+		var paseo = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT), n = raiz.nodeType === 3 ? raiz : paseo.nextNode(), lista = [];
+		for (; n; n = raiz.nodeType === 3 ? null : paseo.nextNode()) { if (CRUDO.test(n.nodeValue) && n.parentNode && !n.parentNode.closest(SIN_FORMATO)) { lista.push(n); } }
+		lista.forEach(function (t) {
+			var antes = t.nodeValue, ahora = escribir(antes); if (ahora !== antes) { t.nodeValue = ahora; }
+			if (t.parentNode.tagName === 'TD' && /^\s*\d\d\/\d\d\/\d{4}\s*$/.test(ahora)) { t.parentNode.style.whiteSpace = 'nowrap'; }
+		});
+	}
+	/** Lo que llega después (tablas, avisos, resultados) se escribe igual; y en las tablas se puede buscar la fecha como se ve. */
+	function textosVivos() {
+		if (window.MutationObserver) {
+			new MutationObserver(function (cambios) { cambios.forEach(function (c) { [].forEach.call(c.addedNodes, function (n) { if ((n.nodeType === 1 || n.nodeType === 3) && n.isConnected) { textos(n.nodeType === 3 && n.parentNode.closest(SIN_FORMATO) ? null : n); } }); }); }).observe(document.body, { childList: true, subtree: true });
+		}
+		var dt = window.jQuery && jQuery.fn.dataTable; if (!dt) { return; }
+		['date', 'string', 'html'].forEach(function (tipo) {
+			var previa = dt.ext.type.search[tipo];
+			dt.ext.type.search[tipo] = function (d) { var t = previa ? previa(d) : d; return typeof t === 'string' && /\d{4}-\d\d-\d\d/.test(t) ? t + ' ' + escribir(t) : t; };
+		});
+	}
+	/**
+	 * Color según lo que hace cada botón (WCD-UX-048): verde guarda o cobra, azul consulta o edita, blanco sale o limpia, naranja
+	 * aparta o aplaza, rojo quita. Los informes no guardan nada, así que «Generar» pasa de verde a azul.
+	 */
+	function acciones() {
+		var INFORMES = /\/(inventario_|inventarios_app|operaciones_diarias|acumulado_usuario|facturas|compras_vencidas|exportar_plano)/.test(location.pathname);
+		var pintar = function (b, color) { b.classList.remove('btn-success', 'btn-warning', 'btn-info'); b.classList.add(color); };
+		[].forEach.call(document.querySelectorAll('.content-wrapper .btn'), function (b) {
+			var t = (b.textContent || '').trim().replace(/\s+/g, ' ').toLowerCase() || (b.getAttribute('aria-label') || b.title || '').toLowerCase(), pie = b.closest('.card-footer');
+			if (INFORMES && pie && b.classList.contains('btn-success')) { pintar(b, 'btn-primary'); }
+			if (t === 'abrir cámara' || (/^(modificar|editar)\b/.test(t) && b.classList.contains('btn-warning') && b.closest('td'))) { pintar(b, 'btn-primary'); }
+			if (pie && /^(cancelar|limpiar)$/.test(t) && b.classList.contains('btn-secondary') && b.parentNode.querySelectorAll('.btn').length > 1) { b.classList.add('wc-salida'); }
+			if (pie && b.classList.contains('btn-success')) { b.classList.add('wc-principal'); }
+		});
 	}
 	function repasar() { membretes(); lineas(); tablas(); informes(); textos(); }
 	/** Fecha y hora del menú del usuario, en español: el reloj de la plantilla la escribía en inglés. */
@@ -408,9 +460,35 @@ html[data-wc-letra="extragrande"] body.wc-nueva .content-wrapper fieldset.dl-gru
 		var d = new Date(), h = d.getHours(), texto = d.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '') + ', ' + (h % 12 || 12) + ':' + String(d.getMinutes()).padStart(2, '0') + (h < 12 ? ' a. m.' : ' p. m.');
 		[].forEach.call(document.querySelectorAll('[data-wc-ahora]'), function (e) { e.textContent = texto.charAt(0).toUpperCase() + texto.slice(1); });
 	}
+	/** Calendarios de la fecha de trabajo y de los rangos: centrados bajo su campo y siempre dentro de la pantalla. */
+	function calendarios() {
+		if (!window.jQuery) { return; }
+		var ORILLA = 8, abierto = null, izquierda = function (r, ancho) { return Math.round(Math.max(ORILLA, Math.min(r.left + (r.width - ancho) / 2, document.documentElement.clientWidth - ancho - ORILLA))); };
+		var ubicar = function () {
+			if (!abierto || !abierto.panel.offsetWidth) { return; }
+			var p = abierto.panel, r = abierto.campo.getBoundingClientRect();
+			p.style.right = 'auto'; p.style.left = izquierda(r, p.offsetWidth) + (abierto.fijo ? 0 : window.pageXOffset) + 'px';
+			if (abierto.fijo) { p.style.position = 'fixed'; p.style.top = Math.round(r.bottom + 6) + 'px'; }
+		};
+		jQuery('#datetimepicker').on('show', function () {
+			var p = document.querySelector('.datepicker.datepicker-dropdown'); if (p) { abierto = { panel: p, campo: this, fijo: true }; ubicar(); }
+		}).on('hide', function () { abierto = null; });
+		jQuery(document).on('show.daterangepicker showCalendar.daterangepicker', function (e, d) {
+			if (d.locale.firstDay === 0) { d.locale.firstDay = 1; d.locale.daysOfWeek.push(d.locale.daysOfWeek.shift()); d.updateCalendars(); }
+			d.container.find('li[data-range-key="1 meses"]').text('1 mes');
+			abierto = { panel: d.container[0], campo: d.element.closest('.input-group')[0] || d.element[0], fijo: false }; ubicar();
+		}).on('hide.daterangepicker', function () { abierto = null; });
+		window.addEventListener('resize', function () { setTimeout(ubicar, 0); });
+		window.addEventListener('scroll', ubicar, { passive: true });
+	}
+	/** En Retroventa las fechas del contrato venían como año-mes-día en un campo de texto; como campo de fecha se leen igual que en las demás pantallas y se envía lo mismo. */
+	function fechasContrato() {
+		if (!/\/(retroventa_compras|vencidos_compras)/.test(location.pathname)) { return; }
+		[].forEach.call(document.querySelectorAll('input#fecha[type="text"][readonly], input#vencimiento[type="text"][readonly]'), function (c) { c.type = 'date'; });
+	}
 	document.addEventListener('DOMContentLoaded', function () {
-		repasar(); reloj(); setInterval(reloj, 10000);
-		if (window.jQuery) { jQuery(document).on('init.dt', function () { setTimeout(tablas, 0); setTimeout(function () { tablas(); informes(); }, 60); }).on('draw.dt ajaxComplete', function () { setTimeout(function () { tablas(); textos(); }, 0); }); }
+		fechasContrato(); repasar(); reloj(); calendarios(); acciones(); textosVivos(); setInterval(reloj, 10000);
+		if (window.jQuery) { jQuery(document).on('init.dt', function () { setTimeout(tablas, 0); setTimeout(function () { tablas(); informes(); }, 60); }).on('draw.dt ajaxComplete', function () { setTimeout(tablas, 0); }); }
 		window.addEventListener('load', function () { repasar(); setTimeout(repasar, 400); });
 	});
 })();

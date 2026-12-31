@@ -351,7 +351,7 @@ const paso = (n, t, ok, detalle = '') => {
     // 27 a 30
     const historia = await consulta(viejo[1]);
     await foto('27-historial', nueva ? '#cfContrato' : undefined);
-    paso(27, 'El historial muestra las dos renovaciones', nueva ? (historia.match(/Renovación N/g) || []).length >= 2 && historia.includes('$' + miles(mes)) : (await p.locator('#bodyRenovacionesCompra tr').count()) >= 2 && historia.includes(peso + miles(mes)), historia);
+    paso(27, 'El historial muestra las dos renovaciones', nueva ? (historia.match(/Renovación N/g) || []).length >= 2 && historia.replace(/\$\s/g, '$').includes('$' + miles(mes)) : (await p.locator('#bodyRenovacionesCompra tr').count()) >= 2 && historia.includes(peso + miles(mes)), historia);
     const tiquete = 'comprobantePOS?' + urlRenovacion.toString().replace(/tipo=[^&]*/, 'tipo=PRORROGA') + '&tico=1';
     const [t1, t2, c2] = [await papel(tiquete), await papel(tiquete), await papel('contrato?idCompra=' + id)];
     paso(28, 'Reimprimir el comprobante y el contrato: iguales', t1 === t2 && t1.includes(viejo[1]) && t1.includes('$ ' + miles(mes)) && c2 === impreso, t1);

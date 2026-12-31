@@ -95,7 +95,7 @@ const ver = (t, ok, d = '') => {
         const dice = (await p.innerText('#rnContrato')).replace(/\s+/g, ' ');
         ver('debe 1 mes: ofrece de 1 a 4 y dice cuáles son adelantados', (await p.locator('.rn-mes').count()) === 4 && dice.includes('Incluye 3 meses adelantados: no se devuelven') && dice.includes('Puede pagar hasta 3 meses adelantados'), dice);
         ver('resalta la opción que deja el contrato al día', /Pagar 1 mes.*Queda al día/s.test(await p.innerText('.rn-mes-aldia')) && (await p.locator('.rn-mes-aldia').count()) === 1);
-        ver('muestra los datos con los nombres de siempre', /Meses transcurridos.*Renovaciones pagadas \$0 Renovaciones por pagar \$100\.000 Total si retira hoy \$1\.100\.000/.test(dice), dice);
+        ver('muestra los datos con los nombres de siempre', /Meses transcurridos.*Renovaciones pagadas \$\s?0 Renovaciones por pagar \$\s?100\.000 Total si retira hoy \$\s?1\.100\.000/.test(dice), dice);
         ver('los meses se eligen de una sola manera a la vista', (await p.isHidden('#mesesRenovar')) && (await p.isHidden('#btnAgregar')));
         await foto(p, '1-opciones', '.rn-meses');
     } else {
@@ -181,7 +181,7 @@ const ver = (t, ok, d = '') => {
         await foto(p, '6-pedir', '#descuentoRetiro');
         await p.click('#dtoEnviar');
         await p.waitForFunction(() => /en revisión/.test(document.getElementById('dtoTexto').textContent), null, { timeout: 10000 }).catch(() => 0);
-        ver('queda en revisión', /en revisión: descuento de \$20\.000/.test(await texto()), await texto());
+        ver('queda en revisión', /en revisión: descuento de \$\s?20\.000/.test(await texto()), await texto());
         await foto(p, '7-en-revision', '#descuentoRetiro');
         const peticion = sql(`select max(peticion_id) from dipei.peticion where peticion_tipo='descuento_retiro'`);
         await q.goto(B + 'peticiones', { waitUntil: 'networkidle' });
@@ -198,7 +198,7 @@ const ver = (t, ok, d = '') => {
         ver('aprobada', sql(`select peticion_estado from dipei.peticion where peticion_id=${peticion}`) === 'aprobada', await aviso(q));
         // Sin tocar nada, la pantalla del cajero pregunta cada 20 segundos
         await p.waitForFunction(() => /Descuento aprobado/.test(document.getElementById('dtoTexto').textContent), null, { timeout: 30000 }).catch(() => 0);
-        ver('al cajero le aparece aprobado y puesto, sin recargar', /Descuento aprobado: \$20\.000/.test(await texto()) && (await p.inputValue('#descuento')).replace(/\D/g, '') === '20000', (await texto()) + (await p.inputValue('#descuento')));
+        ver('al cajero le aparece aprobado y puesto, sin recargar', /Descuento aprobado: \$\s?20\.000/.test(await texto()) && (await p.inputValue('#descuento')).replace(/\D/g, '') === '20000', (await texto()) + (await p.inputValue('#descuento')));
         await foto(p, '9-aprobado', '#descuentoRetiro');
         await p.click('#btnAgregar');
         await p.waitForTimeout(300);

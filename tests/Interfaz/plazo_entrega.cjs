@@ -70,7 +70,7 @@ const ver = (t, ok, d = '') => {
         const q = jefe.p;
         await q.goto(B + 'dashboard', { waitUntil: 'networkidle' });
         v = await texto(q, '#wc-sedes');
-        ver('el administrador ve la otra sede atrasada, no la que cobró hoy', new RegExp(`${nombre(otra)} tiene \\$[\\d.]+ de ${nombre(tercera)}`).test(v) && /Lleva 6 días sin entregarlo\. ATRASADO/.test(v) && !v.includes(`${nombre(tercera)} tiene`), v);
+        ver('el administrador ve la otra sede atrasada, no la que cobró hoy', new RegExp(`${nombre(otra)} tiene \\$\\s?[\\d.]+ de ${nombre(tercera)}`).test(v) && /Lleva 6 días sin entregarlo\. ATRASADO/.test(v) && !v.includes(`${nombre(tercera)} tiene`), v);
         await foto(q, '3-administrador');
         const campana = JSON.stringify(await (await jefe.c.request.get(B + 'notificaciones', { headers: { Accept: 'application/json' } })).json());
         ver('y también en la campana', campana.includes('sin entregarlo. ATRASADO') && campana.includes('"tono":"danger"'), campana.slice(0, 600));
@@ -92,7 +92,7 @@ const ver = (t, ok, d = '') => {
         sql(`select dipei.fn_traslado_sede_entregar(array(select s.prorroga_sede_id from dipei.prorroga_sede s join dipei.compra c on c.compra_id=s.fk_compra where c.compra_compra=${numero} and s.fk_negocio_dueno=${mia}),${otra},${usuario},current_date,'MENSAJERO','')`);
         await p.goto(B + 'cuentas_sedes?ver=recibir', { waitUntil: 'networkidle' });
         v = await texto(p, '.ds-transito');
-        ver('al recibir dice qué hacer si llegó más dinero', /Si llegó más, reciba solo los \$100\.000 y devuélvale el resto al mensajero/.test(v), v);
+        ver('al recibir dice qué hacer si llegó más dinero', /Si llegó más, reciba solo los \$\s?100\.000 y devuélvale el resto al mensajero/.test(v), v);
         await foto(p, '6-recibir');
         const ancho = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         ver('sin desplazamiento horizontal', ancho <= 1, ancho);

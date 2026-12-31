@@ -49,6 +49,18 @@ class CentroRematesTest extends TestCase
         parent::tearDown();
     }
 
+    /** WCD-FIX-062: el confirmado salía como una «R» y el cancelado decía «Confirmado». */
+    public function test_el_historial_dice_en_palabras_si_el_remate_se_confirmo_o_se_cancelo(): void
+    {
+        $this->remates();
+        $lote = ['fecha' => '2026-12-28', 'preparo' => 'ANA', 'creado' => '', 'cerro' => 'ANA', 'cerrado' => '', 'lote_contratos' => 1, 'rematados' => 1, 'acta_id' => null, 'numero' => null, 'capital' => null, 'aplazados' => 0, 'por_revisar' => 0];
+        $this->mock(ActasRemateService::class)->shouldReceive('historial')->once()->andReturn([
+            (object) (['lote_id' => 3, 'lote_estado' => 'A'] + $lote), (object) (['lote_id' => 2, 'lote_estado' => 'R'] + $lote), (object) (['lote_id' => 1, 'lote_estado' => 'C'] + $lote),
+        ]);
+
+        $this->leer('remates_historial', self::GERENCIA)->assertOk()->assertSeeInOrder(['>Abierto<', '>Confirmado<', '>Cancelado<'], false);
+    }
+
     #[DataProvider('soloGerencia')]
     public function test_la_cajera_no_llega_a_lo_que_decide_la_gerencia(string $ruta): void
     {

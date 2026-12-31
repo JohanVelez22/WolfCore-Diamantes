@@ -155,7 +155,7 @@ const medir = (p, raiz) =>
     await p.waitForTimeout(100);
     if ((await p.innerText('#rmElegibles')).startsWith('Quitar')) await p.click('#rmElegibles');
     await p.click('#rmElegibles');
-    const [, n, capital] = (await p.innerText('#rmMarcados')).match(/([\d.]+) contratos?, .*\$([\d.]+)/);
+    const [, n, capital] = (await p.innerText('#rmMarcados')).match(/([\d.]+) contratos?, .*\$\s?([\d.]+)/);
     await p.click('#rmConfirmar');
     await p.waitForSelector('#rmVResumen[open]');
     const bajar = (formato) =>
@@ -172,7 +172,7 @@ const medir = (p, raiz) =>
     fs.writeFileSync(carpeta + '/r.xlsx', Buffer.from(await bajar('excel')));
     const pdf = execFileSync('pdftotext', ['-layout', carpeta + '/r.pdf', '-']).toString();
     const xlsx = execFileSync('unzip', ['-p', carpeta + '/r.xlsx', 'xl/worksheets/*'], { maxBuffer: 5e7 }).toString();
-    ver('[38] el resumen, el PDF y el Excel dan el mismo total', new RegExp('Se rematan\\s+' + n.replace(/\./g, '\\.?') + '\\s.*' + capital.replace(/\./g, '\\.')).test(pdf) && xlsx.includes('>' + capital.replace(/\./g, '')) && (await p.innerText('#rmRCuerpo')).includes('$' + capital), [n, capital]);
+    ver('[38] el resumen, el PDF y el Excel dan el mismo total', new RegExp('Se rematan\\s+' + n.replace(/\./g, '\\.?') + '\\s.*' + capital.replace(/\./g, '\\.')).test(pdf) && xlsx.includes('>' + capital.replace(/\./g, '')) && (await p.innerText('#rmRCuerpo')).replace(/\$\s/g, '$').includes('$' + capital), [n, capital]);
     fs.rmSync(carpeta, { recursive: true });
 
     // ---- [18] [19] doble clic y dos personas a la vez

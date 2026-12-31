@@ -134,7 +134,7 @@ const meses = (n) => n + (n === 1 ? ' mes' : ' meses');
             }
             await abrirPantalla();
             await pagar(c, paga);
-            const r = await resultado();
+            const r = (await resultado()).replace(/\$\s/g, '$');
             const espera = [`Meses que debía ${debe}`, `Meses que paga ${paga}`, 'Valor de un mes $70.000', `Total de los meses $${(70 * paga).toLocaleString('de-DE')}.000`, `Queda debiendo ${meses(queda)}`, 'saldrá automáticamente de remate', `En remate pasa a ${queda ? 'Desbloqueado' : 'Al día'}`]
                 .concat(queda ? [`Meses hábiles ${queda}`] : []);
             ver(`${t}: antes de cobrar dice que queda debiendo ${queda}`, espera.every((e) => r.includes(e)), r + ' / falta: ' + espera.filter((e) => !r.includes(e)));

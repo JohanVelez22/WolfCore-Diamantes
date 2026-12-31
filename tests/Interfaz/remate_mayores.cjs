@@ -93,7 +93,7 @@ const cifra = (t) => +String(t).replace(/\D/g, '');
     // ---------- Contrato mayor: retiro desde el Centro y compra ----------
     await p.click('#rmOtrosT');
     const fila = p.locator('#rmOtrosF tr', { hasText: mayor.numero });
-    ver('el Centro lista el contrato mayor vencido con su capital', /Mayores[\s\S]*CLIENTE FICTICIO[\s\S]*\$6\.000\.000/.test(await fila.innerText()));
+    ver('el Centro lista el contrato mayor vencido con su capital', /Mayores[\s\S]*CLIENTE FICTICIO[\s\S]*\$\s?6\.000\.000/.test(await fila.innerText()));
     await fila.scrollIntoViewIfNeeded();
     await foto('2-mayores-vencidos');
     let antes = caja();

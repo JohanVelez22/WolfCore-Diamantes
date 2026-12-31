@@ -67,7 +67,7 @@ const ver = (t, ok, d = '') => {
         await p.waitForSelector('#abonoGuia:visible');
         await quieto(p);
         ver('la guía dice cuánto debe', /Intereses que debe \(1 mes\)/.test(await p.innerText('#agMeses')) && plata(await p.innerText('#agInteres')) === '100000', await p.innerText('#abonoGuia'));
-        ver('la guía dice los mínimos', /mínimo es de \$10\.000\. Deben quedar al menos \$10\.000/.test(await p.innerText('#abonoLimites')), await p.innerText('#abonoLimites'));
+        ver('la guía dice los mínimos', /mínimo es de \$\s?10\.000\. Deben quedar al menos \$\s?10\.000/.test(await p.innerText('#abonoLimites')), await p.innerText('#abonoLimites'));
         await foto(p, '1-guia', '#abonoGuia');
         const intentar = async (total) => {
             await p.fill('#abonoTrae', String(total));
@@ -77,8 +77,8 @@ const ver = (t, ok, d = '') => {
         };
         ver('trae menos que el interés: lo explica y no agrega', /no queda nada para abonar/.test(await intentar(70000)), await falla());
         await foto(p, '2-no-alcanza', '#abonoGuia');
-        ver('abono menor que el mínimo: lo explica y no agrega', /mínimo es de \$10\.000/.test(await intentar(105000)), await falla());
-        ver('dejaría muy poco capital: lo explica y no agrega', /al menos \$10\.000 de capital/.test(await intentar(1095000)), await falla());
+        ver('abono menor que el mínimo: lo explica y no agrega', /mínimo es de \$\s?10\.000/.test(await intentar(105000)), await falla());
+        ver('dejaría muy poco capital: lo explica y no agrega', /al menos \$\s?10\.000 de capital/.test(await intentar(1095000)), await falla());
         await p.fill('#abono', '250000');
         ver('escribir el abono calcula lo que debe traer', plata(await p.inputValue('#abonoTrae')) === '350000', await p.inputValue('#abonoTrae'));
         await p.fill('#abonoTrae', '350000');
